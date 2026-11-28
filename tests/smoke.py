@@ -978,7 +978,7 @@ def main():
             print("✓ druhý stroj, opakované mávnutie, hviezdy a otvorenie zdieľanej kartičky")
             pg.evaluate("""async () => {
                 const cases=[cardSVG("B738",{n:1,ver:1}),cardSVG("B738",null),cardSVG("A321",{n:1}),cardMini("A321",{n:0,gift:{from:"Spotter"}})];
-                if (!cases.every(svg=>svg.includes('viewBox="0 0 420 588"')&&svg.includes("ATLAS OBLOHY"))
+                if (!cases.every(svg=>svg.includes('viewBox="0 0 420 588"'))||!cases.slice(0,3).every(svg=>svg.includes("ATLAS OBLOHY"))
                     || !cases[1].includes("Neulovená") || !cases[3].includes("Darovaná kópia"))
                     throw Error("Karty nepoužívajú jednotný rám alebo správny stav");
                 const realPost=apiPost;

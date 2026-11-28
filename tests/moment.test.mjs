@@ -20,3 +20,10 @@ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 assert.ok(html.indexOf("js/moment.js")<html.indexOf("js/main.js"),"moment.js pred main.js");
 for(const id of ["b-wave","b-ar","sky","hero","h-dir"])assert.ok(html.includes(`id="${id}"`),id+" zostáva (smoke test)");
 console.log("✓ moment: 9 stavov oblohy a slová namiesto stupňov");
+// Fáza 3: kritické oznámenia nikdy nekončia v Novinkách
+{const i=src.indexOf("const toastCritical"),j=src.indexOf("\n",i);const c2={};vm.createContext(c2);vm.runInContext(src.slice(i,j)+";this.tc=toastCritical;",c2);
+ for(const a of ["⚠️ Slabý signál","Nepodarilo sa uložiť","Bez pripojenia","📬 Pošta"])assert.ok(c2.tc(a),a);
+ for(const a of ["🏅 Nový odznak","+5 bodov","✦ Letová štafeta"])assert.ok(!c2.tc(a),a);
+ assert.ok(c2.tc("Hotovo","#ff4f6d"),"červená = kritické");
+ assert.ok(/id="newsM" role="dialog" aria-modal="true"/.test(html)&&html.includes('id="newsChip"'),"novinky v HTML");
+ console.log("✓ oznámenia: kritické vždy, bežné pri návale do Noviniek");}

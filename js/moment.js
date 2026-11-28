@@ -46,3 +46,31 @@ if(UI2){
   setInterval(()=>{if(!document.hidden)momentApply()},5000);
   momentApply();
 }
+
+/* Redizajn 2027 · Fáza 3: najviac jedno oznámenie naraz.
+   Kým sa jedno ukazuje a ďalšie už čaká, nové bežné oznámenia sa neukladajú do radu, ale do „Noviniek“ (🔔 v hlavičke).
+   Chyby, výpadky a účet (kritické) idú vždy do radu. Súhrn po mávnutí (WB) funguje ako doteraz. */
+const NEWS=[];
+const toastCritical=(a,col)=>/^(⚠|❌|📵|🔒|🚫|📬|🔁|Kód|Bez |Chyba|Nepodarilo|Aktualiz|Offline|Účet)/.test(String(a||""))||/chyb|nepodar|offline|zlyhal/i.test(String(a||""))||col==="#ff4f6d"||col==="var(--red)";
+function newsRender(){
+  const chip=$("newsChip");if(!chip)return;
+  chip.hidden=!NEWS.length;chip.textContent="🔔 "+NEWS.length;
+  chip.setAttribute("aria-label",NEWS.length+" "+(NEWS.length===1?"novinka":NEWS.length<5?"novinky":"noviniek"));
+}
+function newsOpen(){
+  const m=$("newsM");if(!m)return;
+  $("newsList").innerHTML=NEWS.slice().reverse().map(([a,b])=>`<li><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:""}</li>`).join("")||'<li class="lookSub">Žiadne novinky</li>';
+  m.returnFocus=document.activeElement;m.classList.add("on");$("newsClose").focus();
+  NEWS.length=0;newsRender();
+}
+if(UI2&&typeof toast==="function"){
+  const show=toast;
+  toast=function(a,b,col){
+    if(typeof WB!=="undefined"&&WB)return show(a,b,col);
+    const busy=typeof tBusy!=="undefined"&&tBusy,queued=typeof TQ!=="undefined"?TQ.length:0;
+    if(!busy||!queued||toastCritical(a,col))return show(a,b,col);
+    if(!NEWS.some(n=>n[0]===a)){NEWS.push([a,b||""]);if(NEWS.length>30)NEWS.shift();newsRender()}
+  };
+  const chip=$("newsChip");if(chip)chip.onclick=newsOpen;
+  const close=$("newsClose");if(close)close.onclick=()=>closeModal($("newsM"));
+}

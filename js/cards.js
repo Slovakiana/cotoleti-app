@@ -428,8 +428,10 @@ function cardSVG(code,v,opt={}){
   const edge=v.gold?"#ffcf67":custom?.[0]||tier.hue;
   const edgeMid=custom?.[1]||FRAME[r][1];
   const label=form?FORMS.find(([k])=>k===form)[2]:locked?"Neulovená":v.gift&&!v.n?"Darovaná kópia":"Originál";
-  const names=wrapLines(c.name,21);
-  const size=Math.min(names.length===1?43:33,Math.floor(595/Math.max(...names.map(s=>s.length))));
+  // UI2: dlaždica v mriežke nesie len maľbu, kód, vzácnosť, hviezdy a väčší názov (zvyšok je v detaile)
+  const lean=!!opt.mini&&typeof UI2!=="undefined"&&UI2;
+  const names=wrapLines(c.name,lean?17:21);
+  const size=lean?Math.min(names.length===1?50:40,Math.floor(640/Math.max(...names.map(s=>s.length)))):Math.min(names.length===1?43:33,Math.floor(595/Math.max(...names.map(s=>s.length))));
   const level=v.n?cardLvl(v.n,key):0;
   const number=c.no?"№ "+String(c.no).padStart(3,"0"):key;
   const description=[c.name,RAR[r].n,label,v.shiny?"Lesklá":"",level?"Hviezdy "+level+" zo 4":"",relay?"Letová štafeta":""].filter(Boolean).join(" · ");
@@ -442,8 +444,8 @@ function cardSVG(code,v,opt={}){
   <rect x="2" y="2" width="416" height="584" rx="26" fill="url(#${v.shiny?"foil":"metal"}${id})"/>
   <rect x="7" y="7" width="406" height="574" rx="21" fill="url(#stock${id})"/>
   <rect x="12" y="12" width="396" height="564" rx="16" fill="none" stroke="${edge}" stroke-opacity=".36"/>
-  <text x="27" y="42" fill="${ink}" font-size="19" font-weight="800" letter-spacing="2">ATLAS OBLOHY</text>
-  <text x="27" y="60" fill="#f6f9ff" opacity=".8" font-size="13" font-weight="600" letter-spacing="1.5">${SVGE(number)}</text>
+  ${lean?"":`<text x="27" y="42" fill="${ink}" font-size="19" font-weight="800" letter-spacing="2">ATLAS OBLOHY</text>
+  <text x="27" y="60" fill="#f6f9ff" opacity=".8" font-size="13" font-weight="600" letter-spacing="1.5">${SVGE(number)}</text>`}
   <path d="M291 23h94l10 10v27H291Z" fill="#080d19" stroke="${edge}" stroke-opacity=".60"/>
   <text x="342" y="50" text-anchor="middle" fill="${ink}" font-size="23" letter-spacing="1.5" font-weight="800">${SVGE(key)}</text>
   ${cardScene(key,v,id,form,ink,dark,metal,opt.artHref,locked,!!opt.mini)}
@@ -452,9 +454,9 @@ function cardSVG(code,v,opt={}){
   ${cardTierStamp(r,locked)}
   ${relay?relayMedallion():""}
   ${v.shiny?cardFoil(id,false):""}
-  ${names.slice(0,2).map((line,i)=>`<text x="27" y="${names.length===1?481:464+i*35}" fill="#fff" font-size="${size}" font-weight="800" letter-spacing="-.75">${SVGE(line)}</text>`).join("")}
-  <path d="M27 519H393" stroke="${ink}" stroke-opacity=".5"/>
-  <text x="27" y="554" fill="${ink}" font-size="${label.length>13?23:26}" font-weight="750">${label}</text>
+  ${names.slice(0,2).map((line,i)=>`<text x="27" y="${lean?(names.length===1?498:470+i*40):names.length===1?481:464+i*35}" fill="#fff" font-size="${size}" font-weight="800" letter-spacing="-.75">${SVGE(line)}</text>`).join("")}
+  ${lean?"":`<path d="M27 519H393" stroke="${ink}" stroke-opacity=".5"/>
+  <text x="27" y="554" fill="${ink}" font-size="${label.length>13?23:26}" font-weight="750">${label}</text>`}
   ${cardStars(level,id)}
   </svg>`;
 }

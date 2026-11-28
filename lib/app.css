@@ -712,3 +712,10 @@ body.ui2[data-moment="nad"] #hero .acts #b-wave{flex:3 1 0}
 body.ui2[data-moment="nad"] #b-wave{min-height:56px;font-size:calc(18px*var(--fs,1))}
 body.ui2[data-moment="blizi"] #b-ar{background:var(--c-action);color:var(--c-on-action);border:0}
 body.ui2[data-moment="blizi"] #hero .acts #b-wave:not(.waved){background:rgba(255,255,255,.1);color:var(--c-white);border:1px solid var(--gline)}
+
+/* Redizajn 2027 · Fáza 3: novinky namiesto kopy oznámení */
+.newsList{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:60vh;overflow:auto}
+.newsList li{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06)}
+.newsList li b{display:block;font-size:calc(14px*var(--fs,1))}
+.newsList li small{display:block;margin-top:4px;color:var(--mut);font-size:calc(13px*var(--fs,1))}
+#top .hdR .newsChip{flex:0 0 auto}

@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=125">
-<link rel="stylesheet" href="lib/app.css?v=125">
-<link rel="stylesheet" href="lib/journal.css?v=125">
-<link rel="stylesheet" href="lib/experience.css?v=125">
-<link rel="stylesheet" href="lib/brand.css?v=125">
+<link rel="stylesheet" href="lib/tokens.css?v=126">
+<link rel="stylesheet" href="lib/app.css?v=126">
+<link rel="stylesheet" href="lib/journal.css?v=126">
+<link rel="stylesheet" href="lib/experience.css?v=126">
+<link rel="stylesheet" href="lib/brand.css?v=126">
 </head>
 <body>
 <div id="bg"></div>
@@ -107,8 +107,13 @@
 
 <header id="top">
   <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><div class="logo" id="logo">Čo to letí?</div></div>
-  <div class="hdR"><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span id="status">Štartujem…</span></button></div>
+  <div class="hdR"><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span id="status">Štartujem…</span></button></div>
 </header>
+<div class="modal" id="newsM" role="dialog" aria-modal="true" aria-labelledby="newsT"><div class="mcard">
+  <div class="lbl"><span id="newsT">🔔 Novinky</span></div>
+  <ul class="newsList" id="newsList"></ul>
+  <div class="acts" style="margin-top:14px"><button class="btn sec" id="newsClose" type="button">Zavrieť</button></div>
+</div></div>
 <div class="modal" id="placeM" role="dialog" aria-modal="true" aria-labelledby="placeT"><div class="mcard">
   <div class="lbl"><span id="placeT">📍 Odkiaľ sa pozeráš?</span></div>
   <button class="btn pri" id="placeGps" style="width:100%;margin:6px 0 12px">📍 Moja poloha (GPS)</button>
@@ -627,30 +632,30 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=125"></script>
-<script src="js/ui.js?v=125"></script>
-<script src="js/ar.js?v=125"></script>
-<script src="js/space.js?v=125"></script>
-<script src="js/weather.js?v=125"></script>
-<script src="js/extras.js?v=125"></script>
-<script src="js/account.js?v=125"></script>
-<script src="js/social.js?v=125"></script>
-<script src="js/atlas.js?v=125"></script>
-<script src="js/wrapped.js?v=125"></script>
-<script src="js/push.js?v=125"></script>
-<script src="js/track.js?v=125"></script>
-<script src="js/towns.js?v=125"></script>
-<script src="js/catalog.js?v=125"></script>
-<script src="js/cards.js?v=125"></script>
-<script src="js/journal.js?v=125"></script>
-<script src="js/mail.js?v=125"></script>
-<script src="js/golden.js?v=125"></script>
-<script src="js/teams.js?v=125"></script>
-<script src="js/duel.js?v=125"></script>
-<script src="js/sound.js?v=125"></script>
-<script src="js/santa.js?v=125"></script>
-<script src="js/brand.js?v=125"></script>
-<script src="js/moment.js?v=125"></script>
-<script src="js/main.js?v=125"></script>
+<script src="js/core.js?v=126"></script>
+<script src="js/ui.js?v=126"></script>
+<script src="js/ar.js?v=126"></script>
+<script src="js/space.js?v=126"></script>
+<script src="js/weather.js?v=126"></script>
+<script src="js/extras.js?v=126"></script>
+<script src="js/account.js?v=126"></script>
+<script src="js/social.js?v=126"></script>
+<script src="js/atlas.js?v=126"></script>
+<script src="js/wrapped.js?v=126"></script>
+<script src="js/push.js?v=126"></script>
+<script src="js/track.js?v=126"></script>
+<script src="js/towns.js?v=126"></script>
+<script src="js/catalog.js?v=126"></script>
+<script src="js/cards.js?v=126"></script>
+<script src="js/journal.js?v=126"></script>
+<script src="js/mail.js?v=126"></script>
+<script src="js/golden.js?v=126"></script>
+<script src="js/teams.js?v=126"></script>
+<script src="js/duel.js?v=126"></script>
+<script src="js/sound.js?v=126"></script>
+<script src="js/santa.js?v=126"></script>
+<script src="js/brand.js?v=126"></script>
+<script src="js/moment.js?v=126"></script>
+<script src="js/main.js?v=126"></script>
 </body>
 </html>
