@@ -411,6 +411,10 @@ await t("pripomienka preletu ISS", async () => {
   assert.equal((await call("/api/remind", {id: A, tok: ha.tok, at, kind: "post", dest: "Londýn<b>", call: "RYR4KX<script>"})).s, 200);
   const post = db.prepare("SELECT title, body FROM reminders WHERE id=? AND at=?").get(A, at);
   assert.ok(post.title.includes("Londýn") && !post.title.includes("<") && post.body.includes("RYR4KX") && !post.body.includes("<"));
+  const at2 = Date.now() + 5 * 60e3;
+  assert.equal((await call("/api/remind", {id: A, tok: ha.tok, at: at2, kind: "soon", what: "Boeing 737<i>", dir: "juhovýchodu<x>"})).s, 200);
+  const soon = db.prepare("SELECT title, body FROM reminders WHERE id=? AND at=?").get(A, at2);
+  assert.ok(soon.body.includes("Boeing 737") && soon.body.includes("juhovýchodu") && !soon.body.includes("<"));
 });
 await t("detský režim zabráni novým odberom aj pripojeniu cez pozvánku", async () => {
   const id = "v2novydetskyprofil000001";
@@ -794,6 +798,12 @@ await t("týždenná misia: overenie, jedinečné príspevky a hranica týždňa
     assert.equal((await call("/api/mydata", identity, "9.9.9.9")).j.mission_waves.length, 2);
     await adminReset({missionGoal: 0});
     assert.equal(await mission(identity), null);
+    // automatický cieľ podľa komunity (-1): 8 mávnutí na aktívneho hráča minulého týždňa, aspoň 20
+    assert.equal((await adminReset({missionGoal: -2})).s, 400);
+    Date.now = () => Date.parse("2026-12-07T10:00:00Z");
+    assert.ok((await adminReset({missionGoal: -1})).j.currentGoal >= 20, "auto cieľ aspoň 20");
+    await adminReset({missionGoal: 0});
+    Date.now = () => monday;
 
     Date.now = () => Date.parse("2026-03-23T10:00:00Z");
     await adminReset({missionGoal: 5});

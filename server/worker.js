@@ -398,7 +398,9 @@ export class Sky extends DurableObject {
       const weekTop = this._wk.v;
       const m = this.moment(d), mo = {start: m.start, end: m.start + MOMENT_MS, n: m.n, live: now >= m.start && now < m.start + MOMENT_MS, past: now >= m.start + MOMENT_MS};
       if (!mo.live && !mo.past) delete mo.start; // čas momentu neprezrádzame vopred
-      const v = {active, wavesToday, allTime, record: rec ? {day: rec.day, n: rec.n} : null, kraje, krajeWeek, krajePP, moment: mo, towns, townsSmall, golden, teamsTop, weekTop};
+      // hráči, ktorí za posledných 7 dní aspoň raz zamávali – appka podľa toho skryje súťaže pri malej komunite
+      const players7 = (this.row("SELECT COUNT(DISTINCT id) AS c FROM wavelog WHERE day >= ?", this.day(now - 7 * 86400e3)) || {c: 0}).c;
+      const v = {active, players7, wavesToday, allTime, record: rec ? {day: rec.day, n: rec.n} : null, kraje, krajeWeek, krajePP, moment: mo, towns, townsSmall, golden, teamsTop, weekTop};
     this._gameSnap = {d, at: now, v};
     return v;
   }
@@ -472,8 +474,15 @@ export class Sky extends DurableObject {
     if (!configured) return 0;
     const started = this.row("SELECT goal FROM mission_weeks WHERE week=?", week);
     if (started) return started.goal;
-    this.sql.exec("INSERT INTO mission_weeks(week, goal) VALUES(?, ?)", week, configured);
-    return configured;
+    // -1 = automaticky podľa komunity: 8 overených mávnutí na aktívneho hráča za minulý týždeň, aspoň 20
+    let goal = configured;
+    if (configured === -1) {
+      const from = new Date(Date.parse(week + "T00:00:00Z") - 7 * 86400e3).toISOString().slice(0, 10);
+      const active = (this.row("SELECT COUNT(DISTINCT id) AS c FROM wavelog WHERE day>=? AND day<?", from, week) || {c: 0}).c;
+      goal = Math.max(20, active * 8);
+    }
+    this.sql.exec("INSERT INTO mission_weeks(week, goal) VALUES(?, ?)", week, goal);
+    return goal;
   }
   missionResult(week, goal, id) {
     const total = this.row("SELECT COUNT(*) AS n FROM mission_waves WHERE week=?", week).n;
@@ -1692,7 +1701,7 @@ export class Sky extends DurableObject {
       return json({ok:true,phase:"complete",epoch:nextEpoch,clearedTables:wipe.length});
       }
       if (b.missionGoal !== undefined) {
-        if (!Number.isSafeInteger(b.missionGoal) || b.missionGoal < 0 || b.missionGoal > 1000000)
+        if (!Number.isSafeInteger(b.missionGoal) || b.missionGoal < -1 || b.missionGoal > 1000000)
           return json({error: "mission_goal"}, 400);
         const week = this.week(now);
         this.ensureMissionWeek(week);
@@ -1830,6 +1839,12 @@ export class Sky extends DurableObject {
       if ((this.row("SELECT COUNT(*) AS c FROM reminders WHERE id=?", id) || {c: 0}).c >= 5) return json({error: "rate"}, 429);
       const nm = b.kind === "css" ? "Čínska stanica Tiangong" : "ISS";
       const dir = String(b.dir || "").replace(/[^a-záäčďéíĺľňóôŕšťúýž -]/gi, "").slice(0, 20), mx = Math.max(10, Math.min(90, Math.round(num(b.max, 30))));
+      if (b.kind === "soon") {
+        // ✈️ „Upozorni ma“: lietadlo, ktoré appka predpovedala nad hráčom
+        const what = cleanName(String(b.what || ""), 40) || "Lietadlo", dir2 = String(b.dir || "").replace(/[^a-záäčďéíĺľňóôŕšťúýž -]/gi, "").slice(0, 20);
+        this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, "✈️ O minútu nad tebou", `${what} priletí${dir2 ? " zo smeru " + dir2 : ""}. Pozri hore a zamávaj!`);
+        return json({ok: true});
+      }
       if (b.kind === "post") {
         // 📮 pohľadnica z cieľa: upozornenie, keď zamávané lietadlo pristane
         const dest = cleanName(String(b.dest || ""), 40) || "cieľa", call = String(b.call || "").replace(/[^A-Z0-9]/gi, "").slice(0, 10);
@@ -2083,9 +2098,9 @@ function adminPage(asScript = false) {
 <label>🎅 Santa push 24. 12.<select id="sp"><option value="1">zapnutý</option><option value="0">vypnutý</option></select></label>
 <label>🌊 Nedeľná vlna<select id="sw"><option value="1">zapnutá</option><option value="0">vypnutá</option></select></label><label>🫡 Vojenské lety<select id="hm"><option value="0">zobraziť</option><option value="1">skryť (napäté obdobie)</option></select></label><label>🛟 Sociálne funkcie<select id="so"><option value="full">plné</option><option value="min">šetriaci režim</option></select></label>
 <button id="f">💾 Uložiť vypínače</button>
-<label for="missionGoal">Cieľ týždennej misie Slovenska (0 = vypnutá)</label>
+<label for="missionGoal">Cieľ týždennej misie Slovenska (0 = vypnutá, -1 = automaticky podľa počtu hráčov)</label>
 <p>Po začiatku týždňa zmena cieľa platí od ďalšieho pondelka. Nula misiu pozastaví ihneď.</p>
-<input id="missionGoal" type="number" min="0" max="1000000" step="1">
+<input id="missionGoal" type="number" min="-1" max="1000000" step="1">
 <button id="missionSave">Uložiť cieľ misie</button>
 <p id="missionStatus" role="status"></p>
 <section style="border:2px solid #f4a4a4;border-radius:14px;padding:12px;margin:20px 0;background:#4a1828">

@@ -220,6 +220,9 @@ function streakChip(){
   el.hidden=L.st==="dead"||(L.n<2&&L.st!=="repair"&&L.st!=="pending");
   el.textContent=L.st==="repair"?"🔧 "+L.n+" · zachráň":"🔥 "+L.n+" "+pl(L.n,"deň","dni","dní")+((D.freeze|0)?" · ❄️ "+D.freeze:"");
   el.classList.toggle("pend",L.st!=="done"&&!(typeof KID==="function"&&KID()));
+  // vysvetlenie pre čítačku aj pre toho, kto nevie, čo znamená ❄️
+  el.setAttribute("aria-label",L.st==="repair"?"Séria "+L.n+" "+pl(L.n,"deň","dni","dní")+" sa dá zachrániť – zamávaj dnes":"Séria "+L.n+" "+pl(L.n,"deň","dni","dní")+" po sebe"+((D.freeze|0)?", "+D.freeze+"× ochrana série (❄️ ju podrží, keď jeden deň vynecháš)":"")+(L.st==="done"?", dnes splnené":", dnes ešte zamávaj"));
+  el.title=el.getAttribute("aria-label");
 }
 function dailyEvent(id){const D=dailyEnsure();if(!D.ids.includes(id)||D.done[id])return;const x=DAILY_POOL.find(q=>q.id===id);
   // výzvy s počtom (Mikuláš 6×) rátajú každé mávnutie

@@ -785,3 +785,10 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 .ritualLine{margin:6px 0 0;display:grid;gap:4px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
 .ritualLine[hidden]{display:none}
 body.ui2 #hero>.ritualLine{order:3}
+body.fewPlayers #compPulse,body.fewPlayers #krajeCard,body.fewPlayers #hero>#atlasQuick{display:none}
+body.kidWeek #top #streakChip{display:none}
+#goldChip.goldOn{border-color:var(--c-gold);background:rgba(255,207,79,.16);color:var(--c-gold-soft);font-weight:800}
+.soonBtn{margin:10px 0 0;min-height:48px;padding:10px 16px;border-radius:99px;background:var(--c-action);color:var(--c-on-action);font-weight:800;font-size:calc(15px*var(--fs,1));border:0}
+.soonBtn[hidden]{display:none}
+body.ui2 #hero>.soonBtn{order:4}
+body.ui2.soonOn[data-moment="blizi"] #b-ar{background:rgba(255,255,255,.1);color:var(--c-white);border:1px solid var(--gline)}

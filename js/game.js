@@ -330,3 +330,38 @@ function regularNext(){
 {const sub=document.querySelector("#hero .sub");if(sub&&!$("ritualLine")){const p=document.createElement("p");p.id="ritualLine";p.className="ritualLine";p.hidden=true;sub.after(p)}}
 ritualRender();setInterval(()=>{if(!document.hidden&&S.view==="now")ritualRender()},120000);
 HOOKS.view.push(v=>{if(v==="now")ritualRender()});
+
+/* ---------- komunita a deti ---------- */
+// pri malej komunite súťaže (liga, kraje, poradie Atlasu na Love) mätú – „1. miesto“ z piatich nie je výhra
+const COMMUNITY_MIN=20;
+if(HOOKS.social)HOOKS.social.push(data=>{const n=data&&data.players7;document.body.classList.toggle("fewPlayers",typeof n==="number"&&n<COMMUNITY_MIN)});
+// deti: namiesto dennej série (trestá dážď a chorobu) týždenná séria výprav 3× za týždeň
+function kidWeekApply(){document.body.classList.toggle("kidWeek",typeof KID==="function"&&!!KID())}
+kidWeekApply();setInterval(kidWeekApply,60000);
+
+/* ---------- „Upozorni ma“: lietadlo, ktoré appka predpovedá nad hráčom (stav Ticho) ---------- */
+function soonPlane(){
+  if(!S.pos||!S.list||typeof approach!=="function")return null;
+  let best=null;
+  for(const a of S.list){const p=approach(a);if(p&&p.t>90&&p.t<1500&&p.el!=null&&p.el>12&&(!best||p.t<best.p.t))best={a,p}}
+  return best;
+}
+function soonRender(){
+  const b=$("b-soon");if(!b)return;
+  const m=document.body.dataset.moment,s=m==="ticho"||(m==="blizi"&&(!S.top||(S.top.el??0)<10))?soonPlane():null;
+  b.hidden=!s;document.body.classList.toggle("soonOn",!!s);if(!s)return;
+  b.textContent="🔔 Upozorni ma, keď priletí (o "+Math.max(1,Math.round(s.p.t/60))+" min)";
+  b.dataset.hex=s.a.hex;
+}
+async function soonArm(){
+  const s=soonPlane();if(!s)return;
+  const at=Date.now()+Math.max(30e3,s.p.t*1000-60e3),what=(s.a.type&&CAT[s.a.type]?CAT[s.a.type].name:typeName(s.a,S.meta.get(s.a.hex))).slice(0,40),dir=typeof dirS==="function"?dirS(s.a.bear):"";
+  // v appke: zvonček minútu predtým (keď zostane otvorená)
+  clearTimeout(GAME.soonT);GAME.soonT=setTimeout(()=>{toast("✈️ O minútu nad tebou",what+(dir?" priletí zo smeru "+dir:"")+". Pozri hore!","#6dffc7");haptic([200,100,200]);ping("r")},at-Date.now());
+  let pushed=false;
+  try{if(!(typeof KID==="function"&&KID())&&(PUSH.on||await enablePush(false))){const r=await apiPost("/api/remind",{at,kind:"soon",what,dir});pushed=!!(r&&r.ok)}}catch(e){}
+  toast("🔔 Dám ti vedieť",pushed?"Minútu predtým ti príde upozornenie, aj keď appku zavrieš.":"Minútu predtým zazvoním v appke – nechaj ju otvorenú.");
+  haptic(12);
+}
+{const sub=document.querySelector("#hero .sub");if(sub&&!$("b-soon")){const b=document.createElement("button");b.type="button";b.id="b-soon";b.className="soonBtn";b.hidden=true;b.onclick=soonArm;(($("ritualLine")||sub)).after(b)}}
+for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>soonRender());
