@@ -730,3 +730,10 @@ body.ui2[data-moment="blizi"] #hero .acts #b-wave:not(.waved){background-image:l
 #stage.zonePulse::after{content:"";position:absolute;left:50%;top:55%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid var(--c-action);animation:zonePulse 1s ease-out forwards;pointer-events:none}
 @keyframes zonePulse{to{transform:scale(8);opacity:0}}
 @media(prefers-reduced-motion:reduce){#stage.zonePulse::after{display:none}}
+
+/* oprava v128: hlavná akcia pri starých dátach (Obnoviť radar) patrí hneď pod smer, nie pod Atlas */
+body.ui2 #hero>#firstWaveHint,body.ui2 #hero>#firstWaveAction{order:5}
+/* hlavička na úzkom displeji: keď svieti séria, nechaj len značku, aby sa logo neprekrývalo s kapsulami */
+@media(max-width:440px){#top:has(#streakChip:not([hidden])) .logo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+#top .brandLockup{flex:0 1 auto;min-width:0}
+#top .hdR{flex:0 1 auto}
