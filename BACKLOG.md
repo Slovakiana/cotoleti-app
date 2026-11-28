@@ -27,6 +27,13 @@
 - Context7, Serena a Repomix tu nejdú nainštalovať (inštalácia balíkov je vypnutá); Context7 sa dá pripojiť ako konektor na claude.ai.
 
 
+## 🎨 Redizajn 2027 (v124–v127) – stav
+Plán a audit: https://claude.ai/artifact/UDFZckADgwg8NkZJ3tRi4t (časti A a B + Stav realizácie).
+- Nový vzhľad je zapnutý všetkým; núdzový návrat `#ui1`, späť `#ui2` (kľúč zariadenia ctl_ui1).
+- Tokeny: lib/tokens.css (farby, písmo, medzery, zaoblenia). Nové farby/veľkosti NEpridávať mimo tokenov – stráži tests/css_budget.test.mjs.
+- Moment na Love: js/moment.js (momentState, elevWords, Novinky, Režim slnko, teplo–zima). Testy: tests/moment.test.mjs, tests/contrast.test.mjs.
+- Ostáva: znižovať !important (69), „Upozorni ma“ pre predpovedané lietadlo (server + push), zaradiť všetkých 163 hlásení do úrovní, svetlý režim, test vonku na slnku.
+
 ## 🎨 Ilustrácie – hotové (v122): 155/155 typov, 17/17 edícií
 
 - Nový typ v katalógu = nová maľba (`lib/card-art/<meno>.webp`, 960×640, zápis v CARD_ILLUSTRATIONS + sw.js, `python3 tests/make_thumbs.py`).
