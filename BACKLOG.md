@@ -27,6 +27,12 @@
 - Context7, Serena a Repomix tu nejdú nainštalovať (inštalácia balíkov je vypnutá); Context7 sa dá pripojiť ako konektor na claude.ai.
 
 
+## 🎮 Herný audit (v129–v131) – stav
+Dokument: https://claude.ai/artifact/6XxFUpciiy5hvDVgQA2zWw (Stav realizácie na konci).
+- js/game.js: korisť (COL.regs, COL.rec), Album tvojho neba (ctl_skyLog), gesto + hádanka (cardGuessScene v openCard), pohľadnice (COL.posts, /api/remind kind=post), výprava (ctl_walk, COL.walks), rituály (zlatá hodinka, ctl_flights), Upozorni ma (/api/remind kind=soon), fewPlayers (players7 z /api/sky).
+- Majiteľ: v /admin nastaviť cieľ misie na -1 (automaticky podľa komunity).
+- Ostáva z UX auditu: svetlý režim, znižovanie !important (69), ručné zaradenie 163 hlásení, asistent „Spýtaj sa oblohy“.
+
 ## 🎨 Redizajn 2027 (v124–v127) – stav
 Plán a audit: https://claude.ai/artifact/UDFZckADgwg8NkZJ3tRi4t (časti A a B + Stav realizácie).
 - Nový vzhľad je zapnutý všetkým; núdzový návrat `#ui1`, späť `#ui2` (kľúč zariadenia ctl_ui1).
