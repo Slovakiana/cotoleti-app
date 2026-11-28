@@ -742,7 +742,7 @@ body.ui2 #hero>#firstWaveHint,body.ui2 #hero>#firstWaveAction{order:5}
 .waveLoot{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .waveLoot li{padding:6px 10px;border-radius:12px;background:rgba(109,255,199,.12);border:1px solid rgba(109,255,199,.35);font-size:calc(13px*var(--fs,1));animation:lootIn .4s var(--d,0ms) both}
 @keyframes lootIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
-.skyAlbum{padding:16px}
+.skyAlbum{padding:14px;margin:10px 0;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--gline)}
 .skyAlbumTitle{font:800 calc(18px*var(--fs,1))/1.2 var(--disp);margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .skyAlbumTitle small{font:700 calc(14px*var(--fs,1)) var(--body);color:var(--c-action)}
 .skyAlbumBar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 0 12px}
@@ -785,10 +785,11 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 .ritualLine{margin:6px 0 0;display:grid;gap:4px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
 .ritualLine[hidden]{display:none}
 body.ui2 #hero>.ritualLine{order:3}
-body.fewPlayers #compPulse,body.fewPlayers #krajeCard,body.fewPlayers #hero>#atlasQuick{display:none}
+body.fewPlayers #compPulse,body.fewPlayers #krajeCard,body.fewPlayers #hero>#atlasQuick,body.fewPlayers #atlasCollection{display:none}
 body.kidWeek #top #streakChip{display:none}
 #goldChip.goldOn{border-color:var(--c-gold);background:rgba(255,207,79,.16);color:var(--c-gold-soft);font-weight:800}
 .soonBtn{margin:10px 0 0;min-height:48px;padding:10px 16px;border-radius:99px;background:var(--c-action);color:var(--c-on-action);font-weight:800;font-size:calc(15px*var(--fs,1));border:0}
 .soonBtn[hidden]{display:none}
 body.ui2 #hero>.soonBtn{order:4}
 body.ui2.soonOn[data-moment="blizi"] #b-ar{background:rgba(255,255,255,.1);color:var(--c-white);border:1px solid var(--gline)}
+.huntLayout>#walkCard{grid-column:1/-1}

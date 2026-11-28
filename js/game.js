@@ -88,7 +88,8 @@ function skyAlbumRender(){
   if(done&&!COL.skyDone){COL.skyDone=Date.now();LS.set("ctl_col",COL);grantAch("skymaster");confetti(80)}
 }
 ACH.push({id:"skymaster",i:"🗺️",n:"Majster svojho neba",h:"Doplň celý Album tvojho neba",c:()=>false});
-{const atlas=$("atlasSection");if(atlas&&!$("skyAlbum")){const s=document.createElement("section");s.id="skyAlbum";s.className="card glass skyAlbum";s.setAttribute("aria-label","Album tvojho neba");atlas.before(s)}}
+// vnútri karty Atlasu, aby sa nezmenila mriežka Zbierky (na iPade sú Atlas a pokrok vedľa seba)
+{const shelf=$("showcase");if(shelf&&!$("skyAlbum")){const s=document.createElement("div");s.id="skyAlbum";s.className="skyAlbum";s.setAttribute("role","region");s.setAttribute("aria-label","Album tvojho neba");shelf.before(s)}}
 $("skyAlbum")?.addEventListener("click",e=>{
   const b=e.target.closest("[data-sky-k]");if(!b)return;const k=b.dataset.skyK;
   if(COL.types[k]&&COL.types[k].n){openCard(k);return}
