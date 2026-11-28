@@ -737,3 +737,51 @@ body.ui2 #hero>#firstWaveHint,body.ui2 #hero>#firstWaveAction{order:5}
 @media(max-width:440px){#top:has(#streakChip:not([hidden])) .logo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 #top .brandLockup{flex:0 1 auto;min-width:0}
 #top .hdR{flex:0 1 auto}
+
+/* 🎮 Herný audit 2027 (js/game.js) */
+.waveLoot{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.waveLoot li{padding:6px 10px;border-radius:12px;background:rgba(109,255,199,.12);border:1px solid rgba(109,255,199,.35);font-size:calc(13px*var(--fs,1));animation:lootIn .4s var(--d,0ms) both}
+@keyframes lootIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+.skyAlbum{padding:16px}
+.skyAlbumTitle{font:800 calc(18px*var(--fs,1))/1.2 var(--disp);margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.skyAlbumTitle small{font:700 calc(14px*var(--fs,1)) var(--body);color:var(--c-action)}
+.skyAlbumBar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 0 12px}
+.skyAlbumBar i{display:block;height:100%;background:var(--c-action);border-radius:99px;transition:width .5s}
+.skyAlbumGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.skySlot{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.25);font-size:calc(13px*var(--fs,1));text-align:left;color:var(--mut)}
+.skySlot span{flex:0 0 24px;height:24px;border-radius:99px;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:800}
+.skySlot.own{border-style:solid;border-color:rgba(109,255,199,.45);color:var(--c-white)}
+.skySlot.own span{background:var(--c-action);color:var(--c-on-action)}
+.gestureBtn{display:none;margin:8px auto 0;min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid rgba(109,255,199,.45);background:rgba(109,255,199,.1);color:var(--c-white);font-weight:700;font-size:calc(14px*var(--fs,1))}
+body.ui2[data-moment="nad"] #hero>.gestureBtn,body.gestureOn #hero>.gestureBtn{display:block;order:5}
+body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
+@keyframes waveArm{50%{box-shadow:0 0 0 8px rgba(109,255,199,.25)}}
+@media(prefers-reduced-motion:reduce){body.gestureOn #b-wave{animation:none}.waveLoot li{animation:none}}
+.guessScene{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 8px}
+.guessQ{font:800 calc(18px*var(--fs,1))/1.3 var(--disp);text-align:center;margin:0}
+.guessOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.guessOpts button{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);padding:6px}
+.guessOpts button svg{width:100%;height:100%}
+.guessOpts button.right{border-color:var(--c-action);background:rgba(109,255,199,.16)}
+.guessOpts button.wrong{border-color:var(--c-bad);opacity:.7}
+.postcardFace{text-align:center;padding:8px 4px}
+.postcardStamp{font-size:calc(48px*var(--fs,1));line-height:1}
+.postcardTo{margin:8px 0 0;color:var(--mut);font-size:calc(13px*var(--fs,1))}
+.postcardCity{font:900 calc(28px*var(--fs,1))/1.15 var(--disp);margin:4px 0 10px}
+.journalPostcards{margin:16px 12px;padding:16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--gline)}
+.journalPostcards h2{margin:0 0 8px;font-size:calc(16px*var(--fs,1))}
+.journalPostcards ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.journalPostcards li{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;align-items:center}
+.journalPostcards li span{grid-row:span 2;font-size:calc(22px*var(--fs,1))}
+.journalPostcards li small{color:var(--mut);font-size:calc(12px*var(--fs,1))}
+.walkCard{padding:16px;border:1px solid rgba(109,255,199,.4)}
+.walkHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.walkHead h2{margin:0;font:800 calc(16px*var(--fs,1)) var(--disp)}
+.walkHead span{color:var(--c-action);font-weight:800}
+.walkCard ul{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+.walkCard li{display:flex;gap:8px;align-items:center;font-size:calc(14px*var(--fs,1))}
+.walkCard li.ok{color:var(--c-action)}
+.walkCard li small{margin-left:auto;color:var(--mut)}
+.ritualLine{margin:6px 0 0;display:grid;gap:4px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
+.ritualLine[hidden]{display:none}
+body.ui2 #hero>.ritualLine{order:3}

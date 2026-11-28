@@ -406,6 +406,11 @@ await t("pripomienka preletu ISS", async () => {
   const r = await call("/api/remind", {id: A, tok: ha.tok, at: Date.now() + 3600e3, kind: "iss", dir: "juhozápadnej<script>", max: 55});
   assert.equal(r.s, 200);
   const row = db.prepare("SELECT body FROM reminders WHERE id=?").get(A); assert.ok(!row.body.includes("<"));
+  // 📮 pohľadnica z cieľa
+  const at = Date.now() + 2 * 3600e3;
+  assert.equal((await call("/api/remind", {id: A, tok: ha.tok, at, kind: "post", dest: "Londýn<b>", call: "RYR4KX<script>"})).s, 200);
+  const post = db.prepare("SELECT title, body FROM reminders WHERE id=? AND at=?").get(A, at);
+  assert.ok(post.title.includes("Londýn") && !post.title.includes("<") && post.body.includes("RYR4KX") && !post.body.includes("<"));
 });
 await t("detský režim zabráni novým odberom aj pripojeniu cez pozvánku", async () => {
   const id = "v2novydetskyprofil000001";

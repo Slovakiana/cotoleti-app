@@ -730,6 +730,11 @@ function openCard(k,reveal,form){
   modal.classList.add("on");bindTilt();
   if(!reveal||RM()){face();return}
   share.style.display="none";video.hidden=true;
+  // 🎮 nová kartička: najprv hádanka siluety (js/game.js), potom odhalenie
+  if(typeof reveal==="string"&&reveal.startsWith("Nová kartička")&&typeof cardGuessScene==="function"){
+    const ready=()=>art&&!art.done?Promise.race([art.p,new Promise(r=>setTimeout(r,1600))]):Promise.resolve();
+    if(cardGuessScene(root,k,r,()=>ready().then(()=>{if(modal.classList.contains("on")&&root.querySelector(".guessScene"))face()})))return;
+  }
   root.innerHTML=`<div class="revealScene ${r}"><button type="button" class="cardBack ${r}"><b aria-hidden="true">✈</b><span>Odhaliť kartičku</span></button></div>`;
   const back=root.querySelector(".cardBack");
   // otočenie počká na ilustráciu (najviac ~1,6 s), aby sa nová kartička ukázala hneď celá

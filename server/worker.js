@@ -134,7 +134,7 @@ async function liveFeed(url, timeout, token) {
   return {ac: ac.filter(currentAircraft), at: Math.min(Date.now(), at), bytes};
 }
 function elevDeg(km, altFt) { if (altFt == null || km == null) return null; const h = altFt * 0.3048, d = Math.max(km * 1000, 1); return Math.atan2(h - d * d / (2 * 6371e3), d) * 180 / Math.PI; }
-const APP_SCRIPTS = new Set(["core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "main"]);
+const APP_SCRIPTS = new Set(["core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "game", "main"]);
 const EV_STEPS = new Set(["open", "onboard", "gps_ok", "gps_deny", "manual", "wave1", "catch1", "catch5", "day2", "day7", "install", "push_ok", "share", "ref_join", "verified"]);
 const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), {status: s, headers: {...CORS, "Content-Type": "application/json", "Cache-Control": "no-store", ...h}});
 const cleanHex = h => String(h || "").toLowerCase().replace(/[^0-9a-f~]/g, "").slice(0, 8);
@@ -1830,6 +1830,12 @@ export class Sky extends DurableObject {
       if ((this.row("SELECT COUNT(*) AS c FROM reminders WHERE id=?", id) || {c: 0}).c >= 5) return json({error: "rate"}, 429);
       const nm = b.kind === "css" ? "Čínska stanica Tiangong" : "ISS";
       const dir = String(b.dir || "").replace(/[^a-záäčďéíĺľňóôŕšťúýž -]/gi, "").slice(0, 20), mx = Math.max(10, Math.min(90, Math.round(num(b.max, 30))));
+      if (b.kind === "post") {
+        // 📮 pohľadnica z cieľa: upozornenie, keď zamávané lietadlo pristane
+        const dest = cleanName(String(b.dest || ""), 40) || "cieľa", call = String(b.call || "").replace(/[^A-Z0-9]/gi, "").slice(0, 10);
+        this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, `📮 Pohľadnica z mesta ${dest}`, `Lietadlo ${call || ""}, ktorému si zamával(a), práve pristálo. Pozri si pohľadnicu v appke.`);
+        return json({ok: true});
+      }
       this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, `🛰️ ${nm} o 5 minút nad tebou`, `Pozri na ${dir || "oblohu"}, vystúpi až ${mx}° nad obzor. Jasná „hviezda“, ktorá nebliká.`);
       return json({ok: true});
     }
