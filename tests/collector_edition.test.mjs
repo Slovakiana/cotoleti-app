@@ -79,7 +79,7 @@ for(const set of vm.runInContext("SETS_T",ctx)){
 }
 const coverage=vm.runInContext(`[Object.keys(CARD_ILLUSTRATIONS).filter(k=>k.endsWith(":")).length,CATALOG.length,Object.values(EDITION_DESIGN).filter(d=>d[3]).length,EDS.length]`,ctx);
 console.log(`✓ Vlastné ilustrácie ${coverage[0]}/${coverage[1]} typov a ${coverage[2]}/${coverage[3]} edícií`);
-const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const html=(readFileSync(new URL("../index.html",import.meta.url),"utf8")+readFileSync(new URL("../lib/app.css",import.meta.url),"utf8"));
 assert.match(html,/Collector Edition v65/);
 console.log("✓ päť odlišných výtvarných motívov, poctivé odhalenia a osobný lov");
 // UX-04: ku každej ilustrácii existuje náhľad pre mriežku (lib/card-art/sm/)

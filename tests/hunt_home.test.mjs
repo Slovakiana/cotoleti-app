@@ -17,6 +17,6 @@ assert.equal(fn().kind,"done");
 c.collectorHuntModel=()=>({k:"",name:"",tier:"",done:false});
 assert.equal(fn().kind,"empty");
 assert.match(s,/HOOKS.live.push\(renderCollectorHuntHome\)/);
-const h=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const h=(readFileSync(new URL("../index.html",import.meta.url),"utf8")+readFileSync(new URL("../lib/app.css",import.meta.url),"utf8"));
 assert.match(h,/id="huntHome"/);assert.match(h,/id="huntHomeGo"/);
 console.log("✓ Osobný lov v hlavnom radare – stavy a reálny prelet");

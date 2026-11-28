@@ -1,7 +1,7 @@
 // Regresia: zberateľské rebríčky a pravdivé vysvetlenie limitov
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const html=(readFileSync(new URL("../index.html",import.meta.url),"utf8")+readFileSync(new URL("../lib/app.css",import.meta.url),"utf8"));
 const social=readFileSync(new URL("../js/social.js",import.meta.url),"utf8");
 const worker=readFileSync(new URL("../server/worker.js",import.meta.url),"utf8");
 

@@ -19,7 +19,7 @@ assert.match(first.title,/Vedieš/);
 const empty=model({div:null,players:0});
 assert.match(empty.title,/Nastúp/);
 assert.match(src,/SOC\.dv=\{t:Date\.now\(\),j\};SOC\.pulseRetry/,"súťažný pulz využíva serverovú divíziu");
-const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const html=(readFileSync(new URL("../index.html",import.meta.url),"utf8")+readFileSync(new URL("../lib/app.css",import.meta.url),"utf8"));
 assert.match(html,/id="compPulse"/);
 assert.match(html,/id="compPulseGo"/);
 console.log("✓ aktuálna divízia, rival, rozdiel a bezpečný fallback");

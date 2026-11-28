@@ -1,0 +1,37 @@
+/* Design tokeny appky Čo to letí? – jediný zdroj farieb, písma, medzier a zaoblení.
+   Pravidlá: akcia je vždy --c-action; farby vzácnosti len na kartičkách a radare; nič menšie ako --fs-xs.
+   Svetlý režim: stačí prepísať tieto premenné v :root[data-theme="light"] (pripravené, zatiaľ vypnuté). */
+:root{
+  /* plochy a text */
+  --c-bg:#05070f;
+  --c-surface-1:#0e1430;
+  --c-surface-2:#152a3a;
+  --c-surface-3:#26324a;
+  --c-line:#294260;
+  --c-text:#ebf0ff;
+  --c-text-2:#c9d3f0;
+  --c-text-3:#aebed4;
+  --c-white:#fff;
+  --c-black:#000;
+  /* akcia a značka */
+  --c-action:#6dffc7;
+  --c-action-soft:#a9f0cc;
+  --c-on-action:#04140e;
+  --c-brand:#f4d66f;
+  --c-accent-sky:#4fc3ff;
+  --c-accent-pink:#ff4fd8;
+  /* vzácnosť a odmeny */
+  --c-gold:#ffcf4f;
+  --c-gold-soft:#ffe49c;
+  --c-gold-pale:#fff3b0;
+  --c-gold-warm:#ffd681;
+  /* stav */
+  --c-good:#6dffc7;
+  --c-warn:#ffcf4f;
+  --c-bad:#ff4f6d;
+  /* typografia (px pred násobením --fs) */
+  --fs-xs:11px;--fs-sm:12px;--fs-md:14px;--fs-base:16px;--fs-lg:20px;--fs-xl:28px;--fs-2xl:40px;
+  /* priestor a zaoblenia */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-6:24px;--sp-8:32px;
+  --r-chip:12px;--r-card:20px;--r-sheet:28px;--r-pill:99px;
+}

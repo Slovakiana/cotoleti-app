@@ -1,7 +1,7 @@
 :root {
-  --brand-night: #101b2b;
-  --brand-signal: #f4d66f;
-  --brand-light: #f4f7fb;
+  --brand-night: var(--c-surface-1);
+  --brand-signal: var(--c-gold-warm);
+  --brand-light: var(--c-text);
 }
 body.n-warm { --brand-signal: #e0bb83; }
 body.n-red { --brand-signal: #deaaa1; }
@@ -32,7 +32,7 @@ body.n-red { --brand-signal: #deaaa1; }
 .brandMark::before { width: 5px; height: 5px; top: calc(50% - 2.5px); left: calc(50% - 2.5px); }
 .brandMark::after { width: 6px; height: 6px; right: -2px; top: 1px; }
 
-#top .logo { font-size: clamp(15px, 4.6vw, 19px); }
+#top .logo { font-size: clamp(15px, 4.6vw, 20px); }
 #top .hdR { min-width: 0; }
 #statusPill { min-width: 0; }
 #statusPill #status { overflow: hidden; text-overflow: ellipsis; }
@@ -46,7 +46,7 @@ body.n-red { --brand-signal: #deaaa1; }
 #onb {
   align-items: center;
   justify-content: safe center;
-  background: radial-gradient(ellipse at 70% 20%, #284763 0%, var(--brand-night) 45%, #0a121e 86%);
+  background: radial-gradient(ellipse at 70% 20%, var(--c-line) 0%, var(--brand-night) 45%, var(--c-on-action) 86%);
 }
 #onb::before {
   content: "";
@@ -59,9 +59,9 @@ body.n-red { --brand-signal: #deaaa1; }
 #onb h1 {
   margin: 9px 0 12px;
   color: var(--brand-light);
-  font-size: clamp(35px, 11vw, 70px);
+  font-size: clamp(36px, 11vw, 70px);
 }
-#onb .onbStory p { margin: 0; color: #d0daea; }
+#onb .onbStory p { margin: 0; color: var(--c-text-2); }
 .onbBrand {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(75px, 29%);
@@ -72,16 +72,19 @@ body.n-red { --brand-signal: #deaaa1; }
 .onbArtwork {
   padding: 12px 7px;
   border: 1px solid #546477;
-  border-radius: 22px;
+  border-radius: 24px;
   background: #bdc9e018;
 }
 .onbArtwork .onbSample { width: min(100%, 124px); margin: 0 auto; }
 #onb #go, #hero .acts #b-wave, #spotterShare {
-  background: var(--brand-signal);
-  color: #1c2230;
+  background: var(--c-action);
+  color: var(--c-on-action);
   box-shadow: none;
   min-height: 48px;
 }
+/* jedna farba akcie: zamávané = hotové (neutrálne), nedostupné = tlmené */
+#hero .acts #b-wave.waved { background: rgba(255,255,255,.1); color: var(--c-white); border: 1px solid var(--gline); }
+#hero .acts #b-wave:disabled { opacity: .55; }
 nav button.on i { color: var(--brand-signal); }
 
 .spotterIdentity {
@@ -93,12 +96,12 @@ nav button.on i { color: var(--brand-signal); }
   margin: 7px 0 14px;
   border: 1px solid var(--content-line);
   border-inline-start: 3px solid var(--brand-signal);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--content-panel);
 }
 .spotterIdentityName { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .spotterIdentityName > div { min-width: 0; }
-.spotterIdentity h2 { margin: 0; font: 800 calc(17px * var(--fs, 1))/1.35 var(--body); overflow-wrap: anywhere; }
+.spotterIdentity h2 { margin: 0; font: 800 calc(18px * var(--fs, 1))/1.35 var(--body); overflow-wrap: anywhere; }
 .spotterIdentity p { margin: 3px 0 0; color: var(--content-secondary); font-size: calc(13px * var(--fs, 1)); }
 .spotterStats {
   display: flex;
@@ -124,7 +127,7 @@ nav button.on i { color: var(--brand-signal); }
   box-sizing: border-box;
   padding: 16px;
   border: 1px solid var(--content-line);
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--content-panel);
   color: var(--brand-light);
 }
@@ -135,13 +138,13 @@ nav button.on i { color: var(--brand-signal); }
 .spotterPreview {
   margin: 12px 0;
   padding: 18px 14px;
-  border: 1px solid #726341;
+  border: 1px solid #6a5f39;
   border-radius: 12px;
-  background: radial-gradient(circle at right top, #2b4d65, var(--brand-night) 70%);
+  background: radial-gradient(circle at right top, var(--c-line), var(--brand-night) 70%);
 }
 .spotterPreview .brandLockup { color: var(--brand-signal); }
-.spotterPreview h3 { overflow-wrap: anywhere; font-size: calc(23px * var(--fs, 1)); margin: 12px 0 6px; }
-.spotterPreview p { color: #cdd9e7; margin: 7px 0 0; }
+.spotterPreview h3 { overflow-wrap: anywhere; font-size: calc(24px * var(--fs, 1)); margin: 12px 0 6px; }
+.spotterPreview p { color: var(--c-text-2); margin: 7px 0 0; }
 #spotterShareNameRow { display: flex; align-items: center; min-height: 44px; gap: 6px; }
 #spotterShare { width: 100%; }
 #spotterShareStatus:empty { display: none; }
