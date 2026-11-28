@@ -333,7 +333,7 @@ function heroEmpty(){
   // namiesto slepej uličky: čo sa blíži
   if(S.pos&&S.list&&S.list.length){
     const nx=S.list.map(a=>({a,p:approach(a)})).filter(x=>x.p&&x.p.t>20&&x.p.t<1200&&x.p.el!=null&&x.p.el>12).sort((x,y)=>x.p.t-y.p.t)[0];
-    if(nx){const m=Math.max(1,Math.round(nx.p.t/60));$("h-call").textContent="O "+m+" min priletí";$("h-type").textContent=titleOf(nx.a)+" · priletí zo smeru "+dirS(nx.a.bear)+" · "+Math.round(nx.p.el)+"° nad obzorom"}
+    if(nx){const m=Math.max(1,Math.round(nx.p.t/60));$("h-call").textContent="O "+m+" min priletí";$("h-type").textContent=titleOf(nx.a)+" · priletí zo smeru "+dirS(nx.a.bear)+" · "+(typeof UI2!=="undefined"&&UI2?elevWords(nx.p.el):Math.round(nx.p.el)+"° nad obzorom")}
   }
   $("h-quip").textContent="";["h-st3","h-dir","h-eta"].forEach(id=>$(id).style.display="none");
   $("b-wave").disabled=true;$("b-wave").style.opacity=.5;
@@ -377,7 +377,7 @@ function renderHeroLive(a){
   wave.style.opacity=disabled?.5:1;
   const el=Math.max(0,a.el??0);
   $("hero").classList.toggle("overhead",el>=60);
-  $("h-look").textContent=el>=75?t("overhead"):`Pozri na ${dirL(a.bear)} · ${nf(el)}° hore`;
+  $("h-look").textContent=el>=75?t("overhead"):`Pozri na ${dirL(a.bear)} · ${typeof UI2!=="undefined"&&UI2?elevWords(el):nf(el)+"° hore"}`;
   $("h-lookSub").textContent=S.heading!=null?"Šípka ukazuje, kam sa otočiť":"Ťukni na kompas a šípka ťa navedie";
   $("h-gauge").style.width=Math.min(100,el/90*100)+"%";
   $("arrow").style.transform=`rotate(${S.heading!=null?a.bear-S.heading:a.bear}deg)`;
@@ -405,7 +405,7 @@ function renderHeroLive(a){
   }
   $("flightDetailStatus").hidden=true;
   const ap=approach(a);eta.style.display="";
-  if(ap&&ap.t>3&&ap.t<900&&ap.el!=null&&ap.el>=20){const mm=Math.floor(ap.t/60),ss=Math.floor(ap.t%60);eta.innerHTML=`⏱ Najbližšie k tebe o <b>${mm?mm+" min ":""}${ss} s</b> · ${nf(ap.el)}° nad obzorom`;eta.classList.add("on")}
+  if(ap&&ap.t>3&&ap.t<900&&ap.el!=null&&ap.el>=20){const mm=Math.floor(ap.t/60),ss=Math.floor(ap.t%60);eta.innerHTML=`⏱ Najbližšie k tebe o <b>${mm?mm+" min ":""}${ss} s</b> · ${typeof UI2!=="undefined"&&UI2?elevWords(ap.el):nf(ap.el)+"° nad obzorom"}`;eta.classList.add("on")}
   else if(ap&&ap.t<=3&&ap.t>-60&&el>=40){eta.innerHTML="🎯 Práve je najbližšie k tebe!";eta.classList.add("on")}
   else eta.classList.remove("on");
 }

@@ -696,3 +696,19 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 #firstWaveAction[data-primary="true"]{width:100%;min-height:44px;color:var(--c-surface-1);background:var(--c-action-soft);font-weight:800}
 #b-wave[hidden],#b-ar[hidden],#fabWave[hidden]{display:none!important}
 .holoWrap.artWait [data-card-sil]{visibility:hidden}
+
+/* Redizajn 2027 · Fáza 2: moment na Love (body.ui2, stav v body[data-moment]) */
+body.ui2 #waveHint,body.ui2 #v-now .ui2Off{display:none}
+body.ui2 #hero .acts #b-reactions{flex:0 0 52px;padding-inline:0;font-size:calc(20px*var(--fs,1))}
+body.ui2 #hero{display:flex;flex-direction:column}
+body.ui2 #hero>*{order:6}
+body.ui2 #hero>.kick{order:1}
+body.ui2 #hero>.big{order:2}
+body.ui2 #hero>.sub,body.ui2 #hero>#h-position-age,body.ui2 #hero>#guess{order:3}
+body.ui2 #hero>#h-dir,body.ui2 #hero>#h-eta{order:4}
+body.ui2 #hero>.acts{order:5}
+body.ui2[data-moment="ticho"] #hero>.acts{display:none}
+body.ui2[data-moment="nad"] #hero .acts #b-wave{flex:3 1 0}
+body.ui2[data-moment="nad"] #b-wave{min-height:56px;font-size:calc(18px*var(--fs,1))}
+body.ui2[data-moment="blizi"] #b-ar{background:var(--c-action);color:var(--c-on-action);border:0}
+body.ui2[data-moment="blizi"] #hero .acts #b-wave:not(.waved){background:rgba(255,255,255,.1);color:var(--c-white);border:1px solid var(--gline)}

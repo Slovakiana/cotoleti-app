@@ -1,0 +1,22 @@
+// Redizajn 2027 · Fáza 2: stavy „momentu“ na Love musia sedieť s pravidlom mávania (od 10°).
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+const src=readFileSync(new URL("../js/moment.js",import.meta.url),"utf8");
+const pure=src.slice(src.indexOf("const MOMENT_WAVE_EL"),src.indexOf("function momentSoon"));
+const ctx={};vm.createContext(ctx);vm.runInContext(pure+";this.momentState=momentState;this.elevWords=elevWords;",ctx);
+const {momentState:ms,elevWords:ew}=ctx;
+assert.equal(ms(null,{}),"ticho","prázdna obloha");
+assert.equal(ms(null,{soon:120}),"blizi","lietadlo o 2 min");
+assert.equal(ms(null,{soon:900}),"ticho","o 15 min je ešte ticho");
+assert.equal(ms({el:42},{}),"nad","nad 10° sa dá mávať");
+assert.equal(ms({el:9.9},{}),"blizi","pod 10° ešte nie");
+assert.equal(ms({el:42},{stale:true}),"blizi","staré dáta – nemávať");
+assert.equal(ms({el:42},{manual:true}),"blizi","ručne zvolené mesto bez GPS");
+assert.equal(ms({el:42,emg:true},{}),"blizi","núdzový kód – hra vypnutá");
+assert.equal(ms({el:42},{waved:true}),"ulovene","po zamávaní");
+assert.equal(ew(80),"priamo nad hlavou");assert.equal(ew(5),"tesne nad obzorom");assert.equal(ew(-3),"tesne nad obzorom");
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+assert.ok(html.indexOf("js/moment.js")<html.indexOf("js/main.js"),"moment.js pred main.js");
+for(const id of ["b-wave","b-ar","sky","hero","h-dir"])assert.ok(html.includes(`id="${id}"`),id+" zostáva (smoke test)");
+console.log("✓ moment: 9 stavov oblohy a slová namiesto stupňov");
