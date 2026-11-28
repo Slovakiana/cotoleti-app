@@ -719,3 +719,14 @@ body.ui2[data-moment="blizi"] #hero .acts #b-wave:not(.waved){background:rgba(25
 .newsList li b{display:block;font-size:calc(14px*var(--fs,1))}
 .newsList li small{display:block;margin-top:4px;color:var(--mut);font-size:calc(13px*var(--fs,1))}
 #top .hdR .newsChip{flex:0 0 auto}
+
+/* Redizajn 2027 · Fáza 4: režim slnko, nabíjanie Mávni, pulz zóny */
+body.sun{--mut:rgba(255,255,255,.94);--mut2:rgba(255,255,255,.86)}
+body.sun .glass,body.sun .card{background:var(--c-surface-1);backdrop-filter:none;-webkit-backdrop-filter:none;border-color:rgba(255,255,255,.35)}
+body.sun #sky{filter:contrast(1.3) brightness(1.15)}
+body.sun #top .logo,body.sun .stageTxt{text-shadow:0 1px 2px var(--c-black)}
+body[data-sky="d"] #top .logo,body[data-sky="g"] #top .logo{text-shadow:0 1px 3px rgba(0,0,0,.6)}
+body.ui2[data-moment="blizi"] #hero .acts #b-wave:not(.waved){background-image:linear-gradient(90deg,rgba(109,255,199,.32) var(--charge,0%),transparent 0)}
+#stage.zonePulse::after{content:"";position:absolute;left:50%;top:55%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid var(--c-action);animation:zonePulse 1s ease-out forwards;pointer-events:none}
+@keyframes zonePulse{to{transform:scale(8);opacity:0}}
+@media(prefers-reduced-motion:reduce){#stage.zonePulse::after{display:none}}

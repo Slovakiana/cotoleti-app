@@ -27,3 +27,8 @@ console.log("✓ moment: 9 stavov oblohy a slová namiesto stupňov");
  assert.ok(c2.tc("Hotovo","#ff4f6d"),"červená = kritické");
  assert.ok(/id="newsM" role="dialog" aria-modal="true"/.test(html)&&html.includes('id="newsChip"'),"novinky v HTML");
  console.log("✓ oznámenia: kritické vždy, bežné pri návale do Noviniek");}
+// Fáza 4: teplo–zima
+{const i=src.indexOf("function warmWord"),j=src.indexOf("\n",i);const c3={};vm.createContext(c3);vm.runInContext(src.slice(i,j)+";this.w=warmWord;",c3);
+ assert.match(c3.w(5),/Pálí/);assert.match(c3.w(30),/Teplo/);assert.match(c3.w(170),/Zima/);
+ assert.ok(html.includes('id="t-sun"'),"prepínač Režim slnko");
+ console.log("✓ teplo–zima a režim slnko");}

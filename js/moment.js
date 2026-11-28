@@ -74,3 +74,34 @@ if(UI2&&typeof toast==="function"){
   const chip=$("newsChip");if(chip)chip.onclick=newsOpen;
   const close=$("newsClose");if(close)close.onclick=()=>closeModal($("newsM"));
 }
+
+/* Redizajn 2027 · Fáza 4: čitateľnosť vonku a spätná väzba bez čísel */
+function sunApply(){
+  const on=!!LS.get("ctl_sun",false);
+  document.body.classList.toggle("sun",on);
+  const t=$("t-sun");if(t){t.classList.toggle("on",on);t.setAttribute("aria-checked",String(on))}
+}
+if($("t-sun"))$("t-sun").onclick=()=>{LS.set("ctl_sun",!LS.get("ctl_sun",false));sunApply();haptic(10)};
+sunApply();
+// teplo–zima: podľa kompasu povie slovami, či sa hráč otáča správne
+function warmWord(diff){return diff<15?"🔥 Pálí – teraz pozri hore":diff<45?"Teplo – ešte kúsok":diff<100?"Vlažno – otoč sa viac":"Zima – otoč sa dozadu"}
+let momentPrev="",warmHot=false;
+function momentFeedback(){
+  if(!UI2)return;
+  const st=document.body.dataset.moment||"",a=S.top,wave=$("b-wave");
+  // nabíjanie tlačidla: ako sa lietadlo dvíha k 10°, plní sa
+  if(wave)wave.style.setProperty("--charge",(st==="nad"?100:a?Math.max(0,Math.min(100,(a.el??0)/MOMENT_WAVE_EL*100)):0).toFixed(0)+"%");
+  // vstup do zóny mávania: jedno zachvenie + pulz radaru
+  if(st==="nad"&&momentPrev&&momentPrev!=="nad"){
+    haptic([30,40,30]);
+    const stage=$("stage");if(stage&&!RM()){stage.classList.remove("zonePulse");void stage.offsetWidth;stage.classList.add("zonePulse")}
+  }
+  momentPrev=st;
+  if(a&&S.heading!=null&&(st==="nad"||st==="blizi")&&$("h-lookSub")){
+    const diff=Math.abs(((a.bear-S.heading)%360+540)%360-180);
+    $("h-lookSub").textContent=warmWord(diff);
+    if(diff<15&&!warmHot)haptic(20);
+    warmHot=diff<15;
+  }
+}
+if(UI2)for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>momentFeedback());
