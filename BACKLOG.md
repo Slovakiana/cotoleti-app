@@ -27,11 +27,11 @@
 - Context7, Serena a Repomix tu nejdú nainštalovať (inštalácia balíkov je vypnutá); Context7 sa dá pripojiť ako konektor na claude.ai.
 
 
-## 🎨 Ilustrácie – stav v121: 154/155 typov, 17/17 edícií
+## 🎨 Ilustrácie – hotové (v122): 155/155 typov, 17/17 edícií
 
-- Chýba len **Dornier 328** (D328): HIGH-wing twin-turboprop, T-tail – súbor `do328.webp`. Potom v teste collector_edition zmeniť príklad typu bez ilustrácie (D328).
-- Drobnosť: Blaník má na maľbe T-chvost (v skutočnosti klasický).
+- Nový typ v katalógu = nová maľba (`lib/card-art/<meno>.webp`, 960×640, zápis v CARD_ILLUSTRATIONS + sw.js, `python3 tests/make_thumbs.py`).
 - Nové edície pre 2028 → `ed-<id>.webp`, v EDITION_DESIGN štvrtá hodnota `true`.
+- Drobnosť: Blaník má na maľbe T-chvost (v skutočnosti klasický).
 
 ---
 

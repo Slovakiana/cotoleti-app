@@ -148,6 +148,7 @@ const CARD_ILLUSTRATIONS={
   "MI8:":"mi8",
   "H60:":"h60",
   "H47:":"chinook",
+  "D328:":"do328",
   "W3:":"w3",
   "M28:":"m28",
   "A124:":"an124",
