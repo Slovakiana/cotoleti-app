@@ -114,8 +114,9 @@ const SKY_PLANE=typeof Path2D==="function"?new Path2D("M0-1C.09-1 .11-.86 .11-.7
 function skySize(){const cv=$("sky");if(!cv)return;const d=Math.min(2,devicePixelRatio||1),r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
   SKY.d=d;SKY.W=r.width;SKY.H=r.height;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);
   const header=document.querySelector(".stageTxt").getBoundingClientRect(),bottom=document.querySelector(".radarCaption").getBoundingClientRect();
-  const top=header.bottom-r.top+8,end=bottom.top-r.top-7;
-  SKY.R=Math.max(32,Math.min((end-top)/2-16,SKY.W*.41,152));
+  // kruh smie siahať až k riadku s nadpisom (ten je v rohoch) – radar je čo najväčší, aby sa dalo trafiť prstom
+  const top=Math.min(header.top-r.top,header.bottom-r.top)+4,end=bottom.top-r.top-4;
+  SKY.R=Math.max(32,Math.min((end-top)/2-14,SKY.W/2-24,230));
   SKY.cx=SKY.W/2;SKY.cy=(top+end)/2;
   SKY.bgKey="";SKY.sw=null;SKY.paintedT=0;
   if(!SKY.mq&&window.matchMedia)SKY.mq=matchMedia("(prefers-reduced-motion: reduce)");
@@ -289,10 +290,10 @@ function skyFrame(){
   // ty
   c.fillStyle="#fff";c.beginPath();c.arc(cx,cy,4,0,7);c.fill();c.strokeStyle="rgba(255,255,255,.5)";c.lineWidth=1.5;c.beginPath();c.arc(cx,cy,8,0,7);c.stroke();
   // rozvinutý zhluk: lietadlá rozostúpené okolo miesta ťuku
-  if(SKY.fan&&performance.now()-SKY.fan.t<2500){const f=SKY.fan;c.fillStyle="rgba(5,8,15,.55)";c.beginPath();c.arc(f.x,f.y,f.r+26,0,7);c.fill();
+  if(SKY.fan&&performance.now()-SKY.fan.t<4000){const f=SKY.fan;c.fillStyle="rgba(5,8,15,.7)";c.beginPath();c.arc(f.x,f.y,f.r+34,0,7);c.fill();
     c.font="700 10px ui-monospace, Menlo, monospace";c.textAlign="center";c.textBaseline="top";
     for(const it of f.items){c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=1;c.beginPath();c.moveTo(f.x,f.y);c.lineTo(it.x,it.y);c.stroke();
-      c.fillStyle=it.hex===(S.top&&S.top.hex)?"#6dffc7":"#fff";c.beginPath();c.arc(it.x,it.y,9,0,7);c.fill();c.fillStyle="#fff";c.fillText(it.label,it.x,it.y+12)}}
+      c.fillStyle=it.hex===(S.top&&S.top.hex)?"#6dffc7":"#fff";c.beginPath();c.arc(it.x,it.y,13,0,7);c.fill();c.fillStyle="#fff";c.font="800 12px Inter, sans-serif";c.fillText(it.label,it.x,it.y+16)}}
   else if(SKY.fan)SKY.fan=null;
   SKY.pts=pts.map(q=>({hex:q.hex,x:q.x,y:q.y,cluster:!!q.cluster}));
   if(SKY.paintedT!==S.rawT){SKY.paintedT=S.rawT;renderRadarHeader(S.top)}
@@ -306,12 +307,12 @@ function skySelect(hex,silent){if(!hex||S.pick===hex&&silent)return;S.pick=hex;i
 function skyTap(ev){
   if(performance.now()-(SKY.dragT||0)<400)return;
   const r=$("sky").getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;
-  const f=SKY.fan&&performance.now()-SKY.fan.t<2500?SKY.fan:null;
-  if(f){const it=f.items.reduce((b,i)=>{const d=Math.hypot(i.x-x,i.y-y);return d<b.d?{i,d}:b},{i:null,d:30}).i;SKY.fan=null;if(it){SKY.fx={x:it.x,y:it.y,t:performance.now()};skySelect(it.hex);return}}
+  const f=SKY.fan&&performance.now()-SKY.fan.t<4000?SKY.fan:null;
+  if(f){const it=f.items.reduce((b,i)=>{const d=Math.hypot(i.x-x,i.y-y);return d<b.d?{i,d}:b},{i:null,d:40}).i;SKY.fan=null;if(it){SKY.fx={x:it.x,y:it.y,t:performance.now()};skySelect(it.hex);return}}
   // zhluk: viac lietadiel do 24 px od ťuku (alebo spoločná značka pod 10°) → rozvinúť do vejára
   const near=SKY.pts.filter(p=>Math.hypot(p.x-x,p.y-y)<24);
-  if(near.length>1&&!f){const rr=48,n=near.length,base=Math.atan2(SKY.cy-y,SKY.cx-x);
-    SKY.fan={x,y,r:rr,t:performance.now(),items:near.slice(0,8).map((p,i)=>{const an=base+(i-(Math.min(n,8)-1)/2)*(Math.PI/4);const a=S.list.find(q=>q.hex===p.hex);return {hex:p.hex,x:x+rr*Math.cos(an),y:y+rr*Math.sin(an),label:(a&&(a.call&&!a.priv?String(a.call).trim():a.type))||""}})};
+  if(near.length>1&&!f){const rr=60,n=near.length,base=Math.atan2(SKY.cy-y,SKY.cx-x);
+    SKY.fan={x,y,r:rr,t:performance.now(),items:near.slice(0,8).map((p,i)=>{const an=base+(i-(Math.min(n,8)-1)/2)*(Math.PI/3.2);const a=S.list.find(q=>q.hex===p.hex);return {hex:p.hex,x:x+rr*Math.cos(an),y:y+rr*Math.sin(an),label:(a&&(a.call&&!a.priv?String(a.call).trim():a.type))||""}})};
     haptic(8);return}
   const best=skyHit(x,y);
   if(best){SKY.fx={x:best.x,y:best.y,t:performance.now()};skySelect(best.hex)}

@@ -10,9 +10,9 @@ vm.createContext(ctx);
 vm.runInContext(cut("function dataSimple","function avApply")+cut("const fmtAlt","\n",)+"\n"+cut("const fmtSpd","\n")+"\n"+cut("const fmtVs","\n")+"\n"+cut("const LOCK_IN","function hudRender")+";this.r={dataSimple,unitsAv,fmtAlt,fmtSpd,fmtVs,aimError,skyLockState,setPitch:p=>{skyPitch=p}}",ctx);
 const r=ctx.r;
 // režim údajov
-assert.equal(r.dataSimple(),false,"predvolene údaje pre spotterov");
-store.ctl_data="simple";assert.equal(r.dataSimple(),true);assert.equal(r.unitsAv(),false,"jednoduchý režim = metre");delete store.ctl_data;
-// jednotky
+assert.equal(r.dataSimple(),true,"predvolene jednoduchý režim pre bežného hráča");assert.equal(r.unitsAv(),false,"jednoduchý režim = metre");
+store.ctl_data="spotter";assert.equal(r.dataSimple(),false);
+// jednotky (spotter)
 assert.equal(r.fmtAlt({alt:3353,fl:110}),"FL110");
 assert.equal(r.fmtSpd({spd:796,kt:430}),"430 kt");
 assert.equal(r.fmtVs({vr:-640}),"↓ 600 ft/min");assert.equal(r.fmtVs({vr:100}),"","vodorovný let bez šípky");

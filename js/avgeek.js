@@ -17,7 +17,8 @@ function typeSecret(a){return !!a&&!a.santa&&!revealAll()&&!!a.type&&a.type!=="?
 function typeShown(a,m){return typeSecret(a)?(FAM_SK[catGuess(a.type).fam]||"Neznáme lietadlo"):typeName(a,m)}
 function typeCode(a){return typeSecret(a)?"?":(a&&a.type)||""}
 function destSecret(a){return !!a&&!revealAll()&&!!S.guess&&typeof guessReady==="function"&&guessReady()&&typeof GUESSED!=="undefined"&&!GUESSED[a.hex]&&!!routeOf(a)}
-function dataSimple(){return (typeof KID==="function"&&KID())||LS.get("ctl_data","spotter")==="simple"}
+// predvolene Jednoduché (bežný hráč); údaje pre spotterov sa zapínajú v nastaveniach
+function dataSimple(){return (typeof KID==="function"&&KID())||LS.get("ctl_data","simple")!=="spotter"}
 function unitsAv(){return LS.get("ctl_units",dataSimple()?"metric":"av")==="av"}
 function avApply(){
   const simple=dataSimple();
