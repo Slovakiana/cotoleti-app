@@ -1042,7 +1042,6 @@ def main():
                 // aerolinky sa zbierajú ďalej, ale album je v Hangári (Denník = chronológia)
                 setView("col");
                 await journalAssets.brands.pending;
-                renderAirlineAlbum();
                 const air=$("airlineAlbum");
                 if (air.querySelector('.journalBrand.owned[data-journal-entry="RYR"] .journalMonogram')?.textContent!=="RYR"||
                     air.querySelector('.journalBrand.fresh[data-journal-entry="WZZ"] .journalMonogram')?.textContent!=="WZZ"||
