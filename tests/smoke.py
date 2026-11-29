@@ -858,6 +858,10 @@ def main():
                     throw Error("Mávnutie nemá okamžitú odozvu");
                 if (S.top!==selected) throw Error("Zmenil sa vybraný let");
             }""")
+            # nová kartička najprv ukáže hádanku siluety (js/game.js) – preskoč ju
+            pg.wait_for_function("() => document.querySelector('#cardBig h2') || document.querySelector('#cardBig [data-guess-skip]')", timeout=7000)
+            if pg.locator("#cardBig [data-guess-skip]").count():
+                pg.click("#cardBig [data-guess-skip]")
             pg.locator("#cardBig h2").wait_for(timeout=7000)
             pg.evaluate("""async () => {
                 const h=$("cardBig").querySelector("h2");
