@@ -826,13 +826,15 @@ HOOKS.caught.push((a,r,{upgrading})=>{
   // Dochované formy patria k pôvodnému pozorovaniu, nie k neskoršiemu dohľadaniu typu.
   if(upgrading){LS.set("ctl_col",COL);return}
   v.forms=v.forms||{};const sa=typeof SPACE!=="undefined"?SPACE.sunAlt():null,c=COL.cx&&COL.cx[a.hex],fm=v.forms,got=[];
-  const set=(k)=>{if(!fm[k]){fm[k]=Date.now();got.push(FORMS.find(f=>f[0]===k))}};
+  const met=[],set=(k)=>{met.push(k);if(!fm[k]){fm[k]=Date.now();got.push(FORMS.find(f=>f[0]===k))}};
   if(sa!=null&&sa<-6&&a.el>=20)set("n");
   if(sa!=null&&sa>-4&&sa<6)set("g");
   if(a.el>=80)set("z");
   if(c&&c.dc==="SK")set("h");
   try{if(WX&&WX.data&&WX.data.current&&WX.data.current.temperature_2m<0)set("f")}catch(e){}
   if(fm.n&&!v.night)v.night=fm.n;
+  // Denník: forma tohto konkrétneho stretnutia (nová aj už získaná)
+  if(c&&met.length)c.fm=got.length?got[0][0]:met[0];
   if(got.length&&WB&&ty!=="?"){
     WB.form=got[0][0];
     WB.special=WB.special||"Nová forma · "+got[0][2];

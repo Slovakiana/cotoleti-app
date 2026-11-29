@@ -479,7 +479,11 @@ async function doWave1(e,a,observation){LASTWAVE=null;
   const credit=()=>{
     SOC.waved[key]=e;waveBatchStart(a.hex);
     // úlovok = zamávanie (nie automaticky, keď appka len beží)
+    const known=!!COL.hex[a.hex]&&!missingTypeCatch(a.hex);
     if(!COL.hex[a.hex]||missingTypeCatch(a.hex)){if((a.el??0)>=10)tryCatch(a);else{WB.low=a.el??0;SOC.lowWatch={hex:a.hex,t:Date.now()}}}
+    // Denník: reakcia k stretnutiu a opätovné stretnutie s tým istým strojom v iný deň
+    if(COL.cx?.[a.hex]&&!COL.cx[a.hex].rx)COL.cx[a.hex].rx=e;
+    if(known&&(a.el??0)>=10&&typeof journalRemeet==="function")journalRemeet(a);
     if(typeof streakTouch==="function")streakTouch();
     for(const k of Object.keys(SOC.waved))if(k.slice(0,10)!==dayKey())delete SOC.waved[k];
     LS.set("ctl_waved",SOC.waved);

@@ -553,7 +553,11 @@ function journalRouteFields(route){
     dest:citySk(route?.destination.municipality||route?.destination.name),
     ap:route?.destination.iata_code||"",
     dc:route?.destination.country_iso_name||route?.destination.iso_country||"",
-    oc:route?.origin.country_iso_name||route?.origin.iso_country||""
+    oc:route?.origin.country_iso_name||route?.origin.iso_country||"",
+    // Denník: letisko odletu a približná poloha cieľa (0,1°) pre trasu, rekord vzdialenosti a vejár ciest
+    oa:route?.origin.iata_code||"",
+    ...(Number.isFinite(+route?.destination.latitude)&&Number.isFinite(+route?.destination.longitude)&&route?.destination.latitude!==""?
+      {dlat:Math.round(route.destination.latitude*10)/10,dlon:Math.round(route.destination.longitude*10)/10}:{})
   };
 }
 async function completeJournalCatch(a,collection,t){

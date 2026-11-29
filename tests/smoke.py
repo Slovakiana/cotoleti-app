@@ -796,14 +796,8 @@ def main():
                 if(box("stage").right>box("hero").left||box("nearCard").top<box("stage").bottom)
                     throw Error("Lov nemá na širokom okne radar a detail vedľa seba");
                 setView("col");
-                if(box("atlasSection").right>box("b-wrapped").left)
-                    throw Error("Atlas a pokrok nie sú na iPade vedľa seba");
-                const report=$("b-wrapped");
-                report.focus();
-                report.click();
-                if(!$("wrap").classList.contains("on")||$("wrap").getAttribute("role")!=="dialog")
-                    throw Error("Súhrn nemá konzistentný vstup do dialógu");
-                $("wclose").click();
+                if(box("atlasSection").right>box("airlineSection").left)
+                    throw Error("Atlas a aerolinky nie sú na iPade vedľa seba");
                 const saved=LOG;
                 try{
                     LOG=[{t:Math.floor(Date.now()/1000),ty:"A320"}];
@@ -820,7 +814,7 @@ def main():
             }""")
             pg.set_viewport_size({"width": 390, "height": 844})
             pg.evaluate("""() => {
-                if(S.view!=="col"||$("b-wrapped").getBoundingClientRect().top<$("atlasSection").getBoundingClientRect().bottom)
+                if(S.view!=="col"||$("airlineSection").getBoundingClientRect().top<$("atlasSection").getBoundingClientRect().bottom)
                     throw Error("Po zúžení okna sa nezachovala záložka a poradie Zbierky");
                 setView("now");
             }""")
@@ -1033,7 +1027,7 @@ def main():
                 if (S.view!=="journal"||!map?.querySelector('[data-journal-entry="FR"].fresh .journalPulse')||
                     !map.querySelector('[data-journal-entry="IT"]')||map.querySelector('[data-journal-entry="AT"]')||
                     !host.textContent.includes("Taliansko")||!host.textContent.includes("Francúzsko")||
-                    host.querySelector(".albumExtras").open||albums.destinations.FR.fresh)
+                    !$("passSheet").open||albums.destinations.FR.fresh)
                     throw Error("Mapa, jednorazové odhalenie alebo historické pečiatky vyzerajú nesprávne");
                 host.querySelector('[data-journal-map="europe"]').click();
                 if (!(host.querySelector(".journalMapStage svg").viewBox.baseVal.width<500))
@@ -1044,29 +1038,33 @@ def main():
                     !$("journalDetailBody").textContent.includes("WMT123"))
                     throw Error("Pečiatka stratila detail prvého letu");
                 $("journalDetail").close();
-                document.querySelector('[data-journal="al"]').click();
+                $("passSheet").close();
+                // aerolinky sa zbierajú ďalej, ale album je v Hangári (Denník = chronológia)
+                setView("col");
                 await journalAssets.brands.pending;
-                if (host.querySelector('.journalBrand.owned[data-journal-entry="RYR"] .journalMonogram')?.textContent!=="RYR"||
-                    host.querySelector('.journalBrand.fresh[data-journal-entry="WZZ"] .journalMonogram')?.textContent!=="WZZ"||
-                    host.querySelector(".journalBrand img")||!host.textContent.includes("Wizz Air"))
+                renderAirlineAlbum();
+                const air=$("airlineAlbum");
+                if (air.querySelector('.journalBrand.owned[data-journal-entry="RYR"] .journalMonogram')?.textContent!=="RYR"||
+                    air.querySelector('.journalBrand.fresh[data-journal-entry="WZZ"] .journalMonogram')?.textContent!=="WZZ"||
+                    air.querySelector(".journalBrand img")||!air.textContent.includes("Wizz Air"))
                     throw Error("Album neukázal typografické značky a nové odhalenia");
-                host.querySelector('button[data-journal-entry="RYR"]').click();
+                air.querySelector('button[data-journal-entry="RYR"]').click();
                 if (!$("journalDetailBody").textContent.includes("Waterford")||
                     !$("journalDetailBody").querySelector(".journalSource"))
                     throw Error("Kartička aerolinky nemá zaujímavosť");
                 $("journalDetail").close();
-                host.querySelector('[data-journal-filter="all"]').click();
+                air.querySelector('[data-journal-filter="all"]').click();
                 for(const code of ["MSC","MNE","AXE","TVS","PGT","KMM","UZB"]){
-                    if(host.querySelector('[data-journal-entry="'+code+'"] .journalMonogram')?.textContent!==code)
+                    if(air.querySelector('[data-journal-entry="'+code+'"] .journalMonogram')?.textContent!==code)
                         throw Error("V katalógu chýba značka dopravcu "+code);
                 }
                 for(const code of ["JAL","LOT","KMM","UZB"]){
-                    host.querySelector('button[data-journal-entry="'+code+'"]').click();
+                    air.querySelector('button[data-journal-entry="'+code+'"]').click();
                     if(!$("journalDetailBody").querySelector(".journalFact")||!$("journalDetailBody").querySelector(".journalSource"))
                         throw Error("V katalógu chýba zaujímavosť alebo zdroj dopravcu "+code);
                     $("journalDetail").close();
                 }
-                if (host.querySelector(".journalAirlines").getBoundingClientRect().right>document.documentElement.clientWidth)
+                if (air.querySelector(".journalAirlines").getBoundingClientRect().right>document.documentElement.clientWidth)
                     throw Error("Album preteká mimo obrazovku");
                 journalFilter="mine";
                 setView("col");
@@ -1075,21 +1073,20 @@ def main():
             for width in (320, 1440):
                 pg.set_viewport_size({"width": width, "height": 900})
                 pg.evaluate("""(width) => {
-                    journalMode="ct";
                     setView("journal");
                     const page=$("v-journal").getBoundingClientRect();
+                    if(page.left<12||page.right>width-12)throw Error("Denník preteká pri "+width+" px");
+                    openPassSheet();
+                    const sheet=$("passSheet").getBoundingClientRect();
                     const map=$("journalAlbum").querySelector(".journalMapStage").getBoundingClientRect();
-                    const album=$("journalAlbum");
-                    const side=album.querySelector(".journalStampList,.journalEmpty").getBoundingClientRect();
-                    const fits=page.left>=12&&page.right<=width-12&&map.height<=431&&map.right<=page.right;
-                    const expected=width<880?Math.abs(map.width-page.width)<=3:side.left>map.right;
-                    if(!fits||!expected)throw Error("Denník alebo mapa preteká pri "+width+" px");
-                    journalMode="al";
-                    renderJournal();
-                    const cards=$("journalAlbum").querySelectorAll(".journalBrand");
+                    if(map.height>431||map.right>sheet.right||sheet.right>width||sheet.left<0)
+                        throw Error("Mapa pasu preteká pri "+width+" px");
+                    $("passSheet").close();
+                    setView("col");
+                    renderAirlineAlbum();
+                    const cards=$("airlineAlbum").querySelectorAll(".journalBrand");
                     if(cards.length<2||cards[0].getBoundingClientRect().top!==cards[1].getBoundingClientRect().top)
                         throw Error("Dve logá sa nezmestia vedľa seba pri "+width+" px");
-                    setView("col");
                 }""", width)
             pg.set_viewport_size({"width": 390, "height": 844})
             pg.emulate_media(reduced_motion="reduce")
@@ -1107,11 +1104,14 @@ def main():
                 await new Promise(resolve=>setTimeout(resolve,0));
                 if (COL.cx[aircraft.hex].dc!=="AU"||!COL.albums.destinations.AU)
                     throw Error("Neskorá trasa nedoplnila pas");
-                journalMode="ct";
                 setView("journal");
+                openPassSheet();
                 const glow=$("journalAlbum").querySelector('[data-journal-entry="AU"].fresh .journalPulse');
                 if(!glow||getComputedStyle(glow).animationName!=="none")
                     throw Error("Mapa nerešpektuje obmedzenie pohybu");
+                $("passSheet").close();
+                if(!$("logFeed").querySelector('[data-log="aa123b:0"]'))
+                    throw Error("Stretnutie chýba v prúde Denníka");
                 if(catchAirline({call:"SAF123"},{callsign_icao:"SAF123",airline:{icao:"SAF",name:"Test Airways"}}).an!=="Test Airways"||
                     catchAirline({call:"SAF123"},{callsign_icao:"SAF124",airline:{icao:"SAF",name:"Test Airways"}}).an)
                     throw Error("Katalóg nerozlišuje overený ICAO kód a cudziu trasu");

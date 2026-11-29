@@ -328,6 +328,7 @@ function boardingPass(k,v){
     <dl class="bpGrid"><div><dt>Prvé stretnutie</dt><dd class="mono">${esc(first)}</dd></div><div><dt>Vyrába sa od</dt><dd class="mono">${c?.year||"—"}</dd></div>
       <div><dt>Motory</dt><dd class="mono">${esc(engineText(c?.fam||catGuess(k).fam))}</dd></div><div><dt>Nad Slovenskom</dt><dd>${dots}</dd></div></dl>
     ${v.n?`<div class="bpQR" id="bpQR" aria-label="QR kód odkazu na kartičku"></div>`:""}
+    ${v.n&&typeof journalShow==="function"?`<button type="button" class="bpLog" data-log-type="${esc(k)}">Všetky stretnutia s týmto typom ›</button>`:""}
   </section>`;
 }
 async function boardingQR(k){
@@ -342,3 +343,5 @@ async function boardingQR(k){
     det.insertAdjacentHTML("beforebegin",boardingPass(cardK,COL.types[cardK]));boardingQR(cardK);
   }).observe(root,{childList:true});
 }
+
+$("cardBig")?.addEventListener("click",e=>{const b=e.target.closest("[data-log-type]");if(!b)return;closeModal($("cardM"));journalShow({ty:b.dataset.logType})});

@@ -94,8 +94,8 @@ function renderWeekEntry(){
     Object.values(COL.cx||{}).some(e=>weekContains(period,e?.t))||
     Object.values(COL.types).some(v=>v?.n&&weekContains(period,v.fp?.t||v.first));
   const unread=possible&&LS.get("ctl_wrSeen","")!==period.from;
-  for(const id of ["weekNew","weekJournalNew"]){
-    const label=$(id);
+  for(const id of ["weekJournalNew"]){
+    const label=$(id);if(!label)continue;
     label.hidden=!unread;
     label.textContent=unread?"Nový súhrn":"";
   }
@@ -129,7 +129,7 @@ function wrShow(i){
   $("wnext").disabled=WR.i===WR.slides.length-1;
   $("weekNav").hidden=WR.slides.length<=1;
 }
-$("b-wrapped").onclick=$("b-wrapped-journal").onclick=openWrapped;
+$("b-wrapped-journal").onclick=openWrapped;
 $("weekSwitch").onclick=()=>{WR.previous=!WR.previous;renderWeek(weekModel(WR.previous))};
 $("wnext").onclick=()=>wrShow(WR.i+1);
 $("wprev").onclick=()=>wrShow(WR.i-1);
