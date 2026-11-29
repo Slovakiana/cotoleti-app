@@ -158,6 +158,8 @@ dialog.logSheet[open]{animation:logSheetIn var(--dur-2) var(--ease-sheet)}
 .logSheetActs{display:grid;gap:8px;margin-top:14px}
 .logSheetActs .btn{min-height:52px;width:100%}
 .bpLog{display:block;width:calc(100% - 28px);min-height:48px;margin:0 14px 14px;border-radius:12px;border:1px solid var(--gline);background:transparent;color:var(--c-text);font-weight:700}
-.airlineSection .journalAirlines{margin:0}
+.airlineSection .journalAirlines{margin:0;border:0;border-radius:0;background:none}
+.airlineSection .journalBrandGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:8px;padding:4px 0 0}
+.airlineSection .journalAirHead{padding-inline:0}
 body.dataSimple .logTime small{display:none}
 @media(prefers-reduced-motion:reduce){.logTicket.printing,dialog.logSheet[open],.logRow.flash{animation:none}}
