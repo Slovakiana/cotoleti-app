@@ -70,7 +70,7 @@ addEventListener("storage",event=>{
 function lsWrite(k,s){if(!storageCurrent())return false;try{localStorage.setItem(k,s);return true}catch(e){
   try{const L=JSON.parse(localStorage.getItem("ctl_log")||"[]");if(Array.isArray(L)&&L.length>50)localStorage.setItem("ctl_log",JSON.stringify(L.slice(-Math.floor(L.length/2))));localStorage.removeItem("ctl_seenT");localStorage.removeItem("ctl_seen")}catch(x){}
   try{localStorage.setItem(k,s);return true}catch(x){try{navigator.sendBeacon&&navigator.sendBeacon("https://cotoleti-app.radovan-kudela.workers.dev/api/err",JSON.stringify({m:"quota "+k+" "+s.length}))}catch(y){}
-    if(!lsWrite.warned){lsWrite.warned=1;setTimeout(()=>typeof toast==="function"&&toast("⚠️ Pamäť mobilu je plná","Úlovok sa nemusel uložiť – uvoľni miesto v Safari"),500)}return false}}}
+    if(!lsWrite.warned){lsWrite.warned=1;setTimeout(()=>typeof toast==="function"&&toast("⚠️ Pamäť mobilu je plná","Stretnutie sa nemuselo uložiť – uvoľni miesto v Safari"),500)}return false}}}
 const sameCollectionValue=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 const collectionObject=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 function mergeCollectionValue(base,local,current,path=[]){
@@ -157,7 +157,7 @@ const TX={
   emptySub:["Piloti majú pauzu. O chvíľu niečo preletí – alebo zväčši okruh.","Ľem mraki. Skus vekši okruh."],
   look:["POZRI HORE 👆","HĽEDZ HORE 👆"],
   overhead:["Je priamo nad tebou!","Je pravo nad tebu!"],
-  caught:["Ulovené!","Mace ho!"],
+  caught:["Je tvoje!","Mace ho!"],
 };
 const t=k=>TX[k][S.vych?1:0];
 
@@ -210,7 +210,7 @@ const isMil=a=>!!(a&&(a.mil||MIL_CALL.test(String(a.call||"").toUpperCase())));
 const RAR={c:{n:"Bežná",p:3,col:"#b8c4dc",s:"●"},u:{n:"Nezvyčajná",p:8,col:"#5ee08a",s:"◆"},r:{n:"Vzácna",p:25,col:"#4fa3ff",s:"▲"},e:{n:"Epická",p:45,col:"#b56bff",s:"⬟"},l:{n:"Legendárna",p:80,col:"#ffcf4f",s:"♛"}};
 const RORD={c:0,u:1,r:2,e:3,l:4};
 const isHeli=a=>a.cat==="A7"||HELI.has(a.type);
-// vzácnosť TYPU (kartička má vždy rovnakú, nezávisle od prvého úlovku)
+// vzácnosť TYPU (kartička má vždy rovnakú, nezávisle od prvého stretnutia)
 function typeTier(t){
   if(!t)return "c";
   if(LEG.has(t))return "l";if(EPIC.has(t))return "e";if(RARE.has(t))return "r";
@@ -484,11 +484,11 @@ try{if(!COL.v7){const tg=new Set(Object.values(T_ALIAS)),cnt={};for(const c of O
 // iná karta/okno zmenilo zbierku -> načítaj, nech sa navzájom neprepisujú
 addEventListener("storage",e=>{if(e.key==="ctl_col"&&e.newValue){try{const v=JSON.parse(e.newValue);for(const k of ["hex","types","pts","ach","n","om","cx","albums","mi","ed","lvlB","lvlFloor","lvlSeen"])if(k in v)COL[k]=v[k];if(S.view==="col"&&typeof renderCol==="function")renderCol();if(S.view==="journal"&&typeof renderJournal==="function")renderJournal()}catch(x){}}});
 const ACH=[
-  {id:"first",i:"🐣",n:"Prvý úlovok",h:"Zamávaj prvému lietadlu (aspoň 10° nad obzorom)",c:()=>COL.n>=1,pr:()=>[COL.n,1]},
-  {id:"ten",i:"🔟",n:"Desiatka",h:"Ulov 10 lietadiel",c:()=>COL.n>=10,pr:()=>[COL.n,10]},
-  {id:"fifty",i:"🦅",n:"Spotter",h:"Ulov 50 lietadiel",c:()=>COL.n>=50,pr:()=>[COL.n,50]},
-  {id:"hundred",i:"💯",n:"Stovka",h:"Ulov 100 lietadiel",c:()=>COL.n>=100,pr:()=>[COL.n,100]},
-  {id:"types10",i:"📚",n:"10 typov",h:"Ulov 10 rôznych typov lietadiel (darované 🤝 sa nerátajú)",c:()=>ownTypes()>=10,pr:()=>[ownTypes(),10]},
+  {id:"first",i:"🐣",n:"Prvé stretnutie",h:"Zamávaj prvému lietadlu (aspoň 10° nad obzorom)",c:()=>COL.n>=1,pr:()=>[COL.n,1]},
+  {id:"ten",i:"🔟",n:"Desiatka",h:"Zamávaj 10 lietadlám",c:()=>COL.n>=10,pr:()=>[COL.n,10]},
+  {id:"fifty",i:"🦅",n:"Spotter",h:"Zamávaj 50 lietadlám",c:()=>COL.n>=50,pr:()=>[COL.n,50]},
+  {id:"hundred",i:"💯",n:"Stovka",h:"Zamávaj 100 lietadlám",c:()=>COL.n>=100,pr:()=>[COL.n,100]},
+  {id:"types10",i:"📚",n:"10 typov",h:"Stretni 10 rôznych typov lietadiel (darované 🤝 sa nerátajú)",c:()=>ownTypes()>=10,pr:()=>[ownTypes(),10]},
   {id:"wide",i:"🐋",n:"Obor",h:"Zamávaj veľkému lietadlu (A330, A350, 777, 787, 747, A380…)",c:e=>e&&BIG.has(e.type)},
   {id:"a380",i:"👑",n:"Kráľ oblohy (A380)",h:"Zamávaj Airbusu A380 (lieta napr. Emirates)",c:e=>e&&e.type==="A388"},
   {id:"jumbo",i:"🐘",n:"Jumbo (747)",h:"Zamávaj Boeingu 747 (často nákladný Cargolux, Atlas…)",c:e=>e&&/^B74/.test(e.type)},
@@ -497,13 +497,13 @@ const ACH=[
   {id:"cargo",i:"📦",n:"Tvoj balík",h:"Zamávaj nákladnému lietadlu (DHL, UPS, FedEx, Cargolux…)",c:e=>e&&CARGO_RX.test(airlineOf(e))},
   {id:"night",i:"🦉",n:"Nočná sova",h:"Zamávaj lietadlu po zotmení",c:e=>e&&typeof SPACE!=="undefined"&&SPACE.sunAlt()<-6},
   {id:"zenith",i:"🎯",n:"Presne nad hlavou",h:"Zamávaj lietadlu vyššie ako 80° – takmer kolmo nad tebou",c:e=>e&&e.el>=80},
-  {id:"legend",i:"🌟",n:"Legenda",h:"Ulov Legendárnu kartičku (♛)",c:e=>e&&rarity(e)==="l"},{id:"epic",i:"⬟",n:"Epický úlovok",h:"Ulov Epickú kartičku (⬟) – napr. vojenský transport",c:e=>e&&rarity(e)==="e"},{id:"om5",i:"🇸🇰",n:"Slovenské krídla",h:"Zamávaj 5 slovenským lietadlám (registrácia OM-)",c:()=>Object.keys(COL.om||{}).length>=5,pr:()=>[Object.keys(COL.om||{}).length,5]},{id:"om15",i:"🛩️",n:"Domáca letka (15 × OM-)",h:"Zamávaj 15 slovenským lietadlám (OM-)",pr:()=>[Object.keys(COL.om||{}).length,15],c:()=>Object.keys(COL.om||{}).length>=15},
+  {id:"legend",i:"🌟",n:"Legenda",h:"Získaj Legendárnu kartičku (♛)",c:e=>e&&rarity(e)==="l"},{id:"epic",i:"⬟",n:"Epické stretnutie",h:"Získaj Epickú kartičku (⬟) – napr. vojenský transport",c:e=>e&&rarity(e)==="e"},{id:"om5",i:"🇸🇰",n:"Slovenské krídla",h:"Zamávaj 5 slovenským lietadlám (registrácia OM-)",c:()=>Object.keys(COL.om||{}).length>=5,pr:()=>[Object.keys(COL.om||{}).length,5]},{id:"om15",i:"🛩️",n:"Domáca letka (15 × OM-)",h:"Zamávaj 15 slovenským lietadlám (OM-)",pr:()=>[Object.keys(COL.om||{}).length,15],c:()=>Object.keys(COL.om||{}).length>=15},
   {id:"iss",i:"🛰️",n:"ISS na vlastné oči",h:"Keď je tma a ISS preletí nad tebou, maj otvorenú appku",c:()=>false},
   {id:"shazam",i:"👂",n:"Čo to hučí?",h:"Ťukni na 👂 Čo to hučí?, keď počuješ lietadlo",c:()=>false},
   {id:"video",i:"🎬",n:"Režisér oblohy",h:"Natoč video v AR kamere alebo 🎬 pri kartičke",c:()=>false},
   {id:"home",i:"🏠",n:"Domov na Slovensko",h:"Zamávaj lietadlu, ktoré letí na Slovensko",c:e=>{const m=e&&S.meta.get(e.hex);return !!(m&&m.route&&m.route.destination&&m.route.destination.country_iso_name==="SK")}},
 ];
-const LEVELS=["Nováčik","Zvedavec","Mávač lietadlám","Pozorovateľ z okna","Spotter z balkóna","Lovec kondenzačiek","Expert od plota","Kapitán z gauča","Navigátor z lavičky","Pán oblohy","Strážca trate","Legenda z Ivanky","Šerif letových ciest","Majster radaru","Nebeský šaman","Veliteľ oblakov","Tatranský orol","Duch stratosféry","Admirál oblohy","Legenda Slovenska"];
+const LEVELS=["Nováčik","Zvedavec","Mávač lietadlám","Pozorovateľ z okna","Spotter z balkóna","Zberateľ kondenzačiek","Expert od plota","Kapitán z gauča","Navigátor z lavičky","Pán oblohy","Strážca trate","Legenda z Ivanky","Šerif letových ciest","Majster radaru","Nebeský šaman","Veliteľ oblakov","Tatranský orol","Duch stratosféry","Admirál oblohy","Legenda Slovenska"];
 LEVELS.push("Strážca Dunaja","Vietor z Tatier","Pilot Váhu","Navigátor Hrona","Pán Kriváňa","Duch Gerlachu","Hviezdny pútnik","Kapitán Slovenska","Veterán vzduchu","Šampión oblohy","Majster mávania","Orol Malej Fatry","Sokol Slovenského raja","Kráľ Pienin","Dráčik Vysokých Tatier","Patrón letísk","Hviezda Ivanky","Admirál Barca","Kozmický spotter","Mýtus oblohy","Nebeský veľmajster","Oko Karpát","Vládca prúdových vetrov","Hrdina oblohy","Večná legenda","Hviezda letiska","Kniha rekordov","Živá legenda","Obloha sama","Absolútny spotter");
 // nová krivka (pomalšia, férovejšia) – nikto pri prechode neklesne (COL.lvlFloor)
 const lvlPts=l=>Math.round(12*Math.pow(l,2.5));
@@ -514,7 +514,7 @@ const ROM=["II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV
 if(!COL.v6){let o=0;while(Math.round(10*Math.pow(o+1,1.8))<=COL.pts)o++;COL.lvlFloor=o;for(const k in COL.types)COL.types[k].r=typeTier(k);COL.v6=1;LS.set("ctl_col",COL)}
 if(COL.lvlFloor&&COL.lvlB==null){COL.lvlB=Math.max(0,lvlPts(COL.lvlFloor)-(COL.pts|0));LS.set("ctl_col",COL)}
 const lvlName=l=>l<LEVELS.length?LEVELS[l]:LEVELS[LEVELS.length-1]+" "+ROM[Math.min(ROM.length-1,l-LEVELS.length)];
-// ⬆️ nový level z hocijakých bodov (výzva, sada, séria, zlatá posádka…), nielen z úlovku
+// ⬆️ nový level z hocijakých bodov (výzva, sada, séria, zlatá posádka…), nielen zo stretnutia
 function lvlWatch(B){const l=lvlOf(COL.pts);if(COL.lvlSeen==null||l<=COL.lvlSeen){if(COL.lvlSeen!==l){COL.lvlSeen=l;LS.set("ctl_col",COL)}return}
   COL.lvlSeen=l;LS.set("ctl_col",COL);const m=["⬆️ Level "+(l+1)+": "+lvlName(l),"Obloha ťa začína poznávať."];if(B)B.items.push(m);else if(typeof toast==="function")toast(m[0],m[1])}
 HOOKS.live.push(()=>{if(!(typeof WB!=="undefined"&&WB))lvlWatch()});

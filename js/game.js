@@ -1,4 +1,4 @@
-/* 🎮 Herný audit 2027 – hra po úlovku nekončí.
+/* 🎮 Herný audit 2027 – hra po stretnutí nekončí.
    1 korisť pri každom mávnutí (nové lietadlo podľa registrácie, osobné rekordy)
    2 Album tvojho neba (typy, ktoré naozaj lietajú nad hráčom)
    3 Zamávaj mobilom (gesto) a Hádaj typ pred odhalením kartičky
@@ -51,7 +51,7 @@ if(typeof waveBatchEnd==="function"){
   const end=waveBatchEnd;
   waveBatchEnd=function(){const hex=WB&&WB.hex;const r=end.apply(this,arguments);if(hex)gameLootShow(hex);return r};
 }
-{const res=$("firstWaveResult");if(res&&!$("waveLoot")){const ul=document.createElement("ul");ul.id="waveLoot";ul.className="waveLoot";ul.hidden=true;ul.setAttribute("aria-label","Korisť z mávnutia");res.after(ul)}}
+{const res=$("firstWaveResult");if(res&&!$("waveLoot")){const ul=document.createElement("ul");ul.id="waveLoot";ul.className="waveLoot";ul.hidden=true;ul.setAttribute("aria-label","Odmeny z mávnutia");res.after(ul)}}
 
 /* ---------- 2 Album tvojho neba ---------- */
 const SKY_ALBUM_MAX=20,SKY_ALBUM_MIN=8;
@@ -333,7 +333,7 @@ ritualRender();setInterval(()=>{if(!document.hidden&&S.view==="now")ritualRender
 HOOKS.view.push(v=>{if(v==="now")ritualRender()});
 
 /* ---------- komunita a deti ---------- */
-// pri malej komunite súťaže (liga, kraje, poradie Atlasu na Love) mätú – „1. miesto“ z piatich nie je výhra
+// pri malej komunite súťaže (liga, kraje, poradie Atlasu na Oblohe) mätú – „1. miesto“ z piatich nie je výhra
 const COMMUNITY_MIN=20;
 if(HOOKS.social)HOOKS.social.push(data=>{const n=data&&data.players7;document.body.classList.toggle("fewPlayers",typeof n==="number"&&n<COMMUNITY_MIN)});
 // deti: namiesto dennej série (trestá dážď a chorobu) týždenná séria výprav 3× za týždeň

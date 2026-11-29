@@ -175,5 +175,5 @@ function catGuess(code,a){
   const v=COL.types[code]||{},fam=HELI.has(code)||(a&&a.cat==="A7")?"heli":WIDE.has(code)?"twinW":/^(GLF|GA[5-8]C|GL|CL|FA|C25|C56|C68|C700|LJ|E55|H25)/.test(code)?"rj":/^(C1|PA|P28|DA|SR2)/.test(code)?"ga":"twin";
   const d={heli:[12,11,250,700,6],twinW:[62,60,880,12000,280],rj:[20,20,850,5000,10],ga:[8,11,230,1100,4],twin:[36,34,820,4500,150]}[fam];
   const nm=(v.name&&v.name!==code?v.name:"")||TYPE_NAMES[code]||code;
-  return {code,name:nm,maker:nm===code?"?":nm.split(" ")[0],fam,len:d[0],span:d[1],spd:d[2],range:d[3],seats:SEATS[code]||d[4],year:null,fact:"Tento typ v Atlase nie je – vzácny úlovok mimo série!",no:null,guess:true};
+  return {code,name:nm,maker:nm===code?"?":nm.split(" ")[0],fam,len:d[0],span:d[1],spd:d[2],range:d[3],seats:SEATS[code]||d[4],year:null,fact:"Tento typ v Atlase nie je – vzácne stretnutie mimo série!",no:null,guess:true};
 }

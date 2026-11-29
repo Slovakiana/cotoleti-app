@@ -79,7 +79,7 @@ function svgDefs(id,col,sh,acc){
   <linearGradient id="wg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${sh}"/></linearGradient>`;
 }
 const FRAME={c:["#e3e9f5","#8d9bb8"],u:["#a8f5c6","#1f9e5a"],r:["#a9d4ff","#2f6fd6"],e:["#e3a8ff","#7b3fe4"],l:["#fff1a8","#d9a000"]};
-// 🌙🌅🎯🏠❄️ formy kartičky – odomknú sa podmienkou pri úlovku (vedomosti o oblohe, nie náhoda)
+// 🌙🌅🎯🏠❄️ formy kartičky – odomknú sa podmienkou pri stretnutí (vedomosti o oblohe, nie náhoda)
 const FORMS=[["n","🌙","Noc","po zotmení, aspoň 20° nad obzorom"],["g","🌅","Zlatá hodinka","okolo východu alebo západu slnka"],["z","🎯","Nad hlavou","priamo nad hlavou (80°+)"],["h","🏠","Domov","let na Slovensko"],["f","❄️","Mráz","keď je vonku pod 0 °C"]];
 const SEATSX={A306:48,E390:26,R135:0,AN30:0,A124:150,IL76:50,BLCF:113,A3ST:47,A337:51,K35R:90,E3TF:0,C17:77,A400:37,C130:20,C30J:20,AN12:20,MD11:90,B748:137,B744:120};
 const SVGE=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -483,9 +483,9 @@ function collectorTitle(k,v){
   if(v.seq===1)return "👑 Prvý na Slovensku";
   if(v.seq>1&&v.seq<=10)return "🏅 Prvá desiatka · č. "+v.seq;
   if(collectorEditions(k).length)return "📅 Limitovaná edícia";
-  if(typeTier(k)==="l")return "♛ Legendárny úlovok";
-  if(typeTier(k)==="e")return "⬟ Epický úlovok";
-  if(typeTier(k)==="r")return "▲ Vzácny úlovok";
+  if(typeTier(k)==="l")return "♛ Legendárne stretnutie";
+  if(typeTier(k)==="e")return "⬟ Epické stretnutie";
+  if(typeTier(k)==="r")return "▲ Vzácne stretnutie";
   if(collectorFormCount(v)>=3)return "🌈 Majster foriem";
   return "✈️ Atlas oblohy";
 }
@@ -513,17 +513,17 @@ function collectorVaultHTML(keys,owned){
   const all=keys.filter(k=>owned[k]&&owned[k].n);
   const rare=all.filter(k=>RORD[typeTier(k)]>=2).length,shiny=all.filter(k=>owned[k].shiny).length;
   const forms=all.filter(k=>collectorFormCount(owned[k])>=3).length;
-  const goals=[[rare,1,"Ulov prvú vzácnu kartičku","▲"],[shiny,1,"Objav lesklú kartičku","✨"],[forms,1,"Odomkni 3 formy jednej karty","🌌"]];
+  const goals=[[rare,1,"Získaj prvú vzácnu kartičku","▲"],[shiny,1,"Objav lesklú kartičku","✨"],[forms,1,"Odomkni 3 formy jednej karty","🌌"]];
   const special=all.filter(k=>collectorSpecial(k,owned[k]));
   return `<div class="collectorVault" style="grid-column:1/-1">
     <div class="vaultEyebrow">✦ TVOJ SÚKROMNÝ ATLAS</div>
-    <div class="vaultHeading"><div><strong>💎 Klenotnica</strong><small>Každý úlovok má svoj príbeh. Tie výnimočné vystav na obdiv.</small></div><span class="vaultCounter">${special.length} ${pl(special.length,"klenot","klenoty","klenotov")}</span></div>
+    <div class="vaultHeading"><div><strong>💎 Klenotnica</strong><small>Každé stretnutie má svoj príbeh. Tie výnimočné vystav na obdiv.</small></div><span class="vaultCounter">${special.length} ${pl(special.length,"klenot","klenoty","klenotov")}</span></div>
     <div class="vaultGoals">${goals.map(([got,target,label,sym])=>`<div class="vaultGoal ${got>=target?"done":""}"><span>${sym}</span><div><b>${esc(label)}</b><small>${got>=target?"✓ Splnené":got+"/"+target+" · zatiaľ neobjavené"}</small></div></div>`).join("")}</div>
   </div>`;
 }
 
 
-/* 🎯 Osobný lov: cieľ je lokálny, nie náhodne pridelená exkluzívna edícia. */
+/* 🎯 Osobný cieľ: cieľ je lokálny, nie náhodne pridelená exkluzívna edícia. */
 function collectorHuntKey(){return LS.get("ctl_collectorHunt","")}
 function collectorHuntModel(){
   const k=collectorHuntKey(),v=COL.types[k],c=CAT[k];
@@ -535,21 +535,21 @@ function collectorHuntHTML(){
   if(!m.k||m.done){
     const goal=collectionNextSet();
     if(goal)return `<div class="huntPanel" style="grid-column:1/-1"><b>${esc(goal.set.n)} · ${goal.got}/${goal.set.t.length}</b><button class="ghost" data-hunt-open="${esc(goal.next)}">Hľadaj ${esc(CAT[goal.next].name)}</button></div>`;
-    return '<div class="huntPanel" style="grid-column:1/-1"><b>Vyber si cieľ ďalšieho lovu</b><button class="ghost" data-m="miss">Pozrieť chýbajúce kartičky</button></div>';
+    return '<div class="huntPanel" style="grid-column:1/-1"><b>Vyber si ďalší cieľ</b><button class="ghost" data-m="miss">Pozrieť chýbajúce kartičky</button></div>';
   }
-  return `<div class="huntPanel" style="grid-column:1/-1"><b>Osobný lov · ${esc(m.name)}</b><div class="huntActs"><button class="ghost" data-hunt-open="${esc(m.k)}">Detail cieľa</button><button class="ghost" data-hunt-clear="1">Zrušiť</button></div></div>`;
+  return `<div class="huntPanel" style="grid-column:1/-1"><b>Osobný cieľ · ${esc(m.name)}</b><div class="huntActs"><button class="ghost" data-hunt-open="${esc(m.k)}">Detail cieľa</button><button class="ghost" data-hunt-clear="1">Zrušiť</button></div></div>`;
 }
 
 
 /* 🔭 Živý osobný lov: žiadny umelý výskyt, iba dáta z aktuálneho radaru. */
 function collectorHuntLiveModel(){
   const m=collectorHuntModel();
-  if(!m.k)return {kind:"empty",title:"Vyber si vysnívanú kartičku",detail:"V Atlase otvor Chýbajú a vyber typ, ktorý chceš uloviť.",k:""};
-  if(m.done)return {kind:"done",title:"🏆 Ulovené: "+m.name,detail:"Tvoja trofej už je v zbierke. Pozri si ju alebo začni nový lov.",k:m.k};
+  if(!m.k)return {kind:"empty",title:"Vyber si vysnívanú kartičku",detail:"V Atlase otvor Chýbajú a vyber typ, ktorý chceš stretnúť.",k:""};
+  if(m.done)return {kind:"done",title:"🏆 Získané: "+m.name,detail:"Tvoja trofej už je v zbierke. Pozri si ju alebo vyber nový cieľ.",k:m.k};
   const list=S.loaded&&!S.lastKnown&&!S.failN&&navigator.onLine&&!S.manual&&Array.isArray(S.list)?S.list:[];
   const close=list.filter(a=>a.type===m.k&&!a.emg&&!a.santa&&a.el>=10&&!SOC.waved[dayKey()+a.hex]).sort((a,b)=>(b.el||0)-(a.el||0))[0];
   if(close)return {kind:"near",title:"🚨 Tvoj cieľ je na oblohe!",detail:m.name+" · "+Math.round(close.el)+"° nad obzorom. Otvor lietadlo a zamávaj.",k:m.k,hex:close.hex};
-  return {kind:"waiting",title:"🔭 Lovíš: "+m.name,detail:m.tier+" · sleduj oblohu a zapni upozornenie na tento typ.",k:m.k};
+  return {kind:"waiting",title:"🔭 Hľadáš: "+m.name,detail:m.tier+" · sleduj oblohu a zapni upozornenie na tento typ.",k:m.k};
 }
 function renderCollectorHuntHome(){
   const root=$("huntHome");if(!root)return;
@@ -605,7 +605,7 @@ function renderCards(){
     (atlasMode==="mine"&&mine.some(k=>owned[k].n)?collectorHuntHTML():"")+
     (atlasMode==="miss"?wantedHTML():"")+
     (atlasMode==="trophy"?`<div class="lookSub" style="grid-column:1/-1">Legendy, ktoré nad Slovenskom takmer nelietajú. Bonus, nie povinnosť – nerátajú sa do 100 %.</div>`:"")+
-    (atlasMode==="sets"||atlasMode==="ed"?"":list.length?list.map(k=>`<button class="mini ${owned[k]&&owned[k].shiny?"shiny":""} ${typeTier(k)} ${owned[k]?"owned":"lock"}" data-k="${esc(k)}" aria-label="${esc((CAT[k]?CAT[k].name:k)+" · "+RAR[typeTier(k)].n+(owned[k]?.shiny?" · lesklá":"")+(owned[k]?.n?" · hviezdy "+cardLvl(owned[k].n,k)+" zo 4":owned[k]?.gift?" · darovaná kópia":" · ešte nemáš"))}">${cardMini(k,owned[k])}${atlasMode==="vault"?`<b class="vaultCardBadge">${esc(collectorTitle(k,owned[k]))}</b>`:""}${atlasMode==="miss"&&seenToday(k)?'<b class="seenB">👀 dnes</b>':""}</button>`).join(""):`<div class="lookSub" style="grid-column:1/-1;padding:10px 0">${atlasMode==="mine"?'Zbierka čaká na tvoj prvý úlovok. <button class="ghost" type="button" data-first-hunt>Prejsť do Lovu</button>' :atlasMode==="vault"?"Tvoja prvá výnimočná kartička ešte len čaká. Ulov vzácny typ alebo objav špeciálnu formu.":"Máš celú sériu! 🏆"}</div>`);
+    (atlasMode==="sets"||atlasMode==="ed"?"":list.length?list.map(k=>`<button class="mini ${owned[k]&&owned[k].shiny?"shiny":""} ${typeTier(k)} ${owned[k]?"owned":"lock"}" data-k="${esc(k)}" aria-label="${esc((CAT[k]?CAT[k].name:k)+" · "+RAR[typeTier(k)].n+(owned[k]?.shiny?" · lesklá":"")+(owned[k]?.n?" · hviezdy "+cardLvl(owned[k].n,k)+" zo 4":owned[k]?.gift?" · darovaná kópia":" · ešte nemáš"))}">${cardMini(k,owned[k])}${atlasMode==="vault"?`<b class="vaultCardBadge">${esc(collectorTitle(k,owned[k]))}</b>`:""}${atlasMode==="miss"&&seenToday(k)?'<b class="seenB">👀 dnes</b>':""}</button>`).join(""):`<div class="lookSub" style="grid-column:1/-1;padding:10px 0">${atlasMode==="mine"?'Zbierka čaká na tvoje prvé stretnutie. <button class="ghost" type="button" data-first-hunt>Prejsť na Oblohu</button>' :atlasMode==="vault"?"Tvoja prvá výnimočná kartička ešte len čaká. Stretni vzácny typ alebo objav špeciálnu formu.":"Máš celú sériu! 🏆"}</div>`);
   if(more)root.insertAdjacentHTML("beforeend",`<button class="btn sec atlasAll" style="grid-column:1/-1" data-all="1">Celý atlas · ${pl(more,"ďalšia","ďalšie","ďalších")} ${more} ›</button>`);
   for(const set of root.querySelectorAll("details[data-set-id]"))set.open=openSets.has(set.dataset.setId);
   const next=focusSelector&&root.querySelector(focusSelector);
@@ -651,7 +651,7 @@ function firstCatchNote(v){
   const date=new Date(Number(time));
   if(!Number.isFinite(date.getTime()))return "";
   const day=date.toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava",day:"numeric",month:"long",year:"numeric"});
-  return (v.srv?"Prvý zaznamenaný úlovok":"Prvý úlovok")+" · "+day+(v.fp?.town?" · "+v.fp.town:"");
+  return (v.srv?"Prvé zaznamenané stretnutie":"Prvé stretnutie")+" · "+day+(v.fp?.town?" · "+v.fp.town:"");
 }
 function cardProgress(k,v){
   if(v.srv&&!v.fp)return "Obnovená kartička";
@@ -757,7 +757,7 @@ function cardExtras(k,v){
     <p class="lookSub">${esc(aircraft.fact)}</p>`;
   if(v.n)h+=`<ul class="cardFormGuide" aria-label="Podmienky foriem">${FORMS.map(([key,icon,label,rule])=>`<li><span aria-hidden="true">${icon}</span><b>${label}</b><small>${hasCardForm(v,key)?"Odomknutá":rule}</small></li>`).join("")}</ul>`;
   // mesto je už v päte kartičky – tu len to, čo tam nie je (kam letel, výška, dátum)
-  if(v.fp&&(v.fp.dest||v.fp.alt))h+=`<div class="lookSub">Pri prvom úlovku${v.fp.dest?" letel → "+esc(v.fp.dest):""}${v.fp.alt?" · "+nf(v.fp.alt).replace(/\s/g,"\u00a0")+"\u00a0m":""}</div>`;
+  if(v.fp&&(v.fp.dest||v.fp.alt))h+=`<div class="lookSub">Pri prvom stretnutí${v.fp.dest?" letel → "+esc(v.fp.dest):""}${v.fp.alt?" · "+nf(v.fp.alt).replace(/\s/g,"\u00a0")+"\u00a0m":""}</div>`;
   {const eds=Object.entries(COL.ed||{}).filter(([,g])=>g.ty===k);if(eds.length)h+=`<div class="lookSub">📅 ${eds.map(([,g])=>esc(g.n)+(g.no?" · č. "+g.no:"")).join(" · ")}</div>`}
   if(al.length)h+=`<div class="lookSub">🎨 Aerolinky na tejto kartičke: ${al.map(x=>esc(AIRLINES[x]||x)).join(", ")}</div>`;
   return h+`</div>`;
@@ -921,7 +921,7 @@ const REC_SETS=[
   {id:"rc_lo",i:"🛬",n:"Nízkoletci",d:"Album Rekordy",alb:"rec",slots:[[1500,"pod 1 500 m"],[800,"pod 800 m"],[400,"pod 400 m"]].map(([h,l])=>({l,m:x=>x.alt!=null&&x.alt<h}))},
   {id:"rc_sp",i:"⚡",n:"Rýchlici",d:"Album Rekordy",alb:"rec",slots:[[950,"nad 950 km/h"],[1050,"nad 1 050 km/h"],[1150,"nad 1 150 km/h"]].map(([v,l])=>({l,m:x=>x.spd>=v}))},
   {id:"rc_ze",i:"🎯",n:"Priamo nad hlavou",d:"Album Rekordy",alb:"rec",slots:[[80,"80°+"],[85,"85°+"],[88,"88°+"]].map(([v,l])=>({l,m:x=>x.el>=v}))},
-  {id:"rc_hr",i:"🕐",n:"Deň a noc",d:"Úlovok v každej hodine dňa",alb:"rec",slots:Array.from({length:24},(_,h)=>({l:h+" h",m:x=>new Date(x.t).getHours()===h}))},
+  {id:"rc_hr",i:"🕐",n:"Deň a noc",d:"Stretnutie v každej hodine dňa",alb:"rec",slots:Array.from({length:24},(_,h)=>({l:h+" h",m:x=>new Date(x.t).getHours()===h}))},
 ];
 const HID_SETS=[
   {id:"h_abcd",i:"✉️",n:"A-B-C-D Airbusu",d:"Počítaj od najmenšieho.",alb:"hid",b:50,t:["A318","A319","A320","A321"]},
@@ -1000,7 +1000,7 @@ function setsCheck(a){
   if(msg){LS.set("ctl_col",COL);setTimeout(()=>{toast(msg[0],msg[1],"#ffcf4f");confetti(90)},typeof WB!=="undefined"&&WB?0:3600)}
 }
 /* 📅 edície „Bol som pri tom“ – číslované serverom, zmeškané sa nedajú doplniť */
-const EDS=[["advent2026","🕯️","Prvá adventná nedeľa 2026","29. 11. 2026","2026-11-28T23:00:00Z","2026-11-29T23:00:00Z"],["mikulas2026","🎅","Mikulášske lietadlo 2026","6. 12. 2026","2026-12-05T23:00:00Z","2026-12-06T23:00:00Z"],["lucia2026","🕯️","Lucia 2026","13. 12. 2026","2026-12-12T23:00:00Z","2026-12-13T23:00:00Z"],["zslnovrat2026","🌌","Zimný slnovrat 2026","21. 12. 2026 – najdlhšia noc","2026-12-20T23:00:00Z","2026-12-21T23:00:00Z"],["vianoce2026","🎄","Štedrý deň 2026","24. 12. 2026","2026-12-23T23:00:00Z","2026-12-24T23:00:00Z"],["santa2026","🛷","Santa 2026","24. 12. 2026 15:00–22:00 · ulov Santove sane","2026-12-24T14:00:00Z","2026-12-24T21:00:00Z"],["silvester2026","🎆","Posledné lietadlo 2026","31. 12. 2026 večer","2026-12-31T19:00:00Z","2026-12-31T23:00:00Z"],["novyrok2027","🥂","Prvé lietadlo 2027","1. 1. 2027","2026-12-31T23:00:00Z","2027-01-01T23:00:00Z"],["valentin2027","❤️","Valentínske lietadlo 2027","14. 2. 2027","2027-02-13T23:00:00Z","2027-02-14T23:00:00Z"],["rovnodennost2027","🌗","Jarná rovnodennosť 2027","20. 3. 2027","2027-03-19T23:00:00Z","2027-03-20T23:00:00Z"],["stefanik2027","⭐","Deň Štefánika 2027","4. 5. 2027","2027-05-03T22:00:00Z","2027-05-04T22:00:00Z"],["detom2027","🧒","Deň detí 2027","1. 6. 2027","2027-05-31T22:00:00Z","2027-06-01T22:00:00Z"],["slnovrat2027","☀️","Letný slnovrat 2027","21. 6. 2027","2027-06-20T22:00:00Z","2027-06-21T22:00:00Z"],["zatmenie2027","🌘","Zatmenie Slnka 2027","2. 8. 2027, 10:10–12:30 (do Slnka nepozeraj!)","2027-08-02T08:10:00Z","2027-08-02T10:30:00Z"],["perzeidy2027","🌠","Noc Perzeíd 2027","12./13. 8. 2027","2027-08-12T20:00:00Z","2027-08-13T02:00:00Z"],["snp2027","🇸🇰","Výročie SNP 2027","29. 8. 2027","2027-08-28T22:00:00Z","2027-08-29T22:00:00Z"],["halloween2027","🎃","Strašidelné lietadlo 2027","31. 10. 2027 po zotmení","2027-10-31T16:00:00Z","2027-10-31T23:00:00Z"]];
+const EDS=[["advent2026","🕯️","Prvá adventná nedeľa 2026","29. 11. 2026","2026-11-28T23:00:00Z","2026-11-29T23:00:00Z"],["mikulas2026","🎅","Mikulášske lietadlo 2026","6. 12. 2026","2026-12-05T23:00:00Z","2026-12-06T23:00:00Z"],["lucia2026","🕯️","Lucia 2026","13. 12. 2026","2026-12-12T23:00:00Z","2026-12-13T23:00:00Z"],["zslnovrat2026","🌌","Zimný slnovrat 2026","21. 12. 2026 – najdlhšia noc","2026-12-20T23:00:00Z","2026-12-21T23:00:00Z"],["vianoce2026","🎄","Štedrý deň 2026","24. 12. 2026","2026-12-23T23:00:00Z","2026-12-24T23:00:00Z"],["santa2026","🛷","Santa 2026","24. 12. 2026 15:00–22:00 · zamávaj Santovým saniam","2026-12-24T14:00:00Z","2026-12-24T21:00:00Z"],["silvester2026","🎆","Posledné lietadlo 2026","31. 12. 2026 večer","2026-12-31T19:00:00Z","2026-12-31T23:00:00Z"],["novyrok2027","🥂","Prvé lietadlo 2027","1. 1. 2027","2026-12-31T23:00:00Z","2027-01-01T23:00:00Z"],["valentin2027","❤️","Valentínske lietadlo 2027","14. 2. 2027","2027-02-13T23:00:00Z","2027-02-14T23:00:00Z"],["rovnodennost2027","🌗","Jarná rovnodennosť 2027","20. 3. 2027","2027-03-19T23:00:00Z","2027-03-20T23:00:00Z"],["stefanik2027","⭐","Deň Štefánika 2027","4. 5. 2027","2027-05-03T22:00:00Z","2027-05-04T22:00:00Z"],["detom2027","🧒","Deň detí 2027","1. 6. 2027","2027-05-31T22:00:00Z","2027-06-01T22:00:00Z"],["slnovrat2027","☀️","Letný slnovrat 2027","21. 6. 2027","2027-06-20T22:00:00Z","2027-06-21T22:00:00Z"],["zatmenie2027","🌘","Zatmenie Slnka 2027","2. 8. 2027, 10:10–12:30 (do Slnka nepozeraj!)","2027-08-02T08:10:00Z","2027-08-02T10:30:00Z"],["perzeidy2027","🌠","Noc Perzeíd 2027","12./13. 8. 2027","2027-08-12T20:00:00Z","2027-08-13T02:00:00Z"],["snp2027","🇸🇰","Výročie SNP 2027","29. 8. 2027","2027-08-28T22:00:00Z","2027-08-29T22:00:00Z"],["halloween2027","🎃","Strašidelné lietadlo 2027","31. 10. 2027 po zotmení","2027-10-31T16:00:00Z","2027-10-31T23:00:00Z"]];
 // zapíše edíciu zo servera (živé mávnutie, odložené z fronty aj synchronizácia); true = nová
 function edAdd(ty,ed){if(!ed||!ed.id)return false;COL.ed=COL.ed||{};if(COL.ed[ed.id])return false;COL.ed[ed.id]={n:ed.n,no:ed.no|0,t:Date.now(),ty:ty||""};LS.set("ctl_col",COL);return true}
 // práve prebiehajúca alebo najbližšia edícia (bez santa – tú dáva Santa, nie server)
@@ -1048,9 +1048,9 @@ function openEdition(id){
   $("editionDetailFace").innerHTML=editionCard(edition,owned,true);
   const caught=owned?.ty;
   const aircraft=caught==="SLEIGH"?"Santove sane":caught&&caught!=="?"?catGuess(caught).name:"";
-  $("editionDetailProof").textContent=owned?(aircraft?"Získaná pri úlovku · "+aircraft:"Získaná edícia"):
+  $("editionDetailProof").textContent=owned?(aircraft?"Získaná pri stretnutí · "+aircraft:"Získaná edícia"):
     Date.now()>=Date.parse(edition[5])?"Táto edícia sa už skončila.":
-    id==="santa2026"?"Získava sa pri úlovku Santových saní.":"Získava sa overeným mávnutím počas edície.";
+    id==="santa2026"?"Získava sa pri stretnutí so Santovými saňami.":"Získava sa overeným mávnutím počas edície.";
   if(!dialog.open)dialog.showModal();
 }
 function edHTML(){
@@ -1097,7 +1097,7 @@ function openLocked(k){
     <p style="margin:12px 0 6px;line-height:1.45">💡 ${esc(c.fact)}</p>
     <p class="lookSub" style="margin:0">🔭 ${hint}</p>
     ${(()=>{const ls=lastSeenType(k);return ls?`<p class="lookSub" style="margin:8px 0 0">👀 Naposledy nad tebou: ${ls}</p>`:""})()}
-    <div class="acts" style="margin-top:8px"><button class="btn ${collectorHuntKey()===k?"sec":"pri"}" data-hunt-pick="${esc(k)}">${collectorHuntKey()===k?"🎯 Toto je môj cieľ":"🎯 Chcem uloviť túto kartičku"}</button></div>
+    <div class="acts" style="margin-top:8px"><button class="btn ${collectorHuntKey()===k?"sec":"pri"}" data-hunt-pick="${esc(k)}">${collectorHuntKey()===k?"🎯 Toto je môj cieľ":"🎯 Chcem získať túto kartičku"}</button></div>
     <details class="cardDetails"><summary>Ďalšie možnosti</summary>
     ${["c","u"].includes(r)&&!(typeof KID==="function"&&KID())?`<div class="acts" style="margin-top:8px"><button class="btn sec" data-ask="${esc(k)}">🤝 Popros kamaráta o kópiu</button></div>`:""}
     <div class="acts" style="margin-top:8px"><button class="btn ${typeWatched(k)?"sec":"pri"}" data-watch="${esc(k)}">${typeWatched(k)?"🔔 Upozorním ťa – zrušiť":"🔔 Upozorni ma, keď poletí nado mnou"}</button></div></details>
@@ -1119,7 +1119,7 @@ function openSharedCard(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",openSharedCard,{once:true});
 else openSharedCard();
 addEventListener("hashchange",openSharedCard);
-$("cardBig").addEventListener("click",e=>{const b=e.target.closest("[data-hunt-pick]");if(!b)return;const k=b.dataset.huntPick;if(!CAT[k]||TROPHY.has(k))return;LS.set("ctl_collectorHunt",k);b.textContent="🎯 Toto je môj cieľ";b.classList.remove("pri");b.classList.add("sec");if(atlasMode==="mine"||atlasMode==="miss")renderCards();renderCollectorHuntHome();toast("🎯 Osobný lov: "+CAT[k].name,"Cieľ uložený na tomto zariadení. Môžeš zapnúť aj upozornenie na prelet.");});
+$("cardBig").addEventListener("click",e=>{const b=e.target.closest("[data-hunt-pick]");if(!b)return;const k=b.dataset.huntPick;if(!CAT[k]||TROPHY.has(k))return;LS.set("ctl_collectorHunt",k);b.textContent="🎯 Toto je môj cieľ";b.classList.remove("pri");b.classList.add("sec");if(atlasMode==="mine"||atlasMode==="miss")renderCards();renderCollectorHuntHome();toast("🎯 Osobný cieľ: "+CAT[k].name,"Cieľ uložený na tomto zariadení. Môžeš zapnúť aj upozornenie na prelet.");});
 
 /* 🎬 6-sekundové video s odhalením kartičky (na TikTok/Reels/stories), bez hudby */
 function vidOK(){return typeof MediaRecorder!=="undefined"&&!!HTMLCanvasElement.prototype.captureStream}
@@ -1236,7 +1236,7 @@ $("shopList")&&($("shopList").onclick=e=>{const f=e.target.closest("[data-frame]
 /* 🎁 daruj kópiu – odkaz pre kamaráta (server overí duplikát) */
 async function giftMake(k){
   if(!SOC.api)return;try{const r=await apiPost("/api/gift",{type:k});const j=await r.json();
-    if(!j.code){toast("🎁 Darovať sa nedá",{dup:"Potrebuješ aspoň 2 overené úlovky tohto typu",tier:"Darovať sa dajú len bežné a nezvyčajné – legendu musí každý vidieť sám",new:"Darovať môžeš po 7 dňoch v appke",rate:"Dnes si už daroval(a) 3×",kid:"V detskom režime to nejde"}[j.error]||"Skús to neskôr");return}
+    if(!j.code){toast("🎁 Darovať sa nedá",{dup:"Potrebuješ aspoň 2 overené stretnutia tohto typu",tier:"Darovať sa dajú len bežné a nezvyčajné – legendu musí každý vidieť sám",new:"Darovať môžeš po 7 dňoch v appke",rate:"Dnes si už daroval(a) 3×",kid:"V detskom režime to nejde"}[j.error]||"Skús to neskôr");return}
     const url=shareUrl("g",j.code,"n="+encodeURIComponent(LS.get("ctl_nick","")||"Kamarát")+"&ty="+k),text=`🎁 Darujem ti kartičku ${catGuess(k).name} z appky Čo to letí? ✈️ Keď mu potom sám zamávaš, bude celá tvoja.`;
     toast("🎁 Darček je pripravený","Kamarát dostane kartičku 🤝 – celá bude jeho, keď lietadlu sám zamává"+(j.left!=null?" · dnes ešte "+j.left+"×":""));
     // 📱 výmena na mieste: QR kód (kamarát ho nasníma), alebo odkaz správou
@@ -1283,7 +1283,7 @@ async function whyShow(){
     const det=`<details class="whyDet"><summary>Podrobnosti</summary><small>Server ťa pozná ako „${esc(j.nick||"bez prezývky")}“ · dnes ${j.wavesToday|0} ${pl(j.wavesToday|0,"mávnutie","mávnutia","mávnutí")} · ${j.verified|0} ${pl(j.verified|0,"overený typ","overené typy","overených typov")} · krajina ${esc(j.country||"?")}${j.today?" · dnešné miesto: "+esc(j.today.town||"?"):""}</small><br>`+
       rows.map(x=>`${tm(x.t)} · ${esc(x.type||"?")} · ${x.el==null?"?":Math.round(x.el)+"°"} · ${x.ok?"✓ overené":"✗ "+esc(x.why||"")}`).join("<br>")+`</details>`;
     let head;
-    if(!last)head=`Pri tejto kartičke server nemá záznam z posledných dní (možno bola ulovená bez internetu alebo pred opravou). Overí sa, keď tomuto typu zamávaš znova.`+(S.manual?`<br>📍 ${WHY_DO.gps}`:"");
+    if(!last)head=`Pri tejto kartičke server nemá záznam z posledných dní (možno bola získaná bez internetu alebo pred opravou). Overí sa, keď tomuto typu zamávaš znova.`+(S.manual?`<br>📍 ${WHY_DO.gps}`:"");
     else if(last.ok)head=`✓ Posledné mávnutie (${tm(last.t)}) server overil. Ak kartička ešte nesvieti ako overená, zavri ju a otvor znova.`;
     else{const c=whyCode(last.why);
       head=`<b>Mávnutie o ${tm(last.t)}:</b><div class="whyChk">`+(c==="net"?`<div>✗ Dáta o letoch boli dočasne nedostupné</div>`:WHY_CHECK.map(([id,t],i)=>{const idx=WHY_CHECK.findIndex(x=>x[0]===c);const st=idx<0?"✓":i<idx?"✓":i===idx?"✗":"·";return `<div class="${st==="✗"?"no":st==="·"?"na":""}">${st} ${t}${id==="low"&&last.el!=null?" ("+Math.round(last.el)+"°)":""}</div>`}).join(""))+`</div>👉 ${WHY_DO[c]||"Zamávaj tomuto typu znova."}`}
@@ -1309,20 +1309,20 @@ HOOKS.live.push(()=>{if(!S.list||!S.loaded||S.failN||skyStale()||!navigator.onLi
       try{if(document.hidden&&Notification.permission==="granted")new Notification("🔔 "+catGuess(a.type).name+" je nad tebou!",{body:"Zamávaj – kartička ti chýba",tag:"watch"})}catch(e){}}}
   if(ch){const ks=Object.keys(L);if(ks.length>400)for(const k of ks.sort((x,y)=>L[x]-L[y]).slice(0,100))delete L[k];LS.set("ctl_seenT",L)}});
 
-// 🎯 Hľadaná kartička dňa: 1 chýbajúca bežná/nezvyčajná kartička (rovnaká pre celý kraj), za úlovok v ten deň +50 míľ
+// 🎯 Hľadaná kartička dňa: 1 chýbajúca bežná/nezvyčajná kartička (rovnaká pre celý kraj), za stretnutie v ten deň +50 míľ
 function wantedToday(){
-  // pevná na celý deň (vyberie sa, až keď appka pozná polohu), aby sa po úlovku nezmenila
+  // pevná na celý deň (vyberie sa, až keď appka pozná polohu), aby sa po stretnutí nezmenila
   const sv=LS.get("ctl_wantedK","");if(sv.slice(0,10)===dayKey())return sv.slice(10)||null;
   if(!S.pos)return null;
   const w=wantedPick();if(w)LS.set("ctl_wantedK",dayKey()+w);return w}
 function wantedPick(){const kk=typeof krajOf==="function"?krajOf(S.pos):"XX",pool=CATALOG.map(c=>c[0]).filter(k=>!TROPHY.has(k)&&["c","u"].includes(typeTier(k))).sort();
   const order=pool.slice().sort((a,b)=>hash(dayKey()+kk+a)-hash(dayKey()+kk+b));return order.find(k=>!(COL.types[k]&&COL.types[k].n))||null}
 function wantedHTML(){const k=wantedToday();if(!k)return "";const got=LS.get("ctl_wanted","")===dayKey()+k;
-  return `<div class="wanted" style="grid-column:1/-1" data-lk="${esc(k)}" role="button"><div class="wT">🎯 HĽADANÁ DNES</div><div class="wN">${esc(catGuess(k).name)}</div><div class="lookSub">${got?"✅ Ulovené! +50 míľ":"Zamávaj jej dnes a dostaneš +50 míľ ✈ a odznak"}</div></div>`}
+  return `<div class="wanted" style="grid-column:1/-1" data-lk="${esc(k)}" role="button"><div class="wT">🎯 HĽADANÁ DNES</div><div class="wN">${esc(catGuess(k).name)}</div><div class="lookSub">${got?"✅ Máš ju! +50 míľ":"Zamávaj jej dnes a dostaneš +50 míľ ✈ a odznak"}</div></div>`}
 HOOKS.caught.push(a=>{const k=a.type;if(!k||k!==wantedToday())return;
   if(LS.get("ctl_wanted","")===dayKey()+k)return;LS.set("ctl_wanted",dayKey()+k);COL.mi=(COL.mi|0)+50;LS.set("ctl_col",COL);grantAch("wanted");
   setTimeout(()=>toast("🎯 Hľadaná kartička dňa!","+50 míľ ✈ – presne túto si dnes mal(a) nájsť","#ffcf4f"),3000)});
-ACH.push({id:"wanted",i:"🔎",n:"Hľadaná kartička dňa",h:"Ulov kartičku, ktorú appka v Atlase označí ako Hľadaná dnes",c:()=>false});
+ACH.push({id:"wanted",i:"🔎",n:"Hľadaná kartička dňa",h:"Získaj kartičku, ktorú appka v Atlase označí ako Hľadaná dnes",c:()=>false});
 
 // 🤝 popros kamaráta: ten, kto má 2 overené kópie, ti môže jednu darovať (🎁 Daruj kópiu na kartičke)
 $("cardBig").addEventListener("click",async e=>{const b=e.target.closest("[data-ask]");if(!b)return;const k=b.dataset.ask,nm=catGuess(k).name;

@@ -129,7 +129,7 @@ function competitionPulseModel(j){
   if(up){const gap=Math.max(1,Math.floor((Number(up.w)||0)-mine)+1);
     return {eyebrow:"🏅 Divízia "+j.div+" · "+rank+". z "+count,title:"Do vyššieho miesta: "+gap+" 👋",detail:"Najbližší súper: "+String(up.n||"Spotter")+". Rátajú sa overené mávnutia, najviac 25 za deň.",pct:Math.max(0,Math.min(100,Math.round(100*mine/Math.max(mine+gap,Number(up.w)||1))))};}
   if(down){const lead=Math.max(0,mine-(Number(down.w)||0));
-    return {eyebrow:"👑 Divízia "+j.div+" · 1. z "+count,title:"Vedieš svoju divíziu!",detail:lead?"Pred druhým hráčom máš náskok "+lead+" 👋. Udrž si prvenstvo do konca týždňa.":"O prvenstvo sa delíš počtom mávnutí. Každý overený úlovok rozhoduje.",pct:100};}
+    return {eyebrow:"👑 Divízia "+j.div+" · 1. z "+count,title:"Vedieš svoju divíziu!",detail:lead?"Pred druhým hráčom máš náskok "+lead+" 👋. Udrž si prvenstvo do konca týždňa.":"O prvenstvo sa delíš počtom mávnutí. Každé overené stretnutie rozhoduje.",pct:100};}
   return {eyebrow:"🏅 Divízia "+j.div,title:"Si prvý v divízii 👑",detail:"Zatiaľ si tu sám. Pozvi ďalších spotterov a začnite súťažiť.",pct:100};
 }
 function renderCompetitionPulse(){
@@ -251,7 +251,7 @@ function renderLeague(){
     if(!j)return;
     const kd=typeof KID==="function"&&KID();rows=(j.top||[]).map((r,i)=>[(kd&&!r.me?"Zberateľ":r.nick)+" · "+r.n+" "+pl(r.n,"typ","typy","typov"),r.sc,r.me,!kd&&!r.me&&r.nick!=="Spotter",r.rank||i+1]);
     if(j.me&&!(j.top||[]).some(r=>r.me))rows.push(["Ty · "+j.me.n+" "+pl(j.me.n,"typ","typy","typov"),j.me.sc,true,false,j.me.rank||null]);
-    note=`<b>${rows.length} zobrazených zberateľov</b> · ${LG_ATLAS_SCOPE==="sk"?"celé Slovensko":"tvoj kraj"}. Tu vidíš overených zberateľov, nie všetkých používateľov. ${j.me?`Ty: <b>${j.me.rank||"?"}. miesto</b> · ${j.me.gap?"k ďalšiemu ti chýba "+nf(j.me.gap)+" b":"si na čele! 👑"}${j.me.rank?lgDelta("a"+(kk||"SK"),j.me.rank):""}`:"Tvoj prvý overený úlovok ťa zaradí do rebríčka."}`;
+    note=`<b>${rows.length} zobrazených zberateľov</b> · ${LG_ATLAS_SCOPE==="sk"?"celé Slovensko":"tvoj kraj"}. Tu vidíš overených zberateľov, nie všetkých používateľov. ${j.me?`Ty: <b>${j.me.rank||"?"}. miesto</b> · ${j.me.gap?"k ďalšiemu ti chýba "+nf(j.me.gap)+" b":"si na čele! 👑"}${j.me.rank?lgDelta("a"+(kk||"SK"),j.me.rank):""}`:"Tvoje prvé overené stretnutie ťa zaradí do rebríčka."}`;
     if(!rows.length){$("kraje").innerHTML='<div class="lookSub" style="padding:8px 0">Zatiaľ tu nikto nemá overené kartičky. Zamávaj a buď prvý 🃏'+(S.manual?'<br>⚠️ Máš ručne vybrané mesto – do súťaží sa ráta len poloha z GPS.':'')+'</div>';return}
   }
   else if(LG==="d"){
@@ -410,9 +410,9 @@ function reportFirstWave(j){
   if(j.ver){
     if(typeof showAtlasAward==="function")showAtlasAward(j);
     betaStep("verified");
-    showFirstWaveResult("Úlovok je overený. Kartičku nájdeš v zbierke.",true);
+    showFirstWaveResult("Stretnutie je overené. Kartičku nájdeš v zbierke.",true);
   }
-  else showFirstWaveResult("Mávnutie uložené. Úlovok sa neoveril"+(j.why?": "+j.why+".":"."));
+  else showFirstWaveResult("Mávnutie uložené. Stretnutie sa neoverilo"+(j.why?": "+j.why+".":"."));
 }
 
 async function doWave(e){
@@ -456,14 +456,14 @@ async function doWave1(e,a,observation){LASTWAVE=null;
   a.type=planeType(a);
   const rt=routeOf(a);
   if(already){
-    // predtým bolo nízko a kartička nepribudla – teraz je vysoko: pošli znova, nech sa úlovok overí (body sa nerátajú druhýkrát)
+    // predtým bolo nízko a kartička nepribudla – teraz je vysoko: pošli znova, nech sa stretnutie overí (body sa nerátajú druhýkrát)
     if((!COL.hex[a.hex]||missingTypeCatch(a.hex))&&(a.el??0)>=10&&SOC.api){
       let outcome="Mávnutie uložené v zariadení.";
       try{const r=await apiPost("/api/wave",{hex:a.hex,emoji:e,...observation.pos,gps:observation.gps,nick:LS.get("ctl_nick",""),call:a.call||"",type:a.type||""});const j=await r.json().catch(()=>({}));
         if(r.ok&&j.ok)a.type=normalizeType(j.type)||a.type;
         LASTWAVE=r.ok&&j.ok?{hex:a.hex,...j}:null;waveBatchStart(a.hex);tryCatch(a);
         if(j.ver){const v=COL.types[normalizeType(j.type)];if(v){v.ver=1;if(j.seq&&!v.seq)v.seq=j.seq;LS.set("ctl_col",COL)}}
-        if(r.ok&&j.ok){reportFirstWave(j);waveRewards(j,a);outcome=j.ver?"Overený úlovok":j.why?"Neoverený úlovok: "+j.why:"Neoverený úlovok"}
+        if(r.ok&&j.ok){reportFirstWave(j);waveRewards(j,a);outcome=j.ver?"Overené stretnutie":j.why?"Neoverené stretnutie: "+j.why:"Neoverené stretnutie"}
       }catch(x){if(!WB)waveBatchStart(a.hex);tryCatch(a)}
       WB.result=outcome;waveBatchEnd();
       return}
@@ -536,7 +536,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     setTimeout(()=>toast("🏆 Do zlatej posádky sa to nerátalo",GW[j.golden.slice(3)]||""),4500)}
   if(j.plane){SOC.data=SOC.data||{planes:{}};SOC.data.planes=SOC.data.planes||{};SOC.data.planes[a.hex]=j.plane;delete SOC.local[a.hex]}
   if(S.top?.hex===a.hex)waveInfo(S.top);
-  fin(j.ver?"Overený úlovok":j.why?"Neoverený úlovok: "+j.why:"Dnes zamávané");
+  fin(j.ver?"Overené stretnutie":j.why?"Neoverené stretnutie: "+j.why:"Dnes zamávané");
   setTimeout(socPoll,800);
 }
 function setWavePicker(open,focus=false){
@@ -596,7 +596,7 @@ async function friendsRender(){
     if(!fr.length)box.innerHTML='<div class="lookSub">Zatiaľ žiadni kamaráti. Pošli niekomu výzvu.</div>';
     else{
       const all=[...fr,{n:"Ty",w:data.me|0,c:data.meC|0,me:1}].sort((a,b)=>(b.w|0)-(a.w|0));
-      box.innerHTML='<div class="lookSub">Súboj týždňa · mávnutia overené serverom</div>'+all.map((f,i)=>`<div class="sr"${f.me?' style="font-weight:800"':""}><div>${["🥇","🥈","🥉"][i]||"👯"} ${esc(f.n)} · ${f.w|0} 👋<small>${f.c|0} ${pl(f.c|0,"overený úlovok","overené úlovky","overených úlovkov")} ✈️</small></div>${f.me?"":`<button class="ghost" data-unf="${esc(f.p)}">Odobrať</button>`}</div>`).join("");
+      box.innerHTML='<div class="lookSub">Súboj týždňa · mávnutia overené serverom</div>'+all.map((f,i)=>`<div class="sr"${f.me?' style="font-weight:800"':""}><div>${["🥇","🥈","🥉"][i]||"👯"} ${esc(f.n)} · ${f.w|0} 👋<small>${f.c|0} ${pl(f.c|0,"overené stretnutie","overené stretnutia","overených stretnutí")} ✈️</small></div>${f.me?"":`<button class="ghost" data-unf="${esc(f.p)}">Odobrať</button>`}</div>`).join("");
     }
     if(focused)(box.querySelector(`[data-unf="${CSS.escape(focused)}"]`)||$("friendsBox").querySelector("summary")).focus({preventScroll:true});
     if($("frStatus").dataset.error==="load")$("frStatus").textContent="";
@@ -652,8 +652,8 @@ function waveQueueDelay(response,attempt){
 }
 function queuedWaveResult(j,type){
   if(j.ok&&type==="?")return UNKNOWN_TYPE_WAVE;
-  if(j.ver)return "Overený úlovok";
-  if(j.why)return "Neoverený úlovok: "+j.why;
+  if(j.ver)return "Overené stretnutie";
+  if(j.why)return "Neoverené stretnutie: "+j.why;
   if(j.error==="far")return "Neoverené: lietadlo už bolo ďaleko";
   return "Neoverené · mávnutie ostalo v zariadení";
 }
@@ -752,7 +752,7 @@ $("mayor").addEventListener("click",e=>{const b=e.target.closest("[data-rep]");i
 $("waveInfo").addEventListener("click",e=>{const b=e.target.closest("[data-rep]");if(b)reportName(b.dataset.rep,b)});
 $("frList")&&$("frList").addEventListener("click",e=>{const b=e.target.closest("[data-rep]");if(b)reportName(b.dataset.rep,b)});
 
-/* ✓ synchronizácia overených kartičiek zo servera (poradie v SR aj pre staršie úlovky) */
+/* ✓ synchronizácia overených kartičiek zo servera (poradie v SR aj pre staršie stretnutia) */
 async function syncCards(){
   if(!SOC.api||!navigator.onLine)return;
   try{const r=await apiPost("/api/mycards",{});const j=await r.json();if(!j.cards)return;let ch=0;

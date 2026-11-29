@@ -58,7 +58,7 @@ function renderAdvent(){
   $("adventGrid").innerHTML=Array.from({length:24},(_,i)=>{const d=i+1,open=!!A[d],ready=!open&&d<=today&&waved;
     return `<button type="button" data-adv="${d}" class="${open?"open":""}${d===today?" today":""}${ready?" ready":""}" ${d>today?"disabled":""} aria-label="Okienko ${d}${open?", otvorené":d>today?", zatiaľ zamknuté":""}">${open?"⭐":d}</button>`}).join("");
 }
-HOOKS.caught.push(()=>{if(!adventOn())return;if(LS.get("ctl_adventWave","")!==dayKey()){LS.set("ctl_adventWave",dayKey());renderAdvent();toast("🕯️ Adventné okienko je pripravené","Otvor ho na Love v Adventnom kalendári")}});
+HOOKS.caught.push(()=>{if(!adventOn())return;if(LS.get("ctl_adventWave","")!==dayKey()){LS.set("ctl_adventWave",dayKey());renderAdvent();toast("🕯️ Adventné okienko je pripravené","Otvor ho na Oblohe v Adventnom kalendári")}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-adv]");if(!b)return;
   const d=Number(b.dataset.adv),A=LS.get("ctl_advent",{}),today=adventDay();haptic(8);
   if(A[d]){toast("🕯️ Okienko "+d,ADVENT_FACTS[d-1]);return}

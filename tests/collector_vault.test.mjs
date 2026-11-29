@@ -1,4 +1,4 @@
-// Klenotnica: status získava len typ s reálnou vzácnosťou či špeciálnym úlovkom.
+// Klenotnica: status získava len typ s reálnou vzácnosťou či špeciálnym stretnutím.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";

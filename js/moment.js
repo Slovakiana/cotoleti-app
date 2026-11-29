@@ -33,7 +33,7 @@ function momentApply(){
   const wave=$("b-wave");
   const st=momentState(S.top||null,{waved:!!wave&&wave.classList.contains("waved"),stale:typeof skyStale==="function"&&skyStale(),manual:!!S.manual,soon:S.top?null:momentSoon()});
   if(document.body.dataset.moment!==st)document.body.dataset.moment=st;
-  // „Dnešný cieľ“: na Love najviac jedna veľká karta (advent má prednosť pred osobným lovom)
+  // „Dnešný cieľ“: na Oblohe najviac jedna veľká karta (advent má prednosť pred osobným cieľom)
   const advent=$("adventCard"),hunt=$("huntHome");
   if(advent&&hunt)hunt.classList.toggle("ui2Off",!advent.hidden);
 }

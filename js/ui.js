@@ -23,7 +23,7 @@ function waveBatchEnd(){
   }else if(special&&batch.type){
     showWaveCard(batch.type,special,true,batch.hex,batch.result,batch.form);
   }else{
-    showFirstWaveResult((caught?.type==="?"||missingTypeCatch(batch.hex))?UNKNOWN_TYPE_WAVE:batch.result||(batch.low!=null?"Dnes zamávané. Do zbierky až po úlovku vyššie nad obzorom.":"Dnes zamávané."));
+    showFirstWaveResult((caught?.type==="?"||missingTypeCatch(batch.hex))?UNKNOWN_TYPE_WAVE:batch.result||(batch.low!=null?"Dnes zamávané. Do zbierky až po stretnutí vyššie nad obzorom.":"Dnes zamávané."));
   }
 }
 function showWaveCard(type,title,reveal,hex,status="",form){
@@ -438,7 +438,7 @@ function renderCol(){
   {const sd=seenSum();$("c-seen").innerHTML=sd?sd:"";$("c-seen").hidden=!sd}
   const types=Object.entries(COL.types);
   const typesOwn=types.filter(([key,v])=>key!=="?"&&v.n);$("c-n").textContent=COL.n;$("c-t").textContent=typesOwn.length;const rr=types.filter(([k,v])=>v.n&&RORD[typeTier(k)]>=2).length;$("c-r").textContent=rr;
-  {const sp=id=>$(id)&&$(id).nextElementSibling;if(sp("c-n"))sp("c-n").textContent=pl(COL.n,"úlovok","úlovky","úlovkov");if(sp("c-t"))sp("c-t").textContent=pl(typesOwn.length,"typ","typy","typov");if(sp("c-r"))sp("c-r").textContent=pl(rr,"vzácny","vzácne","vzácnych")}
+  {const sp=id=>$(id)&&$(id).nextElementSibling;if(sp("c-n"))sp("c-n").textContent=pl(COL.n,"stretnutie","stretnutia","stretnutí");if(sp("c-t"))sp("c-t").textContent=pl(typesOwn.length,"typ","typy","typov");if(sp("c-r"))sp("c-r").textContent=pl(rr,"vzácny","vzácne","vzácnych")}
   // odznaky: získané (najnovšie hore), potom zamknuté s návodom a pokrokom; v detskom režime bez sociálnych
   {const kid=typeof KID==="function"&&KID(),L=ACH.filter(x=>!(kid&&x.soc)),got=L.filter(x=>COL.ach[x.id]).sort((a,b)=>COL.ach[b.id]-COL.ach[a.id]),rest=L.filter(x=>!COL.ach[x.id]);
     const prog=x=>{try{const p=x.pr&&x.pr();return p?`<b class="achP">${Math.min(p[0],p[1])}/${p[1]}</b>`:""}catch(e){return ""}};
@@ -467,7 +467,7 @@ function firstWaveNext(a){
     const message="Zatiaľ tu nie je lietadlo vhodné na mávnutie.";
     return +$("radius").value<50?[message,"Hľadať ďalej",expandRadar]:[message];
   }
-  return ["Ťukni na „Mávni“. Počkaj, kým server overí úlovok."];
+  return ["Ťukni na „Mávni“. Počkaj, kým server overí stretnutie."];
 }
 
 function renderFirstWaveGuide(a){
@@ -1269,7 +1269,7 @@ $("list").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const 
       setTimeout(()=>{ptr.classList.remove("spin");ptr.style.transform="";ptr.style.rotate="";busyP=false},500)}
     else{ptr.style.transform="";ptr.style.rotate=""}},{passive:true});}
 
-/* 👀 zazreté (bez bodov) – „Včera nad tebou“; uloviť sa dá len zamávaním */
+/* 👀 zazreté (bez bodov) – „Včera nad tebou“; získať sa dá len zamávaním */
 function seenLog(list){
   const d=dayKey(),L=LS.get("ctl_seen",{});let ch=false;
   const t=L[d]||(L[d]={n:0,h:{},best:null,bestR:0});
@@ -1286,8 +1286,8 @@ function seenSum(){
   // ulovené dnes = aj tie, ktoré sme v zozname nezachytili (rovnaký prah 10° ako zbierka)
   const caught=(x,d)=>x?new Set([...Object.keys(x.h).filter(h=>COL.hex[h]),...Object.keys(COL.hex).filter(h=>COL.hex[h]&&SKD.format(new Date(COL.hex[h]))===d)]).size:0;
   const parts=[];
-  if(t&&t.n)parts.push(`<b>Dnes nad tebou:</b> ${t.n} ✈️ · ulovené ${caught(t,dayKey())} 👋`);
-  if(y&&y.n)parts.push(`<b>Včera:</b> ${y.n} ✈️ · ulovené ${caught(y,dayAgo(1))}${y.best?" · najvzácnejšie "+esc(y.best):""}`);
+  if(t&&t.n)parts.push(`<b>Dnes nad tebou:</b> ${t.n} ✈️ · zamávané ${caught(t,dayKey())} 👋`);
+  if(y&&y.n)parts.push(`<b>Včera:</b> ${y.n} ✈️ · zamávané ${caught(y,dayAgo(1))}${y.best?" · najvzácnejšie "+esc(y.best):""}`);
   return parts.length?parts.join("<br>")+'<br><small>Do zbierky pribudne každé lietadlo, ktorému zamávaš 👋</small>':"";
 }
 

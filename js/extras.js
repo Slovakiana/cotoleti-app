@@ -383,7 +383,7 @@ function renderDuel(){
   const me=myScore(),max=Math.max(me.p,r.p,1),lead=me.p-r.p;
   $("duel").innerHTML=`<div class="duelRow"><b>Ty (${esc(me.n)})</b> · ${me.p} b<div class="bar"><i style="width:${me.p/max*100}%"></i></div></div>
     <div class="duelRow"><b>${esc(r.n)}</b> · ${r.p} b<div class="bar"><i style="width:${r.p/max*100}%;background:linear-gradient(90deg,#ffcf4f,#ff4f6d)"></i></div></div>
-    <div class="lookSub" style="margin-top:8px">${lead>0?"🏆 Vedieš o "+lead+" b. Pošli mu výzvu späť!":lead===0?"Remíza! Kto uloví ďalšie?":"Chýba ti "+(-lead)+" b. Hor sa pod oblohu! ✈️"}</div>`;
+    <div class="lookSub" style="margin-top:8px">${lead>0?"🏆 Vedieš o "+lead+" b. Pošli mu výzvu späť!":lead===0?"Remíza! Kto stretne ďalšie?":"Chýba ti "+(-lead)+" b. Hor sa pod oblohu! ✈️"}</div>`;
 }
 function checkDuelLink(){
   if(!LS.get("ctl_onb",0)){afterOnb(checkDuelLink);return}
@@ -403,7 +403,7 @@ function checkDuelLink(){
     $("duelGo").onclick=()=>{$("duelM").classList.remove("on");if(fr)$("duelFr").onclick();else toast("💪 Výzva prijatá","Zamávaj lietadlám a prekonaj "+r.n)};
     $("duelFr").onclick=()=>{apiPost("/api/friend",{pid:r.pid,fk:r.fk}).then(async x=>{const j=await x.json().catch(()=>({}));if(x.ok)toast("👯 Ste kamaráti","Uvidíte, ktorým lietadlám ste dnes mávali. Odobrať sa dá v sekcii Ja.");else toast("Pozvánka už neplatí","Platí 7 dní – popros o novú")}).catch(()=>{});$("duelM").classList.remove("on")};
     $("duelT").textContent=r.n+" ťa vyzýva!";
-    $("duelS").textContent=`Má ${r.p} b, ${r.c} ${pl(r.c,"úlovok","úlovky","úlovkov")} a ${r.t} ${pl(r.t,"typ","typy","typov")} (level ${r.l}). Prekonáš to?`;
+    $("duelS").textContent=`Má ${r.p} b, ${r.c} ${pl(r.c,"stretnutie","stretnutia","stretnutí")} a ${r.t} ${pl(r.t,"typ","typy","typov")} (level ${r.l}). Prekonáš to?`;
     // výzvu ukáž až po prvom mávnutí – nech neprekryje prvý zážitok s lietadlom
     const show=()=>{if(document.querySelector(".modal.on")){setTimeout(show,1500);return}$("duelM").classList.add("on")};
     if((LS.get("ctl_waveN",0)|0)>0)show();else{const t=setInterval(()=>{if((LS.get("ctl_waveN",0)|0)>0){clearInterval(t);setTimeout(show,3500)}},2000);toast("⚔️ "+r.n+" ťa vyzýva","Najprv zamávaj prvému lietadlu 👋")}
@@ -495,8 +495,8 @@ function specialOf(a){if(!a||!SPECIAL)return null;const reg=String(a.reg||"").to
   const d=dayKey(),c=String(a.call||"").toUpperCase(),f=(SPECIAL.fi||[]).find(x=>x.d===d&&x.call===c);
   return f?{k:"fi",t:"🥇 "+f.txt}:null}
 HOOKS.heroStatic.push(a=>{const s=specialOf(a);if(s)setTimeout(()=>{if(S.top&&a&&S.top.hex===a.hex)$("h-quip").textContent=s.t+" – zamávaj mu!"},0)});
-HOOKS.caught.push(a=>{const s=specialOf(a);if(!s)return;if(s.k==="lv")grantAch("livery");else grantAch("firstflight");toast(s.t,"Ulovil(a) si niečo výnimočné ✨")});
-ACH.push({id:"livery",i:"🎨",n:"Lovec náterov",h:"Zamávaj lietadlu so špeciálnym náterom (zoznam v appke sa priebežne dopĺňa)",c:()=>false},
+HOOKS.caught.push(a=>{const s=specialOf(a);if(!s)return;if(s.k==="lv")grantAch("livery");else grantAch("firstflight");toast(s.t,"Stretol(a) si niečo výnimočné ✨")});
+ACH.push({id:"livery",i:"🎨",n:"Zberateľ náterov",h:"Zamávaj lietadlu so špeciálnym náterom (zoznam v appke sa priebežne dopĺňa)",c:()=>false},
   {id:"firstflight",i:"🥇",n:"Bol(a) som pri prvom lete",h:"Zamávaj lietadlu v deň prvého letu novej linky",c:()=>false});
 
 /* ============ 🤝 PM-05: Duo štart – kto prišiel na pozvánku, má cieľ na prvý týždeň ============ */

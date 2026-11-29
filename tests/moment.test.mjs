@@ -1,4 +1,4 @@
-// Redizajn 2027 · Fáza 2: stavy „momentu“ na Love musia sedieť s pravidlom mávania (od 10°).
+// Redizajn 2027 · Fáza 2: stavy „momentu“ na Oblohe musia sedieť s pravidlom mávania (od 10°).
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import vm from "node:vm";

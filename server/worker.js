@@ -1433,7 +1433,7 @@ export class Sky extends DurableObject {
       return json(this._year.v);
     }
     if (p === "/api/cardstat") {
-      // 🇸🇰 koľko ľudí má kartičku a kto ju objavil prvý (len overené úlovky)
+      // 🇸🇰 koľko ľudí má kartičku a kto ju objavil prvý (len overené stretnutia)
       const ty = String(qp("type") || "").replace(/[^A-Z0-9]/gi, "").slice(0, 6).toUpperCase();
       if (!ty) return json({error: "bad"}, 400);
       const kk = /^[A-Z]{2}$/.test(qp("k") || "") && qp("k") !== "XX" ? qp("k") : "";

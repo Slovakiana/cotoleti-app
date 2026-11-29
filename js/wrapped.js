@@ -1,5 +1,5 @@
 "use strict";
-/* Osobný týždeň používa bratislavské kalendárne dni a zaznamenané úlovky. */
+/* Osobný týždeň používa bratislavské kalendárne dni a zaznamenané stretnutia. */
 let LOG=LS.get("ctl_log",[]);
 const LOGK=new Set(LOG.map(e=>e.d+e.h));
 const WEEK_DAY=86400000;
@@ -42,9 +42,9 @@ HOOKS.list.push(recordWeekObservations);
 function spotterType(L=weekLog()){
   const n=L.length,share=k=>L.filter(e=>e[k]).length/n;
   if(n<3)return {e:"🐣",n:"Začínajúci pozorovateľ"};
-  if(share("n")>=.4)return {e:"🦉",n:"Nočný lovec"};
+  if(share("n")>=.4)return {e:"🦉",n:"Nočný pozorovateľ"};
   if(L.filter(e=>["r","e","l"].includes(e.r)).length>=3)return {e:"💎",n:"Zberateľ vzácností"};
-  if(share("w")>=.2)return {e:"🐋",n:"Lovec obrov"};
+  if(share("w")>=.2)return {e:"🐋",n:"Priateľ obrov"};
   if(share("cg")>=.15)return {e:"📦",n:"Kuriér oblohy"};
   if(new Set(L.map(e=>e.dc).filter(Boolean)).size>=8)return {e:"🌍",n:"Svetobežník z gauča"};
   if(n>=50)return {e:"🦅",n:"Strážca oblohy"};
@@ -54,7 +54,7 @@ function weekModel(previous){
   const period=weekBounds(Date.now(),previous),observed=weekLog(period);
   const history=Object.values(COL.cx||{}).filter(c=>c?.ty&&c.ty!=="?"&&COL.types[c.ty]?.n);
   const recordedTypes=new Set(history.map(c=>c.ty));
-  // Niektoré staršie karty majú zachovaný iba prvý úlovok.
+  // Niektoré staršie karty majú zachovaný iba prvé stretnutie.
   for(const [type,v] of Object.entries(COL.types)){
     const t=v.fp?.t||v.first;
     if(type!=="?"&&v.n&&t&&!recordedTypes.has(type))history.push({...v.fp,ty:type,t});
@@ -112,11 +112,11 @@ function renderWeek(m){
   $("weekPeriod").textContent=m.period.label;
   $("weekSwitch").textContent=WR.previous?"Tento týždeň":"Minulý týždeň";
   if(WR.previous){LS.set("ctl_wrSeen",m.period.from);renderWeekEntry()}
-  if(h)slides.push(`<article class="weekSlide"><h3>Úlovok týždňa</h3><div class="weekHeroCard">${cardSVG(h.ty,weekCard(m),{mini:true})}</div><p>${esc(h.name)} · ${esc(weekLabel.format(h.t))}</p></article>`);
+  if(h)slides.push(`<article class="weekSlide"><h3>Stretnutie týždňa</h3><div class="weekHeroCard">${cardSVG(h.ty,weekCard(m),{mini:true})}</div><p>${esc(h.name)} · ${esc(weekLabel.format(h.t))}</p></article>`);
   if(m.moments.length)slides.push(`<article class="weekSlide"><h3>Čo pribudlo</h3><ul>${m.moments.map(e=>`<li>${esc(e.label)}</li>`).join("")}</ul></article>`);
   if(m.observations||!slides.length)slides.push(`<article class="weekSlide weekOverview"><h3>${m.observations?"Pozorovania":"Obloha čaká"}</h3>${m.observations?
-    `<strong>${nf(m.observations)}</strong><p>Zaznamenané pozorovania počas otvoreného Lovu.</p>${m.observationType?`<p>Zaznamenaný typ · ${esc(catGuess(m.observationType).name)}</p>`:""}`:
-    "<p>V tomto týždni ešte nemáš zaznamenaný úlovok ani pozorovanie.</p>"}</article>`);
+    `<strong>${nf(m.observations)}</strong><p>Zaznamenané pozorovania počas otvorenej Oblohy.</p>${m.observationType?`<p>Zaznamenaný typ · ${esc(catGuess(m.observationType).name)}</p>`:""}`:
+    "<p>V tomto týždni ešte nemáš zaznamenané stretnutie ani pozorovanie.</p>"}</article>`);
   WR.slides=slides;$("wslides").innerHTML=slides.join("");
   $("wshare").hidden=!h&&!m.moments.length;
   wrShow(0);
@@ -182,7 +182,7 @@ async function yearOpen(){
       ${j.kraje.length?`<div class="ySec">🗺️ Kraje</div>`+j.kraje.slice(0,3).map((k,i)=>`<div class="yRow"><span>${["🥇","🥈","🥉"][i]} ${esc(KN(k.k))}</span><b>${nf(k.n)}</b></div>`).join(""):""}
       ${j.towns.length?`<div class="ySec">🏙️ Mestá</div>`+j.towns.slice(0,3).map((t,i)=>`<div class="yRow"><span>${["🥇","🥈","🥉"][i]} ${esc(t.town)}</span><b>${nf(t.n)}</b></div>`).join(""):""}
       ${j.planes.length?`<div class="ySec">✈️ Najzamávanejšie lietadlá</div>`+j.planes.map((p,i)=>`<div class="yRow"><span>${["🥇","🥈","🥉"][i]} ${esc(p.call||p.hex)}${p.dest?" → "+esc(p.dest):""}</span><b>${nf(p.n)}</b></div>`).join(""):""}
-      <div class="lookSub" style="margin-top:12px">Tvoj rok: ${nf(COL.n)} ${pl(COL.n,"úlovok","úlovky","úlovkov")} · ${nf(COL.pts)} ${pl(COL.pts,"bod","body","bodov")}</div>`;
+      <div class="lookSub" style="margin-top:12px">Tvoj rok: ${nf(COL.n)} ${pl(COL.n,"stretnutie","stretnutia","stretnutí")} · ${nf(COL.pts)} ${pl(COL.pts,"bod","body","bodov")}</div>`;
     YEAR=j;
   }catch(e){$("yearBody").innerHTML='<div class="lookSub">Súhrn sa nepodarilo načítať. Skús to o chvíľu.</div>'}
 }
@@ -205,7 +205,7 @@ if($("b-year")){
       x.textAlign="center";x.fillStyle="#6dffc7";x.font="900 52px Unbounded, sans-serif";x.fillText("Čo to letí? ✈️",W/2,1560);x.fillStyle="#fff";x.font="500 32px Inter, sans-serif";x.fillText(APP_HOST,W/2,1608);
       const text=`🇸🇰 Slovensko ${j.y}: spolu sme lietadlám zamávali ${nf(j.waves)}×! ✈️ `+shareUrl("rok","")+TAGS;
       c.toBlob(b=>b&&shareBlob(b,"slovensko-"+j.y+".png",text),"image/png");return}
-    const url=shareUrl("rok",""),text=YEAR?`🇸🇰 Slovensko ${YEAR.y}: spolu sme lietadlám zamávali ${nf(YEAR.waves)}×! Ja mám ${nf(COL.n)} ${pl(COL.n,"úlovok","úlovky","úlovkov")} ✈️`:"🇸🇰 Slovensko na oblohe – súhrn roka";
+    const url=shareUrl("rok",""),text=YEAR?`🇸🇰 Slovensko ${YEAR.y}: spolu sme lietadlám zamávali ${nf(YEAR.waves)}×! Ja mám ${nf(COL.n)} ${pl(COL.n,"stretnutie","stretnutia","stretnutí")} ✈️`:"🇸🇰 Slovensko na oblohe – súhrn roka";
     try{if(navigator.share){await navigator.share({title:"Slovensko na oblohe",text,url});return}}catch(e){if(e.name==="AbortError")return}
     try{await navigator.clipboard.writeText(text+" "+url);toast("Odkaz skopírovaný 📋","Pošli ho ďalej")}catch(e){}
   };

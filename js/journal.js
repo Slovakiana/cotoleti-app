@@ -183,7 +183,7 @@ function openJournalEntry(code,trigger){
     ${brand?.fact?`<p class="journalFact">${esc(brand.fact)}</p>
       ${/^https:\/\//.test(brand.source||"")?`<a class="journalSource" href="${esc(brand.source)}" target="_blank" rel="noopener">Zdroj zaujímavosti</a>`:""}`:""}
     ${facts.length?dataRows(facts):""}
-    ${entry?(first.length?`<h3>Prvý úlovok</h3>${dataRows(first)}`:""):
+    ${entry?(first.length?`<h3>Prvé stretnutie</h3>${dataRows(first)}`:""):
       "<p>Kartičku získaš, keď zamávaš letu tejto aerolinky.</p>"}`;
   journalOpener=trigger instanceof HTMLElement?trigger:$("journalAlbum").querySelector(`button[data-journal-entry="${code}"]`);
   $("journalDetail").showModal();
