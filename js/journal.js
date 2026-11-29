@@ -232,9 +232,9 @@ function logPassHTML(list){
 
 /* ---------- prázdny stav ---------- */
 function logEmptyHTML(){
-  const a=S.top&&!S.top.santa&&(S.top.el??0)>=10?S.top:null,rt=a&&typeof routeOf==="function"?routeOf(a):null;
+  const a=S.top&&!S.top.santa&&(S.top.el??0)>=10?S.top:null,rt=a&&typeof routeOf==="function"&&!(typeof destSecret==="function"&&destSecret(a))?routeOf(a):null;
   const soon=!a&&typeof soonPlane==="function"?soonPlane():null;
-  const live=a?`Práve nad tebou letí <b>${esc((a.call&&!a.priv?String(a.call).trim():"")||catGuess(a.type||"?").name)}</b>${rt?" do "+esc(citySk(rt.destination.municipality||rt.destination.name)):""}. Zamávaj mu a bude to tvoj prvý záznam.`:
+  const live=a?`Práve nad tebou letí <b>${esc((a.call&&!a.priv?String(a.call).trim():"")||catGuess(a.type||"?").name)}</b>${rt?" → "+esc(citySk(rt.destination.municipality||rt.destination.name)):""}. Zamávaj mu a bude to tvoj prvý záznam.`:
     soon?`O ${Math.max(1,Math.round(soon.p.t/60))} min sa nad teba dostane ${esc(catGuess(soon.a.type||"?").name)}. Priprav sa zamávať.`:
     "Keď bude lietadlo aspoň 10° nad obzorom, zamávaj mu. Každé stretnutie sa zapíše sem.";
   return `<section class="logEmpty" aria-label="Prvý záznam">

@@ -263,6 +263,7 @@ def collection_regressions(browser, errors):
         page.locator('nav [data-v="col"]').click()
         page.wait_for_function("() => S.view === 'col'")
 
+        page.locator('[data-htab="spec"]').click()
         page.locator('[data-m="sets"]').click()
         summary = page.locator(".setRow[data-set-id] > summary").first
         summary.focus()
@@ -796,8 +797,8 @@ def main():
                 if(box("stage").right>box("hero").left||box("nearCard").top<box("stage").bottom)
                     throw Error("Lov nemá na širokom okne radar a detail vedľa seba");
                 setView("col");
-                if(box("atlasSection").right>box("airlineSection").left)
-                    throw Error("Atlas a aerolinky nie sú na iPade vedľa seba");
+                if(box("atlasSection").right>document.querySelector(".collectionOverview").getBoundingClientRect().left)
+                    throw Error("Zbierka a komunita nie sú na iPade vedľa seba");
                 const saved=LOG;
                 try{
                     LOG=[{t:Math.floor(Date.now()/1000),ty:"A320"}];
@@ -814,7 +815,7 @@ def main():
             }""")
             pg.set_viewport_size({"width": 390, "height": 844})
             pg.evaluate("""() => {
-                if(S.view!=="col"||$("airlineSection").getBoundingClientRect().top<$("atlasSection").getBoundingClientRect().bottom)
+                if(S.view!=="col"||document.querySelector(".collectionOverview").getBoundingClientRect().top<$("atlasSection").getBoundingClientRect().bottom)
                     throw Error("Po zúžení okna sa nezachovala záložka a poradie Zbierky");
                 setView("now");
             }""")
@@ -1014,6 +1015,7 @@ def main():
                 if (duplicate.length||fresh.length!==2||Object.keys(albums.airlines).length!==2||
                     !albums.destinations.IT||!albums.destinations.FR||albums.destinations.AT)
                     throw Error("Pas alebo alias aerolinky ráta objav dvakrát");
+                hangarTabSet("spec");
                 $("c-types").querySelector('[data-m="sets"]').click();
                 if ($("c-types").querySelector('[data-alb="al"],[data-alb="ct"],.journalMapCard'))
                     throw Error("Denník sa duplikuje v zbierke");
@@ -1067,7 +1069,7 @@ def main():
                     throw Error("Album preteká mimo obrazovku");
                 journalFilter="mine";
                 setView("col");
-                $("c-types").querySelector('[data-m="mine"]').click();
+                hangarTabSet("cards");
             }""")
             for width in (320, 1440):
                 pg.set_viewport_size({"width": width, "height": 900})
@@ -1290,6 +1292,8 @@ def main():
             atlas_page.add_init_script("localStorage.setItem('ctl_onb','1')")
             atlas_page.goto("http://localhost:8799/index.html")
             atlas_page.wait_for_function("() => $('atlasQuickPlace').textContent.includes('24. miesto')")
+            # Atlas SR je v Hangári → Komunita (Obloha = len živé lietadlá)
+            atlas_page.evaluate("() => setView('col')")
             assert "4 b" in atlas_page.locator("#atlasQuickPlace").inner_text()
             atlas_page.locator("#atlasQuick").click()
             atlas_page.locator("#atlasRankDialog").wait_for(state="visible")

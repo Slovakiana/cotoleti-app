@@ -35,3 +35,18 @@ assert.ok(!/className="sr"/.test(src),"skrytý text cez .sr-only");
 const tokens=readFileSync(new URL("../lib/tokens.css",import.meta.url),"utf8");
 for(const t of ["--z-ground","--z-surface","--z-raised","--z-overlay","--ease-out","--ease-lock","--ease-sheet","--dur-1","--dur-2","--dur-3"])assert.ok(tokens.includes(t+":"),t);
 console.log("✓ AvGeek: Sky-Lock, jednotky, režim údajov, tokeny");
+// Overhaul 2027: herná slučka nesmie prezradiť cieľ ani typ, radar má sever hore a výber bez „mŕtvych“ ťukov
+{
+  const ui=readFileSync(new URL("../js/ui.js",import.meta.url),"utf8");
+  assert.ok(/const skyRot=\(\)=>0;/.test(ui),"radar má sever vždy hore");
+  assert.ok(!/SKY\.paintedT!==S\.rawT\)return;\n  const r=\$\("sky"\)/.test(ui)&&/function skyHit\(x,y,max=64\)/.test(ui),"ťuk sa nezahodí a hľadá do 64 px");
+  assert.ok(/SKY\.fan=\{/.test(ui)&&/pointermove/.test(ui),"zhluk sa rozvinie a výber ide aj potiahnutím");
+  assert.ok(/function headlineRender\(a\)\{\n  if\(a&&destSecret\(a\)\)/.test(src),"nadpis trasy počká na tip");
+  assert.ok(/destSecret\(a\)\?null:routeOf\(a\)/.test(ui),"zoznam okolia neprezradí cieľ");
+  assert.ok(/typeof typeShown==="function"\?typeShown\(a,m\)/.test(ui),"nezískaný typ sa na Oblohe ukáže ako rodina");
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const now=html.slice(html.indexOf('<main id="v-now"'),html.indexOf("</main>",html.indexOf('<main id="v-now"')));
+  for(const id of ["huntHome","adventCard","atlasQuick","dailyStrip","nearCard"])assert.ok(!now.includes(`id="${id}"`),id+" už nie je na Oblohe");
+  assert.ok(html.includes('class="hangarTabs"')&&html.includes('id="nearSheet"'),"Hangár so záložkami a zoznam v paneli");
+}
+console.log("✓ Overhaul: bez prezradenia, radar, Obloha a Hangár");

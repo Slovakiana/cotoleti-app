@@ -3,8 +3,8 @@
   --brand-signal: var(--c-gold-warm);
   --brand-light: var(--c-text);
 }
-body.n-warm { --brand-signal: #e0bb83; }
-body.n-red { --brand-signal: #deaaa1; }
+body.n-warm { --brand-signal: var(--p-e0bb83); }
+body.n-red { --brand-signal: var(--p-deaaa1); }
 
 .brandLockup {
   display: flex;
@@ -71,7 +71,7 @@ body.n-red { --brand-signal: #deaaa1; }
 .onbBrand .brandLockup { color: var(--brand-signal); }
 .onbArtwork {
   padding: 12px 7px;
-  border: 1px solid #546477;
+  border: 1px solid var(--p-546477);
   border-radius: 24px;
   background: #bdc9e018;
 }
@@ -138,7 +138,7 @@ nav button.on i { color: var(--brand-signal); }
 .spotterPreview {
   margin: 12px 0;
   padding: 18px 14px;
-  border: 1px solid #6a5f39;
+  border: 1px solid var(--p-6a5f39);
   border-radius: 12px;
   background: radial-gradient(circle at right top, var(--c-line), var(--brand-night) 70%);
 }

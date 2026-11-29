@@ -9,18 +9,18 @@
   --feedback-line: var(--c-action-soft);
 }
 body.n-red {
-  --content-panel: #25161a;
+  --content-panel: var(--p-25161a);
   --content-line: #62424a;
   --content-secondary: #efd1d1;
-  --feedback-panel: #25161a;
-  --feedback-line: #deaaa1;
+  --feedback-panel: var(--p-25161a);
+  --feedback-line: var(--p-deaaa1);
 }
 body.n-warm {
-  --content-panel: #25161a;
-  --content-line: #6a5f39;
-  --content-secondary: #e5d7b8;
-  --feedback-panel: #47351c;
-  --feedback-line: #e0bb83;
+  --content-panel: var(--p-25161a);
+  --content-line: var(--p-6a5f39);
+  --content-secondary: var(--p-e5d7b8);
+  --feedback-panel: var(--p-47351c);
+  --feedback-line: var(--p-e0bb83);
 }
 
 #v-col {
@@ -107,7 +107,7 @@ button.collectionRow {
   color: var(--content-secondary);
   font-size: calc(12px * var(--fs, 1));
 }
-.collectionRow > .rowStatus { color: #b6ffdf; }
+.collectionRow > .rowStatus { color: var(--p-b6ffdf); }
 .collectionRow[hidden], .collectionRow > small[hidden], #journalRecentEmpty[hidden] { display: none; }
 .collectionRow::after,
 #v-col details > summary.collectionRow::after {
@@ -237,7 +237,7 @@ button.collectionRow {
 .editionCaption small{color:var(--ed-ink);font-size:.73rem}
 .editionDetail{
   box-sizing:border-box;width:min(90vw,384px);max-height:90vh;padding:16px;color:var(--c-white);
-  background:var(--c-surface-1);border:1px solid #546477;border-radius:20px;
+  background:var(--c-surface-1);border:1px solid var(--p-546477);border-radius:20px;
 }
 .editionDetail::backdrop{background:#030610bf}
 .editionDetail form{display:flex;justify-content:flex-end}

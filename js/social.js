@@ -484,6 +484,8 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     // Denník: reakcia k stretnutiu a opätovné stretnutie s tým istým strojom v iný deň
     if(COL.cx?.[a.hex]&&!COL.cx[a.hex].rx)COL.cx[a.hex].rx=e;
     if(known&&(a.el??0)>=10&&typeof journalRemeet==="function")journalRemeet(a);
+    // mávnutie odhalí cieľ aj bez tipu (tipovačka je dobrovoľná)
+    if($("guess").classList.contains("on")&&$("guess").dataset.hex===a.hex&&typeof guessDone==="function")guessDone(a.hex);
     if(typeof streakTouch==="function")streakTouch();
     for(const k of Object.keys(SOC.waved))if(k.slice(0,10)!==dayKey())delete SOC.waved[k];
     LS.set("ctl_waved",SOC.waved);

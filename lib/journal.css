@@ -3,7 +3,7 @@
 #v-journal .pageHead h1{font-size:clamp(28px,7vw,40px)}
 .journalTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:5px 0 15px;background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:16px}
 .journalTabs button,.journalToggle button{font:700 calc(13px * var(--fs,1)) var(--body);min-height:44px;min-width:0;padding:6px 10px;color:var(--c-text-3);border:1px solid transparent;border-radius:12px;background:transparent}
-.journalTabs button[aria-pressed=true],.journalToggle button[aria-pressed=true]{color:var(--c-text);background:var(--c-line);border-color:#385775}
+.journalTabs button[aria-pressed=true],.journalToggle button[aria-pressed=true]{color:var(--c-text);background:var(--c-line);border-color:var(--p-385775)}
 .journalTabs button span{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:3px;padding:0 4px;border-radius:99px;background:var(--c-gold-warm);color:var(--c-surface-2);font-size:11px}
 .journalTabs button span[hidden]{display:none}
 .journalMapCard,.journalAirlines{border:1px solid var(--j-line);border-radius:20px;background:var(--j-card);overflow:hidden}
@@ -13,16 +13,16 @@
 .journalToggle button{font-size:calc(12px * var(--fs,1))}
 .journalMapStage{width:100%;display:grid;place-items:center;aspect-ratio:1.68;min-height:166px;max-height:min(430px,57vh);background:radial-gradient(ellipse at 54% 46%,var(--c-surface-3),var(--c-surface-1) 82%);overflow:hidden;border-block:1px solid var(--c-line)}
 .journalMapStage svg{display:block;width:100%;height:100%;max-height:420px;overflow:hidden}
-.journalMapStage path{fill:var(--c-line);fill-rule:evenodd;stroke:#65728c;stroke-width:.85;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.journalMapStage path{fill:var(--c-line);fill-rule:evenodd;stroke:var(--p-65728c);stroke-width:.85;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .journalMapStage .journalLand{cursor:pointer}
-.journalMapStage .journalLand path{fill:#dca853;stroke:var(--c-gold-pale);stroke-width:1.15}
+.journalMapStage .journalLand path{fill:var(--p-dca853);stroke:var(--c-gold-pale);stroke-width:1.15}
 .journalMapStage .journalPoint{fill:var(--c-gold-pale);stroke:#362613;stroke-width:.65;vector-effect:non-scaling-stroke}
 .journalMapStage .journalPulse{fill:none;stroke:var(--c-gold-soft);stroke-width:1.5;vector-effect:non-scaling-stroke;opacity:0}
 .journalMapStage .journalLand.fresh path{animation:journalFill 1.35s ease-out}
 .journalMapStage .journalLand.fresh .journalPulse{transform-box:fill-box;transform-origin:center;animation:journalRing 1.35s ease-out}
 .journalMapLoading{color:var(--j-muted);font-size:14px;text-align:center;padding:12px}
 .journalMapLegend{display:flex;align-items:center;gap:7px;color:var(--j-muted);margin:0;padding:10px 12px;font-size:calc(12px * var(--fs,1))}
-.journalMapLegend span{width:10px;height:10px;border-radius:50%;background:var(--j-gold);border:1px solid #ffe7c7}
+.journalMapLegend span{width:10px;height:10px;border-radius:50%;background:var(--j-gold);border:1px solid var(--p-ffe7c7)}
 .journalEmpty{margin:12px 0;color:var(--j-muted);font-size:calc(14px * var(--fs,1));line-height:1.45}
 .journalEmpty p{margin:0 0 10px}
 .journalAirlines .journalEmpty{padding:8px 12px 12px;margin:0}
@@ -38,9 +38,9 @@
 .journalFold summary{min-height:44px;padding:12px 3px;cursor:pointer;font-size:calc(13px * var(--fs,1));font-weight:700}
 .journalBrandGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,122px),1fr));gap:10px;padding:4px 12px 12px}
 .journalBrandGrid li{min-width:0}
-.journalBrand{width:100%;height:100%;min-height:146px;display:flex;flex-direction:column;text-align:left;border:1px solid #385775;border-radius:12px;padding:0;overflow:hidden;background:var(--c-surface-2);color:var(--j-ink)}
-.journalBrand.owned{border-color:#8a6a4a}
-.journalBrandLogo{position:relative;overflow:hidden;display:grid;place-items:center;min-height:83px;padding:7px;width:100%;background:linear-gradient(145deg,var(--c-white),var(--c-text));border-bottom:1px dashed #7687a1}
+.journalBrand{width:100%;height:100%;min-height:146px;display:flex;flex-direction:column;text-align:left;border:1px solid var(--p-385775);border-radius:12px;padding:0;overflow:hidden;background:var(--c-surface-2);color:var(--j-ink)}
+.journalBrand.owned{border-color:var(--p-8a6a4a)}
+.journalBrandLogo{position:relative;overflow:hidden;display:grid;place-items:center;min-height:83px;padding:7px;width:100%;background:linear-gradient(145deg,var(--c-white),var(--c-text));border-bottom:1px dashed var(--p-7687a1)}
 .journalBrand:not(.owned) .journalBrandLogo{background:var(--c-surface-3)}
 .journalBrand:not(.owned) img{filter:grayscale(1);opacity:.55}
 .journalBrandLogo img,.journalDetailMark img{width:100%;height:66px;object-fit:contain}
@@ -53,12 +53,12 @@
 .journalStamp.fresh,.journalBrand.fresh{animation:journalCard 1s ease-out}
 .journalBrand.fresh .journalBrandLogo::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 20%,#fffbd8b0 50%,transparent 75%);transform:translateX(120%);pointer-events:none;animation:journalShine .85s .08s ease-out}
 #waveJournalResult{color:var(--c-gold-soft);border-color:#9e7e4e}
-#journalDetail{width:min(94%,440px);max-height:85dvh;border:1px solid #546477;border-radius:20px;background:var(--c-surface-2);color:var(--c-white);padding:0;box-shadow:0 20px 70px #030b17b0}
+#journalDetail{width:min(94%,440px);max-height:85dvh;border:1px solid var(--p-546477);border-radius:20px;background:var(--c-surface-2);color:var(--c-white);padding:0;box-shadow:0 20px 70px #030b17b0}
 #journalDetail::backdrop{background:#040d1bc4}
 .journalDialog{position:relative;padding:18px;overflow-wrap:anywhere}
-.journalClose{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;border:1px solid #7687a1;background:var(--c-surface-2);color:var(--c-white);font-size:24px}
+.journalClose{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--p-7687a1);background:var(--c-surface-2);color:var(--c-white);font-size:24px}
 .journalDetailMark{display:grid;place-items:center;width:min(80%,240px);height:92px;margin:0 auto 16px;padding:12px;border-radius:12px;background:var(--c-text)}
-.journalDetailMark.passport{width:92px;border:2px dashed #a67b37;border-radius:50%;background:#ffe7c7;font-size:44px;animation:journalStampIn .46s ease-out}
+.journalDetailMark.passport{width:92px;border:2px dashed #a67b37;border-radius:50%;background:var(--p-ffe7c7);font-size:44px;animation:journalStampIn .46s ease-out}
 .journalDetailStatus{color:var(--c-gold-warm);font-weight:700;font-size:12px;margin:0 0 5px}
 .journalDialog h2{font:800 calc(24px * var(--fs,1)) var(--disp);margin:0 0 12px}
 .journalDialog h3{font:750 calc(15px * var(--fs,1)) var(--disp);margin:16px 0 8px}
@@ -69,7 +69,7 @@
 .journalFacts dt{color:var(--c-text-3)}
 .journalFacts dd{margin:0;font-weight:700}
 #v-journal button:focus-visible,#journalDetail button:focus-visible{outline:2px solid var(--c-gold-warm);outline-offset:2px}
-@keyframes journalFill{0%{fill:var(--c-line)}38%{fill:var(--c-gold-pale)}100%{fill:#dca853}}
+@keyframes journalFill{0%{fill:var(--c-line)}38%{fill:var(--c-gold-pale)}100%{fill:var(--p-dca853)}}
 @keyframes journalRing{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:scale(2.6)}}
 @keyframes journalCard{0%{box-shadow:inset 0 0 0 2px var(--c-gold-soft);transform:translateY(4px)}100%{box-shadow:inset 0 0 0 0 transparent;transform:none}}
 @keyframes journalShine{from{transform:translateX(-120%)}to{transform:translateX(120%)}}

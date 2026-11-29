@@ -13,7 +13,7 @@ const hex=new Set(blocks.flatMap(b=>[...b.matchAll(/(?<![\w-])#([0-9a-fA-F]{6}|[
 const fonts=new Set([...css.matchAll(/font(?:-size)?\s*:[^;}]*/g)].flatMap(m=>[...m[0].matchAll(/(\d+(?:\.\d+)?)px/g)].map(x=>Number(x[1]))));
 const radii=new Set([...css.matchAll(/border-radius\s*:([^;}]*)/g)].flatMap(m=>[...m[1].matchAll(/(\d+)px/g)].map(x=>Number(x[1]))));
 const important=(css.match(/!important/g)||[]).length;
-const BUDGET={hex:47,important:69};
+const BUDGET={hex:22,important:66};
 const FONT_SCALE=[10,11,12,13,14,15,16,18,20,22,24,28,32,36,40,44,48,54,70,80,96];
 const RADIUS_SCALE=[0,1,4,6,8,12,16,20,24,28,99];
 assert.ok(hex.size<=BUDGET.hex,`priveľa farieb mimo tokenov: ${hex.size} > ${BUDGET.hex}`);

@@ -55,6 +55,7 @@ body[data-light="day"]{
   --z-ground:#000;--z-surface:#0e1430;--z-raised:#152a3a;--z-overlay:#0e1430;--z-scrim:rgba(0,0,0,.75);
   --c-text:#fff;--c-text-2:#e6ecf7;--c-action:#6dffc7;--c-on-action:#05070f;--c-target:#6dffc7;--c-radar-line:#fff;
   --mut:rgba(255,255,255,.94);--mut2:rgba(255,255,255,.86);--gline:rgba(255,255,255,.45);
+  --glass:linear-gradient(#0e1430,#0e1430);
 }
 /* materiály vzácnosti (Hangár): papier, matný kov, leštený hliník, eloxovaný titán, zlato */
 :root{--rar-c:#b8c4dc;--rar-u:#5ee08a;--rar-r:#4fa3ff;--rar-e:#b56bff;--rar-l:#ffcf4f;
@@ -64,3 +65,6 @@ body[data-light="day"]{
   --mat-e:linear-gradient(160deg,#5b3a8f,#2a1d4a 45%,#8a5bd6 70%,#3a2766);
   --mat-l:linear-gradient(160deg,#fff1b8,#c9962b 35%,#ffe08a 55%,#9c6f17);
   --holo:conic-gradient(from 0deg,#ff6ad5,#c774e8,#ad8cff,#8795e8,#94d0ff,#6dffc7,#ffe08a,#ff6ad5);}
+
+/* primitívna paleta (Overhaul 2027): farby, ktoré boli roztrúsené v CSS, majú jedno miesto */
+:root{--p-6a5f39:#6a5f39;--p-1b2a6b:#1b2a6b;--p-bce2dc:#bce2dc;--p-2a1d00:#2a1d00;--p-ffe7c7:#ffe7c7;--p-b6ffdf:#b6ffdf;--p-546477:#546477;--p-25161a:#25161a;--p-ff8a4f:#ff8a4f;--p-ff3b5c:#ff3b5c;--p-8a6a4a:#8a6a4a;--p-65728c:#65728c;--p-47351c:#47351c;--p-e5d7b8:#e5d7b8;--p-95ffcd:#95ffcd;--p-176d57:#176d57;--p-e0bb83:#e0bb83;--p-deaaa1:#deaaa1;--p-385775:#385775;--p-dca853:#dca853;--p-7687a1:#7687a1}

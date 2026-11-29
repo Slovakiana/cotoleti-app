@@ -9,6 +9,14 @@
 
 /* ---------- 1 režim údajov a jednotky ---------- */
 const AVG={lock:null,lockT:0,hud:false,announce:""};
+/* ---------- herná slučka bez prezradenia (Overhaul 2027 · krok 1) ----------
+   Kým hráč typ nemá v Hangári, Obloha ukazuje len rodinu lietadla; kým si netipol cieľ, trasa sa nikde neukáže.
+   Nastavenie „Ukazovať typ a cieľ hneď“ (ctl_reveal) vypne obe tajomstvá aj hádanky. */
+const revealAll=()=>!!LS.get("ctl_reveal",false);
+function typeSecret(a){return !!a&&!a.santa&&!revealAll()&&!!a.type&&a.type!=="?"&&!(COL.types[a.type]&&COL.types[a.type].n)}
+function typeShown(a,m){return typeSecret(a)?(FAM_SK[catGuess(a.type).fam]||"Neznáme lietadlo"):typeName(a,m)}
+function typeCode(a){return typeSecret(a)?"?":(a&&a.type)||""}
+function destSecret(a){return !!a&&!revealAll()&&!!S.guess&&typeof guessReady==="function"&&guessReady()&&typeof GUESSED!=="undefined"&&!GUESSED[a.hex]&&!!routeOf(a)}
 function dataSimple(){return (typeof KID==="function"&&KID())||LS.get("ctl_data","spotter")==="simple"}
 function unitsAv(){return LS.get("ctl_units",dataSimple()?"metric":"av")==="av"}
 function avApply(){
@@ -39,10 +47,9 @@ function stripRender(a){
   const parts=[
     a.call&&!a.priv?["call",String(a.call).trim()]:null,
     a.reg&&!a.priv?["reg",a.reg]:null,
-    a.type?["type",a.type]:null,
+    a.type?["type",typeCode(a)]:null,
     fmtAlt(a)?["alt",fmtAlt(a)+(a.vr>300?" ↑":a.vr<-300?" ↓":"")]:null,
     fmtSpd(a)?["spd",fmtSpd(a)]:null,
-    a.dist!=null?["dist",nf(Math.hypot(a.dist,a.alt||0)/1000,1)+" km"]:null,
     a.sq&&!a.priv&&/^7[567]00$/.test(a.sq)?["sq","SQ "+a.sq]:null
   ].filter(Boolean);
   const seen=a.reg&&!a.priv?regSeen(a.reg):0;
@@ -53,6 +60,7 @@ function stripRender(a){
   $("stripMore").onclick=sheetOpen;
 }
 function headlineRender(a){
+  if(a&&destSecret(a)){$("r-d").textContent="?";$("r-dn").textContent="";return}
   if(!a||dataSimple())return;
   const rt=routeOf(a),stale=skyStale()&&!a.santa;
   if(!rt||stale)return;
@@ -60,7 +68,7 @@ function headlineRender(a){
   if(!o||!d)return;
   $("h-call").textContent=o+" → "+d;
   const m=S.meta.get(a.hex)||{},al=airlineOf(a)||(m.route&&m.route.airline&&m.route.airline.name)||"";
-  $("h-type").textContent=[citySk(rt.destination.municipality||rt.destination.name),al,typeName(a,m)].filter(Boolean).join(" · ");
+  $("h-type").textContent=[citySk(rt.destination.municipality||rt.destination.name),al,typeShown(a,m)].filter(Boolean).join(" · ");
 }
 // zdroj a čerstvosť polohy v popise radaru
 function sourceRender(a){
@@ -91,7 +99,8 @@ function sheetOpen(){
 function sheetClose(){const m=$("more");if(!m)return;m.classList.remove("asSheet");m.open=false;document.body.classList.remove("sheetOn");$("stripMore")?.focus({preventScroll:true})}
 function sheetExtras(){
   const box=$("sheetExtra");const a=S.top;if(!box||!a)return;
-  const c=a.type&&CAT[a.type],rows=[];
+  const c=a.type&&!typeSecret(a)&&CAT[a.type],rows=[];
+  if(typeSecret(a))rows.push(["Typ",typeShown(a)+" · odhalí ho mávnutie"]);
   if(c){rows.push(["Typ",c.name+" ("+a.type+")"]);if(c.year)rows.push(["Vyrába sa od",String(c.year)]);rows.push(["Motory",engineText(c.fam)]);if(c.seats)rows.push(["Miest",String(c.seats)])}
   if(a.reg&&!a.priv){const s=regSeen(a.reg);rows.push(["Registrácia",a.reg+(s?" · stretli ste sa "+new Date(s).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"}):" · ešte ste sa nestretli")])}
   if(a.sq&&!a.priv)rows.push(["Squawk",a.sq]);
@@ -133,24 +142,24 @@ function radarAnnounce(a){
 {
   const stage=$("stage");
   if(stage&&!$("radarStep")){
+    // jeden výberový pás pod radarom: ◀ vybrané lietadlo · zdroj ▶ a „7 ›“ otvorí zoznam (Overhaul 2027)
+    const cap=document.querySelector(".radarCaption");
     const g=document.createElement("div");g.className="radarStep";g.id="radarStep";g.setAttribute("role","group");g.setAttribute("aria-label","Výber lietadla");
-    g.innerHTML=`<button type="button" id="radarPrev" aria-label="Predchádzajúce lietadlo">◀</button><span id="radarStepTxt" aria-hidden="true"></span><button type="button" id="radarNext" aria-label="Ďalšie lietadlo">▶</button><button type="button" id="radarNorth" aria-pressed="false" hidden>N↑</button><span class="sr-only" id="radarLive" aria-live="polite"></span>`;
-    stage.append(g);
+    g.innerHTML=`<button type="button" id="radarPrev" aria-label="Predchádzajúce lietadlo">◀</button><button type="button" id="radarNext" aria-label="Ďalšie lietadlo">▶</button><button type="button" id="radarListBtn" aria-haspopup="dialog" aria-controls="nearSheet"><span id="radarStepTxt"></span> ›</button><span class="sr-only" id="radarLive" aria-live="polite"></span>`;
+    (cap||stage).append(g);
+    if(cap){cap.prepend($("radarPrev"));$("dataSource")?.after($("radarNext"))}
     $("radarPrev").onclick=()=>radarStep(-1);$("radarNext").onclick=()=>radarStep(1);
-    // natočenie radaru: smer pohľadu (predvolené s kompasom) alebo sever hore
-    $("radarNorth").onclick=()=>{LS.set("ctl_northUp",!LS.get("ctl_northUp",false));radarNorthRender();haptic(HAPTIC.tick)};
-    // potiahnutie po radare doľava/doprava
-    let sx=null,sy=null;
-    const cv=$("sky");
-    cv&&cv.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
-    cv&&cv.addEventListener("touchend",e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){radarStep(dx<0?1:-1);AVG.swipeT=Date.now()}},{passive:true});
+    $("radarListBtn").onclick=()=>{renderList(S.list||[]);$("nearSheet").showModal()};
     // šípky na klávesnici, keď je fokus na radare
     stage.tabIndex=0;stage.setAttribute("aria-label","Radar oblohy – šípkami vyberieš lietadlo");
     stage.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){radarStep(1);e.preventDefault()}else if(e.key==="ArrowLeft"){radarStep(-1);e.preventDefault()}});
   }
+  const ns=$("nearSheet");
+  if(ns){ns.addEventListener("click",e=>{if(e.target===ns||e.target.closest("[data-sheet-close]")||e.target.closest("#list .row"))ns.close()});
+    ns.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("#list .row"))setTimeout(()=>ns.close(),0)})}
 }
-function radarNorthRender(){const b=$("radarNorth");if(!b)return;const n=!!LS.get("ctl_northUp",false);b.hidden=S.heading==null;b.setAttribute("aria-pressed",String(n));b.textContent=n?"N↑":"⤒";b.setAttribute("aria-label",n?"Radar: sever hore (ťukni pre smer pohľadu)":"Radar: smer pohľadu (ťukni pre sever hore)")}
-function radarStepTxt(){radarNorthRender();const t=$("radarStepTxt");if(!t)return;const n=radarTargets().length;t.textContent=n?(n+" "+pl(n,"lietadlo","lietadlá","lietadiel")):"";const g=$("radarStep");if(g)g.hidden=n<2}
+function radarStepTxt(){const t=$("radarStepTxt");if(!t)return;const n=radarTargets().length;t.textContent=n+" "+pl(n,"lietadlo","lietadlá","lietadiel");
+  for(const id of ["radarPrev","radarNext"]){const b=$(id);if(b)b.disabled=n<2}$("radarListBtn").hidden=!n}
 if(HOOKS.live)HOOKS.live.push(()=>radarStepTxt());
 
 /* ---------- 6a haptické vzory a zvuky momentov ---------- */
@@ -212,7 +221,7 @@ function hudRender(){
     const dAz=((a.bear-S.heading)%360+540)%360-180,dEl=(a.el||0)-skyPitch,ang=Math.atan2(-dEl,dAz)*180/Math.PI;
     arr.style.display="";arr.style.transform=`rotate(${ang}deg)`;lbl.textContent=(Math.abs(dEl)>Math.abs(dAz)?(dEl>0?"↑ ":"↓ ")+Math.round(Math.abs(dEl)):(dAz>0?"→ ":"← ")+Math.round(Math.abs(dAz)))+"°";
   }else{arr.style.display="none";lbl.textContent=""}
-  $("hudData").textContent=[(a.call&&!a.priv?String(a.call).trim():""),a.type||"",fmtAlt(a),"EL "+Math.round(a.el||0)+"°"].filter(Boolean).join(" · ");
+  $("hudData").textContent=[(a.call&&!a.priv?String(a.call).trim():""),typeCode(a),fmtAlt(a),"EL "+Math.round(a.el||0)+"°"].filter(Boolean).join(" · ");
   $("hudState").textContent=st==="lock"?"ZAMERANÉ – zamávaj":st==="aim"?"Zameriavam…":S.heading==null?"Zapni kompas – ťukni na šípku":"Hľadaj lietadlo podľa šípky";
   $("hudCal").hidden=!(S.compassAcc!=null&&S.compassAcc>25);
 }
@@ -245,7 +254,6 @@ function skyLockEnable(){
   setInterval(()=>{if(AVG.hud||!$("skyHud").hidden)hudRender()},100);
   // Sky-Lock sa zapne pri prvom ťuknutí na kompas alebo cez tlačidlo v hrdinovi
   $("compass")?.addEventListener("click",skyLockEnable);
-  const dir=$("h-dir");if(dir&&!$("b-skylock")){const b=document.createElement("button");b.type="button";b.id="b-skylock";b.className="skyLockBtn";b.textContent="🎯 Sky-Lock: zdvihni mobil k oblohe";b.onclick=()=>{skyLockEnable();AVG.hud=true;hudRender()};dir.after(b)}
 }
 
 /* ---------- 6b svetlo: Daylight High-Contrast a Night Radar ---------- */
@@ -271,12 +279,14 @@ setInterval(()=>lightApply(false),60000);
   if(anchor&&!$("t-data")){
     anchor.insertAdjacentHTML("beforebegin",`<div class="sr"><div>📊 Údaje pre spotterov<small>AZ/EL, ICAO kódy, volací znak a registrácia. Vypnuté = jednoduché slová.</small></div><button class="tog" id="t-data" role="switch" aria-label="Údaje pre spotterov"></button></div>
 <div class="sr"><div>✈️ Letecké jednotky<small>FL, uzly a ft/min namiesto metrov a km/h</small></div><button class="tog" id="t-units" role="switch" aria-label="Letecké jednotky"></button></div>
+<div class="sr"><div>👁️ Ukazovať typ a cieľ hneď<small>Vypne hádanie cieľa a typu. Inak ich odhalí až mávnutie.</small></div><button class="tog" id="t-reveal" role="switch" aria-label="Ukazovať typ a cieľ hneď"></button></div>
+<div class="sr"><div>📱 Mávanie mobilom<small>Tlačidlo, po ktorom zamávaš pohybom mobilu namiesto ťuknutia</small></div><button class="tog" id="t-gesture" role="switch" aria-label="Mávanie mobilom"></button></div>
 <div class="sr"><div>🎯 Sky-Lock<small>Zdvihni mobil k oblohe a appka zameria lietadlo</small></div><button class="tog" id="t-skylock" role="switch" aria-label="Sky-Lock"></button></div>
 <div class="sr"><div>📳 Haptika na iPhone (skúšobné)<small>Využíva systémový prepínač Safari 18+, nemusí fungovať všade</small></div><button class="tog" id="t-ioshap" role="switch" aria-label="Haptika na iPhone"></button></div>`);
     const tog=(id,key,def)=>{const b=$(id);const set=()=>{const on=!!LS.get(key,def);b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on))};b.onclick=()=>{LS.set(key,!LS.get(key,def));set();haptic(10)};set()};
     $("t-data").onclick=()=>{LS.set("ctl_data",dataSimple()?"spotter":"simple");avApply();tick(true);haptic(10)};
     $("t-units").onclick=()=>{LS.set("ctl_units",unitsAv()?"metric":"av");avApply();tick(true);haptic(10)};
-    tog("t-skylock","ctl_skylock",true);tog("t-ioshap","ctl_iosHaptic",false);
+    tog("t-skylock","ctl_skylock",true);tog("t-ioshap","ctl_iosHaptic",false);tog("t-reveal","ctl_reveal",false);tog("t-gesture","ctl_gesture",false);const gs=()=>document.body.classList.toggle("gestureAllowed",!!LS.get("ctl_gesture",false));gs();$("t-gesture").addEventListener("click",gs);$("t-reveal").addEventListener("click",()=>{if(S.top)renderHeroStatic(S.top);tick(true)});
   }
   const sun=$("t-sun");if(sun)sun.addEventListener("click",()=>setTimeout(()=>lightApply(true),0));
 }
@@ -345,3 +355,46 @@ async function boardingQR(k){
 }
 
 $("cardBig")?.addEventListener("click",e=>{const b=e.target.closest("[data-log-type]");if(!b)return;closeModal($("cardM"));journalShow({ty:b.dataset.logType})});
+
+/* ---------- Overhaul 2027: jeden výsledkový panel po mávnutí ---------- */
+{
+  const fb=document.querySelector(".waveFeedback");
+  if(fb){
+    const x=document.createElement("button");x.type="button";x.className="fbClose";x.setAttribute("aria-label","Zavrieť výsledok");x.textContent="×";fb.prepend(x);
+    let tm=0;
+    const show=()=>{
+      const has=!!$("firstWaveResult").textContent.trim()||[...fb.querySelectorAll(".firstWaveAction,#atlasWaveResult")].some(b=>!b.hidden);
+      fb.classList.toggle("show",has);clearTimeout(tm);
+      if(has)tm=setTimeout(()=>{if(!fb.contains(document.activeElement))fb.classList.remove("show")},9000);
+    };
+    new MutationObserver(show).observe(fb,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden"]});
+    x.onclick=()=>{fb.classList.remove("show");clearTimeout(tm)};
+  }
+}
+
+/* ---------- Overhaul 2027: Hangár = Profil · Zbierka (4 záložky) · Komunita ---------- */
+let hangarTab="cards";
+function hangarTabSet(t,focus){
+  hangarTab=t;
+  document.querySelectorAll("[data-htab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.htab===t)));
+  $("atlasSection").hidden=!(t==="cards"||t==="spec");$("airlineSection").hidden=t!=="al";$("achBox").hidden=t!=="ach";
+  if(t==="cards"&&!["mine","miss"].includes(atlasMode))atlasMode="mine";
+  if(t==="spec"&&["mine","miss"].includes(atlasMode))atlasMode="sets";
+  if(t==="cards"||t==="spec")renderCards();
+  if(t==="al"&&typeof renderAirlineAlbum==="function")renderAirlineAlbum();
+  if(focus)document.querySelector(`[data-htab="${t}"]`)?.focus({preventScroll:true});
+}
+document.querySelector(".hangarTabs")?.addEventListener("click",e=>{const b=e.target.closest("[data-htab]");if(b){hangarTabSet(b.dataset.htab);haptic(8)}});
+document.querySelector(".hangarTabs")?.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const ts=["cards","al","ach","spec"],i=ts.indexOf(hangarTab);hangarTabSet(ts[(i+(e.key==="ArrowRight"?1:3))%4],true);e.preventDefault()});
+// keď niekto (kód alebo odkaz) prepne atlasMode, záložka Hangára ho nasleduje
+HOOKS.view.push(v=>{if(v!=="col")return;const t=["mine","miss"].includes(atlasMode)?"cards":"spec";if((hangarTab==="cards"||hangarTab==="spec")&&hangarTab!==t)hangarTabSet(t)});
+{const orig=openCollectionSection;openCollectionSection=function(id){if(id==="achBox"){setView("col");hangarTabSet("ach");$("achBox").scrollIntoView({block:"start"});return}if(id==="airlineSection"){setView("col");hangarTabSet("al");return}return orig(id)}}
+
+/* ---------- Overhaul 2027: spoločná hlavička (názov záložky vľavo, jeden stav vpravo) ---------- */
+const VIEW_TITLE={now:"Obloha",journal:"Denník",col:"Hangár"};
+function headerApply(v){
+  v=v||S.view;document.body.dataset.view=v;
+  const l=$("logo");if(l&&VIEW_TITLE[v])l.textContent=VIEW_TITLE[v];
+}
+HOOKS.view.push(headerApply);headerApply(S.view||"now");
+{const orig=applyTexts;applyTexts=function(){orig();headerApply()}}

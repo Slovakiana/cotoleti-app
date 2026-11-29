@@ -149,7 +149,7 @@ function cardGuessOptions(k){
   return [k,a,b].sort((x,y)=>hash(x+gameDay())-hash(y+gameDay()));
 }
 function cardGuessScene(root,k,r,done){
-  if(typeof UI2==="undefined"||!UI2)return false;
+  if(typeof UI2==="undefined"||!UI2||LS.get("ctl_reveal",false))return false;
   const opts=cardGuessOptions(k);if(!opts)return false;
   root.innerHTML=`<div class="revealScene guessScene ${r}"><p class="guessQ" id="guessQ">Ktorá silueta je ${gameEsc(CAT[k].name)}?</p>
     <div class="guessOpts" role="group" aria-labelledby="guessQ">${opts.map((x,i)=>`<button type="button" data-guess="${gameEsc(x)}" aria-label="Silueta ${i+1}"><svg viewBox="0 0 96 96" aria-hidden="true"><defs>${svgDefs("gs"+i,"#f2f6ff","#8ea2c6","#9fd7ff")}</defs><g transform="rotate(-30 48 48)">${planeSVG(CAT[x],{box:96,id:"gs"+i,acc:"#9fd7ff",body:"#f2f6ff",shade:"#8ea2c6"})}</g></svg></button>`).join("")}</div>
