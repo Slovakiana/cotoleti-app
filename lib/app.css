@@ -994,3 +994,14 @@ body.dataSimple .radarCaption .dataSource,body.dataSimple #hero .stripMore{displ
 body:has(#ar.on) #toast{bottom:auto;top:calc(var(--top,0px) + 70px)}
 body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
 #toast{pointer-events:none}#toast.on{pointer-events:auto}
+/* 🎼 Kapela oblohy: panel „Práve hrá“ */
+.sndNow{display:grid;gap:8px;margin:10px 0 0;padding:12px;border-radius:16px;background:var(--z-raised);border:1px solid var(--gline)}
+.sndNow[hidden]{display:none}
+.sndMood{margin:0;font-size:calc(13px*var(--fs,1));color:var(--mut)}
+.sndBand{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sndBand li{display:grid;grid-template-columns:28px 1fr;align-items:center;column-gap:8px;font-size:calc(14px*var(--fs,1))}
+.sndBand li span{grid-row:span 2;font-size:calc(20px*var(--fs,1));text-align:center}
+.sndBand li small{color:var(--mut);font-size:calc(12px*var(--fs,1))}
+.sndBand li.lead b{color:var(--c-action)}
+#b-sndRec{min-height:48px}
+#b-sndRec.on{border-color:var(--c-bad);color:var(--c-text)}
