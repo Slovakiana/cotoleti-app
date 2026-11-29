@@ -13,6 +13,9 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sky"] }],
   "triggers": { "crons": ["* * * * *"] },
+  // ADS-B audit: záložné zdroje radaru (verejné API, 1 dotaz/s). Premenné z nástenky Cloudflare ostávajú.
+  "keep_vars": true,
+  "vars": { "AIRPLANES_LIVE_ENABLED": "1", "ADSB_FI_ENABLED": "1" },
   // náhľady pre iné vetvy (napr. Dependabot): bez databázy a bez časovača, produkcia sa nemení
   "previews": {}
 }

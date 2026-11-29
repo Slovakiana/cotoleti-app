@@ -675,7 +675,7 @@ def main():
                     if(!$("b-wave").disabled)throw Error("Aktualizácia údajov povolila mávnutie starej polohe");
                     const delivered=Date.now();
                     S.rawT=delivered;
-                    S.raw=[{...live,positionAt:delivered-31000}];
+                    S.raw=[{...live,positionAt:delivered-95000}]; // za hranicou platnosti 45/90 s + 2 s doznenia
                     S.lastKnown=false;
                     if(enrich(delivered).length)throw Error("Stará poloha z čerstvej snímky zostala živá");
                     S.lastKnown=true;

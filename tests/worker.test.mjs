@@ -209,7 +209,7 @@ await t("ADSB šetrí kvótu, rezervuje overenia a zdieľa rovnaké vyhľadanie"
     db.exec("DELETE FROM meta WHERE k='radar:0'");
     const s=radar.radarStatus(0);
     radar.setMeta("radar:0",JSON.stringify({...s,authorized:true,count:855,weekCount:855,monthCount:855}));
-    assert.equal(radar.radarInterval(),28000);
+    assert.equal(radar.radarInterval(),30000);
     assert.equal(await radar.radarFeed(0,region),null);
     const results=await Promise.all([radar.radarFeed(0,"hex/aabbcc",true),radar.radarFeed(0,"hex/aabbcc",true)]);
     assert.ok(results[0]?.ac.length);
@@ -276,6 +276,11 @@ await t("posledná snímka prežije reštart, údaje z hry a výpadok", async ()
     assert.equal(restarted.lastRadarSnapshot().t,saved.t);
     Date.now=()=>now+31e3;
     globalThis.fetch=async()=>new Response("",{status:503});
+    const tolerated=await restarted.fetch(new Request("https://x"+path));
+    assert.equal(tolerated.status,200,"snímka do 45 s je pre radar ešte živá");
+    assert.ok(Number(tolerated.headers.get("X-Snapshot-Age"))>=31e3);
+    assert.equal(tolerated.headers.get("Cache-Control"),"no-store","stará snímka nejde do okrajovej cache");
+    Date.now=()=>now+46e3;
     const stale=await restarted.fetch(new Request("https://x"+path));
     assert.equal(stale.status,503);
     assert.equal((await stale.json()).state,"stale");
@@ -284,6 +289,33 @@ await t("posledná snímka prežije reštart, údaje z hry a výpadok", async ()
     const expired=await restarted.fetch(new Request("https://x"+path));
     assert.equal((await expired.json()).state,"unavailable");
   } finally {Date.now=clock;globalThis.fetch=before;sky._radarSnap=null;}
+});
+await t("ADS-B: časovač obnovuje snímku každých 10 s, striedá zdroje a radí klientovi", async () => {
+  const before=globalThis.fetch, clock=Date.now, base=Date.parse(new Date().toISOString().slice(0,10)+"T09:00:00Z");
+  let time=base;const hosts=[];
+  const radar=new mod.Sky({storage},{...sky.env,AIRPLANES_LIVE_ENABLED:"1",ADSB_FI_ENABLED:"1"});
+  globalThis.fetch=async u=>{hosts.push(new URL(u).hostname);return Response.json({ac:[{...plane,track_rate:1.5}],now:time})};
+  try {
+    Date.now=()=>time;
+    db.exec("DELETE FROM meta WHERE k LIKE 'radar%'");alarm=null;
+    assert.equal(radar.radarInterval(),10000,"so zálohami stačí rozpočet na 10 s");
+    const r=await radar.fetch(new Request("https://x/api/planes?lat=48.15&lon=17.11&r=25"));
+    assert.equal(r.status,200);
+    const next=Number(r.headers.get("X-Next-Snapshot"));
+    assert.ok(next>time&&next<=time+10000,"klient vie, kedy príde ďalšia snímka");
+    assert.ok(alarm&&alarm<=time+10000,"časovač je naplánovaný");
+    assert.equal((await r.json()).ac[0].track_rate,1.5);
+    for(let k=0;k<6;k++){time+=10000;await radar.alarm()}
+    assert.equal(hosts.length,7,"každých 10 s jedna snímka");
+    assert.ok(new Set(hosts).size>=2,"zdroje sa striedajú: "+hosts.join(","));
+    assert.ok(Date.now()-radar.lastRadarSnapshot().t<1000);
+    time+=130e3;const n=hosts.length;await radar.alarm();
+    assert.equal(hosts.length,n,"bez hráčov sa nepýta");
+    // len adsb.lol bez kľúča: rozpočet sa rozloží, interval sa predĺži
+    const solo=new mod.Sky({storage},{});
+    db.exec("DELETE FROM meta WHERE k LIKE 'radar%'");
+    assert.ok(solo.radarInterval()>10000&&solo.radarInterval()<=30000);
+  } finally {Date.now=clock;globalThis.fetch=before;db.exec("DELETE FROM meta WHERE k LIKE 'radar%'");alarm=null;}
 });
 await t("nízko zamávané lietadlo sa overí, keď je neskôr vysoko", async () => {
   const id = "v2lowhighlowhighlowhighlo01", tok = (await call("/api/hello", {id}, "4.4.4.4")).j.tok;

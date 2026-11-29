@@ -222,7 +222,7 @@ function skyFrame(){
     const [u,v]=skyUnit(a.bear,a.el);let s=SKY.sm.get(a.hex);
     if(!s||Math.hypot(u-s.u,v-s.v)>.18){s={u,v,al:s?s.al:0,pt:0,path:null};SKY.sm.set(a.hex,s)}
     else{s.u+=(u-s.u)*k;s.v+=(v-s.v)*k}
-    s.seen=now;s.al=Math.min(1,s.al+(rm?1:dt/400));
+    s.seen=now;s.al=Math.min(a.fade??1,s.al+(rm?1:dt/400));
     // stopa (minulosť) a predpoveď letu – prepočet 2× za sekundu, uložené bez otočenia
     if(!stale&&now-s.pt>750){s.pt=now;const isT=a.hex===topHex,fw=isT?120:0,P=[],F=[];
       for(const t of isT?[-90,-60,-30]:a.el>=10?[-40,-20]:[]){const q=skyAt(a,t);if(q&&q.el>-2)P.push(skyUnit(q.az,q.el))}
@@ -531,7 +531,7 @@ function tick(fresh){
   S.list=enrich(now);
   let best=null;
   if(S.pick){best=S.list.find(a=>a.hex===S.pick)||null;if(!best)S.pick=null}
-  if(!best){best=S.list.find(a=>a.el!=null)||S.list[0]||null;
+  if(!best){best=S.list.find(a=>a.el!=null&&!(a.fade<1))||S.list.find(a=>!(a.fade<1))||null;
     if(best&&S.top){const cur=S.list.find(a=>a.hex===S.top.hex);if(cur&&cur.el!=null&&best.el-cur.el<2)best=cur}}
   const changed=(best&&best.hex)!==(S.top&&S.top.hex);
   S.top=best;

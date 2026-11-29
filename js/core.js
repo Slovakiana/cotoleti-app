@@ -240,18 +240,60 @@ const elev=(d,alt,my)=>deg(Math.atan2(alt-(my||0)-d*d/(2*R*4/3),Math.max(d,1)));
 const DIRS=["S","SV","V","JV","J","JZ","Z","SZ"],DIRL=["sever","severovýchod","východ","juhovýchod","juh","juhozápad","západ","severozápad"];
 const dirS=b=>DIRS[Math.round(((b%360)+360)%360/45)%8],dirL=b=>DIRL[Math.round(((b%360)+360)%360/45)%8];
 
-// poloha lietadla dopočítaná podľa rýchlosti a kurzu (plynulý pohyb medzi aktualizáciami)
+// poloha lietadla dopočítaná podľa rýchlosti, kurzu a zatáčania (plynulý pohyb medzi aktualizáciami)
+// Platnosť polohy: 90 s v cestovnej výške (stabilný let), inak 45 s. Potom 2 s doznie a zmizne.
+const RADAR_FADE=2e3,RADAR_BLEND=1500;
+const planeValidMs=a=>a.alt!=null&&a.alt>=7620&&Math.abs(a.vr||0)<500?90e3:45e3;
+// posun po oblúku pri známej rýchlosti zatáčania (track_rate °/s), najviac pol otočky
+function deadReckon(a,dt){
+  let lat=a.lat,lon=a.lon,alt=a.alt,trk=a.trk;
+  if(a.spd!=null&&a.trk!=null&&dt>0){
+    const v=a.spd/3.6,h0=rad(a.trk),w=a.tr!=null&&Math.abs(a.tr)>=.05?rad(a.tr):0;
+    let e,n;
+    if(w){
+      const tt=Math.min(dt,Math.PI/Math.abs(w)),h1=h0+w*tt,r=v/w;
+      e=r*(Math.cos(h0)-Math.cos(h1));n=r*(Math.sin(h1)-Math.sin(h0));
+      e+=v*(dt-tt)*Math.sin(h1);n+=v*(dt-tt)*Math.cos(h1);
+      trk=((deg(h1)%360)+360)%360;
+    }else{e=v*dt*Math.sin(h0);n=v*dt*Math.cos(h0)}
+    lat+=n/111320;lon+=e/(111320*Math.cos(rad(lat)));
+  }
+  if(alt!=null&&a.vr!=null&&dt>0)alt=Math.max(0,alt+a.vr*FT/60*dt);
+  return {lat,lon,alt,trk};
+}
 function enrich(now){
   if(!S.pos)return [];
-  return S.raw.filter(a=>!a.ground&&(S.lastKnown||now-(a.positionAt||S.rawT)<=RADAR_LIVE_AGE)).map(a=>{
-    const dt=S.lastKnown?0:Math.max(0,Math.min(15,(now-(a.positionAt||S.rawT))/1000));
-    let lat=a.lat,lon=a.lon,alt=a.alt;
-    if(a.spd!=null&&a.trk!=null&&dt>0){const m=a.spd/3.6*dt;lat+=m*Math.cos(rad(a.trk))/111320;lon+=m*Math.sin(rad(a.trk))/(111320*Math.cos(rad(lat)))}
-    if(alt!=null&&a.vr!=null&&dt>0)alt=Math.max(0,alt+a.vr*FT/60*dt);
+  const out=[],bl=S.blend&&now-S.blend.t<RADAR_BLEND?S.blend:null,bk=bl?1-(now-bl.t)/RADAR_BLEND:0;
+  for(const a of S.raw){
+    if(a.ground)continue;
+    const age=now-(a.positionAt||S.rawT),valid=planeValidMs(a);
+    let dt,fade=1,frozen=false;
+    if(age<=valid)dt=Math.max(0,age/1000);
+    else if(S.lastKnown){dt=0;frozen=true} // posledná známa obloha – lietadlo ostane tam, kde ho naposledy videli
+    else if(age<=valid+RADAR_FADE){dt=valid/1000;fade=Math.max(0,1-(age-valid)/RADAR_FADE)}
+    else continue;
+    let {lat,lon,alt,trk}=deadReckon(a,dt);
+    const o=bl&&!frozen&&bl.m.get(a.hex);
+    if(o){lat+=o.lat*bk;lon+=o.lon*bk;if(alt!=null)alt+=o.alt*bk}
     const {d,b}=distBear(S.pos.lat,S.pos.lon,lat,lon);
     const el=alt!=null?elev(d,alt,S.pos.alt):null;
-    return {...a,call:a.priv?"":a.call,op:a.priv?"":a.op,sq:a.priv?"":a.sq,type:planeType(a),reg:a.priv?"":a.reg||aircraftMeta(a)?.registration||"",lat,lon,alt,dist:d,bear:b,el};
-  }).sort((x,y)=>(y.el??-99)-(x.el??-99));
+    out.push({...a,call:a.priv?"":a.call,op:a.priv?"":a.op,sq:a.priv?"":a.sq,type:planeType(a),reg:a.priv?"":a.reg||aircraftMeta(a)?.registration||"",lat,lon,alt,trk,dist:d,bear:b,el,posAge:Math.max(0,age),fade});
+  }
+  return out.sort((x,y)=>(y.el??-99)-(x.el??-99));
+}
+// pri novej snímke sa lietadlo neskokom presunie – rozdiel sa rozpustí za 1,5 s
+function blendFrom(prev,now){
+  S.blend=null;
+  if(!prev.size)return;
+  const m=new Map();
+  for(const a of enrich(now)){
+    const p=prev.get(a.hex);
+    if(!p||p.fade<1||a.posAge>planeValidMs(a))continue;
+    const dl=p.lat-a.lat,dn=p.lon-a.lon;
+    if(Math.abs(dl)>.05||Math.abs(dn)>.07)continue; // veľký skok (~5 km) radšej hneď
+    m.set(a.hex,{lat:dl,lon:dn,alt:p.alt!=null&&a.alt!=null?p.alt-a.alt:0});
+  }
+  if(m.size)S.blend={t:now,m};
 }
 // kedy bude lietadlo najbližšie
 function approach(a){
@@ -287,11 +329,12 @@ function normReadsb(j){
     const ground=a.alt_baro==="ground";
     const altFt=typeof a.alt_geom==="number"?a.alt_geom:(typeof a.alt_baro==="number"?a.alt_baro:null);
     return {hex:a.hex.toLowerCase(),call:priv?"":String(a.flight||"").trim(),reg:priv?"":a.r||"",type:normalizeType(a.t),desc:"",op:priv?"":a.ownOp||"",cat:a.category||"",mil:!!(a.dbFlags&1),dbf:a.dbFlags|0,priv,emg:/^7[567]00$/.test(a.squawk||"")||!!(a.emergency&&a.emergency!=="none"),fl:typeof a.alt_baro==="number"?Math.round(a.alt_baro/100):null,kt:a.gs!=null?Math.round(a.gs):null,
-      seenPos:Math.max(0,Number(a.seen_pos)||0),lat:a.lat,lon:a.lon,alt:ground?0:(altFt!=null?altFt*FT:null),ground,spd:a.gs!=null?a.gs*KT:null,trk:a.track??a.true_heading??null,
+      seenPos:Math.max(0,Number(a.seen_pos)||0),lat:a.lat,lon:a.lon,alt:ground?0:(altFt!=null?altFt*FT:null),ground,spd:a.gs!=null?a.gs*KT:null,trk:a.track??a.true_heading??null,tr:Number.isFinite(a.track_rate)?a.track_rate:null,
       vr:a.baro_rate??a.geom_rate??null,sq:priv?"":a.squawk||""};
   });
 }
-const RADAR_LIVE_AGE=30e3,RADAR_PREVIEW_AGE=120e3;
+// Snímka oblohy je živá do 45 s (server ju obnovuje každých ~10 s), ako posledná známa sa ukazuje do 2 min.
+const RADAR_LIVE_AGE=45e3,RADAR_PREVIEW_AGE=120e3,RADAR_POLL=10e3;
 const SOURCES=[
   {name:"Čo to letí",url:(la,lo,r)=>`${MYPROXY}/api/planes?lat=${la}&lon=${lo}&r=${Math.min(60,r)}`}
 ];
@@ -323,7 +366,7 @@ async function getJSON(url,ms=7000,outer){
     const res=await fetch(url,{signal:ctl.signal,cache:"no-store"});
     const txt=await res.text();
     let j;try{j=JSON.parse(txt)}catch(e){throw new Error(res.ok?"nie je JSON":"HTTP "+res.status)}
-    return {ok:res.ok,status:res.status,j,retry:res.headers.get("Retry-After")};
+    return {ok:res.ok,status:res.status,j,retry:res.headers.get("Retry-After"),next:res.headers.get("X-Next-Snapshot")};
   }catch(e){throw new Error(e.name==="AbortError"?"timeout":(e.message||"blokované"))}
   finally{clearTimeout(tm);outer?.removeEventListener("abort",abort)}
 }
@@ -333,24 +376,35 @@ const skyStale=()=>!!S.lastKnown||(S.rawT>0&&Date.now()-S.rawT>RADAR_LIVE_AGE);
 const staleSkyLabel=()=>`Posledná známa obloha · pred ${Math.max(0,Math.floor((Date.now()-S.rawT)/1000))} s`;
 async function tryCombo(i,query,signal){
   const start=performance.now();
-  const {ok,status,j,retry}=await getJSON(SOURCES[i].url(query.la,query.lo,query.radius+2),12000,signal);
+  const {ok,status,j,retry,next}=await getJSON(SOURCES[i].url(query.la,query.lo,query.radius+2),12000,signal);
   const stale=i===0&&status===503&&j?.state==="stale";
   if(!ok&&!stale)throw Object.assign(Error("HTTP "+status),{status,retry});
   if(!j||!(Array.isArray(j.ac)||Array.isArray(j.aircraft)))throw Error("Zlý formát");
   const t=Number(j.now), at=t<1e12?t*1000:t, age=Date.now()-at;
   if(!(at>0)||age < -5000||age>(stale?RADAR_PREVIEW_AGE:RADAR_LIVE_AGE))throw Error("Staré dáta");
   const list=normReadsb(j).map(a=>({...a,positionAt:at-a.seenPos*1000}));
-  return {i,list,age:Math.max(0,age),ms:Math.round(performance.now()-start),via:j.provider||j.src,stale};
+  return {i,list,age:Math.max(0,age),ms:Math.round(performance.now()-start),via:j.provider||j.src,stale,next:Number(next)||0,retry:Number(retry)||0};
 }
-function gotPlanes(query,{i,list,age,via,stale=false}){
-  S.failN=0;S.nextTry=stale?Date.now()+15e3:0;S.loaded=true;S.skyPosition=query.position;
+// ďalší dotaz tesne po tom, čo server pripraví novú snímku (hlavička X-Next-Snapshot), inak o 10 s
+function radarNextDelay(next){
+  const now=Date.now();
+  if(next>0){const d=next-now+1200+Math.random()*800;if(d>=3e3&&d<=20e3)return d}
+  return RADAR_POLL;
+}
+function gotPlanes(query,{i,list,age,via,stale=false,next=0,retry=0}){
+  const now=Date.now();
+  S.failN=0;S.missN=0;S.nextTry=stale?now+Math.max(15e3,retry*1000):0;S.nextPoll=stale?S.nextTry:now+radarNextDelay(next);
+  S.loaded=true;
   if(typeof SOC!=="undefined"&&SOC.data&&SOC.data.flags&&SOC.data.flags.hideMil)list=list.filter(a=>!a.mil);
+  const prev=!stale&&!S.lastKnown&&S.skyPosition===query.position?new Map(enrich(now).map(a=>[a.hex,a])):new Map();
+  S.skyPosition=query.position;
   S.raw=list;S.rawT=Date.now()-age;S.noData=false;err("");S.lastKnown=stale;
+  blendFrom(prev,now);
   if(!S.ttfp&&typeof ev==="function"){S.ttfp=performance.now();const t=S.ttfp/1000;ev("ttfp_"+(t<1?"1s":t<3?"3s":t<6?"6s":t<12?"12s":"slow"))}
   if(!stale&&(!S.lkT||Date.now()-S.lkT>30e3||!list.length)){
     S.lkT=Date.now();LS.set("ctl_lastSky",{t:S.rawT,p:S.pos?[S.pos.lat,S.pos.lon]:null,raw:list.filter(a=>!a.ground).slice(0,40)});
   }
-  const n=list.filter(a=>!a.ground&&(!a.positionAt||Date.now()-a.positionAt<=RADAR_LIVE_AGE)).length;
+  const n=list.filter(a=>!a.ground&&(!a.positionAt||now-a.positionAt<=planeValidMs(a))).length;
   S.src=i===0&&via&&via!=="sky"?"Čo to letí · "+via:SOURCES[i].name;
   setStatus(stale?staleSkyLabel():n+" "+pl(n,"lietadlo","lietadlá","lietadiel")+" naživo",!stale);
   tick(!stale);
@@ -373,6 +427,26 @@ async function fetchPlanes(force){
   request.promise=refreshRadar(request,query).finally(()=>{if(radarRequest===request)radarRequest=null});
   return request.promise;
 }
+// Jeden plánovač dotazov: po každej odpovedi sa naplánuje ďalší (zladený so serverom), skrytá appka sa nepýta.
+let radarTimer=0;
+function radarSchedule(ms){clearTimeout(radarTimer);radarTimer=setTimeout(radarLoop,Math.max(1500,ms))}
+function radarLoop(){
+  radarTimer=0;
+  if(document.hidden)return;
+  const wait=(S.nextPoll||0)-Date.now();
+  if(wait>300){radarSchedule(wait);return}
+  Promise.resolve(fetchPlanes()).catch(()=>{}).finally(()=>{
+    if(radarTimer||document.hidden)return;
+    const w=(S.nextPoll||0)-Date.now();
+    radarSchedule(w>300?w:RADAR_POLL);
+  });
+}
+// návrat do appky alebo na sieť: hneď sa opýtaj a obnov plánovač
+function radarResume(){
+  if(document.hidden)return;
+  clearTimeout(radarTimer);radarTimer=0;
+  Promise.resolve(fetchPlanes()).catch(()=>{}).finally(()=>{if(!radarTimer&&!document.hidden){const w=(S.nextPoll||0)-Date.now();radarSchedule(w>300?w:RADAR_POLL)}});
+}
 async function refreshRadar(request,query){
   const signal=request.controller.signal;
   if(!S.loaded)setStatus("Pripájam sa…",false);
@@ -381,9 +455,16 @@ async function refreshRadar(request,query){
     if(!signal.aborted&&radarRequest===request&&S.pos&&radarPositionKey(S.pos)===query.position)gotPlanes(query,result);
   }catch(e){
     if(signal.aborted||radarRequest!==request)return;
+    const now=Date.now(),retry=Number(e.retry)||0;
+    S.missN=(S.missN||0)+1;
+    // Jeden výpadok pri ešte živej snímke nič nehlási – dopočet polohy beží ďalej a o chvíľu skúsime znova.
+    // Chybový stav až po dvoch neúspechoch za sebou a zastaranej snímke.
+    if(S.rawT&&!S.lastKnown&&now-S.rawT<=RADAR_LIVE_AGE&&retry<=60){
+      S.nextTry=now+Math.max(retry*1000,S.missN<2?4e3:8e3);S.nextPoll=S.nextTry;
+      return;
+    }
     S.failN=(S.failN||0)+1;
-    const retry=Number(e.retry)||0;
-    S.nextTry=Date.now()+Math.max(retry*1000,Math.min(60000,10000*S.failN));
+    S.nextTry=now+Math.max(retry*1000,Math.min(60000,10000*S.failN));S.nextPoll=S.nextTry;
     S.lastKnown=!!S.rawT&&Date.now()-S.rawT<=RADAR_PREVIEW_AGE;
     if(!S.lastKnown)S.raw=[];
     setStatus(S.lastKnown?staleSkyLabel():"Živé dáta nedostupné",false);

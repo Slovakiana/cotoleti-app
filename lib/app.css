@@ -804,7 +804,7 @@ body.ui2.soonOn[data-moment="blizi"] #b-ar{background:rgba(255,255,255,.1);color
 #hero.emerg .dataStrip span{background:rgba(255,79,109,.22);border-color:var(--c-bad);color:var(--c-white)}
 body.ui2 #hero>.dataStrip{order:3}
 .dataSource{font:700 calc(11px*var(--fs,1)) var(--font-data);padding:2px 8px;border-radius:99px;border:1px solid currentColor}
-.dataSource[data-q="ok"]{color:var(--c-action)}.dataSource[data-q="mid"]{color:var(--c-gold)}.dataSource[data-q="old"]{color:var(--mut)}
+.dataSource[data-q="ok"]{color:var(--c-action)}.dataSource[data-q="mid"],.dataSource[data-q="guess"]{color:var(--c-gold)}.dataSource[data-q="old"]{color:var(--mut)}
 .dataSource[hidden]{display:none}
 /* Rozbor letu ako spodný panel s tromi polohami */
 #more.asSheet{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;border-radius:28px 28px 0 0;background:var(--z-overlay);overflow:auto;padding:28px 16px calc(var(--bot) + 24px);transition:max-height var(--dur-2) var(--ease-sheet);box-shadow:0 -12px 40px rgba(0,0,0,.45)}
@@ -987,7 +987,7 @@ body.ui2 #hero>.acts{position:sticky;bottom:calc(var(--bot,0px) + 96px);z-index:
 #radarTitle{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .stageTxt{justify-content:flex-end}
 /* menej označení pre bežného hráča */
-body.dataSimple .radarCaption .dataSource,body.dataSimple #hero .stripMore{display:none}
+body.dataSimple .radarCaption .dataSource:not([data-q="guess"]),body.dataSimple #hero .stripMore{display:none}
 #hero #h-eta{display:none}
 #radarListBtn #radarStepTxt{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 /* kamera „Nájdi“ má prednosť: nič ju neprekryje (oznámenie ide hore, výsledok a HUD sa skryjú) */

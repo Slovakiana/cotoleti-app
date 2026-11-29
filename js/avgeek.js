@@ -74,11 +74,14 @@ function headlineRender(a){
 // zdroj a čerstvosť polohy v popise radaru
 function sourceRender(a){
   const el=$("dataSource");if(!el)return;
-  if(!a||a.santa||dataSimple()){el.hidden=true;return}
-  const age=Math.max(0,Math.round((a.seenPos||0)+(Date.now()-(S.rawT||Date.now()))/1000));
-  const stale=skyStale();
-  el.hidden=false;el.dataset.q=stale?"old":age>15?"mid":"ok";
-  el.textContent=(stale?"Stará poloha":"ADS-B")+" · "+(age<60?age+" s":Math.round(age/60)+" min");
+  if(!a||a.santa){el.hidden=true;return}
+  const age=Math.max(0,Math.round(a.posAge!=null?a.posAge/1000:(a.seenPos||0)+(Date.now()-(S.rawT||Date.now()))/1000));
+  const stale=skyStale(),guess=!stale&&age>30;
+  // „Odhad polohy“: poloha je staršia ako 30 s a appka ju dopočítava – vidí to aj jednoduchý režim
+  if(dataSimple()&&!guess){el.hidden=true;return}
+  el.hidden=false;el.dataset.q=stale?"old":guess?"guess":age>15?"mid":"ok";
+  el.textContent=(stale?"Stará poloha":guess?(dataSimple()?"Odhad":"Odhad polohy"):"ADS-B")+" · "+(age<60?age+" s":Math.round(age/60)+" min");
+  el.title=guess?"Odhad polohy: posledná správa lietadla je staršia ako 30 s, appka dopočítava jeho pohyb":"";
 }
 for(const k of ["heroStatic","live"])if(HOOKS[k])HOOKS[k].push(a=>{const t=a||S.top;stripRender(t);sourceRender(t);if(k==="heroStatic")headlineRender(t)});
 {

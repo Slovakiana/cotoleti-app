@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import vm from "node:vm";
 
 const src=readFileSync(new URL("../js/main.js", import.meta.url),"utf8");
-const intervals=[];let weather=0,space=0,collection=0;
+const intervals=[];let weather=0,space=0,collection=0,radar=0;
 const document={hidden:true,addEventListener(){}};
 const S={raw:[],view:"now",pos:{lat:48.15,lon:17.11},lastKnown:false};
 const ctx={
@@ -12,20 +12,21 @@ const ctx={
   window:{},setTimeout:()=>0,setInterval:fn=>{intervals.push(fn);return intervals.length},
   applyTexts(){},syncToggles(){},showPos(){},renderCol(){collection++},renderHeroStatic(){},
   renderDaily(){},checkDuelLink(){},installHint(){},checkAch(){},boot(){},
-  setStatus(){},tick(){},fetchPlanes(){},
+  setStatus(){},tick(){},fetchPlanes(){},radarSchedule(){radar++},radarResume(){},RADAR_POLL:10000,
   speechSynthesis:{getVoices:()=>[]},
   loadWx(){weather++},SPACE:{init(){space++}}
 };
 vm.runInNewContext(src,ctx,{filename:"js/main.js"});
 assert.equal(collection,0,"Lov nenačítava skrytú zbierku");
-assert.equal(intervals.length,3,"očakávame tri pravidelné intervaly");
-intervals[2]();
+assert.equal(intervals.length,2,"očakávame dva pravidelné intervaly (radar má vlastný plánovač)");
+assert.equal(radar,1,"radar sa plánuje jedným časovačom");
+intervals[1]();
 assert.equal(weather,0,"na pozadí sa počasie neobnovuje");
 assert.equal(space,0,"na pozadí sa satelity neobnovujú");
 document.hidden=false;S.view="journal";
-intervals[2]();
+intervals[1]();
 assert.equal(weather,0);assert.equal(space,0);
-S.view="now";intervals[2]();
+S.view="now";intervals[1]();
 assert.equal(weather,1,"po návrate sa počasie obnovuje");
 assert.equal(space,1,"po návrate sa satelity obnovujú");
 console.log("✓ počasie a satelity sa na pozadí pozastavia a po návrate obnovia");

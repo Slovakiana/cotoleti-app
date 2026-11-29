@@ -47,7 +47,7 @@ jobs:
       - name: Rodinné profily (server)
         run: node tests/family.test.mjs
       - name: Dizajn systém (tokeny, rozpočet CSS)
-        run: node tests/css_budget.test.mjs && node tests/moment.test.mjs && node tests/contrast.test.mjs && node tests/game.test.mjs && node tests/avgeek.test.mjs && node tests/journal.test.mjs && node tests/sound.test.mjs
+        run: node tests/css_budget.test.mjs && node tests/moment.test.mjs && node tests/contrast.test.mjs && node tests/game.test.mjs && node tests/avgeek.test.mjs && node tests/journal.test.mjs && node tests/sound.test.mjs && node tests/radar.test.mjs
       - name: Globálne názvy, kľúče, XSS, vzácnosti
         run: node tests/globals.test.mjs && node tests/keys.test.mjs && node tests/xss.test.mjs && node tests/tiers.test.mjs
   appka-webkit:

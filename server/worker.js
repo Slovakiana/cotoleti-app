@@ -48,7 +48,7 @@ function objectJSON(text) {
 }
 const EMO = ["👋","❤️","🇸🇰","🔥","😂","🫡"];
 const KRAJE = ["BA","TT","TN","NR","ZA","BB","PO","KE","XX"];
-const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type, x-admin-key","Access-Control-Expose-Headers":"Retry-After","Access-Control-Max-Age":"86400"};
+const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type, x-admin-key","Access-Control-Expose-Headers":"Retry-After, X-Next-Snapshot, X-Snapshot-Age","Access-Control-Max-Age":"86400"};
 // siete dátových centier a VPN – mávnutia z nich sa do súťaží nerátajú (AWS, Google, Azure, DigitalOcean, OVH, Hetzner, M247, Datacamp, Linode, Vultr, Contabo, Oracle, Alibaba, Scaleway, Leaseweb)
 const BIG_TOWNS = ["Bratislava", "Košice", "Prešov", "Žilina", "Banská Bystrica", "Nitra", "Trnava", "Trenčín", "Martin", "Poprad"];
 const DC_ASN = new Set([16509, 14618, 15169, 396982, 8075, 14061, 16276, 24940, 9009, 60068, 63949, 20473, 51167, 31898, 45102, 12876, 60781, 212238, 136787]);
@@ -88,8 +88,11 @@ const EVENTS = [
   {id: "snp2027", n: "Výročie SNP 2027", from: "2027-08-28T22:00:00Z", to: "2027-08-29T22:00:00Z"},
   {id: "halloween2027", n: "Strašidelné lietadlo 2027", from: "2027-10-31T16:00:00Z", to: "2027-10-31T23:00:00Z"},
 ];
-const SNAPSHOT_AGE = 30e3, RADAR_PREVIEW_AGE = 120e3;
-const RADAR_ACTIVE_INTERVAL = 24e3, RADAR_SAVING_INTERVAL = 28e3;
+// SNAPSHOT_AGE: čerstvosť polohy na overenie mávnutia. Radar pre klienta je živý do 45 s,
+// jednotlivé lietadlo do 90 s (klient ho dopočítava sám), ako posledná známa obloha do 2 min.
+const SNAPSHOT_AGE = 30e3, RADAR_PREVIEW_AGE = 120e3, RADAR_LIVE_AGE = 45e3, RADAR_PLANE_AGE = 90e3;
+// Snímka sa obnovuje časovačom (alarm) každých 10 s, kým sa niekto za posledné 2 min pýtal na radar.
+const RADAR_ACTIVE_INTERVAL = 10e3, RADAR_SAVING_INTERVAL = 30e3, RADAR_IDLE = 120e3;
 const RADAR_REGION = "point/48.7/19.5/250";
 const RADAR_DAY = 86400e3, RADAR_HOUR = 3600e3;
 const ADSB_NAMES = ["adsb.lol", "airplanes.live", "adsb.fi"];
@@ -112,7 +115,7 @@ const currentAircraft = a => a && /^~?[a-f0-9]{6}$/i.test(a.hex || "") &&
   !(a.seen_pos >= 60);
 const privateAircraft = a => a.dbFlags & 12 ? {hex: a.hex, t: a.t || "", r: "", ownOp: "", flight: "", desc: "", dbFlags: a.dbFlags, lat: a.lat, lon: a.lon,
   alt_baro: a.alt_baro, alt_geom: a.alt_geom, gs: a.gs, track: a.track, baro_rate: a.baro_rate,
-  geom_rate: a.geom_rate, category: a.category, emergency: a.emergency, seen_pos: a.seen_pos} : a;
+  geom_rate: a.geom_rate, track_rate: a.track_rate, category: a.category, emergency: a.emergency, seen_pos: a.seen_pos} : a;
 async function liveFeed(url, timeout, token) {
   const deadline = AbortSignal.timeout(timeout);
   const headers = {"User-Agent": UA};
@@ -573,7 +576,7 @@ export class Sky extends DurableObject {
     }
     if (path.startsWith("point/")) return null;
     let empty = null;
-    for (const i of this.radarSources()) {
+    for (const i of this.radarOrder()) {
       const feed = await this.radarFeed(i, path);
       if (feed) {
         const ac = feed.ac.filter(a => Date.now() - positionTime(a, feed.at) <= SNAPSHOT_AGE);
@@ -693,7 +696,8 @@ export class Sky extends DurableObject {
   radarLimit(i) {
     const key = i === 0 ? this.env.ADSB_LOL_API_KEY : i === 1 ? this.env.AIRPLANES_LIVE_API_KEY : null;
     const configured = Number(this.env[["ADSB_LOL_DAILY_LIMIT", "AIRPLANES_LIVE_DAILY_LIMIT", "ADSB_FI_DAILY_LIMIT"][i]]);
-    return Number.isSafeInteger(configured) && configured > 0 ? configured : i === 0 && !key ? 480 : 950;
+    // airplanes.live a adsb.fi dovoľujú 1 dotaz za sekundu – predvolene ~1 dotaz za 4 s počas celého dňa
+    return Number.isSafeInteger(configured) && configured > 0 ? configured : i === 0 ? (key ? 950 : 480) : 20000;
   }
   radarStatus(i) {
     const utc = new Date(Date.now()).toISOString(), day = utc.slice(0, 10), hour = utc.slice(0, 13);
@@ -715,12 +719,34 @@ export class Sky extends DurableObject {
     return {daily, weekly: Number(this.env.ADSB_LOL_WEEKLY_LIMIT) || (keyed ? Math.min(daily * 7, 4750) : daily * 7),
       monthly: Number(this.env.ADSB_LOL_MONTHLY_LIMIT) || (keyed ? 28500 : 14400)};
   }
+  // poradie zdrojov: najprv ten s najväčšou zostávajúcou časťou denného rozpočtu, pri zhode ten dlhšie nepoužitý
+  radarOrder() {
+    const now = Date.now();
+    return this.radarSources().map(i => {
+      const st = this.radarStatus(i), b = this.radarBudget(i);
+      const left = now < (st.until || 0) ? -1 : Math.max(0, 1 - st.count / Math.max(1, b.daily));
+      return {i, left, last: st.lastTry || 0};
+    }).sort((x, y) => y.left - x.left > .02 || y.left - x.left < -.02 ? y.left - x.left : x.last - y.last || x.i - y.i).map(x => x.i);
+  }
   radarInterval() {
-    if (!this.env.ADSB_LOL_API_KEY) return RADAR_ACTIVE_INTERVAL;
-    const s = this.radarStatus(0), b = this.radarBudget(0);
-    const daysLeft = Math.max(1, Math.ceil((Date.parse(s.week) + 7 * RADAR_DAY - Date.now()) / RADAR_DAY));
-    return s.count >= b.daily * .45 || (b.weekly - s.weekCount) / daysLeft < b.daily * .6 || s.monthCount >= b.monthly * .8
-      ? RADAR_SAVING_INTERVAL : RADAR_ACTIVE_INTERVAL;
+    const now = Date.now();
+    let left = 0, keyedOnly = false;
+    const sources = this.radarSources();
+    for (const i of sources) {
+      const st = this.radarStatus(i), b = this.radarBudget(i);
+      left += Math.max(0, Math.min(Math.floor(b.daily * .9) - st.count, Math.floor(b.weekly * .9) - st.weekCount, Math.floor(b.monthly * .9) - st.monthCount));
+    }
+    if (sources.length === 1 && this.env.ADSB_LOL_API_KEY) keyedOnly = true;
+    // Rozpočet do konca dňa rozlož na polovicu zostávajúceho času (appka nebeží nonstop).
+    const dayLeft = Date.parse(new Date(now).toISOString().slice(0, 10)) + RADAR_DAY - now;
+    let ms = left ? dayLeft * .5 / left : RADAR_SAVING_INTERVAL;
+    if (keyedOnly) {
+      const s = this.radarStatus(0), b = this.radarBudget(0);
+      const daysLeft = Math.max(1, Math.ceil((Date.parse(s.week) + 7 * RADAR_DAY - now) / RADAR_DAY));
+      if ((b.weekly - s.weekCount) / daysLeft < b.daily * .6 || s.monthCount >= b.monthly * .8) ms = RADAR_SAVING_INTERVAL;
+      ms = Math.max(ms, RADAR_HOUR / 225); // hodinový strop kľúča adsb.lol
+    }
+    return Math.round(Math.min(RADAR_SAVING_INTERVAL, Math.max(RADAR_ACTIVE_INTERVAL, ms)));
   }
   async radarFeed(i, path, verification = false) {
     if (path === RADAR_REGION) return this.requestRadarFeed(i, path, verification);
@@ -772,19 +798,32 @@ export class Sky extends DurableObject {
     const saved = JSON.parse(this.getMeta("radar_snapshot") || "null");
     return this._radarSnap = saved ? {...saved, m: new Map(saved.ac.map(a => [cleanHex(a.hex), a]))} : null;
   }
-  async snapshot() {
+  // Snímku obnovuje časovač; dotaz klienta ju obnoví len vtedy, keď časovač zaspal.
+  async snapshot(force = false) {
     const previous = this.lastRadarSnapshot();
-    if (previous) {
-      const age = Date.now() - previous.t;
-      if (age < RADAR_ACTIVE_INTERVAL || (age < RADAR_SAVING_INTERVAL && age < this.radarInterval())) return previous;
+    if (previous && !force) {
+      const since = Date.now() - (previous.f || previous.t);
+      if (since < this.radarInterval() + 4e3) return previous;
     }
     if (this._radarSnapP) return this._radarSnapP;
     if (Date.now() < (this._radarSnapRetryAt || 0)) return previous;
     this._radarSnapP = this.refreshRadarSnapshot(previous).finally(() => { this._radarSnapP = null; });
     return this._radarSnapP;
   }
+  radarWanted(now = Date.now()) { return now - (this._radarWant || 0) < RADAR_IDLE; }
+  // čas ďalšej snímky (pre plánovač klienta a pre časovač)
+  radarNextAt() {
+    const sn = this.lastRadarSnapshot();
+    return Math.max(Date.now(), (this._radarNextAt || (sn ? (sn.f || sn.t) + this.radarInterval() : Date.now())));
+  }
+  async radarTick() {
+    const now = Date.now();
+    if (!this.radarWanted(now) || now < (this._radarNextAt || 0) - 500) return;
+    this._radarNextAt = now + this.radarInterval();
+    try { await this.snapshot(true); } catch (e) { this.bump("snap_fail"); }
+  }
   async refreshRadarSnapshot(previous) {
-    for (const i of this.radarSources()) {
+    for (const i of this.radarOrder()) {
       const feed = await this.radarFeed(i, RADAR_REGION);
       if (!feed || (previous && feed.at <= previous.t)) continue;
       // Veľká prázdna snímka po plnej oblohe môže byť výpadok pokrytia.
@@ -796,12 +835,12 @@ export class Sky extends DurableObject {
         const type = last && !(last.dbFlags & 12) && last.r === clean.r ? normalizeType(last.t) : "";
         return type ? {...clean, t: type} : clean;
       });
-      const saved = {t: feed.at, provider: ADSB_NAMES[i], ac};
+      const saved = {t: feed.at, f: Date.now(), provider: ADSB_NAMES[i], ac};
       this.setMeta("radar_snapshot", JSON.stringify(saved));
       this.setMeta("upstream", feed.at);
-      return this._radarSnap = {t: saved.t, provider: saved.provider, m: new Map(ac.map(a => [cleanHex(a.hex), a]))};
+      return this._radarSnap = {t: saved.t, f: saved.f, provider: saved.provider, m: new Map(ac.map(a => [cleanHex(a.hex), a]))};
     }
-    this._radarSnapRetryAt = Date.now() + 12e3;
+    this._radarSnapRetryAt = Date.now() + 5e3;
     this.bump("snap_fail");
     return previous;
   }
@@ -840,7 +879,7 @@ export class Sky extends DurableObject {
     const observed = sn?.m.get(hex);
     if (known && observed && Date.now() - positionTime(observed, sn.t) <= SNAPSHOT_AGE)
       return this.fillPlaneType(this.planeRes(observed, la, lo), hex);
-    for (const i of this.radarSources()) {
+    for (const i of this.radarOrder()) {
       const feed = await this.radarFeed(i, "hex/" + hex, true);
       if (!feed) continue;
       const a = feed.ac.find(item => cleanHex(item.hex) === hex);
@@ -899,16 +938,20 @@ export class Sky extends DurableObject {
   }
   async kick() {
     const now = Date.now();
-    const due = this.row("SELECT MIN(next) AS at FROM queue WHERE sent=0 AND expires>?", now)?.at;
-    if (due == null) return;
+    const push = this.row("SELECT MIN(next) AS at FROM queue WHERE sent=0 AND expires>?", now)?.at;
+    const radar = this.radarWanted(now) ? this.radarNextAt() : null;
+    const due = Math.min(push ?? Infinity, radar ?? Infinity);
+    if (!Number.isFinite(due)) return;
     const when = Math.max(now + 200, due), alarm = await this.ctx.storage.getAlarm();
-    if (!alarm || alarm <= now || alarm > when) await this.ctx.storage.setAlarm(when);
+    if (!alarm || alarm <= now || alarm > when) { await this.ctx.storage.setAlarm(when); this._alarmAt = when; }
+    else this._alarmAt = alarm;
   }
   updatePushTrack(item, state) {
     if (item.url?.startsWith("./#let=")) this.sql.exec("UPDATE tracks SET notified=? WHERE id=? AND cs=? AND notified=2",
       state, item.id, cleanCs(item.url.slice("./#let=".length)));
   }
   async alarm() {
+    try { await this.radarTick(); } catch (e) {}
     try {
       const now = Date.now();
       const expired = this.sql.exec("SELECT id, url FROM queue WHERE sent=0 AND expires<=?", now).toArray();
@@ -1358,6 +1401,7 @@ export class Sky extends DurableObject {
       const up = Number(this.getMeta("upstream") || 0);
       const sn = this.lastRadarSnapshot();
       const radar = {ageSec: sn ? Math.max(0, Math.floor((now - sn.t) / 1000)) : null, provider: sn?.provider || null,
+        intervalSec: Math.round(this.radarInterval() / 1000), active: this.radarWanted(now),
         sources: this.radarSources().map(i => {
           const st = this.radarStatus(i);
           return {name: ADSB_NAMES[i], requestsToday: st.count, requestsThisWeek: st.weekCount, requestsThisMonth: st.monthCount, dailyLimit: this.radarLimit(i), weeklyLimit: i === 0 ? this.radarBudget(i).weekly : null, monthlyLimit: i === 0 ? this.radarBudget(i).monthly : null, estimatedBytesToday: st.dayBytes, estimatedBytesThisMonth: st.monthBytes, status: st.status || null, retryAt: st.until || null};
@@ -1370,18 +1414,26 @@ export class Sky extends DurableObject {
       if (!coordinates) return json({error: "far"}, 404);
       const {la, lo, r} = coordinates;
       if (!this.rate("pl:" + iph, 400, 60e3)) return json({error: "rate"}, 429);
+      const wasIdle = !this.radarWanted();
+      this._radarWant = Date.now();
       const sn = await this.snapshot();
+      if (wasIdle || !(this._alarmAt > Date.now())) await this.kick();
       const age = sn ? Date.now() - sn.t : Infinity;
       if (age > RADAR_PREVIEW_AGE) return json({state: "unavailable", error: "stale"}, 503, {"Retry-After": "15"});
-      const stale = age > SNAPSHOT_AGE;
+      const stale = age > RADAR_LIVE_AGE;
       const km = r * 1.852, ac = [];
-      for (const a of sn.m.values()) if (distKm(la, lo, a.lat, a.lon) <= km && (stale || Date.now() - positionTime(a, sn.t) <= SNAPSHOT_AGE)) {
+      // Lietadlo s polohou do 90 s: klient sám rozhodne (45 s mimo cestovnej výšky) a dopočíta ho.
+      for (const a of sn.m.values()) if (distKm(la, lo, a.lat, a.lon) <= km && (stale || Date.now() - positionTime(a, sn.t) <= RADAR_PLANE_AGE)) {
         const meta = this._aircraftTypes?.get(cleanHex(a.hex));
         ac.push(a.dbFlags & 12 ? privateAircraft(a)
           : !normalizeType(a.t) && meta?.type && meta.until > Date.now() ? {...a, t: meta.type} : a);
       }
       const body = {ac, now: sn.t, src: "sky", provider: sn.provider, state: stale ? "stale" : "live"};
-      return stale ? json(body, 503, {"Retry-After": "15"}) : json(body, 200, {"Cache-Control": "public, max-age=5"});
+      const timing = {"X-Snapshot-Age": String(Math.max(0, Math.round(age))), "X-Next-Snapshot": String(this.radarNextAt())};
+      // okrajová cache nesmie predĺžiť vek snímky: len mladá snímka a najviac do 25 s veku
+      const ttl = age < 15e3 ? Math.max(1, Math.min(5, Math.floor((25e3 - age) / 1000))) : 0;
+      return stale ? json(body, 503, {"Retry-After": "15", ...timing})
+        : json(body, 200, {"Cache-Control": ttl ? "public, max-age=" + ttl : "no-store", ...timing});
     }
     if (p === "/api/radar-flight" && req.method === "GET") {
       const cs = qp("cs") || "";
@@ -2286,7 +2338,10 @@ export default {
       }
       try {
         const r = await env.SKY.get(env.SKY.idFromName("slovensko")).fetch(fwd);
-        if (ck && r.status === 200) { const out = new Response(r.body, r); out.headers.set("Cache-Control", "public, max-age=" + ttl); ctx.waitUntil(caches.default.put(ck, out.clone()).catch(() => {})); return out; }
+        // radar: TTL podľa veku snímky (staršia ako 15 s sa necacheuje), ostatné podľa tabuľky
+        const snapAge = Number(r.headers.get("X-Snapshot-Age"));
+        const edgeTtl = url.pathname !== "/api/planes" ? ttl : Number.isFinite(snapAge) && snapAge < 15e3 ? Math.max(1, Math.min(ttl, Math.floor((25e3 - snapAge) / 1000))) : 0;
+        if (ck && r.status === 200 && edgeTtl) { const out = new Response(r.body, r); out.headers.set("Cache-Control", "public, max-age=" + edgeTtl); ctx.waitUntil(caches.default.put(ck, out.clone()).catch(() => {})); return out; }
         return r;
       }
       catch (e) { return json({error: "busy"}, 503, {"Retry-After": "20"}); }
