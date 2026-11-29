@@ -990,3 +990,7 @@ body.ui2 #hero>.acts{position:sticky;bottom:calc(var(--bot,0px) + 96px);z-index:
 body.dataSimple .radarCaption .dataSource,body.dataSimple #hero .stripMore{display:none}
 #hero #h-eta{display:none}
 #radarListBtn #radarStepTxt{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+/* kamera „Nájdi“ má prednosť: nič ju neprekryje (oznámenie ide hore, výsledok a HUD sa skryjú) */
+body:has(#ar.on) #toast{bottom:auto;top:calc(var(--top,0px) + 70px)}
+body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
+#toast{pointer-events:none}#toast.on{pointer-events:auto}
