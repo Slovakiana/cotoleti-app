@@ -81,43 +81,55 @@
 /* ✈️ Denník 2027: pas, filtre, výpravy a záznamy (iba tokeny z 2. passu) */
 .logHead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .logCount{color:var(--mut);font-size:calc(13px*var(--fs,1))}
-.logPass{margin:0 0 12px;background:var(--z-surface);border:1px solid var(--gline);border-radius:16px;overflow:hidden;color:var(--c-text)}
+.logPass{margin:0 0 12px;background:var(--glass);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);border:1px solid var(--gline);border-radius:16px;overflow:hidden;color:var(--c-text)}
 .logPass .bpBand{background:var(--mat-c)}
 .logRecords{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:0;padding:12px 14px}
 .logRecords dt{font-size:calc(11px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .logRecords dd{margin:2px 0 0}
-.logRecords button{min-height:44px;padding:0;border:0;background:none;color:var(--c-text);font-weight:800;font-size:calc(15px*var(--fs,1));text-align:left}
+.logRecords button{min-height:44px;padding:0;border:0;background:none;color:var(--c-text);font-weight:800;font-size:calc(16px*var(--fs,1));text-align:left}
+.logRecords button .mono{font-size:calc(14px*var(--fs,1))}
 .logRecords .logGoal dd span{display:block;min-height:44px;padding:6px 8px;border:1px dashed var(--gline);border-radius:8px;color:var(--mut);font-size:calc(12px*var(--fs,1))}
 .logPassRow{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--gline)}
 .logPassRow button{min-height:48px;border:0;background:none;color:var(--c-text);font-weight:700;font-size:calc(13px*var(--fs,1))}
 .logPassRow button+button{border-left:1px solid var(--gline)}
 .logPassRow button:disabled{color:var(--mut2)}
 .logNew{font-style:normal;color:var(--c-action);font-size:calc(11px*var(--fs,1))}
-.logFilters{position:sticky;top:0;z-index:4;display:flex;gap:6px;overflow-x:auto;margin:0 -4px;padding:8px 4px;background:var(--z-ground);scrollbar-width:none}
+.logFilters{position:sticky;top:8px;z-index:4;display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:6px;border-radius:99px;background:rgba(5,8,15,.55);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--gline);scrollbar-width:none}
 .logFilters[hidden]{display:none}
-.logFilters button,.logSel select{flex:none;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--gline);background:transparent;color:var(--c-text);font:700 calc(13px*var(--fs,1)) var(--body)}
-.logFilters [aria-pressed="true"],.logSel.on select{background:var(--c-action);color:var(--c-on-action);border-color:var(--c-action)}
-.logFilters .logTemp{background:var(--z-raised);border-color:var(--c-action)}
+.logFilters button,.logSel select{flex:none;min-height:40px;padding:6px 14px;border-radius:99px;border:0;background:transparent;color:var(--c-text);font:700 calc(14px*var(--fs,1)) var(--body)}
+.logFilters [aria-pressed="true"],.logSel.on select{background:var(--c-action);color:var(--c-on-action)}
+.logFilters .logTemp{background:var(--z-raised);box-shadow:inset 0 0 0 1px var(--c-action)}
 .logSel{flex:none}.logSel select{appearance:none;-webkit-appearance:none}
-.logTrip{margin:0 0 14px;content-visibility:auto;contain-intrinsic-size:auto 420px}
-.logTripHead{position:sticky;top:60px;z-index:3;display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:0;padding:10px 2px;background:var(--z-ground);font-size:calc(15px*var(--fs,1));font-weight:800}
-.logTripHead small{grid-column:1/-1;font-weight:600;color:var(--mut);font-size:calc(12px*var(--fs,1))}
-.logRows{list-style:none;margin:0;padding:0;border-radius:16px;overflow:hidden;border:1px solid var(--gline)}
+.logTrip{margin:0 0 18px;content-visibility:auto;contain-intrinsic-size:auto 520px}
+.logTripHead{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 8px;margin:0 0 8px;padding:0 4px;font-size:calc(18px*var(--fs,1));font-weight:800;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.logTripHead .mono{font-size:calc(14px*var(--fs,1));color:var(--mut)}
+.logTripHead small{grid-column:1/-1;font-weight:600;color:var(--mut);font-size:calc(13px*var(--fs,1))}
+.logLive{font-style:normal;display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 8px;border-radius:99px;background:rgba(109,255,199,.16);color:var(--c-action);font-size:calc(11px*var(--fs,1));font-weight:800;vertical-align:middle}
+.logLive::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c-action);animation:logBlink 1.6s infinite}
+@keyframes logBlink{50%{opacity:.25}}
+.logRows{list-style:none;margin:0;padding:0;border-radius:20px;overflow:hidden;background:var(--glass);border:1px solid var(--gline);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%)}
 .logRows li+li .logRow{border-top:1px solid var(--gline)}
-.logRow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:72px;padding:8px 12px;border:0;background:var(--z-surface);color:var(--c-text);text-align:left;font:inherit}
-.logRow.r{box-shadow:inset 3px 0 var(--rar-r)}.logRow.e{box-shadow:inset 3px 0 var(--rar-e)}.logRow.l{box-shadow:inset 3px 0 var(--rar-l)}
-.logRow.pend .logMain{opacity:.6}
+.logRow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:76px;padding:10px 12px;border:0;background:transparent;color:var(--c-text);text-align:left;font:inherit}
+.logRow:active{background:rgba(255,255,255,.06)}
+.logRow.pend .logMain{opacity:.65}
 .logRow.flash{animation:logFlash 1.6s var(--ease-out)}
 @keyframes logFlash{0%,40%{background:var(--z-raised);outline:2px solid var(--c-action)}100%{outline-color:transparent}}
-.logTime{font-weight:800;font-size:calc(16px*var(--fs,1));font-variant-numeric:tabular-nums;line-height:1.2}
-.logTime small{display:block;font-size:calc(11px*var(--fs,1));font-weight:600;color:var(--mut)}
+.logThumb{position:relative;display:block;width:72px;height:54px;border-radius:12px;overflow:hidden;background:var(--c-surface-3);padding:2px}
+.logThumb.u{background:var(--mat-u)}.logThumb.r{background:var(--mat-r)}.logThumb.e{background:var(--mat-e)}.logThumb.l{background:var(--mat-l)}
+.logThumb img{display:block;width:100%;height:100%;object-fit:cover;border-radius:8px}
+.logRar{position:absolute;left:2px;right:2px;bottom:2px;padding:1px 4px;border-radius:0 0 8px 8px;background:rgba(5,8,15,.7);line-height:1}
+.logRar .pips{font-size:calc(10px*var(--fs,1))}
 .logMain{min-width:0}
-.logMain b{display:block;font-size:calc(15px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.logMain b em{font-style:normal;font-weight:700;color:var(--c-target);margin-left:6px;font-size:calc(13px*var(--fs,1))}
+.logMain b{display:block;font-size:calc(16px*var(--fs,1));font-weight:800;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logMain>span{display:block;margin-top:2px;font-size:calc(13px*var(--fs,1));color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.logAgain{font-style:normal;font-weight:800;color:var(--c-action)}
-.logSide{display:grid;justify-items:end;gap:4px;font-size:calc(14px*var(--fs,1))}
-.logSide .pips{margin:0}
+.logTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.logTag{font-style:normal;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.08);font-size:calc(11px*var(--fs,1));font-weight:700;color:var(--c-text);white-space:nowrap}
+.logTag.new{background:var(--c-action);color:var(--c-on-action)}
+.logTag.again{background:rgba(109,255,199,.16);color:var(--c-action)}
+.logSide{display:grid;justify-items:end;gap:3px;font-size:calc(13px*var(--fs,1))}
+.logTime{font-weight:800;font-size:calc(15px*var(--fs,1));font-variant-numeric:tabular-nums}
+.logSide em{font-style:normal;font-size:calc(11px*var(--fs,1));color:var(--c-target)}
+.logUnfold{display:block;width:100%;min-height:48px;margin-top:8px;border-radius:16px;border:1px dashed var(--gline);background:transparent;color:var(--c-text);font-weight:700;font-size:calc(14px*var(--fs,1))}
 .logTicket{margin:0 0 10px;border-radius:16px;overflow:hidden;background:var(--z-surface);border:1px solid var(--gline)}
 .logTicket.printing{animation:logPrint var(--dur-3) var(--ease-sheet)}
 @keyframes logPrint{from{transform:translateY(-24px);opacity:0;clip-path:inset(0 0 100% 0)}to{transform:none;opacity:1;clip-path:inset(0)}}
@@ -161,5 +173,5 @@ dialog.logSheet[open]{animation:logSheetIn var(--dur-2) var(--ease-sheet)}
 .airlineSection .journalAirlines{margin:0;border:0;border-radius:0;background:none}
 .airlineSection .journalBrandGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:8px;padding:4px 0 0}
 .airlineSection .journalAirHead{padding-inline:0}
-body.dataSimple .logTime small{display:none}
-@media(prefers-reduced-motion:reduce){.logTicket.printing,dialog.logSheet[open],.logRow.flash{animation:none}}
+
+@media(prefers-reduced-motion:reduce){.logLive::before,.logTicket.printing,dialog.logSheet[open],.logRow.flash{animation:none}}

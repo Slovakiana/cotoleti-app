@@ -190,11 +190,12 @@ function logAlt(e){
 }
 const logPips=r=>typeof rarityPips==="function"?rarityPips(r):"";
 function logRoute(e){
-  if(logSimple())return e.dest?"→ "+e.dest:e.al?journalBrandName(airlineBrand(e.al)):e.mil?"Vojenský let":"Let bez trasy";
-  if(e.ap)return (e.oa||"···")+" → "+e.ap;
-  return e.dest?"→ "+e.dest:e.al?journalBrandName(airlineBrand(e.al)):e.mil?"Vojenský let":"Let bez trasy";
+  const al=e.al?journalBrandName(airlineBrand(e.al)):"";
+  if(e.ap&&!logSimple())return (e.oa||"···")+" → "+e.ap;
+  if(e.dest)return "→ "+e.dest;
+  return al||(e.mil?"Vojenský let":e.ty&&e.ty!=="?"?catGuess(e.ty).name:"Neznámy let");
 }
-
+const logThumb=e=>typeof cardArtURL==="function"?cardArtURL(e.fm||"",catGuess(e.ty||"?").code,true):"";
 /* ---------- pas so 4 rekordmi ---------- */
 function logRecords(list){
   const firsts=list.filter(e=>e.nth===1);
@@ -239,7 +240,7 @@ function logEmptyHTML(){
   return `<section class="logEmpty" aria-label="Prvý záznam">
     <p class="logEmptyLive">${live}</p>
     <div class="logSample" aria-hidden="true"><span class="logSampleTag">Takto bude vyzerať tvoj záznam</span>
-      <span class="logRow c"><span class="logTime mono">18:42<small>EL 68</small></span><span class="logMain"><b class="mono">BTS → STN <em>RYR4KX</em></b><span class="mono">B738 · EI-DCL · FL110</span></span><span class="logSide">${logPips("c")}<span>❄️👋</span></span></span></div>
+      <span class="logRow c"><span class="logThumb c"><img src="${esc(logThumb({ty:"B738"}))}" alt=""></span><span class="logMain"><b>BTS → STN</b><span>Ryanair · EI-DCL · FL110</span><span class="logTags"><i class="logTag new">Nový typ</i><i class="logTag">❄️ Mráz</i></span></span><span class="logSide"><span class="logTime mono">18:42</span><em class="mono">RYR4KX</em></span></span></div>
     <button type="button" class="btn pri logGo" data-log-go>Na oblohu</button>
   </section>`;
 }
@@ -262,14 +263,19 @@ const logFiltered=()=>logFilter.f!=="all"||logFilter.town||logFilter.form||logFi
 function logRowHTML(e){
   const simple=logSimple(),r=typeTier(e.ty),name=e.ty&&e.ty!=="?"?catGuess(e.ty).name:"Neznámy typ";
   const route=logRoute(e),call=!simple&&e.call?String(e.call).trim():"";
-  const line2=simple?[name,e.alt!=null?nf(e.alt/1000,1)+" km nad tebou":""]:[e.ty||"?",e.reg||"",logAlt(e)];
+  const al=e.al?journalBrandName(airlineBrand(e.al)):"";
+  // 2. riadok: človek číta názov lietadla, spotter k nemu dostane registráciu a výšku
+  const first=route===name?(simple?"":e.ty||""):route===al?name:e.ap&&al?al:name;
+  const sub=simple?[first,e.alt!=null?nf(e.alt/1000,1)+" km nad tebou":""]:[first,e.reg||"",logAlt(e)];
   const form=e.fm?FORMS.find(q=>q[0]===e.fm):null,post=(COL.posts||[]).some(p=>p.hex===e.hex&&p.seen);
-  const pend=e.nth===1&&COL.types[e.ty]?.n&&!COL.types[e.ty].ver;
-  const label=[logClockF.format(e.t),route.replace("→","do"),name,e.reg,e.n>1?e.nth+". stretnutie z "+e.n:"",form?form[2]:"",pend?"neoverené":""].filter(Boolean).join(", ");
+  const pend=e.nth===1&&COL.types[e.ty]?.n&&!COL.types[e.ty].ver,isNew=logIsNew(e);
+  const marks=[isNew?'<i class="logTag new">Nový typ</i>':"",e.n>1?`<i class="logTag again">🔁 ×${e.n}</i>`:"",form?`<i class="logTag" title="${esc(form[2])}">${form[1]} ${esc(form[2])}</i>`:"",post?'<i class="logTag">📮</i>':""].join("");
+  const label=[logClockF.format(e.t),route.replace("→","do"),name,e.reg,isNew?"nový typ":"",e.n>1?e.nth+". stretnutie z "+e.n:"",form?form[2]:"",pend?"neoverené":""].filter(Boolean).join(", ");
+  const rx=e.rx&&e.rx!=="👋"?esc(e.rx):"";
   return `<li><button type="button" class="logRow ${r}${pend?" pend":""}" data-log="${esc(e.key)}" aria-label="${esc(label)}">
-    <span class="logTime mono">${logClockF.format(e.t)}${!simple&&e.el!=null?`<small>EL ${Math.round(e.el)}</small>`:""}</span>
-    <span class="logMain"><b class="${simple?"":"mono"}">${esc(route)}${call?` <em class="mono">${esc(call)}</em>`:""}</b><span class="${simple?"":"mono"}">${esc(line2.filter(Boolean).join(" · "))}${e.n>1?` <i class="logAgain">×${e.n}</i>`:""}</span></span>
-    <span class="logSide">${logPips(r)}<span aria-hidden="true">${form?form[1]:""}${e.rx?esc(e.rx):""}${post?"📮":""}${pend?"⏳":""}</span></span>
+    <span class="logThumb ${r}"><img src="${esc(logThumb(e))}" alt="" loading="lazy" decoding="async">${RORD[r]>=1?`<span class="logRar">${logPips(r)}</span>`:""}</span>
+    <span class="logMain"><b>${esc(route)}</b><span>${esc(sub.filter(Boolean).join(" · "))}</span>${marks?`<span class="logTags">${marks}</span>`:""}</span>
+    <span class="logSide"><span class="logTime mono">${logClockF.format(e.t)}</span>${call?`<em class="mono">${esc(call)}</em>`:""}${rx||pend?`<span aria-hidden="true">${rx}${pend?"⏳":""}</span>`:""}</span>
   </button></li>`;
 }
 // vejár ciest: z miesta, kde hráč stál, oblúky k cieľom letov (mapa journal-world.json, približná projekcia)
@@ -290,7 +296,8 @@ function logFanSVG(trip){
 function logTripHTML(trip,idx){
   const n=trip.items.length,newT=trip.items.filter(logIsNew).length,hi=trip.items.reduce((m,e)=>e.alt!=null&&(!m||e.alt>m.alt)?e:m,null);
   const rare=trip.items.reduce((m,e)=>(RORD[typeTier(e.ty)]??0)>(m?RORD[typeTier(m.ty)]??0:-1)?e:m,null);
-  const done=Date.now()-trip.end>LOG_GAP,place=logKid()?"":trip.town;
+  // prebiehať môže len najnovšia výprava
+  const done=idx>0||Date.now()-trip.end>LOG_GAP,place=logKid()?"":trip.town;
   const day=logDayF.format(trip.start).replace(/^./,c=>c.toUpperCase());
   const time=logClockF.format(trip.start)+(trip.end-trip.start>60e3?"–"+logClockF.format(trip.end):"");
   const sum=[n+" "+pl(n,"stretnutie","stretnutia","stretnutí"),newT?newT+" "+pl(newT,"nový typ","nové typy","nových typov"):"",hi&&!logSimple()?"max "+logAlt(hi):""].filter(Boolean).join(" · ");
@@ -302,10 +309,16 @@ function logTripHTML(trip,idx){
       <div><dt>Najvzácnejšie</dt><dd>${rare&&rare.ty&&rare.ty!=="?"?`<span class="mono">${esc(rare.ty)}</span> ${logPips(typeTier(rare.ty))}`:"—"}</dd></div><div><dt>Najvyššie</dt><dd class="mono">${hi?esc(logAlt(hi)):"—"}</dd></div></dl>
       <button type="button" class="logShare" data-trip-share="${trip.start}">Zdieľať výpravu</button></div>`:"";
   return `<section class="logTrip${done?" done":""}" data-trip="${trip.start}" aria-label="${esc(day+(place?", "+place:""))}">
-    <h2 class="logTripHead"><span>${esc(day)}${place?" · "+esc(place):""}</span><span class="mono">${time}</span><small>${esc(sum)}</small></h2>
-    ${ticket}<ol class="logRows">${trip.items.filter(logMatch).map(logRowHTML).join("")}</ol></section>`;
+    <h2 class="logTripHead"><span>${esc(day)}${place?" · "+esc(place):""}${done?"":' <i class="logLive">práve prebieha</i>'}</span><span class="mono">${time}</span><small>${esc(sum)}</small></h2>
+    ${ticket}${logRowsHTML(trip)}</section>`;
 }
 
+const LOG_FOLD=6;
+function logRowsHTML(trip){
+  const rows=trip.items.filter(logMatch),open=logFiltered()||rows.length<=LOG_FOLD+2;
+  const shown=open?rows:rows.slice(0,LOG_FOLD),rest=rows.length-shown.length;
+  return `<ol class="logRows">${shown.map(logRowHTML).join("")}</ol>${rest?`<button type="button" class="logUnfold" data-unfold="${trip.start}">Ukázať ďalších ${rest} ${pl(rest,"stretnutie","stretnutia","stretnutí")}</button>`:""}`;
+}
 /* ---------- vykreslenie ---------- */
 function renderJournal(){
   renderRecentObservations();
@@ -320,7 +333,7 @@ function renderJournal(){
   const trips=logTrips(list).filter(t=>t.items.some(logMatch)),now=Date.now();
   const recent=trips.filter(t=>now-t.end<LOG_RECENT),old=trips.filter(t=>now-t.end>=LOG_RECENT);
   const months=new Map();for(const t of old){const k=logMonthKey.format(t.start);if(!months.has(k))months.set(k,[]);months.get(k).push(t)}
-  logState={recent,months,shown:0,firstDone:recent.findIndex(t=>now-t.end>LOG_GAP)};
+  logState={recent,months,shown:0,firstDone:recent.findIndex((t,i)=>i>0||now-t.end>LOG_GAP)};
   feed.innerHTML=(trips.length?"":`<p class="journalEmpty">Tomuto filtru nezodpovedá žiadne stretnutie.</p>`)+
     `<div id="logRecent"></div><div id="logMore" class="logMore" aria-hidden="true"></div>`+
     [...months.entries()].map(([k,ts])=>{const n=ts.reduce((s,t)=>s+t.items.filter(logMatch).length,0);
@@ -520,7 +533,11 @@ $("logFilters").addEventListener("change",e=>{const s=e.target.closest("[data-ls
 $("logFeed").addEventListener("click",e=>{
   const row=e.target.closest("[data-log]");if(row){openLogEntry(row.dataset.log,row);return}
   if(e.target.closest("[data-log-go]")){setView("now");return}
-  const sh=e.target.closest("[data-trip-share]");if(sh)logShareTrip(+sh.dataset.tripShare);
+  const sh=e.target.closest("[data-trip-share]");if(sh){logShareTrip(+sh.dataset.tripShare);return}
+  const uf=e.target.closest("[data-unfold]");if(uf){
+    const trip=[...logState.recent,...[...logState.months.values()].flat()].find(t=>t.start===+uf.dataset.unfold);if(!trip)return;
+    const ol=uf.previousElementSibling,rows=trip.items.filter(logMatch);
+    ol.insertAdjacentHTML("beforeend",rows.slice(LOG_FOLD).map(logRowHTML).join(""));ol.children[LOG_FOLD]?.querySelector("button")?.focus({preventScroll:true});uf.remove()}
 });
 $("logFeed").addEventListener("toggle",e=>{const d=e.target;if(d.classList?.contains("logMonth")&&d.open)logOpenMonth(d)},true);
 $("logSheet").addEventListener("click",e=>{
