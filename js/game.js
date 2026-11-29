@@ -358,7 +358,7 @@ async function soonArm(){
   const s=soonPlane();if(!s)return;
   const at=Date.now()+Math.max(30e3,s.p.t*1000-60e3),what=(s.a.type&&CAT[s.a.type]?CAT[s.a.type].name:typeName(s.a,S.meta.get(s.a.hex))).slice(0,40),dir=typeof dirS==="function"?dirS(s.a.bear):"";
   // v appke: zvonček minútu predtým (keď zostane otvorená)
-  clearTimeout(GAME.soonT);GAME.soonT=setTimeout(()=>{toast("✈️ O minútu nad tebou",what+(dir?" priletí zo smeru "+dir:"")+". Pozri hore!","#6dffc7");haptic([200,100,200]);ping("r")},at-Date.now());
+  clearTimeout(GAME.soonT);GAME.soonT=setTimeout(()=>{if(typeof SFX!=="undefined")SFX.play("soon");toast("✈️ O minútu nad tebou",what+(dir?" priletí zo smeru "+dir:"")+". Pozri hore!","#6dffc7");haptic([200,100,200]);ping("r")},at-Date.now());
   let pushed=false;
   try{if(!(typeof KID==="function"&&KID())&&(PUSH.on||await enablePush(false))){const r=await apiPost("/api/remind",{at,kind:"soon",what,dir});pushed=!!(r&&r.ok)}}catch(e){}
   toast("🔔 Dám ti vedieť",pushed?"Minútu predtým ti príde upozornenie, aj keď appku zavrieš.":"Minútu predtým zazvoním v appke – nechaj ju otvorenú.");

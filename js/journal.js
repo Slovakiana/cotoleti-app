@@ -458,7 +458,7 @@ function journalRemeet(a){
   const days=Math.max(1,Math.round((Date.now()-c.t)/864e5)),id=logHexLabel(a.hex);
   toast("🔁 Znova "+id,["prvýkrát "+logShortF.format(c.t),c.town&&!logKid()?c.town:"","pred "+days+" "+pl(days,"dňom","dňami","dňami")].filter(Boolean).join(" · "),"#6dffc7");
   if(typeof hapticP==="function"&&typeof HAPTIC!=="undefined")hapticP(HAPTIC.warm);
-  if(typeof FXS!=="undefined"&&FXS.rare)FXS.rare("u");
+  if(typeof SFX!=="undefined")SFX.play("hello",a.hex);
   grantAch("oldFriend");
   if(c.re.length+1>=5)grantAch("loyalPlane");
   const ps=[c.town,...c.re.map(r=>r.town)].filter(Boolean).map(logTownXY);

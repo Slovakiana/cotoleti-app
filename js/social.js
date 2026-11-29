@@ -415,7 +415,7 @@ function reportFirstWave(j){
   else showFirstWaveResult("Mávnutie uložené. Stretnutie sa neoverilo"+(j.why?": "+j.why+".":"."));
 }
 
-async function doWave(e){
+async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
   const a=S.top;if(!a)return;
   if(S.manual&&!a.santa){showFirstWaveResult("Na mávnutie zapni GPS.");return}
   if(!a.santa&&skyStale()){showFirstWaveResult("Na mávnutie treba živé údaje. Obnov radar.");return}

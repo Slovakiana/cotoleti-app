@@ -50,10 +50,16 @@ const hexN=h=>{let x=0;for(const ch of String(h))x=(x*31+ch.charCodeAt(0))>>>0;r
    typ = nástroj, výška letu = výška tónov, rýchlosť = počet nôt, stúpanie = melódia hore,
    výška na oblohe = hlasitosť, smer = strana v slúchadlách, kód lietadla = vlastný motív. */
 const BAND={
-  MODES:{ionian:[0,2,4,5,7,9,11],lydian:[0,2,4,6,7,9,11],mixolydian:[0,2,4,5,7,9,10],dorian:[0,2,3,5,7,9,10],aeolian:[0,2,3,5,7,8,10]},
-  MOOD:{lydian:"svetlá – lietadlá stúpajú",ionian:"jasná",mixolydian:"vznášajúca sa – cestovná výška",dorian:"mäkká – lietadlá klesajú na pristátie",aeolian:"nočná"},
-  // progresie ako stupne stupnice (akordy sa skladajú z tónov aktuálnej stupnice → nikdy nič neladí)
-  PROG:[[0,5,3,4],[0,3,5,4],[5,3,0,4],[0,2,3,3],[1,4,0,5],[0,4,5,3],[3,4,2,5],[0,3,0,4],[5,4,3,4],[0,1,3,4]],
+  // jedna stupnica (dur) a len súzvučné akordy I, ii, IV, V, vi → nič neznie „divne“; náladu robí výber postupnosti, poloha a tempo
+  SCALE:[0,2,4,5,7,9,11],PENTA:[0,1,2,4,5],
+  PROGS:{
+    bright:[[0,4,5,3],[0,3,4,4],[3,4,0,0],[0,4,3,4]],
+    cruise:[[0,3,0,3],[0,3,1,4],[3,0,3,4],[0,1,3,0]],
+    soft:[[5,3,0,4],[5,1,4,0],[3,0,5,4],[5,3,1,4]],
+    night:[[5,3,0,0],[0,5,3,3],[5,1,3,0],[3,3,0,0]]
+  },
+  MOOD:{bright:"svetlá – lietadlá stúpajú",cruise:"vznášajúca sa – cestovná výška",soft:"mäkká – lietadlá klesajú na pristátie",night:"nočná a pokojná",calm:"pokojná"},
+  KEYS:[0,2,-3,-5,5,3],
   INST:{
     cello:{n:"violončelo",i:"🎻",lo:36,hi:62},epiano:{n:"elektrické piano",i:"🎹",lo:55,hi:79},marimba:{n:"marimba",i:"🪘",lo:60,hi:84},
     drum:{n:"bubny",i:"🥁",lo:40,hi:55},flute:{n:"flauta",i:"🪈",lo:67,hi:91},brass:{n:"lesný roh",i:"🎺",lo:48,hi:72},
@@ -72,7 +78,7 @@ const BAND={
   }
 };
 const SND={on:false,ctx:null,master:null,fx:null,rev:null,dest:null,rec:null,sched:null,timer:null,
-  step:0,next:0,bpm:84,mode:"ionian",root:2,shift:0,shiftUntil:0,prog:BAND.PROG[0],layer:0,
+  step:0,next:0,bpm:80,mood:"calm",root:2,lift:0,liftUntil:0,prog:BAND.PROGS.cruise[0],layer:0,
   prev:new Map(),lead:null,leadUntil:0,events:[],voices:new Map(),night:false};
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 
@@ -82,7 +88,7 @@ function panTo(c,node,pan,dest){if(c.createStereoPanner&&pan){const p=c.createSt
 const INSTR={
   // FM „Rhodes“: nosná + modulátor 1:1, index klesá
   epiano(c,d,t,m,v,pan,len){const f=mtof(m),car=c.createOscillator(),mod=c.createOscillator(),mi=c.createGain(),g=envG(c,t,.005,v,Math.max(.6,len*1.6));
-    car.frequency.value=f;mod.frequency.value=f;mi.gain.setValueAtTime(f*1.1,t);mi.gain.exponentialRampToValueAtTime(f*.05,t+.5);
+    car.frequency.value=f;mod.frequency.value=f;mi.gain.setValueAtTime(f*.7,t);mi.gain.exponentialRampToValueAtTime(f*.03,t+.45);
     mod.connect(mi).connect(car.frequency);car.connect(g);panTo(c,g,pan,d);const e=t+Math.max(.8,len*1.8);car.start(t);mod.start(t);car.stop(e);mod.stop(e)},
   // sláčik: dve rozladené pílky, pomalý nábeh, vibráto
   cello(c,d,t,m,v,pan,len){const f=mtof(m),lp=c.createBiquadFilter(),g=c.createGain(),L=Math.max(1.2,len),lfo=c.createOscillator(),lg=c.createGain();
@@ -110,10 +116,12 @@ const INSTR={
     const ng=c.createGain();ng.gain.setValueAtTime(v,t);ng.gain.setValueAtTime(0,t+1/f*1.2);
     n.connect(ng).connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(g);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+2.2);
     panTo(c,g,pan,d);n.start(t);n.stop(t+.05);setTimeout(()=>{try{fb.disconnect()}catch(e){}},Math.max(0,(t-c.currentTime+2.4)*1000))},
-  // zvonkohra: neharmonické FM
-  bell(c,d,t,m,v,pan){const f=mtof(m),car=c.createOscillator(),mod=c.createOscillator(),mi=c.createGain(),g=envG(c,t,.002,v,2.6);
-    car.frequency.value=f;mod.frequency.value=f*3.5;mi.gain.setValueAtTime(f*2.2,t);mi.gain.exponentialRampToValueAtTime(f*.05,t+1.8);
-    mod.connect(mi).connect(car.frequency);car.connect(g);panTo(c,g,pan,d);car.start(t);mod.start(t);car.stop(t+2.8);mod.stop(t+2.8)},
+  // zvonkohra (celesta): len harmonické alikvoty – čistý, nie kovovo „falošný“ tón
+  bell(c,d,t,m,v,pan){const f=mtof(m),g=envG(c,t,.002,v,2.2);[[1,1],[2,.28],[4,.08]].forEach(([r,a])=>{const o=c.createOscillator(),og=c.createGain();o.frequency.value=f*r;og.gain.setValueAtTime(a,t);og.gain.exponentialRampToValueAtTime(.0005,t+(r>1?.7:2.2));o.connect(og).connect(g);o.start(t);o.stop(t+2.4)});panTo(c,g,pan,d)},
+  // mäkký podklad: trojuholník cez dolnú priepusť, pomalý nádych
+  pad(c,d,t,m,v,pan,len){const f=mtof(m),L=Math.max(1.5,len),lp=c.createBiquadFilter(),g=c.createGain();lp.type="lowpass";lp.frequency.value=900;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.6);g.gain.setValueAtTime(v,t+L);g.gain.linearRampToValueAtTime(0,t+L+1.2);
+    [-4,4].forEach(det=>{const o=c.createOscillator();o.type="triangle";o.frequency.value=f;o.detune.value=det;o.connect(lp);o.start(t);o.stop(t+L+1.3)});lp.connect(g);panTo(c,g,pan,d)},
   // vrtuľník: tlmené tomy v rytme rotora
   drum(c,d,t,m,v,pan){const o=c.createOscillator(),g=envG(c,t,.002,v*1.4,.32),f=mtof(m);o.frequency.setValueAtTime(f*1.6,t);o.frequency.exponentialRampToValueAtTime(f,t+.12);o.connect(g);panTo(c,g,pan,d);o.start(t);o.stop(t+.4)}
 };
@@ -127,17 +135,16 @@ const KIT={
 };
 
 /* ---------- harmónia a dirigent ---------- */
-const scaleMidi=(deg,base)=>{const sc=BAND.MODES[SND.mode],n=sc.length,o=Math.floor(deg/n);return base+SND.root+SND.shift+sc[((deg%n)+n)%n]+12*o};
+const scaleMidi=(deg,base)=>{const sc=BAND.SCALE,o=Math.floor(deg/7);return base+SND.root+sc[((deg%7)+7)%7]+12*o};
 const fitRange=(m,lo,hi)=>{while(m<lo)m+=12;while(m>hi)m-=12;return m};
 function bandPlanes(){
   return (S.list||[]).filter(a=>a.el!=null&&a.el>0&&!a.ground).sort((x,y)=>y.el-x.el).slice(0,10).map(a=>{
     const v=SND.voices.get(a.hex)||{hex:a.hex,n:0,motif:null};
     const h=hexN(a.hex),inst=BAND.inst(a);
-    // vlastný motív z kódu lietadla – to isté lietadlo zahrá vždy tú istú melódiu
-    if(!v.motif){const steps=[0,1,2,-1,3,-2,4,2];v.motif=Array.from({length:5},(_,i)=>steps[(h>>>(i*3))%8]);v.rot=h%3}
+    // vlastný motív z kódu lietadla (päťtónové kroky) – to isté lietadlo zahrá vždy tú istú melódiu
+    if(!v.motif){const steps=[0,1,2,1,-1,0,2,-1];v.motif=Array.from({length:4},(_,i)=>steps[(h>>>(i*3))%8]);v.rhy=h%4}
     Object.assign(v,{a,inst,el:a.el,alt:a.alt||0,spd:a.spd||0,vr:a.vr||0,
-      pan:Math.sin(rad(((a.bear-(S.heading||0))%360+540)%360-180)),
-      dens:a.spd>800?6:a.spd>500?4:a.spd>250?3:a.spd>0?2:2});
+      pan:Math.sin(rad(((a.bear-(S.heading||0))%360+540)%360-180))*.8});
     SND.voices.set(a.hex,v);return v;
   });
 }
@@ -146,76 +153,82 @@ function bandConduct(){
   const pl=bandPlanes(),n=pl.length,now=Date.now();
   const sun=typeof SPACE!=="undefined"&&S.pos?SPACE.sunAlt():10;SND.night=sun<-6;
   const spd=n?pl.reduce((s,v)=>s+(v.spd||0),0)/n:0;
-  SND.bpm=Math.round(Math.max(62,Math.min(108,(n?64+(spd-250)/650*44:66)*(SND.night?.88:1))));
+  SND.bpm=Math.round(Math.max(66,Math.min(96,(n?68+(spd-250)/650*28:70)*(SND.night?.9:1))));
   const up=pl.filter(v=>v.vr>400).length,down=pl.filter(v=>v.vr<-400).length;
-  SND.mode=SND.night?(down>up?"aeolian":"dorian"):up>down&&up>0?"lydian":down>up?"dorian":n>=3?"mixolydian":"ionian";
-  // tónina dňa: každý deň a každé miesto inak
+  SND.mood=n===0?"calm":SND.night?"night":up>down?"bright":down>up?"soft":"cruise";
+  // tónina dňa (len príjemne znejúce polohy)
   const day=Math.floor(now/864e5),place=S.pos?Math.round(S.pos.lat*10)+Math.round(S.pos.lon*10):0;
-  SND.root=((day*7+place)%12+12)%12;if(SND.root>6)SND.root-=12;
-  if(now>SND.shiftUntil)SND.shift=0;
-  // progresia zo „zloženia oblohy“ – iné lietadlá = iná postupnosť akordov
-  const sig=pl.reduce((s,v)=>s+hexN(v.hex),0)+n*13;
-  SND.prog=BAND.PROG[sig%BAND.PROG.length];
+  SND.root=BAND.KEYS[((day*7+place)%BAND.KEYS.length+BAND.KEYS.length)%BAND.KEYS.length];
+  if(now>SND.liftUntil)SND.lift=0;
+  // postupnosť akordov podľa nálady a „zloženia oblohy“ – iné lietadlá = iná skladba
+  const fam=BAND.PROGS[SND.mood==="calm"?"cruise":SND.mood],sig=pl.reduce((s,v)=>s+hexN(v.hex),0)+n*13;
+  SND.prog=fam[sig%fam.length];
   SND.layer=n===0?0:n<=2?1:n<=5?2:3;
-  if(SND.rev)SND.rev.gain.setTargetAtTime(SND.night?.7:.42,SND.ctx.currentTime,1.5);
+  if(SND.rev)SND.rev.gain.setTargetAtTime(SND.night?.55:.36,SND.ctx.currentTime,1.5);
 }
 function chordDeg(){const bar=Math.floor(SND.step/8);return SND.prog[Math.floor(bar/2)%4]}
-function chordTones(){const r=chordDeg();return [r,r+2,r+4,r+6]}
-function nearestChordDeg(deg){const ct=chordTones();let best=deg,bd=99;for(const c of ct)for(const o of [-7,0,7]){const d=Math.abs(c+o-deg);if(d<bd){bd=d;best=c+o}}return best}
-
-/* ---------- jedna osmina ---------- */
+function chordTones(){const r=chordDeg();return [r,r+2,r+4]}
+function nearestDeg(deg,set){let best=deg,bd=99;for(const c of set)for(const o of [-14,-7,0,7,14]){const d=Math.abs(c+o-deg);if(d<bd||d===bd&&c+o>best){bd=d;best=c+o}}return best}
+const chordSnap=deg=>nearestDeg(deg,chordTones());
+const pentaSnap=deg=>nearestDeg(deg,BAND.PENTA);
+// rytmické vzory (osminy v takte) – od pomalých dlhých tónov po rýchle frázy
+const RHY=[[[0],[0,4]],[[0,3,4],[0,4,6],[0,2,4]],[[0,2,3,4],[0,1,4,6],[0,3,4,6]],[[0,1,2,4,6],[0,2,3,4,6],[0,1,3,4,5]]];
+/* ---------- jedna osmina ----------
+   Poriadok v kapele: 1 sólista (lietadlo najvyššie na oblohe) hrá melódiu, 1 hráč odpovedá v pauzách,
+   ostatní len občas pridajú tón akordu. Akordy, basa a podklad držia harmóniu. Takto nikdy nehrá naraz viac ako 3 melódie. */
 function bandStep(c,t){
   const st=SND.step%8,bar=Math.floor(SND.step/8),pl=bandPlanes(),beat=60/SND.bpm,len8=beat/2,lay=SND.layer,out=SND.fx.in;
   if(SND.step%64===0)bandConduct();
-  // vietor: vždy jemne, v tichu výraznejšie
-  if(lay<=1&&st===0&&bar%2===0)KIT.swell(c,out,t,beat*6,lay===0?.035:.012);
-  // podklad akordu pri zmene akordu
-  if(st===0&&bar%2===0){const ct=chordTones();const g=lay===0?.035:.028;
-    ct.forEach((d,i)=>INSTR.cello(c,out,t+i*.04,fitRange(scaleMidi(d,48),48,67),g*(i?0.7:1),(i-1.5)*.3,beat*7.2))}
-  // ticho na oblohe: občas vzdialený zvonček
-  if(lay===0&&st===4&&bar%4===1)INSTR.bell(c,out,t,fitRange(scaleMidi(chordDeg()+4,72),72,90),.05,0);
-  // basa
-  if(lay>=2){const r=chordDeg();
-    if(st===0)INSTR.cello(c,out,t,fitRange(scaleMidi(r,36),31,48),.16,0,beat*1.6);
-    if(st===4)INSTR.cello(c,out,t,fitRange(scaleMidi(r+4,36),31,50),.12,0,beat*.9);
-    if(lay>=3&&st===7)INSTR.cello(c,out,t,fitRange(scaleMidi(r+1,36),31,50),.09,0,len8)}
-  // arpeggio
-  if(lay>=2&&pl.length>=4){const ct=chordTones(),d=ct[(st+bar)%4];INSTR.marimba(c,out,t,fitRange(scaleMidi(d,72),67,86),.03,st%2?.35:-.35)}
-  // rytmus pri plnej kapele
-  if(lay>=3){if(st===0||st===4||(st===7&&bar%4===3))KIT.kick(c,out,t,.42);if(st%2)KIT.hat(c,out,t+len8*.08,.022);if(st===2||st===6)KIT.brush(c,out,t,.045)}
-  // hudobníci: hlavný (najvyššie na oblohe) hrá každý takt, ďalší traja striedavo, ostatní len občas
-  const lead=SND.lead&&Date.now()<SND.leadUntil?pl.find(v=>v.hex===SND.lead)||pl[0]:pl[0];
-  pl.forEach((v,rank)=>{
-    const isLead=v===lead,turn=isLead||(rank<=3&&(bar+rank)%2===0)||(rank>3&&(bar+rank)%4===0);
-    if(!turn)return;
-    // rytmus z hustoty (rýchlosť) a z kódu lietadla
-    const pri=[0,4,2,6,1,5,3,7],d=Math.min(8,v.dens+(isLead?1:0)),slots=pri.slice(0,d).map(x=>(x+v.rot)%8);
-    if(!slots.includes(st))return;
-    const I=BAND.INST[v.inst];
-    // výška letu = poloha tónov; stúpanie = melódia ide hore
-    const base=v.inst==="drum"?40:Math.round(I.lo+(I.hi-I.lo-12)*Math.min(1,v.alt/12500));
-    const contour=v.vr>400?Math.floor(v.n/2)%5:v.vr<-400?-(Math.floor(v.n/2)%5):0;
-    let deg=chordDeg()+v.motif[v.n%v.motif.length]+contour;
-    if(st===0||st===4)deg=nearestChordDeg(deg);
-    const m=fitRange(scaleMidi(deg,base),I.lo,I.hi);
-    const vol=(.025+Math.min(1,v.el/80)*.11)*(isLead?1.35:rank>3?.5:.8)*(v.inst==="cello"?.7:1);
-    const noteLen=v.dens<=2?beat*1.8:v.dens<=3?beat:len8*1.1;
-    INSTR[v.inst](c,out,t,m,vol,v.pan,noteLen);
-    // vzácny hudobník má k tomu zvonkohru o oktávu vyššie
-    if(isLead&&v.inst!=="bell"&&typeof rarity==="function"&&RORD[rarity(v.a)]>=1&&st===0)INSTR.bell(c,out,t,fitRange(m+12,72,96),vol*.4,v.pan);
-    v.n++;
-  });
-  // udalosti (vletenie do zóny, prelet nad hlavou, odlet)
-  while(SND.events.length){const e=SND.events.shift();bandEvent(c,out,t,e,beat)}
+  const chord=chordTones(),newChord=st===0&&bar%2===0,lift=SND.lift;
+  // vietor len v tichu
+  if(lay===0&&newChord&&bar%4===0)KIT.swell(c,out,t,beat*6,.02);
+  // podklad: trojzvuk v pokojnej polohe
+  if(newChord)chord.forEach((d,i)=>INSTR.pad(c,out,t+i*.03,fitRange(scaleMidi(d,60),55,69),lay===0?.05:.035,(i-1)*.35,beat*7.4));
+  // ticho na oblohe: občas vzdialený zvonček z akordu
+  if(lay===0&&st===4&&bar%2===1)INSTR.bell(c,out,t,fitRange(scaleMidi(chord[(bar>>1)%3]+7,72),76,88),.035,0);
+  // basa: základ na 1, kvinta na 3
+  if(lay>=2){if(st===0)INSTR.cello(c,out,t,fitRange(scaleMidi(chord[0],36),33,47),.11,0,beat*1.7);
+    if(st===4&&bar%2===1)INSTR.cello(c,out,t,fitRange(scaleMidi(chord[2],36),33,50),.08,0,beat*1.2)}
+  // jemné arpeggio z tónov akordu
+  if(lay>=2&&pl.length>=4&&st%2===0)INSTR.marimba(c,out,t,fitRange(scaleMidi(chord[(st/2+bar)%3],72),69,84),.022,st%4?.3:-.3);
+  // rytmus len pri plnej kapele a len jemne
+  if(lay>=3){if(st===0||st===4)KIT.kick(c,out,t,.3);if(st===2||st===6)KIT.brush(c,out,t,.035)}
+  if(!pl.length){while(SND.events.length)bandEvent(c,out,t,SND.events.shift(),beat);return}
+  // sólista: prednosť má lietadlo, ktoré práve vletelo do zóny, inak najvyššie na oblohe
+  const lead=SND.lead&&Date.now()<SND.leadUntil&&pl.find(v=>v.hex===SND.lead)||pl[0];
+  const others=pl.filter(v=>v!==lead);
+  // 4-taktová fráza sólistu: motív, obmena, motív o stupeň vyššie, záver na základnom tóne
+  {const v=lead,I=BAND.INST[v.inst],dens=v.spd>800?3:v.spd>500?2:v.spd>250?1:0,ph=bar%4;
+    const pat=ph===3?[0]:RHY[dens][(v.rhy+ph)%RHY[dens].length];
+    const idx=pat.indexOf(st);
+    if(idx>=0){
+      const base=v.inst==="drum"?40:Math.round(I.lo+(I.hi-I.lo-12)*Math.min(1,v.alt/12500));
+      const climb=v.vr>400?ph:v.vr<-400?-ph:0;
+      let deg=ph===3?chord[0]:chord[0]+v.motif[idx%4]+(ph===1?v.motif[(idx+1)%4]:0)+(ph===2?1:0)+climb;
+      deg=st===0||st===4||ph===3?chordSnap(deg):pentaSnap(deg);
+      const m=fitRange(scaleMidi(deg,base)+lift,I.lo,I.hi);
+      const vol=(.05+Math.min(1,v.el/80)*.07)*(v.inst==="cello"?.8:1);
+      const L=ph===3?beat*3:dens<=1?beat*1.6:len8*1.4;
+      INSTR[v.inst](c,out,t,m,vol,v.pan,L);
+      if(st===0&&ph===0&&typeof rarity==="function"&&RORD[rarity(v.a)]>=1&&v.inst!=="bell")INSTR.bell(c,out,t,fitRange(m+12,72,96),vol*.35,v.pan);
+      v.n++;
+    }}
+  // odpoveď: druhý hráč hrá v pauze sólistu (takt 2 a 4 frázy), len tóny akordu
+  const resp=others[0];
+  if(resp&&(bar%4===1||bar%4===3)&&(st===2||st===6)){const I=BAND.INST[resp.inst];const base=Math.round(I.lo+(I.hi-I.lo-12)*Math.min(1,resp.alt/12500));
+    const deg=chord[(resp.n+(st>>2))%3]+(resp.vr>400?2:0);INSTR[resp.inst](c,out,t,fitRange(scaleMidi(deg,base),I.lo,I.hi),.03+Math.min(1,resp.el/80)*.04,resp.pan,beat*1.2);resp.n++}
+  // ostatní: jeden tón akordu raz za čas (každý v inom takte), tichšie
+  others.slice(1).forEach((v,i)=>{if(st!==((v.rhy*2+1)%8)||(bar+i)%4!==0)return;const I=BAND.INST[v.inst];
+    INSTR[v.inst](c,out,t,fitRange(scaleMidi(chord[i%3]+7,I.lo),I.lo,I.hi),.018+Math.min(1,v.el/80)*.02,v.pan,beat)});
+  while(SND.events.length)bandEvent(c,out,t,SND.events.shift(),beat);
 }
 function bandEvent(c,out,t,e,beat){
-  const v=SND.voices.get(e.hex),I=v?BAND.INST[v.inst]:BAND.INST.epiano;
-  if(e.k==="zone"){KIT.swell(c,out,t,beat*4,.1);SND.lead=e.hex;SND.leadUntil=Date.now()+40000}
-  else if(e.k==="over"){// vrchol skladby: posun o celý tón vyššie a zvonkový akord
-    SND.shift=2;SND.shiftUntil=Date.now()+60000;chordTones().forEach((d,i)=>INSTR.bell(c,out,t+i*.07,fitRange(scaleMidi(d,79),72,96),.06,(i-1.5)*.4));
-    if(SND.layer>=2){for(let i=0;i<4;i++)KIT.kick(c,out,t+i*beat/4,.25+i*.05)}}
-  else if(e.k==="gone"&&v){// motív doznie ozvenou
-    [0,1,2].forEach(i=>INSTR[v.inst==="drum"?"marimba":v.inst](c,SND.echo||out,t+i*beat*.75,fitRange(scaleMidi(chordDeg()+v.motif[i]-i,I.lo+12),I.lo,I.hi),.04*(1-i*.25),v.pan,beat*.6))}
+  const v=SND.voices.get(e.hex),I=v?BAND.INST[v.inst]:BAND.INST.epiano,ch=chordTones();
+  if(e.k==="zone"){KIT.swell(c,out,t,beat*3,.04);SND.lead=e.hex;SND.leadUntil=Date.now()+40000}
+  else if(e.k==="over"){// vrchol: sólista o oktávu vyššie a stúpajúci akord zvonkohry (bez skoku tóniny)
+    SND.lift=12;SND.liftUntil=Date.now()+30000;[0,1,2,0].forEach((k,i)=>INSTR.bell(c,out,t+i*beat/2,fitRange(scaleMidi(ch[k]+(i===3?7:0),79),74,93),.05,(i-1.5)*.3))}
+  else if(e.k==="gone"&&v){// motív doznie ozvenou: tri klesajúce tóny akordu
+    [2,1,0].forEach((k,i)=>INSTR[v.inst==="drum"?"marimba":v.inst](c,SND.echo||out,t+i*beat,fitRange(scaleMidi(ch[k],I.lo+12),I.lo,I.hi),.035*(1-i*.25),v.pan,beat*.9))}
 }
 // sleduje zmeny na oblohe raz za sekundu
 function bandWatch(){
@@ -230,14 +243,14 @@ function bandWatch(){
 function sndStart(){
   const ctx=SND.ctx=new (window.AudioContext||window.webkitAudioContext)();unlockAudio(ctx);
   const master=SND.master=ctx.createGain();master.gain.value=0;master.gain.linearRampToValueAtTime(.9,ctx.currentTime+2.5);
-  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3.5;master.connect(comp).connect(ctx.destination);
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3.5;const tone=ctx.createBiquadFilter();tone.type="lowpass";tone.frequency.value=8500;master.connect(tone).connect(comp).connect(ctx.destination);
   const dry=ctx.createGain();dry.connect(master);
-  const rv=ctx.createConvolver();rv.buffer=MUS.impulse(ctx);const wet=SND.rev=ctx.createGain();wet.gain.value=.42;dry.connect(rv);rv.connect(wet).connect(master);
+  const rv=ctx.createConvolver();rv.buffer=MUS.impulse(ctx);const wet=SND.rev=ctx.createGain();wet.gain.value=.36;dry.connect(rv);rv.connect(wet).connect(master);
   const dl=ctx.createDelay(2),fb=ctx.createGain(),lp=ctx.createBiquadFilter(),dg=ctx.createGain();lp.type="lowpass";lp.frequency.value=2200;fb.gain.value=.45;dg.gain.value=.35;
   const echo=SND.echo=ctx.createGain();echo.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(dg).connect(dry);echo.connect(dry);
   SND.fx={in:dry};
   try{SND.dest=ctx.createMediaStreamDestination();comp.connect(SND.dest)}catch(e){SND.dest=null}
-  SND.voices=new Map();SND.prev=new Map();SND.events=[];SND.shift=0;
+  SND.voices=new Map();SND.prev=new Map();SND.events=[];SND.lift=0;
   bandConduct();dl.delayTime.value=60/SND.bpm*.75;
   SND.step=0;SND.next=ctx.currentTime+.2;SND.on=true;
   SND.sched=setInterval(sndSched,100);sndUpdate();SND.timer=setInterval(sndUpdate,1000);
@@ -260,7 +273,7 @@ function sndUpdate(){
   const pl=bandPlanes(),n=pl.length,word=n===1?"hudobník":n<5?"hudobníci":"hudobníkov";
   $("b-sound").textContent=n?`🎵 Hrá ${n} ${word} · stop`:"🎵 Obloha hrá ticho · stop";
   $("sndNow").hidden=false;
-  $("sndMood").textContent=`Nálada: ${BAND.MOOD[SND.mode]} · tempo ${SND.bpm}${SND.shift?" · vrchol skladby ✨":""}`;
+  $("sndMood").textContent=`Nálada: ${BAND.MOOD[SND.mood]} · tempo ${SND.bpm}${SND.lift?" · vrchol skladby ✨":""}`;
   $("sndBand").innerHTML=n?pl.slice(0,6).map((v,i)=>{const a=v.a,I=BAND.INST[v.inst];
     const who=[a.call&&!a.priv?String(a.call).trim():"",typeof airlineOf==="function"?airlineOf(a):"",typeof typeShown==="function"?typeShown(a,S.meta&&S.meta.get(a.hex)):a.type||""].filter(Boolean).slice(0,2).join(" · ");
     return `<li${i===0?' class="lead"':""}><span aria-hidden="true">${I.i}</span><b>${esc(I.n)}</b><small>${esc(who||"lietadlo")}${i===0?" · sólo":""}</small></li>`}).join(""):
@@ -284,6 +297,56 @@ function sndRecord(){
   SND.recT=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);b.textContent=`● Nahrávam ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} · ukončiť`;if(s>=60)rec.stop()},500);
   haptic(12);
 }
+/* ============ 🔔 Zvuky appky: jedna rodina tónov ============
+   Všetky krátke zvuky sú z jednej päťtónovej stupnice (D dur pentatonika), mäkké „kalimba / sklenená marimba“.
+   Nikdy nepípajú pílou ani štvorcom, nič netrvá dlho, vzácnejšie veci znejú bohatšie.
+   Rešpektujú tichý režim iPhonu (typ „ambient“) a dajú sa vypnúť v nastaveniach („Zvuky appky“). */
+const SFX={
+  ctx:null,
+  on(){return LS.get("ctl_sfx",true)!==false&&!document.hidden},
+  ac(){
+    if(SND.on&&SND.ctx)return SND.ctx;   // keď hrá kapela, zvuky idú do toho istého zvuku (bez prerušenia hudby)
+    try{if(!SFX.ctx){SFX.ctx=new (window.AudioContext||window.webkitAudioContext)();try{if(navigator.audioSession&&!SND.on)navigator.audioSession.type="ambient"}catch(e){}}
+      if(SFX.ctx.state==="suspended")SFX.ctx.resume();return SFX.ctx}catch(e){return null}
+  },
+  vol(){return SND.night?.7:1},
+  // jeden tón: kal = kalimba, mar = sklenená marimba, bell = zvonček
+  tone(m,at=0,{k="kal",v=.06,pan=0}={}){
+    const c=SFX.ac();if(!c)return;const t=c.currentTime+.01+at,f=mtof(m),g=c.createGain(),V=v*SFX.vol();
+    const parts=k==="bell"?[[1,1,1.6],[2,.25,.5],[4,.06,.25]]:k==="mar"?[[1,1,.55],[4,.22,.09],[10,.04,.03]]:[[1,1,.4],[3,.16,.08],[5.4,.05,.04]];
+    g.gain.value=1;panTo(c,g,pan,c===SND.ctx&&SND.fx?SND.master:c.destination);
+    parts.forEach(([r,a,d])=>{const o=c.createOscillator(),og=c.createGain();o.frequency.value=f*r;og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(a*V,t+.004);og.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(og).connect(g);o.start(t);o.stop(t+d+.05)});
+  },
+  // nádych vzduchu (mávnutie)
+  air(up=true,at=0,v=.05){const c=SFX.ac();if(!c)return;const t=c.currentTime+.01+at,n=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();
+    n.buffer=noiseBuf(c);bp.type="bandpass";bp.Q.value=1.2;bp.frequency.setValueAtTime(up?500:2400,t);bp.frequency.exponentialRampToValueAtTime(up?2600:500,t+.32);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*SFX.vol(),t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+.38);n.connect(bp).connect(g).connect(c===SND.ctx&&SND.master?SND.master:c.destination);n.start(t,Math.random()*.5);n.stop(t+.42)},
+  seq(ms,step=.075,opt={}){ms.forEach((m,i)=>SFX.tone(m,i*step,opt))},
+  play(name,arg){if(!SFX.on())return;try{SFX.lib[name]&&SFX.lib[name](arg)}catch(e){}},
+  lib:{
+    tap(){SFX.tone(93,0,{v:.018})},                                          // výber lietadla – ledva počuteľné ťuknutie
+    near(){SFX.seq([78,81],.12,{k:"bell",v:.035})},                         // lietadlo sa blíži k zóne
+    ready(){SFX.seq([81,86],.09,{v:.06})},                                    // dá sa mávať
+    lock(){SFX.air(true,0,.02);SFX.tone(81,0,{v:.05});SFX.tone(86,.0,{v:.04})},// Sky-Lock zameraný
+    wave(){SFX.air(true,0,.05);SFX.tone(86,.07,{v:.04})},                     // ťuk na Mávni
+    done(){SFX.seq([78,81,86],.07,{v:.055})},                                 // mávnutie zapísané
+    soft(){SFX.seq([81,78],.11,{k:"mar",v:.04})},                             // nezapočítané / skús znova – bez „chybového“ bzučania
+    right(){SFX.seq([88,93],.1,{v:.07});SFX.tone(98,.2,{k:"bell",v:.03})},    // tip trafený
+    wrong(){SFX.seq([76,74],.12,{k:"mar",v:.04})},                            // tip vedľa – vľúdne
+    soon(){SFX.seq([81,86,90],.14,{k:"bell",v:.04})},                         // o minútu nad tebou
+    // odmena podľa vzácnosti: bežná 3 tóny … legendárna malá fanfára s trblietkou
+    reward(r){
+      const R={c:[74,78,81],u:[74,78,81,86],r:[74,78,81,86,88],e:[74,78,81,86,90],l:[74,81,86,90,93]}[r]||[74,78,81];
+      SFX.seq(R,r==="l"?.11:.08,{k:"mar",v:.065});
+      if(r!=="c")SFX.tone(98,R.length*.08+.05,{k:"bell",v:.035});
+      if(r==="e"||r==="l"){[62,66,69].forEach((m,i)=>SFX.tone(m,.02+i*.01,{k:"bell",v:.03}));[105,102,98,93,90].forEach((m,i)=>SFX.tone(m,.6+i*.05,{k:"bell",v:.018}))}
+    },
+    // znova ten istý stroj: jeho vlastný motív (ten istý, ktorý hrá v kapele)
+    hello(hex){const h=hexN(hex||"x"),P=[74,76,78,81,83,86,88,90];SFX.seq([0,1,2,3].map(i=>P[(h>>>(i*3))%8]),.1,{v:.055})}
+  }
+};
+// staré volania appky prechádzajú cez jednu rodinu zvukov
+ping=function(r){SFX.play("reward",r||"c")};
 /* hudba do auto-videa: rovnaká harmónia, k tomu jemný beat (dá sa vyrenderovať aj offline) */
 function musicBed(ctx,dest,t0,dur){
   const bpm=100,beat=60/bpm,fx=MUS.fx(ctx,dest);fx.delay.delayTime.value=beat*.75;

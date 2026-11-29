@@ -172,18 +172,17 @@ function iosTap(){
 }
 function hapticP(p){haptic(p);if(!navigator.vibrate)iosTap()}
 let AVG_AC=null;
-function blip(freq,dur=.08,type="sine",vol=.05){
-  if(LS.get("ctl_vib",true)===false||document.hidden)return;
-  try{AVG_AC=AVG_AC||new (window.AudioContext||window.webkitAudioContext)();const ac=AVG_AC;if(ac.state==="suspended")ac.resume();
-    const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+dur+.02)}catch(e){}
-}
-const FXS={lock:()=>{blip(1320,.05,"square",.03);setTimeout(()=>blip(1760,.06,"square",.03),70)},wave:()=>{blip(420,.25,"triangle",.05)},rare:tier=>{const base={c:523,u:587,r:659,e:698,l:784}[tier]||523;[1,1.25,1.5].forEach((m,i)=>setTimeout(()=>blip(base*m,.4,"sine",.04),i*90))},approach:()=>blip(880,.04,"sine",.025)};
-// prístup: tiché pípanie každé 2 s, keď sa lietadlo blíži k zóne (EL 6–10°)
-setInterval(()=>{const a=S.top;if(!a||document.hidden||S.view!=="now"||document.body.dataset.moment!=="blizi")return;if((a.el??0)>=6&&(a.el??0)<10){hapticP(HAPTIC.tick);FXS.approach()}},2000);
+function blip(freq,dur=.08,type="sine",vol=.05){if(typeof SFX!=="undefined")SFX.play("tap")}
+const FXS={lock:()=>SFX.play("lock"),wave:()=>SFX.play("done"),rare:tier=>SFX.play("reward",tier),approach:()=>SFX.play("near")};
+// priblíženie: jeden jemný zvonček, keď sa lietadlo blíži k zóne (6°), a dva tóny, keď sa dá mávať (10°) – žiadne opakované pípanie
+{let last={hex:"",st:0};setInterval(()=>{const a=S.top;if(!a||document.hidden||S.view!=="now"){last={hex:"",st:0};return}
+  const el=a.el??0,st=el>=10?2:el>=6?1:0;
+  if(a.hex===last.hex&&st>last.st){if(st===1){SFX.play("near");hapticP(HAPTIC.tick)}else{SFX.play("ready");hapticP(HAPTIC.warm)}}
+  last={hex:a.hex,st}},1000)}
 // mávnutie a odhalenie
 if(typeof waveBatchEnd==="function"){
   const end=waveBatchEnd;
-  waveBatchEnd=function(){const b=WB;const r=end.apply(this,arguments);try{if(b&&b.hex){hapticP(HAPTIC.wave);FXS.wave();waveRipple()}}catch(e){}return r};
+  waveBatchEnd=function(){const b=WB;const r=end.apply(this,arguments);try{if(b&&b.hex){hapticP(HAPTIC.wave);if(!b.caught)SFX.play(b.items&&b.items.length?"done":"soft");waveRipple()}}catch(e){}return r};
 }
 function waveRipple(){const s=$("stage");if(!s||RM())return;s.classList.remove("waveRipple");void s.offsetWidth;s.classList.add("waveRipple");setTimeout(()=>s.classList.remove("waveRipple"),900)}
 
@@ -281,13 +280,14 @@ setInterval(()=>lightApply(false),60000);
     anchor.insertAdjacentHTML("beforebegin",`<div class="sr"><div>📊 Údaje pre spotterov<small>AZ/EL, ICAO kódy, volací znak a registrácia. Vypnuté = jednoduché slová.</small></div><button class="tog" id="t-data" role="switch" aria-label="Údaje pre spotterov"></button></div>
 <div class="sr"><div>✈️ Letecké jednotky<small>FL, uzly a ft/min namiesto metrov a km/h</small></div><button class="tog" id="t-units" role="switch" aria-label="Letecké jednotky"></button></div>
 <div class="sr"><div>👁️ Ukazovať typ a cieľ hneď<small>Vypne hádanie cieľa a typu. Inak ich odhalí až mávnutie.</small></div><button class="tog" id="t-reveal" role="switch" aria-label="Ukazovať typ a cieľ hneď"></button></div>
+<div class="sr"><div>🔔 Zvuky appky<small>Jemné tóny pri mávnutí, kartičke a priblížení lietadla</small></div><button class="tog" id="t-sfx" role="switch" aria-label="Zvuky appky"></button></div>
 <div class="sr"><div>📱 Mávanie mobilom<small>Tlačidlo, po ktorom zamávaš pohybom mobilu namiesto ťuknutia</small></div><button class="tog" id="t-gesture" role="switch" aria-label="Mávanie mobilom"></button></div>
 <div class="sr"><div>🎯 Sky-Lock<small>Zdvihni mobil k oblohe a appka zameria lietadlo</small></div><button class="tog" id="t-skylock" role="switch" aria-label="Sky-Lock"></button></div>
 <div class="sr"><div>📳 Haptika na iPhone (skúšobné)<small>Využíva systémový prepínač Safari 18+, nemusí fungovať všade</small></div><button class="tog" id="t-ioshap" role="switch" aria-label="Haptika na iPhone"></button></div>`);
     const tog=(id,key,def)=>{const b=$(id);const set=()=>{const on=!!LS.get(key,def);b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on))};b.onclick=()=>{LS.set(key,!LS.get(key,def));set();haptic(10)};set()};
     $("t-data").onclick=()=>{LS.set("ctl_data",dataSimple()?"spotter":"simple");avApply();tick(true);haptic(10)};
     $("t-units").onclick=()=>{LS.set("ctl_units",unitsAv()?"metric":"av");avApply();tick(true);haptic(10)};
-    tog("t-skylock","ctl_skylock",true);tog("t-ioshap","ctl_iosHaptic",false);tog("t-reveal","ctl_reveal",false);tog("t-gesture","ctl_gesture",false);const gs=()=>document.body.classList.toggle("gestureAllowed",!!LS.get("ctl_gesture",false));gs();$("t-gesture").addEventListener("click",gs);$("t-reveal").addEventListener("click",()=>{if(S.top)renderHeroStatic(S.top);tick(true)});
+    tog("t-skylock","ctl_skylock",true);tog("t-ioshap","ctl_iosHaptic",false);tog("t-reveal","ctl_reveal",false);tog("t-gesture","ctl_gesture",false);tog("t-sfx","ctl_sfx",true);$("t-sfx").addEventListener("click",()=>{if(LS.get("ctl_sfx",true))SFX.play("done")});const gs=()=>document.body.classList.toggle("gestureAllowed",!!LS.get("ctl_gesture",false));gs();$("t-gesture").addEventListener("click",gs);$("t-reveal").addEventListener("click",()=>{if(S.top)renderHeroStatic(S.top);tick(true)});
   }
   const sun=$("t-sun");if(sun)sun.addEventListener("click",()=>setTimeout(()=>lightApply(true),0));
 }
