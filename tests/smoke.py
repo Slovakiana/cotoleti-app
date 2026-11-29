@@ -794,7 +794,8 @@ def main():
             pg.set_viewport_size({"width": 1024, "height": 768})
             pg.evaluate("""() => {
                 const box=id=>$(id).getBoundingClientRect();
-                if(box("stage").right>box("hero").left||box("nearCard").top<box("stage").bottom)
+                // zoznam okolia je v paneli (Overhaul 2027), na Oblohe sú vedľa seba radar a karta
+                if(box("stage").right>box("hero").left)
                     throw Error("Lov nemá na širokom okne radar a detail vedľa seba");
                 setView("col");
                 if(box("atlasSection").right>document.querySelector(".collectionOverview").getBoundingClientRect().left)
