@@ -1,5 +1,7 @@
 # Nedokončené odporúčania expertov (stav 28. 11. 2026, verzia 113)
 
+**AvGeek 2. iterácia (29. 11., v133–v134):** všetky odporúčania hotové (režim Spotter, AZ/EL, IATA trasa, rozbor ako spodný panel, pás obzoru so zhlukmi, dátové bloky, sever hore, Sky-Lock HUD, haptika, Night Radar / Daylight, Hangár s palubným lístkom). Stav po bodoch v dokumente https://claude.ai/artifact/UdoyhoVXABPkmKogpKeAK2 (sekcia Stav realizácie). Kód: `js/avgeek.js`, test `tests/avgeek.test.mjs`. Ďalej: znížiť 69× !important, asistent „Spýtaj sa oblohy“, ručný test Sky-Lock na iPhone (kompas + náklon).
+
 **Audit 28. 11. (38 bodov):** stav po bodoch je v dokumente „Audit appky Čo to letí? (v110)“ (https://claude.ai/artifact/JasfDa1wF8vcsiQuRhAEsY), kroky pre majiteľa v RUNBOOK.md (sekcia Audit 28. 11.). Odložené: ARCH-02 (rozdelenie servera), OPS-03 (zbalenie skriptov), OPS-06 (compatibility_date), UX-02 (všeobecné maľby rodín), PM-06 (školy, letiská).
 
 ## ▶ Stav 27. 11. 2026 – verzia 101 (prehľad pre ďalšiu prácu)
