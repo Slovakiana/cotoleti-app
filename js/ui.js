@@ -901,6 +901,27 @@ function ev(step){
     fetch(DEFAULT_PROXY+"/api/ev",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({step}),keepalive:true}).catch(()=>{})}catch(e){}
 }
 function betaStep(step){if(step==="verified")ev("verified")}
+// Anonymné počítadlá používania: každá funkcia najviac raz za zariadenie a deň; server ukladá len denné súčty
+// (bez ID hráča, IP adresy a polohy). Denný „active“ nesie aj typ zariadenia, spôsob spustenia a verziu appky.
+const USE_OK=new Set(["active","v_now","v_journal","v_col","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare"]);
+function useMark(k){
+  try{
+    if(!USE_OK.has(k))return;
+    const td=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Bratislava"}),u=LS.get("ctl_use",{});
+    if(u.d!==td){u.d=td;u.s={}}
+    if(u.s[k])return;
+    u.s[k]=1;LS.set("ctl_use",u);
+    const b={step:"u:"+k};
+    if(k==="active"){
+      const ua=navigator.userAgent||"";
+      b.p=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?"ios":/Android/.test(ua)?"android":"other";
+      b.m=matchMedia("(display-mode: standalone)").matches||navigator.standalone?"pwa":"web";
+      b.v=(document.querySelector('script[src*="core.js"]')?.getAttribute("src")||"").match(/v=(\d+)/)?.[1]||"";
+    }
+    fetch(DEFAULT_PROXY+"/api/ev",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(b),keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+HOOKS.view.push(v=>useMark("v_"+v));
 // návrat na 2. a 7. deň od prvého otvorenia
 {const f=LS.get("ctl_first",0)||Date.now();if(!LS.get("ctl_first",0))LS.set("ctl_first",f);const days=Math.floor((Date.now()-f)/86400e3);if(days>=1)setTimeout(()=>ev("day2"),3000);if(days>=6)setTimeout(()=>ev("day7"),3500)}
 const betaFirstDay="";
@@ -908,7 +929,7 @@ const betaFirstDay="";
 {const r=new URLSearchParams(location.search).get("r");
   if(r&&/^[A-Za-z0-9]{16}$/.test(r)&&!LS.get("ctl_ref","")&&!LS.get("ctl_onb",0)){LS.set("ctl_ref",r);ev("ref_join")}
   if(r)try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}}
-ev("open");
+ev("open");useMark("active");
 betaStep("open");
 if(betaFirstDay&&new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Bratislava"})>betaFirstDay)betaStep("return");
 {const last=LS.get("ctl_lastDay",""),td=new Date().toLocaleDateString("sv-SE");if(last&&last!==td){ev("day2");const gs=Object.values(COL.types).filter(v=>v.gift&&!v.n),g=gs.find(v=>!/uvítanie/.test(v.gift.from))||gs[0];if(g)setTimeout(()=>toast("🤝 Čaká na teba "+g.name,"Od: "+g.gift.from+" – zamávaj takému lietadlu a kartička bude celá tvoja"),7000)}LS.set("ctl_lastDay",td)}

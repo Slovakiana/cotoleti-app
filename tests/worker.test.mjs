@@ -603,8 +603,26 @@ await t("štatistiky len s kľúčom", async () => {
   assert.equal(wrong.s,401);assert.equal(wrong.j.configured,true);assert.equal(wrong.j.keyReceived,true);
 
   const r = await W.fetch(new Request("https://x/api/stats", {headers: {"x-admin-key": "tajne"}}), env); const j = await r.json();
-  assert.equal(r.status, 200); assert.ok(j.days.length === 14);
-  assert.deepEqual(j.lievik7dni, {open: 1}); // anonymný lievik (PM-02)
+  assert.equal(r.status, 200); assert.equal(j.days.length, 30);
+  assert.equal(j.funnel.find(f => f.step === "open").n, 1); // anonymný lievik (PM-02)
+  for (const k of ["users", "dau", "wau", "mau", "waves7", "verified7", "pushSubs"]) assert.ok(k in j.kpi, k);
+  assert.ok(j.cohorts.length === 5 && j.segments.activeDays30.length === 5 && j.hours.length === 24);
+  // súhrn nesmie obsahovať ID hráčov ani prezývky
+  const ids = db.prepare("SELECT id FROM ids").all().map(r => r.id), nicks = db.prepare("SELECT nick FROM nicks").all().map(r => r.nick);
+  const dump = JSON.stringify(j);
+  assert.ok(ids.every(id => !dump.includes(id)) && nicks.every(n => !n || !dump.includes('"' + n + '"')), "štatistiky sú anonymné");
+  // počítadlá používania: denný súčet, platforma a verzia bez ID
+  await call("/api/ev", {step: "u:active", p: "ios", m: "pwa", v: "144"}, "7.7.7.7");
+  await call("/api/ev", {step: "u:ar"}, "7.7.7.7");
+  await call("/api/ev", {step: "u:<script>"}, "7.7.7.7");
+  const r90 = await (await W.fetch(new Request("https://x/api/stats", {method: "POST", headers: {"x-admin-key": "tajne"}, body: JSON.stringify({range: 90})}), env)).json();
+  assert.equal(r90.days.length, 90);
+  assert.equal(r90.usage.find(u => u.key === "ar").n, 1);
+  assert.equal(r90.platforms.find(u => u.key === "ios").n, 1);
+  assert.equal(r90.versions.find(u => u.key === "144").n, 1);
+  assert.ok(!r90.usage.some(u => u.key.includes("<")));
+  sky.archiveDays(Date.now());
+  assert.ok(db.prepare("SELECT COUNT(*) AS c FROM daily").get().c >= 30, "denný archív");
   assert.equal((await call("/api/export")).s, 404); // export celej databázy je zrušený
 });
 await t("moje údaje sa dajú stiahnuť", async () => { const r = await call("/api/mydata", {id: C, tok: hc.tok}); assert.equal(r.s, 200); assert.ok(Array.isArray(r.j.wavelog)); assert.ok(!JSON.stringify(r.j).includes(C)); });

@@ -13,3 +13,7 @@ window.addEventListener?.("online",radarResume);
 try{speechSynthesis.getVoices()}catch(e){}
 // Pri skrytej appke neprepočítavaj počasie ani satelity; po návrate sa cyklus obnoví.
 setInterval(()=>{if(document.hidden||S.view!=="now"||!S.pos)return;loadWx();if(Date.now()>(S.spNext||0)){S.spNext=Date.now()+60000;SPACE.init()}},5000);
+// počítadlá používania funkcií (anonymné denné súčty, pozri useMark v ui.js)
+for(const [fn,k] of [["openAR","ar"],["sndStart","sound"],["sndRecord","record"],["doWave","wave"],["shareBlob","share"],["openCard","card"],["trStart","track"],["giftMake","gift"],["openWrapped","wrapped"],["openPassSheet","pass"],["openLogEntry","entry"],["logShareTrip","tripshare"]]){
+  const f=window[fn];if(typeof f==="function")window[fn]=function(...a){useMark(k);return f.apply(this,a)};
+}
