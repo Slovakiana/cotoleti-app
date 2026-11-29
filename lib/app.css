@@ -984,7 +984,7 @@ body.ui2 #hero>.acts{position:sticky;bottom:calc(var(--bot,0px) + 96px);z-index:
 @media(max-width:879px){
   #stage{height:calc(var(--top,0px) + 50px + min(100vw - 24px,560px) + 64px);min-height:0}
 }
-#radarTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#radarTitle{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .stageTxt{justify-content:flex-end}
 /* menej označení pre bežného hráča */
 body.dataSimple .radarCaption .dataSource,body.dataSimple #hero .stripMore{display:none}
