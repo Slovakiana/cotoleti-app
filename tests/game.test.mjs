@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const src=read("js/game.js"),html=read("index.html"),sw=read("sw.js"),worker=read("server/worker.js"),cards=read("js/cards.js");
 assert.ok(html.indexOf("js/game.js")>html.indexOf("js/moment.js")&&html.indexOf("js/game.js")<html.indexOf("js/main.js"),"poradie skriptov");
 assert.ok(sw.includes('"js/game.js"'),"offline");
-assert.ok(/"game", "main"\]/.test(worker),"hlásenie chýb pozná game.js");
+assert.ok(/"game", "avgeek", "main"\]/.test(worker),"hlásenie chýb pozná game.js");
 for(const id of ["postcardM","postcardClose","journalPostcards"])assert.ok(html.includes(`id="${id}"`),id);
 assert.match(html,/id="postcardM" role="dialog" aria-modal="true" aria-label=/);
 for(const a of ["skymaster","eagle","postman","walk1","walkweek"])assert.ok(src.includes(`grantAch("${a}")`)&&src.includes(`id:"${a}"`),a);

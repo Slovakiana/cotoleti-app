@@ -134,7 +134,8 @@ function skyWatchLayout(){
   document.fonts?.ready?.then(skyRefit).catch(()=>{});
   for(const ms of [120,500,1200,2500])setTimeout(skyRefit,ms);
 }
-const skyRot=()=>S.heading!=null?-S.heading:0;
+// radar sa natáča podľa smeru pohľadu (kompas); voľba „sever hore“ ho drží pevne
+const skyRot=()=>S.heading!=null&&!LS.get("ctl_northUp",false)?-S.heading:0;
 function skyProj(az,el){const r=(90-Math.max(-2,el))/90*SKY.R,an=rad(az+skyRot());return {x:SKY.cx+r*Math.sin(an),y:SKY.cy-r*Math.cos(an)}}
 // bod v jednotkovom kotúči (bez otočenia) → obrazovka
 function skyUV(u,v){const an=rad(skyRot()),s=Math.sin(an),c=Math.cos(an);return {x:SKY.cx+(u*c+v*s)*SKY.R,y:SKY.cy-(v*c-u*s)*SKY.R}}
@@ -266,8 +267,19 @@ function skyFrame(){
     if(isTop){
       c.fillStyle="rgba(109,255,199,.16)";c.beginPath();c.arc(x,y,16,0,7);c.fill();c.strokeStyle="#6dffc7";c.lineWidth=2;c.beginPath();c.arc(x,y,16,0,7);c.stroke()}
     c.globalAlpha=1}
+  // pás obzoru: lietadlá pod 10° (okrem vybraného) ako čiarky na okraji; viac v rozpätí 6° = jedna značka s počtom
+  const band=new Map(),rb=(r10+R)/2;
+  for(const q of pts){if(!q.low||q.isTop)continue;const az=((q.a.bear%360)+360)%360,key=Math.round(az/6);const g=band.get(key)||{az:0,n:0,col:q.col,qs:[]};g.az+=az;g.n++;g.qs.push(q);if(q.isGold||RAR[rarity(q.a)]&&rarity(q.a)!=="c")g.col=q.col;band.set(key,g)}
+  for(const g of band.values()){const az=g.az/g.n,an=rad(az)+rot,sx=Math.sin(an),sy=-Math.cos(an);c.globalAlpha=stale?.5:.9;
+    c.strokeStyle=g.col;c.lineWidth=2.5;c.lineCap="round";c.beginPath();c.moveTo(cx+sx*(r10+3),cy+sy*(r10+3));c.lineTo(cx+sx*(R-3),cy+sy*(R-3));c.stroke();
+    if(g.n>1){const bx=cx+sx*rb,by=cy+sy*rb;c.fillStyle="rgba(5,8,15,.85)";c.beginPath();c.arc(bx,by,8,0,7);c.fill();c.strokeStyle=g.col;c.lineWidth=1.5;c.stroke();
+      c.fillStyle="#fff";c.font="800 10px Inter, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(String(g.n),bx,by+.5)}
+    // ťuk na značku: zhluk otvorí zoznam, jednotlivé lietadlo ho vyberie
+    const bx=cx+sx*rb,by=cy+sy*rb;for(const q of g.qs){q.x=bx;q.y=by;q.cluster=g.n>1}
+    c.globalAlpha=1}
   // siluety lietadiel (natočené podľa kurzu a kompasu)
-  for(const q of pts){const {x,y,a,s,isTop,low,col,isNew}=q,sz=isTop?11:low?6.5:8;c.globalAlpha=s.al*(stale||q.waved&&!isTop?.53:low&&!isTop?.65:1);
+  for(const q of pts){const {x,y,a,s,isTop,low,col,isNew}=q,sz=isTop?11:low?6.5:8;
+    if(low&&!isTop)continue;c.globalAlpha=s.al*(stale||q.waved&&!isTop?.53:low&&!isTop?.65:1);
     c.save();c.translate(x,y);c.rotate(rad(a.trk??0)+rot);c.scale(sz,sz);c.lineJoin="round";
     if(SKY_PLANE){c.lineWidth=(isTop?1.6:1.2)/sz;c.strokeStyle=isTop?"#fff":"rgba(0,0,0,.55)";
       if(low&&!isTop){c.strokeStyle=col;c.stroke(SKY_PLANE)}else{c.fillStyle=col;c.stroke(SKY_PLANE);c.fill(SKY_PLANE)}}
@@ -277,12 +289,22 @@ function skyFrame(){
     if(isNew&&!stale&&!q.waved){const bx=x+sz*.9,by=y-sz*.9;c.fillStyle="#fff";c.shadowColor=col;c.shadowBlur=6;c.beginPath();
       for(let i=0;i<8;i++){const rr=i%2?1.4:4.2,an=i*Math.PI/4;c.lineTo(bx+rr*Math.sin(an),by-rr*Math.cos(an))}c.closePath();c.fill();c.shadowBlur=0}
     c.globalAlpha=1}
+  // dátové bloky (režim Spotter): vybrané + najviac 2 vzácne/zlaté, s odkazovou čiarou ako na radare riadenia letovej prevádzky
+  if(!(typeof dataSimple==="function"&&dataSimple())&&!stale){
+    const blocks=pts.filter(q=>!q.low&&(q.isTop||q.isGold||rarity(q.a)!=="c")).sort((x,y)=>y.isTop-x.isTop).slice(0,3);
+    c.font="700 10px ui-monospace, SFMono-Regular, Menlo, monospace";c.textAlign="left";c.textBaseline="alphabetic";
+    for(const q of blocks){const a=q.a,l1=(a.call&&!a.priv?String(a.call).trim():a.type||"")||"",l2=[a.fl!=null?String(a.fl).padStart(3,"0"):"",a.type||""].filter(Boolean).join(" ");
+      if(!l1&&!l2)continue;const right=q.x<cx+R*.45,lx=q.x+(right?22:-22),ly=q.y-16,w=Math.max(c.measureText(l1).width,c.measureText(l2).width);
+      c.globalAlpha=q.s.al;c.strokeStyle=q.isTop?"rgba(109,255,199,.8)":"rgba(255,255,255,.45)";c.lineWidth=1;c.beginPath();c.moveTo(q.x+(right?9:-9),q.y-7);c.lineTo(lx-(right?2:-2),ly+4);c.stroke();
+      const tx=right?lx:lx-w;c.fillStyle="rgba(5,8,15,.72)";c.fillRect(tx-3,ly-10,w+6,26);
+      c.fillStyle=q.isTop?"#6dffc7":"#e8eefc";c.fillText(l1,tx,ly);c.fillStyle="rgba(232,238,252,.8)";c.fillText(l2,tx,ly+12);c.globalAlpha=1}
+  }
   // ťukanie: spätná väzba
   if(SKY.fx&&!rm){const f=(tNow-SKY.fx.t)/450;if(f>=1)SKY.fx=null;else{c.strokeStyle=`rgba(255,255,255,${(.8*(1-f)).toFixed(3)})`;c.lineWidth=2;c.beginPath();c.arc(SKY.fx.x,SKY.fx.y,10+26*f,0,7);c.stroke()}}
   // ty
   c.fillStyle="#fff";c.beginPath();c.arc(cx,cy,4,0,7);c.fill();
   c.font="700 9px Inter, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#d4eeef";c.fillText("TY",cx,cy+13);
-  SKY.pts=pts.map(q=>({hex:q.hex,x:q.x,y:q.y}));
+  SKY.pts=pts.map(q=>({hex:q.hex,x:q.x,y:q.y,cluster:!!q.cluster}));
   if(SKY.paintedT!==S.rawT){SKY.paintedT=S.rawT;renderRadarHeader(S.top)}
   // upratanie vyhladených polôh (lietadlá, ktoré zmizli)
   if(now-(SKY.gc||0)>5000){SKY.gc=now;for(const [h,s] of SKY.sm)if(now-s.seen>5000)SKY.sm.delete(h)}
@@ -292,6 +314,7 @@ function skyTap(ev){
   if(SKY.paintedT!==S.rawT)return;
   const r=$("sky").getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;
   let best=null,bd=30;for(const p of SKY.pts){const dd=Math.hypot(p.x-x,p.y-y);if(dd<bd){bd=dd;best=p}}
+  if(best&&best.cluster){SKY.fx={x:best.x,y:best.y,t:performance.now()};haptic(12);$("nearCard")?.scrollIntoView({behavior:RM()?"auto":"smooth",block:"center"});return}
   if(best){SKY.fx={x:best.x,y:best.y,t:performance.now()};if(!SKY.tapped){SKY.tapped=true;LS.set("ctl_radarTap",1)}S.pick=best.hex;haptic(12);tick(false);}
   else if(S.pick&&Math.hypot(x-SKY.cx,y-SKY.cy)<SKY.R){S.pick=null;haptic(6);tick(false)}
 }
@@ -333,7 +356,7 @@ function heroEmpty(){
   // namiesto slepej uličky: čo sa blíži
   if(S.pos&&S.list&&S.list.length){
     const nx=S.list.map(a=>({a,p:approach(a)})).filter(x=>x.p&&x.p.t>20&&x.p.t<1200&&x.p.el!=null&&x.p.el>12).sort((x,y)=>x.p.t-y.p.t)[0];
-    if(nx){const m=Math.max(1,Math.round(nx.p.t/60));$("h-call").textContent="O "+m+" min priletí";$("h-type").textContent=titleOf(nx.a)+" · priletí zo smeru "+dirS(nx.a.bear)+" · "+(typeof UI2!=="undefined"&&UI2?elevWords(nx.p.el):Math.round(nx.p.el)+"° nad obzorom")}
+    if(nx){const m=Math.max(1,Math.round(nx.p.t/60));$("h-call").textContent="O "+m+" min priletí";$("h-type").textContent=titleOf(nx.a)+" · priletí zo smeru "+dirS(nx.a.bear)+" · "+(typeof elevText==="function"?elevText(nx.p.el):Math.round(nx.p.el)+"° nad obzorom")}
   }
   $("h-quip").textContent="";["h-st3","h-dir","h-eta"].forEach(id=>$(id).style.display="none");
   $("b-wave").disabled=true;$("b-wave").style.opacity=.5;
@@ -377,8 +400,8 @@ function renderHeroLive(a){
   wave.style.opacity=disabled?.5:1;
   const el=Math.max(0,a.el??0);
   $("hero").classList.toggle("overhead",el>=60);
-  $("h-look").textContent=el>=75?t("overhead"):`Pozri na ${dirL(a.bear)} · ${typeof UI2!=="undefined"&&UI2?elevWords(el):nf(el)+"° hore"}`;
-  $("h-lookSub").textContent=S.heading!=null?"Šípka ukazuje, kam sa otočiť":"Ťukni na kompas a šípka ťa navedie";
+  $("h-look").textContent=typeof lookText==="function"?lookText(a,el):el>=75?t("overhead"):`Pozri na ${dirL(a.bear)} · ${nf(el)}° hore`;
+  $("h-lookSub").textContent=typeof lookSubText==="function"?lookSubText(a):S.heading!=null?"Šípka ukazuje, kam sa otočiť":"Ťukni na kompas a šípka ťa navedie";
   $("h-gauge").style.width=Math.min(100,el/90*100)+"%";
   $("arrow").style.transform=`rotate(${S.heading!=null?a.bear-S.heading:a.bear}deg)`;
   $("compN").style.display=S.heading!=null?"none":"";
@@ -405,7 +428,7 @@ function renderHeroLive(a){
   }
   $("flightDetailStatus").hidden=true;
   const ap=approach(a);eta.style.display="";
-  if(ap&&ap.t>3&&ap.t<900&&ap.el!=null&&ap.el>=20){const mm=Math.floor(ap.t/60),ss=Math.floor(ap.t%60);eta.innerHTML=`⏱ Najbližšie k tebe o <b>${mm?mm+" min ":""}${ss} s</b> · ${typeof UI2!=="undefined"&&UI2?elevWords(ap.el):nf(ap.el)+"° nad obzorom"}`;eta.classList.add("on")}
+  if(ap&&ap.t>3&&ap.t<900&&ap.el!=null&&ap.el>=20){const mm=Math.floor(ap.t/60),ss=Math.floor(ap.t%60);eta.innerHTML=`⏱ Najbližšie k tebe o <b>${mm?mm+" min ":""}${ss} s</b> · ${typeof elevText==="function"?elevText(ap.el):nf(ap.el)+"° nad obzorom"}`;eta.classList.add("on")}
   else if(ap&&ap.t<=3&&ap.t>-60&&el>=40){eta.innerHTML="🎯 Práve je najbližšie k tebe!";eta.classList.add("on")}
   else eta.classList.remove("on");
 }
@@ -418,7 +441,7 @@ function renderList(list){
   const html=rest.length?rest.map(a=>{
     const m=S.meta.get(a.hex),rt=routeOf(a),waved=!!SOC.waved[today+a.hex];
     return `<div class="row" role="button" tabindex="0" aria-label="${esc([rt?"letí do "+citySk(rt.destination.municipality):"",titleOf(a),airlineOf(a),typeName(a,m),a.alt!=null?"výška "+nf(a.alt/1000,1)+" km":"",dirL(a.bear)+", "+nf(Math.max(0,a.el??0))+" stupňov nad obzorom",RAR[rarity(a)].n,waved?wavedLabel:""].filter(Boolean).join(", "))}" data-hex="${esc(a.hex)}"><div class="l"><b><span class="badge" style="background:${RAR[rarity(a)].col}"></span>${esc(rt?"→ "+citySk(rt.destination.municipality):titleOf(a))}</b><div>${esc([airlineOf(a),typeName(a,m)].filter(Boolean).join(" · "))}</div>${waved?'<span class="nearWaved"><span aria-hidden="true">✓</span> '+wavedLabel+'</span>':""}</div>
-    <div class="r">${a.type&&!COL.types[a.type]&&!a.santa?'<span class="newTag">NOVÁ</span> ':""}${a.alt!=null?"výška <b>"+nf(a.alt/1000,1)+" km</b>":"—"}<br>${dirS(a.bear)} · ${nf(Math.max(0,a.el??0))}°</div></div>`}).join(""):'<div class="lookSub">Nič ďalšie v okolí.</div>';
+    <div class="r">${a.type&&!COL.types[a.type]&&!a.santa?'<span class="newTag">NOVÁ</span> ':""}${typeof dataSimple==="function"&&!dataSimple()?`<b class="mono">${esc([a.call&&!a.priv?String(a.call).trim():"",a.type||""].filter(Boolean).join(" "))}</b><br><span class="mono">${esc(fmtAlt(a)||"—")} · AZ ${String(Math.round(((a.bear%360)+360)%360)).padStart(3,"0")} · EL ${nf(Math.max(0,a.el??0))}</span>`:`${a.alt!=null?"výška <b>"+nf(a.alt/1000,1)+" km</b>":"—"}<br>${dirS(a.bear)} · ${nf(Math.max(0,a.el??0))}°`}</div></div>`}).join(""):'<div class="lookSub">Nič ďalšie v okolí.</div>';
   if(root.renderedHTML!==html){
     root.innerHTML=html;
     root.renderedHTML=html;

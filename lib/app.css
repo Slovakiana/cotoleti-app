@@ -793,3 +793,72 @@ body.kidWeek #top #streakChip{display:none}
 body.ui2 #hero>.soonBtn{order:4}
 body.ui2.soonOn[data-moment="blizi"] #b-ar{background:rgba(255,255,255,.1);color:var(--c-white);border:1px solid var(--gline)}
 .huntLayout>#walkCard{grid-column:1/-1}
+
+/* ✈️ 2. iterácia pre AvGeekov (js/avgeek.js) */
+.mono{font-family:var(--font-data);font-variant-numeric:tabular-nums}
+.dataStrip{display:flex;flex-wrap:wrap;gap:4px 6px;margin:8px 0 0;font:700 calc(13px*var(--fs,1))/1.2 var(--font-data);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.dataStrip[hidden]{display:none}
+.dataStrip span{padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid var(--gline);color:var(--c-text)}
+.dataStrip span[data-f="call"]{color:var(--c-target)}
+.dataStrip span[data-f="seen"]{color:var(--c-action);border-color:var(--c-action)}
+.dataStrip .stripMore{margin-left:auto;min-height:32px;padding:4px 10px;border-radius:99px;border:1px solid var(--gline);background:transparent;color:var(--c-text);font:700 calc(12px*var(--fs,1)) var(--body)}
+#hero.emerg .dataStrip span{background:rgba(255,79,109,.22);border-color:var(--c-bad);color:var(--c-white)}
+body.ui2 #hero>.dataStrip{order:3}
+.dataSource{font:700 calc(11px*var(--fs,1)) var(--font-data);padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+.dataSource[data-q="ok"]{color:var(--c-action)}.dataSource[data-q="mid"]{color:var(--c-gold)}.dataSource[data-q="old"]{color:var(--mut)}
+.dataSource[hidden]{display:none}
+/* Rozbor letu ako spodný panel s tromi polohami */
+#more.asSheet{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;border-radius:28px 28px 0 0;background:var(--z-overlay);overflow:auto;padding:28px 16px calc(var(--bot) + 24px);transition:max-height var(--dur-2) var(--ease-sheet);box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+#more.asSheet[data-stop="peek"]{max-height:32vh}#more.asSheet[data-stop="half"]{max-height:58vh}#more.asSheet[data-stop="full"]{max-height:88vh}
+#more:not(.asSheet) .sheetGrip,#more:not(.asSheet) .sheetX{display:none}
+.sheetGrip{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:64px;height:24px;border:0;background:transparent;touch-action:none}
+.sheetGrip::before{content:"";display:block;width:40px;height:5px;margin:auto;border-radius:99px;background:var(--mut2)}
+.sheetX{position:absolute;top:8px;right:12px;width:44px;height:44px;border-radius:99px;border:1px solid var(--gline);background:transparent;color:var(--c-text)}
+.sheetBack{display:none;position:fixed;inset:0;z-index:59;background:var(--z-scrim)}
+body.sheetOn .sheetBack{display:block}
+.sheetExtra{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.sheetExtra div{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--gline)}
+.sheetExtra dt{font-size:calc(11px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.sheetExtra dd{margin:2px 0 0;font:700 calc(14px*var(--fs,1)) var(--font-data)}
+/* Výber lietadla bez canvasu */
+.radarStep{position:absolute;left:8px;right:8px;top:calc(50% + 10px);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.radarStep[hidden]{display:none}
+.radarStep button{pointer-events:auto;min-width:44px;min-height:44px;border-radius:99px;border:1px solid var(--gline);background:rgba(5,8,15,.6);color:var(--c-white);font-weight:800}
+.radarStep span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#radarNorth{position:absolute;right:0;top:-150px;font-size:calc(12px*var(--fs,1))}
+#stage:focus-visible{outline:3px solid var(--c-action);outline-offset:2px}
+#stage.waveRipple::after{content:"";position:absolute;left:50%;top:55%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid var(--c-action);animation:zonePulse .9s var(--ease-out) forwards;pointer-events:none}
+/* Sky-Lock HUD */
+.skyLockBtn{display:none;margin:8px 0 0;min-height:44px;padding:8px 14px;border-radius:99px;border:1px solid var(--gline);background:transparent;color:var(--c-text);font-weight:700;font-size:calc(14px*var(--fs,1))}
+body.ui2:not(.dataSimple)[data-moment="nad"] #hero>.skyLockBtn,body.ui2:not(.dataSimple)[data-moment="blizi"] #hero>.skyLockBtn{display:block;order:4}
+.skyHud{position:fixed;inset:0;z-index:70;background:var(--c-night-bg);color:var(--c-target);display:grid;place-items:center;font-family:var(--font-data)}
+.skyHud[hidden]{display:none}
+.skyHud svg{width:min(86vw,420px);height:auto}
+.skyHud .hudGrid{fill:none;stroke:rgba(109,255,199,.25);stroke-width:1}
+.skyHud .hudRing{fill:none;stroke:var(--c-target);stroke-width:3;transition:r var(--dur-1) var(--ease-out)}
+.skyHud .hudLock{fill:none;stroke:var(--c-target);stroke-width:3;opacity:0;transition:opacity var(--dur-1)}
+.skyHud[data-state="lock"] .hudLock{opacity:1;fill:rgba(109,255,199,.25)}
+.skyHud[data-state="lock"] .hudRing{stroke-width:4;transition:r var(--dur-2) var(--ease-lock)}
+.hudArrow{position:absolute;top:50%;left:50%;width:0;height:0;font-size:32px;line-height:0;transform-origin:0 0}
+.hudArrow::before{content:"";position:absolute}
+.hudArrowTxt{position:absolute;top:calc(50% + 120px);left:0;right:0;text-align:center;font-size:calc(22px*var(--fs,1))}
+.hudState{position:absolute;top:calc(var(--top,0px) + 28px);left:72px;right:72px;margin:0;text-align:center;font-weight:800;font-size:calc(18px*var(--fs,1))}
+.hudData{position:absolute;bottom:calc(var(--bot,0px) + 120px);left:16px;right:16px;margin:0;text-align:center;font-weight:700;font-size:calc(16px*var(--fs,1));font-variant-numeric:tabular-nums}
+.hudCal{position:absolute;top:calc(var(--top,0px) + 60px);left:16px;right:16px;margin:0;text-align:center;color:var(--c-gold)}
+.hudWave{position:absolute;bottom:calc(var(--bot,0px) + 32px);left:24px;right:24px;min-height:64px;border-radius:99px;border:0;background:var(--c-action);color:var(--c-on-action);font:900 calc(20px*var(--fs,1)) var(--body)}
+.skyHud[data-state="lock"] .hudWave{box-shadow:0 0 0 6px rgba(109,255,199,.35)}
+.hudClose{position:absolute;top:calc(var(--top,0px) + 16px);right:16px;width:48px;height:48px;border-radius:99px;border:1px solid rgba(109,255,199,.4);background:transparent;color:var(--c-target)}
+body[data-light="night"] .skyHud .hudGrid{stroke:rgba(255,181,71,.25)}
+/* palec: v stave Nad tebou je Mávni prilepené nad spodnou lištou */
+body.ui2[data-moment="nad"] #hero>.acts{position:sticky;bottom:calc(var(--bot,0px) + 96px);z-index:5;padding:8px;margin:0 -8px;border-radius:20px;background:var(--z-surface)}
+body.ui2[data-moment="nad"] #hero .acts .btn{min-height:56px}
+/* Night Radar a Daylight High-Contrast */
+body[data-light="night"] #nightTint{display:none}
+body[data-light="night"]{background:var(--c-night-bg)}
+body[data-light="night"] .glass{background:var(--z-surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-light="night"] #sky{filter:sepia(1) saturate(2.2) hue-rotate(-12deg) brightness(.8)}
+body[data-light="day"] .glass,body[data-light="day"] .card{background:var(--z-surface);backdrop-filter:none;-webkit-backdrop-filter:none;border-color:var(--gline)}
+body[data-light="day"] #sky{filter:contrast(1.35) brightness(1.2)}
+body[data-light="day"] #top .logo,body[data-light="day"] .stageTxt{text-shadow:0 1px 2px var(--c-black)}
+body[data-light="day"] .dataStrip span{background:var(--z-raised);border-color:var(--gline);font-weight:800}
+@media(prefers-reduced-motion:reduce){#more.asSheet{transition:none}.skyHud .hudRing{transition:none}#stage.waveRipple::after{display:none}}

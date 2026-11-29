@@ -35,3 +35,24 @@
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-6:24px;--sp-8:32px;
   --r-chip:12px;--r-card:20px;--r-sheet:28px;--r-pill:99px;
 }
+/* 2. iterácia (AvGeek): vrstvy povrchov, pohyb, denné a nočné svetlo */
+:root{
+  --z-ground:#05070f;--z-surface:#0b0f18;--z-raised:#141b28;--z-overlay:#141b28;--z-scrim:rgba(0,0,0,.6);
+  --ease-out:cubic-bezier(.2,.8,.2,1);--ease-lock:cubic-bezier(.3,1.4,.5,1);--ease-sheet:cubic-bezier(.32,.72,0,1);
+  --dur-1:120ms;--dur-2:240ms;--dur-3:480ms;
+  --c-radar-line:rgba(255,255,255,.35);--c-target:#6dffc7;
+  --c-night-bg:#000;
+  --font-data:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+/* Night Radar: čistá čierna, jantárový text, tlmená červená akcia, žiadne biele záblesky */
+body[data-light="night"]{
+  --z-ground:#000;--z-surface:#0b0f18;--z-raised:#141b28;--z-overlay:#141b28;
+  --c-text:#ffb547;--c-text-2:#b37a2a;--c-action:#ff6a3d;--c-on-action:#000;--c-target:#ffb547;--c-radar-line:#5a2a10;
+  --txt:#ffb547;--mut:rgba(255,181,71,.82);--mut2:rgba(255,181,71,.5);--gline:rgba(255,181,71,.22);
+}
+/* Daylight High-Contrast: na priamom slnku nepomáha svetlé pozadie, ale plné nepriehľadné plochy, čisto biely text a hrubšie čiary */
+body[data-light="day"]{
+  --z-ground:#000;--z-surface:#0e1430;--z-raised:#152a3a;--z-overlay:#0e1430;--z-scrim:rgba(0,0,0,.75);
+  --c-text:#fff;--c-text-2:#e6ecf7;--c-action:#6dffc7;--c-on-action:#05070f;--c-target:#6dffc7;--c-radar-line:#fff;
+  --mut:rgba(255,255,255,.94);--mut2:rgba(255,255,255,.86);--gline:rgba(255,255,255,.45);
+}
