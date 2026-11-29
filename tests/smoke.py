@@ -611,7 +611,7 @@ def main():
                     if (!$("firstWaveResult").textContent.includes("nízko nad obzorom")) throw Error("Chýba dôvod");
                     S.top = live;
                     reportFirstWave({ver: 1});
-                    if (!$("firstWaveHint").hidden || !$("firstWaveResult").textContent.includes("overený")) throw Error("Chýba potvrdenie");
+                    if (!$("firstWaveHint").hidden || !$("firstWaveResult").textContent.includes("overené")) throw Error("Chýba potvrdenie");
                     renderFirstWaveGuide(null);
                     if ($("firstWaveHint").hidden || !$("firstWaveHint").textContent.includes("Zatiaľ tu nie je"))
                         throw Error("Po úlovku chýba správa o prázdnej oblohe");
