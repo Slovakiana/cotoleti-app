@@ -965,7 +965,7 @@ def main():
                     throw Error("Chybná spätná väzba pri novej alebo poslednej hviezde");
                 S.top = previous;
                 openCard("B738");
-                if (!$("cardBig").querySelector(".cardFirstCatch")?.textContent.includes("Prvý úlovok"))
+                if (!$("cardBig").querySelector(".cardFirstCatch")?.textContent.includes("Prvé stretnutie"))
                     throw Error("Chýba skutočný prvý úlovok");
                 Object.defineProperty(navigator,"share",{configurable:true,value:async data=>{window.sharedCardLink=data.url}});
                 $("cardBig").querySelector("[data-card-link]").click();
@@ -998,7 +998,7 @@ def main():
                         return {status:200,ok:true,data:{ok:true,ver:0,why:"bez GPS"}};
                     };
                     await flushWq();
-                    if(LS.get("ctl_wq",[]).length||!$("firstWaveResult").textContent.includes("Neoverený úlovok: bez GPS"))
+                    if(LS.get("ctl_wq",[]).length||!$("firstWaveResult").textContent.includes("Neoverené stretnutie: bez GPS"))
                         throw Error("Ukončené overenie stále čaká");
                     LS.set("ctl_wq",[{d:"2000-01-01",b:{...body,t:946684800000}}]);
                     await flushWq();
