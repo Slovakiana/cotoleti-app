@@ -862,3 +862,43 @@ body[data-light="day"] #sky{filter:contrast(1.35) brightness(1.2)}
 body[data-light="day"] #top .logo,body[data-light="day"] .stageTxt{text-shadow:0 1px 2px var(--c-black)}
 body[data-light="day"] .dataStrip span{background:var(--z-raised);border-color:var(--gline);font-weight:800}
 @media(prefers-reduced-motion:reduce){#more.asSheet{transition:none}.skyHud .hudRing{transition:none}#stage.waveRipple::after{display:none}}
+/* Hangár: dlaždica s maľbou, ICAO, bodkami vzácnosti, pečiatkou formy a názvom ako textom */
+.mini.hBtn{line-height:1.2;background:transparent;border:0;padding:0;overflow:visible;text-align:left;color:var(--c-text)}
+.hTile{display:block;position:relative;border-radius:12px;padding:3px;background:var(--mat-c)}
+.hTile.u{background:var(--mat-u)}.hTile.r{background:var(--mat-r)}.hTile.e{background:var(--mat-e)}.hTile.l{background:var(--mat-l)}
+.hArt{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--c-surface-1);position:relative}
+.hArt img{width:100%;height:100%;object-fit:cover;display:block}
+.hGhost{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(40px*var(--fs,1));color:var(--mut2);transform:rotate(-30deg)}
+.hTile.miss .hArt{background:var(--c-surface-3)}
+.hTile.shiny .hArt::after{content:"";position:absolute;inset:-40%;background:var(--holo);mix-blend-mode:color-dodge;opacity:.28;animation:holoSpin 6s linear infinite;pointer-events:none}
+@keyframes holoSpin{to{transform:rotate(1turn)}}
+.hMeta{display:flex;align-items:center;gap:4px;padding:4px 5px 2px;border-radius:0 0 8px 8px;background:rgba(5,8,15,.72);color:var(--c-white);font-size:calc(11px*var(--fs,1))}
+.hMeta b{font-size:calc(12px*var(--fs,1));letter-spacing:.04em}
+.pips{font-style:normal;letter-spacing:-1px;font-size:calc(10px*var(--fs,1));color:var(--c-gold);margin-left:auto}
+.hTile.c .pips{color:var(--rar-c)}.hTile.u .pips{color:var(--rar-u)}.hTile.r .pips{color:var(--rar-r)}.hTile.e .pips{color:var(--rar-e)}
+.hForm,.hPend{font-size:calc(11px*var(--fs,1))}
+.hName{display:block;margin:5px 2px 2px;font-weight:700;font-size:calc(12px*var(--fs,1));line-height:1.25;color:var(--c-text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hTile.miss+.hName{color:var(--mut)}
+.hSort{display:flex;gap:6px;margin:10px 0 0;overflow-x:auto}
+.hSort button{flex:none;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--gline);background:transparent;color:var(--c-text);font-weight:700;font-size:calc(13px*var(--fs,1))}
+.hSort button.on{background:var(--c-action);color:var(--c-on-action);border-color:var(--c-action)}
+.hGroup{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin:10px 0 0;font-size:calc(14px*var(--fs,1))}
+.hGroup i{grid-column:1/-1;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--c-action) var(--p),rgba(255,255,255,.12) 0)}
+/* palubný lístok */
+.bpass{margin:14px auto 0;max-width:360px;border-radius:16px;overflow:hidden;background:var(--c-surface-1);border:1px solid var(--gline);color:var(--c-text)}
+.bpBand{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--mat-c);font:800 calc(11px*var(--fs,1)) var(--font-data);letter-spacing:.08em;color:var(--c-white)}
+.bpass.u .bpBand{background:var(--mat-u)}.bpass.r .bpBand{background:var(--mat-r);color:var(--c-black)}.bpass.e .bpBand{background:var(--mat-e)}.bpass.l .bpBand{background:var(--mat-l);color:var(--c-black)}
+.bpBand .pips{color:inherit}
+.bpMain{display:flex;align-items:center;gap:14px;padding:12px 14px}
+.bpCode{font-size:calc(40px*var(--fs,1));font-weight:800;line-height:1;letter-spacing:.02em}
+.bpName{font-weight:800;font-size:calc(15px*var(--fs,1))}.bpName small{display:block;font-weight:600;color:var(--mut);font-size:calc(12px*var(--fs,1))}
+.bpPerf{position:relative;height:0;border-top:2px dashed var(--gline);margin:0 12px}
+.bpPerf::before,.bpPerf::after{content:"";position:absolute;top:-10px;width:18px;height:18px;border-radius:50%;background:var(--c-black)}
+.bpPerf::before{left:-22px}.bpPerf::after{right:-22px}
+.bpGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:0;padding:12px 14px}
+.bpGrid dt{font-size:calc(11px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.bpGrid dd{margin:2px 0 0;font-weight:800;font-size:calc(14px*var(--fs,1))}
+.freq{letter-spacing:1px;color:var(--c-action)}
+.bpQR{width:96px;margin:0 auto 14px;padding:6px;border-radius:8px;background:var(--c-white)}
+.bpQR svg{display:block;width:100%;height:auto}
+@media(prefers-reduced-motion:reduce){.hTile.shiny .hArt::after{animation:none}}

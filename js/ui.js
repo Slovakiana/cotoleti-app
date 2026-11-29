@@ -37,7 +37,7 @@ function toast(a,b,col){
   if(WB){WB.items.push([a,b,col]);return}
   if(TQ.some(q=>q[0]===a)||(tBusy&&$("toastT").textContent===a))return; // bez duplicít
   // viac odznakov naraz = jedno oznámenie
-  if(/^🏅/.test(a)){const q=TQ.find(x=>/^🏅/.test(x[0]));if(q){const n=(q.n||1)+1;q.n=n;q[0]=`🏅 ${n} ${n<5?"nové odznaky":"nových odznakov"}`;q[1]="Pozri si ich v Zbierke";return}}
+  if(/^🏅/.test(a)){const q=TQ.find(x=>/^🏅/.test(x[0]));if(q){const n=(q.n||1)+1;q.n=n;q[0]=`🏅 ${n} ${n<5?"nové odznaky":"nových odznakov"}`;q[1]="Pozri si ich v Hangári";return}}
   TQ.push([a,b,col]);if(TQ.length>4)TQ.splice(1,TQ.length-4);if(!tBusy)toastNext();
 }
 function toastNext(){
@@ -281,7 +281,9 @@ function skyFrame(){
   for(const q of pts){const {x,y,a,s,isTop,low,col,isNew}=q,sz=isTop?11:low?6.5:8;
     if(low&&!isTop)continue;c.globalAlpha=s.al*(stale||q.waved&&!isTop?.53:low&&!isTop?.65:1);
     c.save();c.translate(x,y);c.rotate(rad(a.trk??0)+rot);c.scale(sz,sz);c.lineJoin="round";
-    if(SKY_PLANE){c.lineWidth=(isTop?1.6:1.2)/sz;c.strokeStyle=isTop?"#fff":"rgba(0,0,0,.55)";
+    // režim Spotter: ostatné lietadlá ako šípky natočené podľa kurzu (ako na radare riadenia), vybrané ostáva silueta
+    if(!isTop&&typeof dataSimple==="function"&&!dataSimple()){c.fillStyle=col;c.strokeStyle="rgba(0,0,0,.6)";c.lineWidth=1/sz;c.beginPath();c.moveTo(0,-1);c.lineTo(.75,.8);c.lineTo(0,.38);c.lineTo(-.75,.8);c.closePath();c.fill();c.stroke()}
+    else if(SKY_PLANE){c.lineWidth=(isTop?1.6:1.2)/sz;c.strokeStyle=isTop?"#fff":"rgba(0,0,0,.55)";
       if(low&&!isTop){c.strokeStyle=col;c.stroke(SKY_PLANE)}else{c.fillStyle=col;c.stroke(SKY_PLANE);c.fill(SKY_PLANE)}}
     else{c.fillStyle=col;c.beginPath();c.moveTo(0,-1);c.lineTo(.7,.85);c.lineTo(0,.5);c.lineTo(-.7,.85);c.closePath();c.fill()}
     c.restore();

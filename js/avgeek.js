@@ -92,7 +92,7 @@ function sheetClose(){const m=$("more");if(!m)return;m.classList.remove("asSheet
 function sheetExtras(){
   const box=$("sheetExtra");const a=S.top;if(!box||!a)return;
   const c=a.type&&CAT[a.type],rows=[];
-  if(c){rows.push(["Typ",c.name+" ("+a.type+")"]);if(c.year)rows.push(["Vyrába sa od",String(c.year)]);rows.push(["Motory",c.fam==="quad"?"4":c.fam==="heli"?"vrtuľník":c.fam==="single"?"1":"2"]);if(c.seats)rows.push(["Miest",String(c.seats)])}
+  if(c){rows.push(["Typ",c.name+" ("+a.type+")"]);if(c.year)rows.push(["Vyrába sa od",String(c.year)]);rows.push(["Motory",engineText(c.fam)]);if(c.seats)rows.push(["Miest",String(c.seats)])}
   if(a.reg&&!a.priv){const s=regSeen(a.reg);rows.push(["Registrácia",a.reg+(s?" · stretli ste sa "+new Date(s).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"}):" · ešte ste sa nestretli")])}
   if(a.sq&&!a.priv)rows.push(["Squawk",a.sq]);
   rows.push(["Kurz",a.trk!=null?String(Math.round(a.trk)).padStart(3,"0")+"°":"—"],["Vertikálne",fmtVs(a)||"vodorovne"],["Zdroj",($("dataSource")&&$("dataSource").textContent)||"ADS-B"]);
@@ -284,3 +284,61 @@ avApply();lightApply(true);
 
 // elevácia v texte: spotter = stupne, jednoduché = slová
 function elevText(el){return dataSimple()?elevWords(el):"EL "+Math.round(el)+"°"}
+
+/* ---------- 7 Hangár: dlaždice, materiály vzácnosti, triedenie, palubný lístok ---------- */
+const ENGINES={quad:4,prop4:4,tri:3,ga:1,ga1:1,jetT:1,fighter:1,delta:1};
+function engineText(fam){return fam==="heli"?"vrtuľník":String(ENGINES[fam]||2)}
+// vzácnosť ako 1–5 bodiek (bežná 1 … legendárna 5) a koruna pre legendy – čitateľné aj bez farby
+function rarityPips(r){const n=(RORD[r]??0)+1;return `<i class="pips" aria-hidden="true">${"●".repeat(n)}${"○".repeat(5-n)}${r==="l"?"👑":""}</i>`}
+function hangarTile(k,v){
+  const c=CAT[k],r=typeTier(k),own=!!v?.n,known=own||!!v,f=own?cardCoverForm(v):"",fi=f?FORMS.find(x=>x[0]===f):null;
+  const src=cardArtURL(f,catGuess(k).code,true);
+  return `<span class="hTile ${r}${known?"":" miss"}${v?.shiny?" shiny":""}"><span class="hArt">${known?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`:'<b class="hGhost" aria-hidden="true">✈</b>'}</span>`+
+    `<span class="hMeta"><b class="mono">${esc(k)}</b>${rarityPips(r)}${fi?`<span class="hForm" aria-hidden="true">${fi[1]}</span>`:""}${own&&!v.ver?'<span class="hPend" aria-hidden="true">⏳</span>':""}</span></span>`+
+    `<span class="hName">${known?esc(c?.name||catGuess(k).name):"Ešte chýba"}</span>`;
+}
+const HSORT=[["new","Nové"],["maker","Výrobca"],["rar","Vzácnosť"],["az","A–Z"]];
+function hangarSortKey(){const v=LS.get("ctl_hSort","new");return HSORT.some(x=>x[0]===v)?v:"new"}
+function hangarSortHTML(){const cur=hangarSortKey();return `<div class="hSort" role="group" aria-label="Zoradiť">${HSORT.map(([k,l])=>`<button type="button" data-hsort="${k}" aria-pressed="${cur===k}" class="${cur===k?"on":""}">${l}</button>`).join("")}</div>`}
+const makerOf=k=>(CAT[k]&&CAT[k].maker)||catGuess(k).maker||"Iné";
+function hangarSort(list,owned){
+  const m=hangarSortKey(),L=[...list];
+  if(m==="maker")L.sort((a,b)=>makerOf(a).localeCompare(makerOf(b),"sk")||(CAT[a]?.name||a).localeCompare(CAT[b]?.name||b,"sk"));
+  else if(m==="rar")L.sort((a,b)=>(RORD[typeTier(b)]-RORD[typeTier(a)])||(CAT[a]?.name||a).localeCompare(CAT[b]?.name||b,"sk"));
+  else if(m==="az")L.sort((a,b)=>(CAT[a]?.name||a).localeCompare(CAT[b]?.name||b,"sk"));
+  hangarGroup.last=null;
+  return L;
+}
+// skupina podľa výrobcu s postupom (napr. Airbus 5/23) – len pri triedení podľa výrobcu
+function hangarGroup(k,owned){
+  if(hangarSortKey()!=="maker")return "";
+  const mk=makerOf(k);if(hangarGroup.last===mk)return "";hangarGroup.last=mk;
+  const all=CATALOG.filter(c=>c[2]===mk&&!TROPHY.has(c[0])),have=all.filter(c=>owned[c[0]]?.n).length;
+  return `<h3 class="hGroup"><span>${esc(mk)}</span><span class="mono">${have}/${all.length||"?"}</span><i style="--p:${all.length?Math.round(have/all.length*100):0}%"></i></h3>`;
+}
+// palubný lístok pod kartičkou: kupón s veľkým ICAO kódom, 4 polia a QR na odkaz kartičky
+function boardingPass(k,v){
+  const c=CAT[k],r=typeTier(k),freq=5-(RORD[r]??0);
+  const first=v.first?new Date(v.first).toLocaleDateString("sk-SK",{day:"numeric",month:"numeric",year:"numeric",timeZone:"Europe/Bratislava"}):"—";
+  const dots=`<span class="freq" aria-label="Frekvencia ${freq} z 5">${"●".repeat(freq)}${"○".repeat(5-freq)}</span>`;
+  return `<section class="bpass ${r}" aria-label="Palubný lístok">
+    <header class="bpBand"><span>ATLAS OBLOHY · PALUBNÝ LÍSTOK</span>${rarityPips(r)}</header>
+    <div class="bpMain"><div class="bpCode mono">${esc(k)}</div><div class="bpName">${esc(c?.name||catGuess(k).name)}<small>${esc(RAR[r].n)}${v.shiny?" · ✨ lesklá":""}</small></div></div>
+    <div class="bpPerf" aria-hidden="true"></div>
+    <dl class="bpGrid"><div><dt>Prvé stretnutie</dt><dd class="mono">${esc(first)}</dd></div><div><dt>Vyrába sa od</dt><dd class="mono">${c?.year||"—"}</dd></div>
+      <div><dt>Motory</dt><dd class="mono">${esc(engineText(c?.fam||catGuess(k).fam))}</dd></div><div><dt>Nad Slovenskom</dt><dd>${dots}</dd></div></dl>
+    ${v.n?`<div class="bpQR" id="bpQR" aria-label="QR kód odkazu na kartičku"></div>`:""}
+  </section>`;
+}
+async function boardingQR(k){
+  const box=$("bpQR");if(!box||typeof loadQR!=="function"||typeof shareUrl!=="function")return;
+  try{await loadQR();const q=qrcode(0,"M");q.addData(shareUrl("c",k));q.make();box.innerHTML=q.createSvgTag({cellSize:3,margin:1,scalable:true,alt:"QR odkaz na kartičku"})}catch(e){box.remove()}
+}
+{
+  const root=$("cardBig");
+  if(root)new MutationObserver(()=>{
+    const holo=root.querySelector(".holoWrap");if(!holo||root.querySelector(".bpass")||!cardK||!COL.types[cardK])return;
+    const det=root.querySelector(".cardDetails");if(!det)return;
+    det.insertAdjacentHTML("beforebegin",boardingPass(cardK,COL.types[cardK]));boardingQR(cardK);
+  }).observe(root,{childList:true});
+}

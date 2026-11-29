@@ -56,3 +56,11 @@ body[data-light="day"]{
   --c-text:#fff;--c-text-2:#e6ecf7;--c-action:#6dffc7;--c-on-action:#05070f;--c-target:#6dffc7;--c-radar-line:#fff;
   --mut:rgba(255,255,255,.94);--mut2:rgba(255,255,255,.86);--gline:rgba(255,255,255,.45);
 }
+/* materiály vzácnosti (Hangár): papier, matný kov, leštený hliník, eloxovaný titán, zlato */
+:root{--rar-c:#b8c4dc;--rar-u:#5ee08a;--rar-r:#4fa3ff;--rar-e:#b56bff;--rar-l:#ffcf4f;
+  --mat-c:linear-gradient(160deg,#2a3346,#1c2333);
+  --mat-u:linear-gradient(160deg,#25443a,#18282a 60%,#2c5546);
+  --mat-r:linear-gradient(160deg,#cfd8e6,#7b8aa3 35%,#e9eef6 55%,#6c7a92);
+  --mat-e:linear-gradient(160deg,#5b3a8f,#2a1d4a 45%,#8a5bd6 70%,#3a2766);
+  --mat-l:linear-gradient(160deg,#fff1b8,#c9962b 35%,#ffe08a 55%,#9c6f17);
+  --holo:conic-gradient(from 0deg,#ff6ad5,#c774e8,#ad8cff,#8795e8,#94d0ff,#6dffc7,#ffe08a,#ff6ad5);}
