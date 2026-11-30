@@ -252,7 +252,9 @@ const dirS=b=>DIRS[Math.round(((b%360)+360)%360/45)%8],dirL=b=>DIRL[Math.round((
 // poloha lietadla dopočítaná podľa rýchlosti, kurzu a zatáčania (plynulý pohyb medzi aktualizáciami)
 // Platnosť polohy: 90 s v cestovnej výške (stabilný let), inak 45 s. Potom 2 s doznie a zmizne.
 const RADAR_FADE=2e3,RADAR_BLEND=1500;
-const planeValidMs=a=>a.alt!=null&&a.alt>=7620&&Math.abs(a.vr||0)<500?90e3:45e3;
+// ako dlho sa poloha lietadla dopočítava: cestovná výška 90 s, inak 45 s; pri riedkych snímkach (šetrenie) podľa servera
+const radarLive=()=>typeof S!=="undefined"&&S.liveMax>0?S.liveMax:45e3;
+const planeValidMs=a=>a.alt!=null&&a.alt>=7620&&Math.abs(a.vr||0)<500?Math.max(90e3,radarLive()):Math.min(90e3,Math.max(45e3,radarLive()));
 // posun po oblúku pri známej rýchlosti zatáčania (track_rate °/s), najviac pol otočky
 function deadReckon(a,dt){
   let lat=a.lat,lon=a.lon,alt=a.alt,trk=a.trk;
@@ -374,33 +376,34 @@ async function getJSON(url,ms=7000,outer){
     const res=await fetch(url,{signal:ctl.signal,cache:"no-store"});
     const txt=await res.text();
     let j;try{j=JSON.parse(txt)}catch(e){throw new Error(res.ok?"nie je JSON":"HTTP "+res.status)}
-    return {ok:res.ok,status:res.status,j,retry:res.headers.get("Retry-After"),next:res.headers.get("X-Next-Snapshot")};
+    return {ok:res.ok,status:res.status,j,retry:res.headers.get("Retry-After"),next:res.headers.get("X-Next-Snapshot"),live:res.headers.get("X-Live-Age")};
   }catch(e){throw new Error(e.name==="AbortError"?"timeout":(e.message||"blokované"))}
   finally{clearTimeout(tm);outer?.removeEventListener("abort",abort)}
 }
 
 const radarPositionKey=pos=>[pos.lat,pos.lon].map(x=>(Math.round(x*50)/50).toFixed(2)).join("/");
-const skyStale=()=>!!S.lastKnown||(S.rawT>0&&Date.now()-S.rawT>RADAR_LIVE_AGE);
+const skyStale=()=>!!S.lastKnown||(S.rawT>0&&Date.now()-S.rawT>radarLive());
 const staleSkyLabel=()=>`Posledná známa obloha · pred ${Math.max(0,Math.floor((Date.now()-S.rawT)/1000))} s`;
 async function tryCombo(i,query,signal){
   const start=performance.now();
-  const {ok,status,j,retry,next}=await getJSON(SOURCES[i].url(query.la,query.lo,query.radius+2),12000,signal);
+  const {ok,status,j,retry,next,live}=await getJSON(SOURCES[i].url(query.la,query.lo,query.radius+2),12000,signal);
+  const liveMax=Math.min(110e3,Math.max(RADAR_LIVE_AGE,Number(live)||0));
   const stale=i===0&&status===503&&j?.state==="stale";
   if(!ok&&!stale)throw Object.assign(Error("HTTP "+status),{status,retry});
   if(!j||!(Array.isArray(j.ac)||Array.isArray(j.aircraft)))throw Error("Zlý formát");
   const t=Number(j.now), at=t<1e12?t*1000:t, age=Date.now()-at;
-  if(!(at>0)||age < -5000||age>(stale?RADAR_PREVIEW_AGE:RADAR_LIVE_AGE))throw Error("Staré dáta");
+  if(!(at>0)||age < -5000||age>(stale?RADAR_PREVIEW_AGE:liveMax))throw Error("Staré dáta");
   const list=normReadsb(j).map(a=>({...a,positionAt:at-a.seenPos*1000}));
-  return {i,list,age:Math.max(0,age),ms:Math.round(performance.now()-start),via:j.provider||j.src,stale,next:Number(next)||0,retry:Number(retry)||0};
+  return {i,list,age:Math.max(0,age),ms:Math.round(performance.now()-start),via:j.provider||j.src,stale,next:Number(next)||0,retry:Number(retry)||0,liveMax};
 }
 // ďalší dotaz tesne po tom, čo server pripraví novú snímku (hlavička X-Next-Snapshot), inak o 10 s
 function radarNextDelay(next){
   const now=Date.now();
-  if(next>0){const d=next-now+1200+Math.random()*800;if(d>=3e3&&d<=20e3)return d}
+  if(next>0){const d=next-now+1200+Math.random()*800;if(d>=3e3&&d<=95e3)return d}
   return RADAR_POLL;
 }
-function gotPlanes(query,{i,list,age,via,stale=false,next=0,retry=0}){
-  const now=Date.now();
+function gotPlanes(query,{i,list,age,via,stale=false,next=0,retry=0,liveMax=RADAR_LIVE_AGE}){
+  const now=Date.now();S.liveMax=liveMax;
   S.failN=0;S.missN=0;S.nextTry=stale?now+Math.max(15e3,retry*1000):0;S.nextPoll=stale?S.nextTry:now+radarNextDelay(next);
   S.loaded=true;
   if(typeof SOC!=="undefined"&&SOC.data&&SOC.data.flags&&SOC.data.flags.hideMil)list=list.filter(a=>!a.mil);
@@ -467,7 +470,7 @@ async function refreshRadar(request,query){
     S.missN=(S.missN||0)+1;
     // Jeden výpadok pri ešte živej snímke nič nehlási – dopočet polohy beží ďalej a o chvíľu skúsime znova.
     // Chybový stav až po dvoch neúspechoch za sebou a zastaranej snímke.
-    if(S.rawT&&!S.lastKnown&&now-S.rawT<=RADAR_LIVE_AGE&&retry<=60){
+    if(S.rawT&&!S.lastKnown&&now-S.rawT<=radarLive()&&retry<=60){
       S.nextTry=now+Math.max(retry*1000,S.missN<2?4e3:8e3);S.nextPoll=S.nextTry;
       return;
     }

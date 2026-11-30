@@ -48,7 +48,7 @@ function objectJSON(text) {
 }
 const EMO = ["👋","❤️","🇸🇰","🔥","😂","🫡"];
 const KRAJE = ["BA","TT","TN","NR","ZA","BB","PO","KE","XX"];
-const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type, x-admin-key","Access-Control-Expose-Headers":"Retry-After, X-Next-Snapshot, X-Snapshot-Age","Access-Control-Max-Age":"86400"};
+const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type, x-admin-key","Access-Control-Expose-Headers":"Retry-After, X-Next-Snapshot, X-Snapshot-Age, X-Live-Age","Access-Control-Max-Age":"86400"};
 // siete dátových centier a VPN – mávnutia z nich sa do súťaží nerátajú (AWS, Google, Azure, DigitalOcean, OVH, Hetzner, M247, Datacamp, Linode, Vultr, Contabo, Oracle, Alibaba, Scaleway, Leaseweb)
 const BIG_TOWNS = ["Bratislava", "Košice", "Prešov", "Žilina", "Banská Bystrica", "Nitra", "Trnava", "Trenčín", "Martin", "Poprad"];
 const DC_ASN = new Set([16509, 14618, 15169, 396982, 8075, 14061, 16276, 24940, 9009, 60068, 63949, 20473, 51167, 31898, 45102, 12876, 60781, 212238, 136787]);
@@ -95,7 +95,7 @@ const SNAPSHOT_AGE = 30e3, RADAR_PREVIEW_AGE = 120e3, RADAR_LIVE_AGE = 45e3, RAD
 const RADAR_ACTIVE_INTERVAL = 10e3, RADAR_SAVING_INTERVAL = 30e3, RADAR_STRETCH_INTERVAL = 90e3, RADAR_IDLE = 120e3;
 const RADAR_REGION = "point/48.7/19.5/250";
 const RADAR_DAY = 86400e3, RADAR_HOUR = 3600e3;
-const ADSB_NAMES = ["adsb.lol", "airplanes.live", "adsb.fi"];
+const ADSB_NAMES = ["adsb.lol", "airplanes.live", "adsb.fi", "adsb.lol verejný"];
 const positionTime = (a, at) => at - Math.max(0, Number(a.seen_pos) || 0) * 1000;
 const retryDelay = (value, now) => {
   if (!value) return 60e3;
@@ -103,7 +103,7 @@ const retryDelay = (value, now) => {
   const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
   return Number.isFinite(delay) ? Math.max(15e3, delay) : 60e3;
 };
-const ADSB_ORIGINS = ["https://api.adsb.lol/v2/", "https://api.airplanes.live/v2/", "https://opendata.adsb.fi/api/v2/"];
+const ADSB_ORIGINS = ["https://api.adsb.lol/v2/", "https://api.airplanes.live/v2/", "https://opendata.adsb.fi/api/v2/", "https://api.adsb.lol/v2/"];
 const radarCoordinates = (lat, lon, radius) => {
   if (lat == null || lon == null || lat === "" || lon === "") return null;
   const la = Number(lat), lo = Number(lon);
@@ -177,7 +177,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v149";
+const VERSION = "v150";
 const PLAYER_DATA_TABLES = [
   "wavewhy", "typeseq", "edcatch", "catches", "mayorm", "mayorhof", "heatp",
   "mission_waves", "relay_waves", "wavelog", "waveby", "maildel", "nicks",
@@ -696,14 +696,15 @@ export class Sky extends DurableObject {
     this.sql.exec("UPDATE rl SET n = n + 1 WHERE k=?", key); return true;
   }
   radarSources() {
-    return [0, ...[this.env.AIRPLANES_LIVE_ENABLED, this.env.ADSB_FI_ENABLED]
+    // 3 = verejný prístup k adsb.lol bez kľúča (vlastný limit ~500/deň) – záloha, keď sa kľúč minie
+    return [0, ...[this.env.AIRPLANES_LIVE_ENABLED, this.env.ADSB_FI_ENABLED, this.env.ADSB_LOL_PUBLIC_ENABLED]
       .flatMap((enabled, i) => enabled === "1" ? [i + 1] : [])];
   }
   radarLimit(i) {
     const key = i === 0 ? this.env.ADSB_LOL_API_KEY : i === 1 ? this.env.AIRPLANES_LIVE_API_KEY : null;
-    const configured = Number(this.env[["ADSB_LOL_DAILY_LIMIT", "AIRPLANES_LIVE_DAILY_LIMIT", "ADSB_FI_DAILY_LIMIT"][i]]);
+    const configured = Number(this.env[["ADSB_LOL_DAILY_LIMIT", "AIRPLANES_LIVE_DAILY_LIMIT", "ADSB_FI_DAILY_LIMIT", "ADSB_LOL_PUBLIC_DAILY_LIMIT"][i]]);
     // airplanes.live a adsb.fi dovoľujú 1 dotaz za sekundu – predvolene ~1 dotaz za 4 s počas celého dňa
-    return Number.isSafeInteger(configured) && configured > 0 ? configured : i === 0 ? (key ? 950 : 480) : 20000;
+    return Number.isSafeInteger(configured) && configured > 0 ? configured : i === 0 ? (key ? 950 : 480) : i === 3 ? 450 : 20000;
   }
   radarStatus(i) {
     const utc = new Date(Date.now()).toISOString(), day = utc.slice(0, 10), hour = utc.slice(0, 13);
@@ -736,9 +737,11 @@ export class Sky extends DurableObject {
   }
   // zdroj, ktorý server odmieta (401/403), sa do rozpočtu nepočíta – inak by sa jediný funkčný zdroj vyčerpal za pár hodín
   radarWorking() {
-    const all = this.radarSources(), ok = all.filter(i => ![401, 403].includes(this.radarStatus(i).status));
+    // aj zdroj, ktorý poskytovateľ zastavil na dlhšie (429 do polnoci), sa do rozpočtu nepočíta
+    const now = Date.now(), all = this.radarSources(), ok = all.filter(i => { const st = this.radarStatus(i); return ![401, 403].includes(st.status) && !((st.until || 0) > now + 10 * 60e3); });
     return ok.length ? ok : all;
   }
+  radarLiveAge() { return Math.min(110e3, Math.max(RADAR_LIVE_AGE, this.radarInterval() + 20e3)); }
   radarInterval() {
     const now = Date.now();
     let left = 0, keyedOnly = false;
@@ -1602,16 +1605,17 @@ export class Sky extends DurableObject {
       if (wasIdle || !(this._alarmAt > Date.now())) await this.kick();
       const age = sn ? Date.now() - sn.t : Infinity;
       if (age > RADAR_PREVIEW_AGE) return json({state: "unavailable", error: "stale"}, 503, {"Retry-After": "15"});
-      const stale = age > RADAR_LIVE_AGE;
+      // pri šetrení (snímka raz za 30–90 s) je snímka „živá“ o niečo dlhšie, appka polohu medzitým dopočíta
+      const liveAge = this.radarLiveAge(), stale = age > liveAge, planeAge = Math.max(RADAR_PLANE_AGE, liveAge + 30e3);
       const km = r * 1.852, ac = [];
       // Lietadlo s polohou do 90 s: klient sám rozhodne (45 s mimo cestovnej výšky) a dopočíta ho.
-      for (const a of sn.m.values()) if (distKm(la, lo, a.lat, a.lon) <= km && (stale || Date.now() - positionTime(a, sn.t) <= RADAR_PLANE_AGE)) {
+      for (const a of sn.m.values()) if (distKm(la, lo, a.lat, a.lon) <= km && (stale || Date.now() - positionTime(a, sn.t) <= planeAge)) {
         const meta = this._aircraftTypes?.get(cleanHex(a.hex));
         ac.push(a.dbFlags & 12 ? privateAircraft(a)
           : !normalizeType(a.t) && meta?.type && meta.until > Date.now() ? {...a, t: meta.type} : a);
       }
       const body = {ac, now: sn.t, src: "sky", provider: sn.provider, state: stale ? "stale" : "live"};
-      const timing = {"X-Snapshot-Age": String(Math.max(0, Math.round(age))), "X-Next-Snapshot": String(this.radarNextAt())};
+      const timing = {"X-Snapshot-Age": String(Math.max(0, Math.round(age))), "X-Next-Snapshot": String(this.radarNextAt()), "X-Live-Age": String(liveAge)};
       // okrajová cache nesmie predĺžiť vek snímky: len mladá snímka a najviac do 25 s veku
       const ttl = age < 15e3 ? Math.max(1, Math.min(5, Math.floor((25e3 - age) / 1000))) : 0;
       return stale ? json(body, 503, {"Retry-After": "15", ...timing})
