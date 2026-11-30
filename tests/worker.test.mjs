@@ -280,7 +280,11 @@ await t("posledná snímka prežije reštart, údaje z hry a výpadok", async ()
     assert.equal(tolerated.status,200,"snímka do 45 s je pre radar ešte živá");
     assert.ok(Number(tolerated.headers.get("X-Snapshot-Age"))>=31e3);
     assert.equal(tolerated.headers.get("Cache-Control"),"no-store","stará snímka nejde do okrajovej cache");
-    Date.now=()=>now+46e3;
+    assert.ok(Number(tolerated.headers.get("X-Live-Age"))>=45e3,"klient vie, dokedy je snímka živá");
+    // živosť sa riadi intervalom obnovy (45–110 s); po nej je snímka „posledná známa“
+    const liveAge=restarted.radarLiveAge();
+    assert.ok(liveAge>=45e3&&liveAge<=110e3,String(liveAge));
+    Date.now=()=>now+liveAge+1e3;
     const stale=await restarted.fetch(new Request("https://x"+path));
     assert.equal(stale.status,503);
     assert.equal((await stale.json()).state,"stale");
@@ -311,6 +315,12 @@ await t("ADS-B: časovač obnovuje snímku každých 10 s, striedá zdroje a rad
     assert.ok(Date.now()-radar.lastRadarSnapshot().t<1000);
     time+=130e3;const n=hosts.length;await radar.alarm();
     assert.equal(hosts.length,n,"bez hráčov sa nepýta");
+    // verejný adsb.lol bez kľúča je samostatný zdroj s vlastným limitom, bez kľúča v hlavičke
+    const pub=new mod.Sky({storage},{ADSB_LOL_API_KEY:"fixture-key",ADSB_LOL_PUBLIC_ENABLED:"1"});
+    assert.deepEqual(pub.radarSources(),[0,3]);assert.equal(pub.radarLimit(3),450);
+    db.exec("DELETE FROM meta WHERE k LIKE 'radar%'");
+    pub.setMeta("radar:0",JSON.stringify({...pub.radarStatus(0),status:429,until:time+8*3600e3}));
+    assert.deepEqual(pub.radarWorking(),[3],"kľúč zastavený do polnoci sa do rozpočtu nepočíta");
     // záložné zdroje, ktoré server odmieta (403), sa do rozpočtu nerátajú
     db.exec("DELETE FROM meta WHERE k LIKE 'radar%'");
     for(const i of [1,2])radar.setMeta("radar:"+i,JSON.stringify({...radar.radarStatus(i),status:403,until:time+3600e3}));
