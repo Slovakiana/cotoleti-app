@@ -84,18 +84,31 @@ async function changePushPref(name){
 }
 for(const [name,[id]] of Object.entries(pushPrefs))$(id).onclick=()=>changePushPref(name);
 syncPushUI();
-// ponuka (priming) – až pri 2. návšteve a len raz
+// ponuka (priming): po prvej kartičke ako samostatné okno – predtým sa ukazovala v zbalenej sekcii Hangára a takmer nikto ju nevidel
+let pushAskTries=0;
 function maybeAskPush(){
-  // ponúkni hneď, keď človek niečo zažil (úlovok/mávnutie), nie až pri 2. návšteve
-  if(!SOC.api||KID()||PUSH.on||LS.get("ctl_pushAsked",false)||!COL.n||document.querySelector(".modal.on"))return;
-  // pri sérii 2+ ponúkni upozornenia ako strážcu série (najsilnejší dôvod)
-  const st=typeof streakLive==="function"?streakLive().n:0;
-  if(st>=2)$("pushAskTxt").textContent=`🔥 ${st} ${pl(st,"deň","dni","dní")} v rade! Mám ti pripomenúť, keď ti séria bude chýbať? Raz denne aj spoločný moment.`+(isIOS()&&!isStandalone()?" Na iPhone najprv pridaj appku na plochu (Zdieľať ⬆️ → Pridať na plochu).":"");
-  else if(isIOS()&&!isStandalone())$("pushAskTxt").textContent="Raz denne ti v náhodnej chvíli dáme vedieť. Na iPhone treba appku najprv pridať na plochu (Zdieľať ⬆️ → Pridať na plochu).";
-  $("pushAsk").classList.add("on");
+  if(!SOC.api||KID()||PUSH.on||LS.get("ctl_pushAsked",false)||!COL.n)return;
+  if(navigator.webdriver)return; // automatické testy (Playwright): okno by im prekrylo klikanie
+  // počkaj, kým si hráč pozrie kartičku (otvorené okno), najviac ~2 minúty
+  if(document.querySelector(".modal.on")||S.view!=="now"){if(++pushAskTries<30)setTimeout(maybeAskPush,4000);return}
+  const st=typeof streakLive==="function"?streakLive().n:0,ios=isIOS()&&!isStandalone();
+  $("pushMLead").textContent=st>=2?`🔥 ${st} ${pl(st,"deň","dni","dní")} v rade! Aby ti nič neušlo, pošlem ti upozornenie, keď:`
+    :COL.n<=1?"Prvá kartička je tvoja! Aby ti neušli ďalšie, pošlem ti upozornenie, keď:":"Aby ti neušli ďalšie kartičky, pošlem ti upozornenie, keď:";
+  $("pushMHint").textContent=ios?"Na iPhone treba appku najprv pridať na plochu (Zdieľať ⬆️ → Pridať na plochu), potom upozornenia zapneš tu.":"Najviac 4 správy denne. Vypnúť ich môžeš kedykoľvek v nastaveniach.";
+  $("pushMYes").textContent=ios?"📲 Ako pridať na plochu":"🔔 Zapnúť upozornenia";
+  $("pushM").returnFocus=document.activeElement;$("pushM").classList.add("on");
 }
-$("pushYes").onclick=async()=>{LS.set("ctl_pushAsked",true);LS.set("ctl_streakp",true);$("pushAsk").classList.remove("on");PUSH.moment=true;LS.set("ctl_moment",true);if(isIOS()&&!isStandalone()){installGuide();return}if(await enablePush()){ev("push_ok");}if(PUSH.on)toast("🔔 Hotovo!","Dáme ti vedieť, keď sa celé Slovensko pozrie hore")};
-$("pushNo").onclick=()=>{LS.set("ctl_pushAsked",true);$("pushAsk").classList.remove("on")};
+async function pushAccept(){
+  LS.set("ctl_pushAsked",true);LS.set("ctl_streakp",true);LS.set("ctl_legp",true);PUSH.moment=true;LS.set("ctl_moment",true);
+  $("pushAsk").classList.remove("on");$("pushM").classList.remove("on");
+  if(isIOS()&&!isStandalone()){LS.set("ctl_pushAsked",false);installGuide();return} // po pridaní na plochu sa ponuka zopakuje
+  if(await enablePush()){ev("push_ok")}
+  if(PUSH.on)toast("🔔 Hotovo!","Dám ti vedieť, keď nad tebou poletí niečo zaujímavé");
+  if(typeof syncPushUI==="function")syncPushUI();
+}
+function pushDecline(){LS.set("ctl_pushAsked",true);$("pushAsk").classList.remove("on");$("pushM").classList.remove("on")}
+$("pushYes").onclick=pushAccept;$("pushNo").onclick=pushDecline;
+$("pushMYes").onclick=pushAccept;$("pushMNo").onclick=pushDecline;
 
 // spoločný moment v appke
 let momTimer=null,momentJoinPending=false,momentRetryAt=0;
