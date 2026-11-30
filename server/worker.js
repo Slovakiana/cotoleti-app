@@ -92,7 +92,7 @@ const EVENTS = [
 // jednotlivé lietadlo do 90 s (klient ho dopočítava sám), ako posledná známa obloha do 2 min.
 const SNAPSHOT_AGE = 30e3, RADAR_PREVIEW_AGE = 120e3, RADAR_LIVE_AGE = 45e3, RADAR_PLANE_AGE = 90e3;
 // Snímka sa obnovuje časovačom (alarm) každých 10 s, kým sa niekto za posledné 2 min pýtal na radar.
-const RADAR_ACTIVE_INTERVAL = 10e3, RADAR_SAVING_INTERVAL = 30e3, RADAR_IDLE = 120e3;
+const RADAR_ACTIVE_INTERVAL = 10e3, RADAR_SAVING_INTERVAL = 30e3, RADAR_STRETCH_INTERVAL = 90e3, RADAR_IDLE = 120e3;
 const RADAR_REGION = "point/48.7/19.5/250";
 const RADAR_DAY = 86400e3, RADAR_HOUR = 3600e3;
 const ADSB_NAMES = ["adsb.lol", "airplanes.live", "adsb.fi"];
@@ -177,7 +177,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v106";
+const VERSION = "v147";
 const PLAYER_DATA_TABLES = [
   "wavewhy", "typeseq", "edcatch", "catches", "mayorm", "mayorhof", "heatp",
   "mission_waves", "relay_waves", "wavelog", "waveby", "maildel", "nicks",
@@ -734,25 +734,31 @@ export class Sky extends DurableObject {
       return {i, left, last: st.lastTry || 0};
     }).sort((x, y) => y.left - x.left > .02 || y.left - x.left < -.02 ? y.left - x.left : x.last - y.last || x.i - y.i).map(x => x.i);
   }
+  // zdroj, ktorý server odmieta (401/403), sa do rozpočtu nepočíta – inak by sa jediný funkčný zdroj vyčerpal za pár hodín
+  radarWorking() {
+    const all = this.radarSources(), ok = all.filter(i => ![401, 403].includes(this.radarStatus(i).status));
+    return ok.length ? ok : all;
+  }
   radarInterval() {
     const now = Date.now();
     let left = 0, keyedOnly = false;
-    const sources = this.radarSources();
+    const sources = this.radarWorking();
     for (const i of sources) {
       const st = this.radarStatus(i), b = this.radarBudget(i);
       left += Math.max(0, Math.min(Math.floor(b.daily * .9) - st.count, Math.floor(b.weekly * .9) - st.weekCount, Math.floor(b.monthly * .9) - st.monthCount));
     }
-    if (sources.length === 1 && this.env.ADSB_LOL_API_KEY) keyedOnly = true;
+    if (sources.length === 1 && sources[0] === 0 && this.env.ADSB_LOL_API_KEY) keyedOnly = true;
     // Rozpočet do konca dňa rozlož na polovicu zostávajúceho času (appka nebeží nonstop).
     const dayLeft = Date.parse(new Date(now).toISOString().slice(0, 10)) + RADAR_DAY - now;
     let ms = left ? dayLeft * .5 / left : RADAR_SAVING_INTERVAL;
     if (keyedOnly) {
       const s = this.radarStatus(0), b = this.radarBudget(0);
       const daysLeft = Math.max(1, Math.ceil((Date.parse(s.week) + 7 * RADAR_DAY - now) / RADAR_DAY));
-      if ((b.weekly - s.weekCount) / daysLeft < b.daily * .6 || s.monthCount >= b.monthly * .8) ms = RADAR_SAVING_INTERVAL;
+      if ((b.weekly - s.weekCount) / daysLeft < b.daily * .6 || s.monthCount >= b.monthly * .8) ms = Math.max(ms, RADAR_SAVING_INTERVAL);
       ms = Math.max(ms, RADAR_HOUR / 225); // hodinový strop kľúča adsb.lol
     }
-    return Math.round(Math.min(RADAR_SAVING_INTERVAL, Math.max(RADAR_ACTIVE_INTERVAL, ms)));
+    // Pri malom zostatku sa interval natiahne až na 90 s (appka polohu medzitým dopočíta), aby radar vydržal celý deň.
+    return Math.round(Math.min(left ? RADAR_STRETCH_INTERVAL : RADAR_SAVING_INTERVAL, Math.max(RADAR_ACTIVE_INTERVAL, ms)));
   }
   async radarFeed(i, path, verification = false) {
     if (path === RADAR_REGION) return this.requestRadarFeed(i, path, verification);
