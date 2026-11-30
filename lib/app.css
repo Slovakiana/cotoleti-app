@@ -1011,7 +1011,7 @@ body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
 body:has(#fabWave.on) #hero .waveFeedback.show,body.ui2[data-moment="nad"] #hero .waveFeedback.show{bottom:calc(var(--bot,0px) + 168px)}
 /* Hangár (audit v152): nastavenia len pod ozubeným kolieskom, album a rebríček len v Kartičkách, kompaktný profil */
 #v-col #settings:not([open]){display:none}
-#v-col[data-htab="spec"] #atlasCollection,#v-col[data-htab="spec"] #skyAlbum,#v-col[data-htab="spec"] #showcase{display:none}
+#v-col[data-htab="spec"] #atlasCollection,#v-col[data-htab="spec"] #skyAlbum{display:none}
 #v-col #c-seen{display:none}
 .st3b.st2{grid-template-columns:repeat(2,1fr)}
 .st3b .mileBtn{margin:0;width:auto}
