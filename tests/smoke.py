@@ -144,7 +144,11 @@ def home_regressions(browser, errors):
             print("DIAG arFlip:", page.evaluate("() => ({req: cameraRequests.length, on: $('ar').classList.contains('on'), act: document.activeElement && document.activeElement.id, dialog: !!document.querySelector('dialog[open]'), top: activeOverlay() && activeOverlay().id})"), errors[-5:])
             raise
         page.locator("#arFlip").click()
-        page.wait_for_function("() => cameraRequests.length === 3")
+        try:
+            page.wait_for_function("() => cameraRequests.length === 3", timeout=8000)
+        except Exception:
+            print("DIAG flip:", page.evaluate("() => { const r = $('arFlip').getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return {req: cameraRequests.length, facing: AR.facing, label: $('arFlip').getAttribute('aria-label'), hit: hit && (hit.id || hit.className), rect: [r.x, r.y, r.width, r.height], vw: innerWidth, vh: innerHeight} }"), errors[-5:])
+            raise
         page.evaluate("finishCamera(2); finishCamera(1)")
         page.wait_for_function("() => !!AR.stream && stopped.includes(1)")
         assert page.evaluate("cameraRequests[2].options.video.facingMode.ideal") == "user"
@@ -362,7 +366,9 @@ def collection_regressions(browser, errors):
         page.evaluate("""async() => {
           const storage=Storage.prototype.setItem;
           const oldId=LS.get("ctl_cid","");
-          LS.set("ctl_col",{hex:{},types:{A320:{n:1}},pts:120,ach:{},n:1});lsFlush();
+          // zbierka v pamäti aj v úložisku rovnaká – inak ju bežné uloženie appky prepíše a test je nestabilný
+          Object.assign(COL,{hex:{},types:{A320:{n:1}},pts:120,n:1});
+          LS.set("ctl_col",{hex:{},types:{A320:{n:1}},pts:120,ach:COL.ach,n:1});lsFlush();
           localStorage.setItem("ctl_pB:ctl_col",JSON.stringify({hex:{},types:{B738:{n:1}},pts:55,ach:{},n:1}));
           localStorage.setItem("ctl_pB:ctl_cid",JSON.stringify("fixture-b"));
           Storage.prototype.setItem=function(key,value){
