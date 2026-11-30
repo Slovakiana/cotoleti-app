@@ -454,6 +454,14 @@ await t("pripomienka preletu ISS", async () => {
   assert.equal((await call("/api/remind", {id: A, tok: ha.tok, at: at2, kind: "soon", what: "Boeing 737<i>", dir: "juhovýchodu<x>"})).s, 200);
   const soon = db.prepare("SELECT title, body FROM reminders WHERE id=? AND at=?").get(A, at2);
   assert.ok(soon.body.includes("Boeing 737") && soon.body.includes("juhovýchodu") && !soon.body.includes("<"));
+  // ďalšie pohľadnice sa zlúčia do jedného upozornenia pri neskoršom pristátí
+  const at3 = Date.now() + 3 * 3600e3;
+  assert.equal((await call("/api/remind", {id: A, tok: ha.tok, at: at3, kind: "post", dest: "Paríž", call: "AFR1"})).s, 200);
+  assert.equal((await call("/api/remind", {id: A, tok: ha.tok, at: at - 60e3, kind: "post", dest: "Rím", call: "ITY2"})).s, 200);
+  const posts = db.prepare("SELECT at, title, body FROM reminders WHERE id=? AND title LIKE '📮%'").all(A);
+  assert.equal(posts.length, 1, JSON.stringify(posts));
+  assert.equal(posts[0].at, at3);
+  assert.ok(posts[0].title.includes("3 miest") && /Londýn.*Paríž.*Rím/.test(posts[0].body), JSON.stringify(posts[0]));
 });
 await t("detský režim zabráni novým odberom aj pripojeniu cez pozvánku", async () => {
   const id = "v2novydetskyprofil000001";
