@@ -1028,3 +1028,13 @@ body:has(#fabWave.on) #hero .waveFeedback.show,body.ui2[data-moment="nad"] #hero
 #v-now #dailyBox{margin-top:12px}
 
 #v-col .lvl{font-size:22px;margin-top:4px}
+/* 📍 vysvetlenie polohy pred systémovou otázkou */
+.locCard{text-align:center}
+.locIcon{font-size:calc(48px*var(--fs,1));line-height:1}
+.locCard h2{margin:8px 0 6px;font:800 calc(22px*var(--fs,1))/1.2 var(--disp)}
+.locWhy{list-style:none;margin:14px 0;padding:0;text-align:left;display:grid;gap:10px}
+.locWhy li{display:flex;gap:10px;align-items:flex-start;font-size:calc(15px*var(--fs,1));line-height:1.35}
+.locHint{color:var(--mut);font-size:calc(13px*var(--fs,1));margin:0 0 12px}
+.locCard .btn{width:100%}
+.locCard .linkBtn{margin-top:10px}
+
