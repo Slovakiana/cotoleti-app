@@ -225,42 +225,66 @@ function skyFrame(){
     s.seen=now;s.al=Math.min(a.fade??1,s.al+(rm?1:dt/400));
     // stopa (minulosť) a predpoveď letu – prepočet 2× za sekundu, uložené bez otočenia
     if(!stale&&now-s.pt>750){s.pt=now;const isT=a.hex===topHex,fw=isT?120:0,P=[],F=[];
-      for(const t of isT?[-90,-60,-30]:a.el>=10?[-40,-20]:[]){const q=skyAt(a,t);if(q&&q.el>-2)P.push(skyUnit(q.az,q.el))}
+      const trail=a.alt!=null&&a.alt>=7900;s.trail=trail; // výška v metroch: kondenzačné stopy vznikajú približne nad 7,9 km
+      for(const t of isT?[-75,-50,-25]:trail?[-36,-24,-12]:[]){const q=skyAt(a,t);if(q&&q.el>-2)P.push(skyUnit(q.az,q.el))}
       for(let t=30;t<=fw;t+=30){const q=skyAt(a,t);if(!q||q.el<-1)break;F.push(skyUnit(q.az,q.el))}
       s.P=P;s.F=F;s.du=u;s.dv=v}
     const isTop=a.hex===topHex,isGold=a.hex===gold,low=a.el<10,r=rarity(a),col=isGold?"#ffcf4f":RAR[r].col;
     const isNew=!!(a.type&&!a.santa&&typeof COL!=="undefined"&&!(COL.types[a.type]&&COL.types[a.type].n));
     const waved=!!SOC.waved[today+a.hex];
-    const p=skyUV(s.u,s.v);pts.push({hex:a.hex,x:p.x,y:p.y,a,s,isTop,isGold,low,col,isNew,waved});
+    // ✈ vstup do zóny mávania (nad 10°): farebná vlna od lietadla
+    const p=skyUV(s.u,s.v);
+    if(s.zone===false&&!low&&!stale&&!waved&&!rm)(SKY.rip||(SKY.rip=[])).push({hex:a.hex,t:tNow,col});
+    s.zone=!low;
+    pts.push({hex:a.hex,x:p.x,y:p.y,a,s,isTop,isGold,low,col,isNew,waved,r});
   }
   // kresli od najnižších po vybrané (vybrané navrchu)
   pts.sort((x,y)=>(x.isTop-y.isTop)||(x.a.el-y.a.el));
   for(const q of pts){const {a,s,isTop,low,col}=q,ou=s.u-s.du,ov=s.v-s.dv;c.globalAlpha=s.al*(low&&!isTop?.5:1);
-    // stopa: miznúca čiara z minulosti
-    if(false&&s.P?.length){c.beginPath();s.P.forEach((w,i)=>{const pp=skyUV(w[0]+ou,w[1]+ov);i?c.lineTo(pp.x,pp.y):c.moveTo(pp.x,pp.y)});c.lineTo(q.x,q.y);
-      c.strokeStyle=isTop?"rgba(109,255,199,.5)":"rgba(255,255,255,.16)";c.lineWidth=isTop?2:1;c.lineCap="round";c.stroke()}
+    // kondenzačná stopa: biela, k chvostu hustnúca (len vysoko – tam, kde ich vidno aj na skutočnej oblohe)
+    if(!stale&&s.P?.length&&!q.waved){const o=skyUV(s.P[0][0]+ou,s.P[0][1]+ov),g=c.createLinearGradient(o.x,o.y,q.x,q.y);
+      const tc=isTop?"109,255,199":"255,255,255";g.addColorStop(0,`rgba(${tc},0)`);g.addColorStop(1,`rgba(${tc},${isTop?.6:s.trail?.42:.2})`);
+      c.beginPath();s.P.forEach((w,i)=>{const pp=skyUV(w[0]+ou,w[1]+ov);i?c.lineTo(pp.x,pp.y):c.moveTo(pp.x,pp.y)});c.lineTo(q.x,q.y);
+      c.strokeStyle=g;c.lineWidth=isTop?2.6:s.trail?2.2:1;c.lineCap="round";c.stroke()}
     // predpoveď: bodkovaná čiara s bodom za každú minútu
     if(!stale&&s.F?.length){c.setLineDash(isTop?[1,5]:[1,4]);c.lineCap="round";c.beginPath();c.moveTo(q.x,q.y);s.F.forEach(w=>{const pp=skyUV(w[0]+ou,w[1]+ov);c.lineTo(pp.x,pp.y)});
       c.strokeStyle=isTop?"rgba(255,255,255,.85)":"rgba(255,255,255,.4)";c.lineWidth=isTop?2.2:1.3;c.stroke();c.setLineDash([]);
-      if(isTop){c.fillStyle="rgba(255,255,255,.9)";s.F.forEach((w,i)=>{if(i%2)return;const pp=skyUV(w[0]+ou,w[1]+ov);c.beginPath();c.arc(pp.x,pp.y,i===s.F.length-1?2.6:1.8,0,7);c.fill()})}}
+      if(isTop){c.fillStyle="rgba(255,255,255,.9)";c.font="700 9px Inter, sans-serif";c.textAlign="left";c.textBaseline="middle";
+        s.F.forEach((w,i)=>{if(!(i%2))return;const pp=skyUV(w[0]+ou,w[1]+ov);c.beginPath();c.arc(pp.x,pp.y,2.4,0,7);c.fill();c.fillText("+"+((i+1)/2)+" min",pp.x+5,pp.y-6)});
+        // svetielko preletí po budúcej dráhe (raz za 2,4 s)
+        if(!rm){const path=[{x:q.x,y:q.y},...s.F.map(w=>skyUV(w[0]+ou,w[1]+ov))],f=(tNow%2400)/2400*(path.length-1),j=Math.min(path.length-2,Math.floor(f)),u0=f-j;
+          if(j>=0){const cx2=path[j].x+(path[j+1].x-path[j].x)*u0,cy2=path[j].y+(path[j+1].y-path[j].y)*u0,gl=c.createRadialGradient(cx2,cy2,0,cx2,cy2,7);
+            gl.addColorStop(0,"rgba(109,255,199,.95)");gl.addColorStop(1,"rgba(109,255,199,0)");c.fillStyle=gl;c.beginPath();c.arc(cx2,cy2,7,0,7);c.fill()}}}}
     c.globalAlpha=1}
   // zlaté lietadlo, ping sweepu, halo vybraného
   for(const q of pts){const {x,y,a,s,isTop,isGold,low}=q;c.globalAlpha=s.al;
-    if(isGold&&!stale){c.strokeStyle="#ffcf4f";c.lineWidth=2;c.beginPath();c.arc(x,y,isTop?20:13,0,7);c.stroke()}
+    if(isGold&&!stale){c.strokeStyle="#ffcf4f";c.lineWidth=2;c.beginPath();c.arc(x,y,isTop?20:13,0,7);c.stroke();
+      // iskry okolo zlatého lietadla
+      if(!rm){c.fillStyle="#fff3c4";for(let i=0;i<4;i++){const an=tNow/900+i*Math.PI/2,rr=(isTop?20:13)+3*Math.sin(tNow/300+i);c.beginPath();c.arc(x+rr*Math.cos(an),y+rr*Math.sin(an),1.6,0,7);c.fill()}}}
+    // epické a legendárne jemne pulzujú svojou farbou
+    if(!stale&&!q.waved&&RORD[q.r]>=3){const pu=rm?.5:.5+.5*Math.sin(tNow/420+x),gl=c.createRadialGradient(x,y,2,x,y,18+4*pu);
+      gl.addColorStop(0,q.col+"88");gl.addColorStop(1,q.col+"00");c.globalAlpha=s.al*(.45+.4*pu);c.fillStyle=gl;c.beginPath();c.arc(x,y,22,0,7);c.fill();c.globalAlpha=s.al}
     if(isTop){
       c.fillStyle="rgba(109,255,199,.16)";c.beginPath();c.arc(x,y,16,0,7);c.fill();c.strokeStyle="#6dffc7";c.lineWidth=2;c.beginPath();c.arc(x,y,16,0,7);c.stroke()}
     c.globalAlpha=1}
+  // vlny pri vstupe do zóny mávania (1,2 s)
+  if(SKY.rip?.length){SKY.rip=SKY.rip.filter(w=>tNow-w.t<1200);for(const w of SKY.rip){const q=pts.find(p=>p.hex===w.hex);if(!q)continue;const f=(tNow-w.t)/1200;
+    c.globalAlpha=(1-f)*.9;c.strokeStyle=w.col;c.lineWidth=2.5*(1-f)+.5;c.beginPath();c.arc(q.x,q.y,8+34*f,0,7);c.stroke();c.globalAlpha=1}}
   // lietadlá: každé ako farebná silueta podľa vzácnosti na svojom mieste (aj nízko pri obzore, bez zlučovania do skupín)
   // nízko (pod 10°, ešte sa nedá mávnuť) = trochu priesvitné, už zamávané dnes = sivé a výrazne priesvitné
   const big=document.body.dataset.light==="day"?10:9;
-  for(const q of pts){const {x,y,a,s,isTop,low,isNew,waved}=q,sz=isTop?12:big,col=waved&&!isTop?"#8a94a8":q.col;
+  // veľkosť podľa skutočného rozpätia krídel (Cessna menšia, A380 väčšia)
+  const span=a=>{const k=typeof CAT!=="undefined"&&a.type&&CAT[a.type];return k&&k.span?Math.max(-2,Math.min(4,(k.span-34)/11)):0};
+  for(const q of pts){const {x,y,a,s,isTop,low,isNew,waved}=q,sz=(isTop?12:big)+span(a)*(isTop?.6:1),col=waved&&!isTop?"#8a94a8":q.col;
     c.globalAlpha=s.al*(isTop?1:stale?.5:waved?.32:low?.6:1);
     c.save();c.translate(x,y);c.rotate(rad(a.trk??0)+rot);c.scale(sz,sz);c.lineJoin="round";
     c.fillStyle=col;c.strokeStyle=isTop?"#fff":isNew&&!stale&&!waved?"#ffffff":"rgba(0,0,0,.7)";
     c.lineWidth=(isTop?1.6:isNew&&!stale&&!waved?2.2:1)/sz;
     if(SKY_PLANE){c.stroke(SKY_PLANE);c.fill(SKY_PLANE)}
     else{c.beginPath();c.moveTo(0,-1);c.lineTo(.8,.85);c.lineTo(0,.4);c.lineTo(-.8,.85);c.closePath();c.fill();c.stroke()}
-    c.restore();c.globalAlpha=1}
+    c.restore();
+    if(waved&&!isTop&&!stale){c.globalAlpha=s.al*.85;c.fillStyle="#6dffc7";c.font="800 9px Inter, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("✓",x+sz*.95,y-sz*.85)}
+    c.globalAlpha=1}
   // dátové bloky (režim Spotter): vybrané + najviac 2 vzácne/zlaté, s odkazovou čiarou ako na radare riadenia letovej prevádzky
   if(!(typeof dataSimple==="function"&&dataSimple())&&!stale){
     const blocks=pts.filter(q=>q.isTop&&!q.low);
