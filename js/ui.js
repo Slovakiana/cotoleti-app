@@ -507,8 +507,8 @@ function renderCol(){
   $("c-bar").style.width=Math.max(0,Math.min(100,(E-a)/(b-a)*100))+"%";
   $("c-next").textContent="Ďalší level: "+lvlName(l+1)+" (ešte "+Math.max(1,b-E)+" b)";
   {const z=seasonUpd(),T=[100,300,600],next=T.find(x=>z.pts<x),prev=[0,...T].filter(x=>x<=z.pts).pop(),pct=next?Math.round((z.pts-prev)/(next-prev)*100):100;
-    $("c-season").innerHTML=`<b>${z.e} ${z.name}</b> · ${z.pts} b v sezóne${z.left<=7?` · <b style="color:#ffcf4f">končí o ${z.left} ${pl(z.left,"deň","dni","dní")}</b>`:" · končí "+z.end}${z.best?` · rekord ${z.best} b`:""}
-      <div class="xp" style="margin-top:6px"><i style="width:${pct}%"></i></div><small>${next?"Stupeň "+(T.indexOf(next)+1)+": "+next+" b → odmena "+SEAS_REW[T.indexOf(next)]:"🏆 Všetky stupne sezóny hotové!"}</small>`}
+    // sezóna ako jeden riadok (bez ďalšieho pruhu) – level má jediný pruh
+    $("c-season").innerHTML=`<span class="seasonChip">${z.e} ${z.name} · ${z.pts} b${z.left<=7?` · <b>končí o ${z.left} ${pl(z.left,"deň","dni","dní")}</b>`:" · do "+z.end}</span>${next?` <small>ďalší stupeň sezóny pri ${next} b</small>`:" <small>🏆 všetky stupne hotové</small>"}`}
   {const sd=seenSum();$("c-seen").innerHTML=sd?sd:"";$("c-seen").hidden=!sd}
   const types=Object.entries(COL.types);
   const typesOwn=types.filter(([key,v])=>key!=="?"&&v.n);$("c-n").textContent=COL.n;$("c-t").textContent=typesOwn.length;const rr=types.filter(([k,v])=>v.n&&RORD[typeTier(k)]>=2).length;$("c-r").textContent=rr;
@@ -516,7 +516,13 @@ function renderCol(){
   // odznaky: získané (najnovšie hore), potom zamknuté s návodom a pokrokom; v detskom režime bez sociálnych
   {const kid=typeof KID==="function"&&KID(),L=ACH.filter(x=>!(kid&&x.soc)),got=L.filter(x=>COL.ach[x.id]).sort((a,b)=>COL.ach[b.id]-COL.ach[a.id]),rest=L.filter(x=>!COL.ach[x.id]);
     const prog=x=>{try{const p=x.pr&&x.pr();return p?`<b class="achP">${Math.min(p[0],p[1])}/${p[1]}</b>`:""}catch(e){return ""}};
-    $("c-ach").innerHTML=[...got,...rest].map(x=>`<button type="button" class="${COL.ach[x.id]?"got":""}" data-ach="${x.id}"><i>${x.i}</i>${esc(x.n)}${COL.ach[x.id]?"":(x.h?`<small>${esc(x.h)}</small>`:"")+prog(x)}</button>`).join("");
+    // najprv 3 najbližšie (podľa postupu), potom získané; ostatné zamknuté až na požiadanie
+    const ratio=x=>{try{const p=x.pr&&x.pr();return p&&p[1]?Math.min(1,p[0]/p[1]):0}catch(e){return 0}};
+    const near=rest.filter(x=>ratio(x)>0).sort((a,b)=>ratio(b)-ratio(a)).slice(0,3),locked=rest.filter(x=>!near.includes(x));
+    const tile=x=>`<button type="button" class="${COL.ach[x.id]?"got":""}" data-ach="${x.id}"><i>${x.i}</i>${esc(x.n)}${COL.ach[x.id]?"":(x.h?`<small>${esc(x.h)}</small>`:"")+prog(x)}</button>`;
+    const head=t=>`<h3 class="achHead">${t}</h3>`;
+    $("c-ach").innerHTML=(near.length?head("Najbližšie k získaniu")+near.map(tile).join(""):"")+(got.length?head("Získané ("+got.length+")")+got.map(tile).join(""):"")
+      +(locked.length?(S.achAll?head("Zamknuté ("+locked.length+")")+locked.map(tile).join(""):`<button type="button" class="btn sec achAll" data-ach-all="1">Zobraziť všetky zamknuté (${locked.length}) ›</button>`):"");
     $("c-achN").textContent=got.length+"/"+L.length}
   const order={l:0,r:1,u:2,c:3};
   if(typeof renderCards==="function"){renderCards();renderShow()}
@@ -1502,5 +1508,5 @@ if($("b-src"))$("b-src").onclick=()=>{haptic(8);fetchPlanes(true).then(srcRender
 HOOKS.view.push(v=>{if(v==="col")srcRender()});setInterval(()=>{if(S.view==="col"&&$("settings")&&$("settings").open)srcRender()},5000);
 
 // ťuk na odznak: ako ho získať / kedy si ho získal
-$("c-ach")&&$("c-ach").addEventListener("click",e=>{const d=e.target.closest("[data-ach]");if(!d)return;const x=ACH.find(q=>q.id===d.dataset.ach);if(!x)return;haptic(6);
+$("c-ach")&&$("c-ach").addEventListener("click",e=>{if(e.target.closest("[data-ach-all]")){S.achAll=true;haptic(6);renderCol();return}const d=e.target.closest("[data-ach]");if(!d)return;const x=ACH.find(q=>q.id===d.dataset.ach);if(!x)return;haptic(6);
   toast(x.i+" "+x.n,COL.ach[x.id]?"Získaný "+new Date(COL.ach[x.id]).toLocaleDateString("sk-SK"):(x.h||"Zatiaľ zamknutý"))});

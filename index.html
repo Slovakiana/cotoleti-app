@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=152">
-<link rel="stylesheet" href="lib/app.css?v=152">
-<link rel="stylesheet" href="lib/journal.css?v=152">
-<link rel="stylesheet" href="lib/experience.css?v=152">
-<link rel="stylesheet" href="lib/brand.css?v=152">
+<link rel="stylesheet" href="lib/tokens.css?v=153">
+<link rel="stylesheet" href="lib/app.css?v=153">
+<link rel="stylesheet" href="lib/journal.css?v=153">
+<link rel="stylesheet" href="lib/experience.css?v=153">
+<link rel="stylesheet" href="lib/brand.css?v=153">
 </head>
 <body>
 <div id="bg"></div>
@@ -187,6 +187,13 @@
         <button class="chip glass" type="button" id="b-installX" aria-label="Zavrieť ponuku inštalácie">✕</button>
       </div>
     </div>
+  <details class="more glass collectionGroup dailyGoal" id="dailyBox">
+    <summary class="collectionRow"><span>Cieľ dňa</span><small id="d-streak"></small></summary>
+
+    <div id="monthlyChallenge"></div>
+    <div id="stampBox"></div>
+    <div id="d-list" style="margin-top:6px"></div>
+  </details>
 
   <section class="glass" id="trackCard">
     <div class="kick"><span id="trKick">Sleduješ let</span><span class="sp"></span><button id="trClose" aria-label="Prestať sledovať" style="font-size:calc(18px*var(--fs,1));color:var(--mut)">✕</button></div>
@@ -288,7 +295,7 @@
       <div><h2 id="spotterIdentityName">Môj profil</h2><p id="spotterIdentityTitle"></p></div>
     </div>
     <dl class="spotterStats">
-      <div><dt>Overené typy</dt><dd id="spotterTypes">0</dd></div>
+      <div><dt>Typy <small id="spotterVerified"></small></dt><dd id="spotterTypes">0</dd></div>
       <div><dt>Pečiatky krajín</dt><dd id="spotterCountries">0</dd></div>
       <div><dt>Odznaky</dt><dd id="spotterBadges">0</dd></div>
     </dl>
@@ -309,38 +316,31 @@
     <div class="lookSub" id="c-next"></div>
     <div class="lookSub" id="c-season"></div>
     <div class="seenBox" id="c-seen" hidden></div>
-    <div class="st3b">
-      <div><b id="c-n">0</b><span>stretnutí</span></div>
-      <button type="button" class="collectionStat" aria-label="Typy lietadiel – zobraziť v Atlase"><b id="c-t">0</b><span>typov</span></button>
+    <div class="st3b st2">
+      <div hidden><b id="c-n">0</b><span>stretnutí</span></div>
+      <button type="button" class="collectionStat" hidden aria-label="Typy lietadiel – zobraziť v Atlase"><b id="c-t">0</b><span>typov</span></button>
       <button type="button" class="collectionStat" aria-label="Vzácne typy – zobraziť v Atlase"><b id="c-r">0</b><span>vzácnych</span></button>
+      <button class="mileBtn collectionStat" id="b-miles" aria-label="Míle – obchod"><b id="c-miles">0</b><span><span id="c-milesL">míľ</span> · obchod ›</span></button>
     </div>
-    <button class="mileBtn" id="b-miles">✈ <b id="c-miles">0</b> <span id="c-milesL">míľ</span> · obchod</button>
     <button class="wrapBtn yearBtn" id="b-year" hidden>🇸🇰 Slovensko <span id="yearY"></span> na oblohe</button>
   </details>
-  <details class="more glass collectionGroup hangarFixed dailyGoal" id="dailyBox" open>
-    <summary class="collectionRow"><span>Cieľ dňa</span><small id="d-streak"></small></summary>
-  <section class="card glass huntHome" id="huntHome" data-state="empty" hidden aria-label="Osobný cieľ – lietadlo">
-    <div class="huntHomeTitle" id="huntHomeTitle">Vyber si vysnívanú kartičku</div>
-    <p class="huntHomeDetail" id="huntHomeDetail">V Atlase vyber typ lietadla, po ktorom pátraš.</p>
-    <button class="huntHomeGo" type="button" id="huntHomeGo">🃏 Vyber v Atlase</button>
-  </section>
   <section class="card glass adventCard" id="adventCard" hidden aria-labelledby="adventTitle">
     <h2 class="compPulseTitle" id="adventTitle">🕯️ Adventný kalendár</h2>
     <p class="compPulseDetail" id="adventTxt">Zamávaj dnes lietadlu a otvor okienko.</p>
     <div class="adventGrid" id="adventGrid"></div>
   </section>
-
-    <div id="monthlyChallenge"></div>
-    <div id="stampBox"></div>
-    <div id="d-list" style="margin-top:6px"></div>
-  </details>
+  <section class="card glass huntHome" id="huntHome" data-state="empty" hidden aria-label="Osobný cieľ – lietadlo">
+    <div class="huntHomeTitle" id="huntHomeTitle">Vyber si vysnívanú kartičku</div>
+    <p class="huntHomeDetail" id="huntHomeDetail">V Atlase vyber typ lietadla, po ktorom pátraš.</p>
+    <button class="huntHomeGo" type="button" id="huntHomeGo">🃏 Vyber v Atlase</button>
+  </section>
   <div class="collectionLayout">
   <div class="hangarCol">
   <div class="hangarTabs" role="tablist" aria-label="Zbierka">
     <button type="button" role="tab" data-htab="cards" aria-selected="true">Kartičky</button>
-    <button type="button" role="tab" data-htab="al" aria-selected="false">Aerolinky</button>
+    <button type="button" role="tab" data-htab="spec" aria-selected="false">Sady</button>
     <button type="button" role="tab" data-htab="ach" aria-selected="false">Odznaky</button>
-    <button type="button" role="tab" data-htab="spec" aria-selected="false">Špeciálne</button>
+    <button type="button" role="tab" data-htab="al" aria-selected="false">Aerolinky</button>
   </div>
   <section class="card glass" id="atlasSection">
     <div class="lbl"><span>🃏 Atlas oblohy · Séria 1</span><span id="c-cardsN"></span></div>
@@ -676,32 +676,32 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=152"></script>
-<script src="js/ui.js?v=152"></script>
-<script src="js/ar.js?v=152"></script>
-<script src="js/space.js?v=152"></script>
-<script src="js/weather.js?v=152"></script>
-<script src="js/extras.js?v=152"></script>
-<script src="js/account.js?v=152"></script>
-<script src="js/social.js?v=152"></script>
-<script src="js/atlas.js?v=152"></script>
-<script src="js/wrapped.js?v=152"></script>
-<script src="js/push.js?v=152"></script>
-<script src="js/track.js?v=152"></script>
-<script src="js/towns.js?v=152"></script>
-<script src="js/catalog.js?v=152"></script>
-<script src="js/cards.js?v=152"></script>
-<script src="js/journal.js?v=152"></script>
-<script src="js/mail.js?v=152"></script>
-<script src="js/golden.js?v=152"></script>
-<script src="js/teams.js?v=152"></script>
-<script src="js/duel.js?v=152"></script>
-<script src="js/sound.js?v=152"></script>
-<script src="js/santa.js?v=152"></script>
-<script src="js/brand.js?v=152"></script>
-<script src="js/moment.js?v=152"></script>
-<script src="js/game.js?v=152"></script>
-<script src="js/avgeek.js?v=152"></script>
-<script src="js/main.js?v=152"></script>
+<script src="js/core.js?v=153"></script>
+<script src="js/ui.js?v=153"></script>
+<script src="js/ar.js?v=153"></script>
+<script src="js/space.js?v=153"></script>
+<script src="js/weather.js?v=153"></script>
+<script src="js/extras.js?v=153"></script>
+<script src="js/account.js?v=153"></script>
+<script src="js/social.js?v=153"></script>
+<script src="js/atlas.js?v=153"></script>
+<script src="js/wrapped.js?v=153"></script>
+<script src="js/push.js?v=153"></script>
+<script src="js/track.js?v=153"></script>
+<script src="js/towns.js?v=153"></script>
+<script src="js/catalog.js?v=153"></script>
+<script src="js/cards.js?v=153"></script>
+<script src="js/journal.js?v=153"></script>
+<script src="js/mail.js?v=153"></script>
+<script src="js/golden.js?v=153"></script>
+<script src="js/teams.js?v=153"></script>
+<script src="js/duel.js?v=153"></script>
+<script src="js/sound.js?v=153"></script>
+<script src="js/santa.js?v=153"></script>
+<script src="js/brand.js?v=153"></script>
+<script src="js/moment.js?v=153"></script>
+<script src="js/game.js?v=153"></script>
+<script src="js/avgeek.js?v=153"></script>
+<script src="js/main.js?v=153"></script>
 </body>
 </html>

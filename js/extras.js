@@ -241,7 +241,7 @@ HOOKS.caught.push((a,r,{upgrading})=>{
 function renderDaily(){
   const D=dailyEnsure(),n=D.ids.filter(i=>D.done[i]).length;
   const L=streakLive();
-  $("dailyTxt").textContent=`🎯 Dnešné výzvy ${n}/3`+(L.n?` · 🔥 ${L.n}`:"")+(n===3?" ✅":"");
+  $("dailyTxt").textContent=`🎯 Dnešné výzvy ${n}/3`+(L.n?` · 🔥 ${L.n}`:"")+(n===3?" ✅":"")+" ›";
   // v hlavičke len krátky údaj, podrobnosti a pečiatky pod ňou (nie v riadku nadpisu)
   $("d-streak").textContent=L.st==="repair"?"🔧 "+L.n:L.n?"🔥 "+L.n+((D.freeze|0)?" · ❄️ "+D.freeze:""):"";streakChip();
   $("stampBox").innerHTML=(L.st==="repair"?`<div class="stNext">🔧 Séria ${L.n} ${pl(L.n,"deň","dni","dní")} sa dá zachrániť – dnes zamávaj 2 lietadlám</div>`:L.n?`<div class="stNext">🔥 ${L.n} ${pl(L.n,"deň","dni","dní")} v rade${nextMs(L.n)?" · "+nextMs(L.n):""}</div>`:"")+stampsHTML(D);
