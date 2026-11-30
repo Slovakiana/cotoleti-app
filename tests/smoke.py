@@ -138,7 +138,11 @@ def home_regressions(browser, errors):
         assert page.evaluate("AR.stream === null && $('arVid').srcObject === null")
         assert page.evaluate("document.activeElement.id") == "b-ar"
         page.keyboard.press("Enter")
-        page.wait_for_function("() => cameraRequests.length === 2")
+        try:
+            page.wait_for_function("() => cameraRequests.length === 2", timeout=8000)
+        except Exception:
+            print("DIAG arFlip:", page.evaluate("() => ({req: cameraRequests.length, on: $('ar').classList.contains('on'), act: document.activeElement && document.activeElement.id, dialog: !!document.querySelector('dialog[open]'), top: activeOverlay() && activeOverlay().id})"), errors[-5:])
+            raise
         page.locator("#arFlip").click()
         page.wait_for_function("() => cameraRequests.length === 3")
         page.evaluate("finishCamera(2); finishCamera(1)")
