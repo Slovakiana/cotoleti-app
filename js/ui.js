@@ -859,7 +859,17 @@ function closeOnb(){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   bindOri();
 }
-$("go").onclick=()=>{closeOnb();ev("onboard");LS.set("ctl_manual",false);startGps();if(S.pos)fetchPlanes(true)};
+// 📍 pred systémovou otázkou na polohu krátko vysvetliť, načo je (štatistiky: väčšina hráčov polohu odmietla)
+async function gpsPermission(){try{if(navigator.permissions){const p=await Promise.race([navigator.permissions.query({name:"geolocation"}),new Promise(r=>setTimeout(()=>r(null),800))]);if(p&&p.state)return p.state}}catch(e){}return "unknown"}
+async function locStart(){
+  if(S.pos){startGps();fetchPlanes(true);return}
+  const st=await gpsPermission();
+  if(st==="granted"||st==="denied"){startGps();return} // povolená = netreba vysvetľovať, zamietnutá = startGps ukáže mestá a návod
+  $("locM").returnFocus=$("statusPill");$("locM").classList.add("on");
+}
+$("go").onclick=()=>{closeOnb();ev("onboard");LS.set("ctl_manual",false);locStart()};
+$("locYes").onclick=()=>{$("locM").classList.remove("on");haptic(10);startGps()};
+$("locCity").onclick=()=>{$("locM").classList.remove("on");$("statusPill").onclick();toast("📍 Vyber mesto","Kedykoľvek neskôr môžeš zapnúť polohu ťuknutím na pilulku hore")};
 // kompas sa pýta až keď ho treba (ťuk na kompas / Nájdi) – nie dva systémové dialógy po sebe
 /* 📍 zmena miesta jedným ťukom na pilulku hore */
 $("statusPill").onclick=()=>{haptic(10);$("placeCities").innerHTML=CITIES.map(c=>`<button data-c="${c[0]}">${c[0]}</button>`).join("");$("placeM").classList.add("on")};
@@ -885,6 +895,7 @@ async function boot(){
   else if(LS.get("ctl_onb",0)&&state==="granted"){startGps();if(S.pos)fetchPlanes(true);bindOri()}
   else if(LS.get("ctl_onb",0)&&S.pos){startGps();fetchPlanes(true);bindOri()}
   // vracajúci sa hráč bez polohy: krátka voľba miesta namiesto celého úvodu
+  else if(LS.get("ctl_onb",0)&&state==="prompt"){setTimeout(()=>{$("locM").classList.add("on")},400)}
   else if(LS.get("ctl_onb",0)){setTimeout(()=>{$("statusPill").onclick();toast("📍 Kde si?","Zapni GPS alebo vyber mesto")},400)}
   else{$("onb").style.display="flex";onbModal()}
 }
