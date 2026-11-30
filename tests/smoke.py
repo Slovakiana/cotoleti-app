@@ -147,6 +147,12 @@ def home_regressions(browser, errors):
         try:
             page.wait_for_function("() => cameraRequests.length === 3", timeout=8000)
         except Exception:
+            print("DIAG arCam:", page.evaluate("""async () => {
+                const before = cameraRequests.length;
+                let p; try { p = arCam(); } catch (e) { return "SYNC " + e; }
+                return await Promise.race([p.then(() => "ok", e => "ERR " + (e && e.stack || e)),
+                  new Promise(r => setTimeout(() => r("pending " + before + "->" + cameraRequests.length + " status=" + $('arCameraStatus').textContent), 800))]);
+            }"""))
             print("DIAG flip:", page.evaluate("() => { const r = $('arFlip').getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return {req: cameraRequests.length, facing: AR.facing, label: $('arFlip').getAttribute('aria-label'), hit: hit && (hit.id || hit.className), rect: [r.x, r.y, r.width, r.height], vw: innerWidth, vh: innerHeight} }"), errors[-5:])
             raise
         page.evaluate("finishCamera(2); finishCamera(1)")
