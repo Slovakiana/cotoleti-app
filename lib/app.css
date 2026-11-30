@@ -376,7 +376,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--
 nav button i svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--mint)}
 /* toast dole nad lištou, čitateľný na každej oblohe */
-#toast{top:auto;bottom:calc(var(--bot) + 88px);transform:translate(-50%,40px);opacity:0;visibility:hidden;background:rgba(14,18,40,.92);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);transition:transform .32s cubic-bezier(.2,1,.3,1)}
+#toast{top:calc(var(--top) + 64px);bottom:auto;transform:translate(-50%,-40px);opacity:0;visibility:hidden;background:rgba(14,18,40,.92);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);transition:transform .32s cubic-bezier(.2,1,.3,1)}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .32s cubic-bezier(.2,1,.3,1),opacity .2s}
 /* jedna hlavná akcia: Nájdi je sekundárne sklo */
 .btn.sec{background:var(--fill-1);color:var(--txt);border:1px solid var(--gline)}
@@ -448,7 +448,6 @@ details summary{cursor:pointer}
 /* plávajúce Mávni a potiahnutie na obnovenie */
 #fabWave{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(var(--bot) + 86px);z-index:41;padding:12px 20px;border-radius:99px;background:linear-gradient(135deg,var(--c-accent-pink),var(--p-ff8a4f));color:var(--c-white);font-weight:700;font-size:calc(15px*var(--fs,1));box-shadow:0 10px 30px rgba(255,79,216,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,1,.3,1);max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0}
 #fabWave.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-body.toastOn #fabWave{opacity:0;pointer-events:none}
 #ptr{position:fixed;top:calc(var(--top) + 8px);left:50%;transform:translate(-50%,-60px);z-index:60;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(14,18,40,.9);border:1px solid var(--gline);font-size:calc(18px*var(--fs,1));transition:transform .15s}
 #ptr.spin{animation:ptrspin .8s linear infinite}@keyframes ptrspin{to{rotate:360deg}}
 .seenBox{margin-top:12px;padding:10px 12px;border-radius:16px;background:rgba(5,10,30,.28);font-size:calc(13px*var(--fs,1));line-height:1.5;color:var(--c-white)}.seenBox small{color:rgba(255,255,255,.8)}
@@ -767,6 +766,8 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 .postcardStamp{font-size:calc(48px*var(--fs,1));line-height:1}
 .postcardTo{margin:8px 0 0;color:var(--mut);font-size:calc(13px*var(--fs,1))}
 .postcardCity{font:900 calc(28px*var(--fs,1))/1.15 var(--disp);margin:4px 0 10px}
+.postcardList{list-style:none;margin:0 auto 10px;padding:0;text-align:left;display:grid;gap:6px;max-width:280px}
+.postcardList small{color:var(--mut)}
 .journalPostcards{margin:16px 12px;padding:16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--gline)}
 .journalPostcards h2{margin:0 0 8px;font-size:calc(16px*var(--fs,1))}
 .journalPostcards ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -1005,3 +1006,5 @@ body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
 .sndBand li.lead b{color:var(--c-action)}
 #b-sndRec{min-height:48px}
 #b-sndRec.on{border-color:var(--c-bad);color:var(--c-text)}
+/* tlačidlo Mávni nesmie zakryť nič: upozornenia sú hore, výsledok mávnutia nad plávajúcim aj prilepeným tlačidlom */
+body:has(#fabWave.on) #hero .waveFeedback.show,body.ui2[data-moment="nad"] #hero .waveFeedback.show{bottom:calc(var(--bot,0px) + 168px)}

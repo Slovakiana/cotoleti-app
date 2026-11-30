@@ -177,7 +177,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v147";
+const VERSION = "v148";
 const PLAYER_DATA_TABLES = [
   "wavewhy", "typeseq", "edcatch", "catches", "mayorm", "mayorhof", "heatp",
   "mission_waves", "relay_waves", "wavelog", "waveby", "maildel", "nicks",
@@ -2060,7 +2060,7 @@ export class Sky extends DurableObject {
       const b = await body(), id = cleanId(b.id), at = Math.round(num(b.at, 0));
       if (!this.row("SELECT 1 AS x FROM subs WHERE id=?", id)) return json({error: "nosub"}, 400);
       if (!(at > now && at < now + 48 * 3600e3)) return json({error: "bad"}, 400);
-      if ((this.row("SELECT COUNT(*) AS c FROM reminders WHERE id=?", id) || {c: 0}).c >= 5) return json({error: "rate"}, 429);
+      if (b.kind !== "post" && (this.row("SELECT COUNT(*) AS c FROM reminders WHERE id=?", id) || {c: 0}).c >= 5) return json({error: "rate"}, 429);
       const nm = b.kind === "css" ? "Čínska stanica Tiangong" : "ISS";
       const dir = String(b.dir || "").replace(/[^a-záäčďéíĺľňóôŕšťúýž -]/gi, "").slice(0, 20), mx = Math.max(10, Math.min(90, Math.round(num(b.max, 30))));
       if (b.kind === "soon") {
@@ -2072,6 +2072,22 @@ export class Sky extends DurableObject {
       if (b.kind === "post") {
         // 📮 pohľadnica z cieľa: upozornenie, keď zamávané lietadlo pristane
         const dest = cleanName(String(b.dest || ""), 40) || "cieľa", call = String(b.call || "").replace(/[^A-Z0-9]/gi, "").slice(0, 10);
+        // viac pohľadníc = jedno súhrnné upozornenie (pri neskoršom pristátí), nie séria správ
+        const prev = this.sql.exec("SELECT at, title, body FROM reminders WHERE id=? AND title LIKE '📮%'", id).toArray();
+        if (prev.length) {
+          const cities = [];
+          for (const r of prev) {
+            const one = /^📮 Pohľadnica z mesta (.+)$/.exec(r.title), many = /pristáli v mestách: (.+?)\. Pozri/.exec(r.body);
+            if (one) cities.push(one[1]); else if (many) cities.push(...many[1].split(", "));
+          }
+          if (!cities.includes(dest)) cities.push(dest);
+          const last = Math.max(at, ...prev.map(r => r.at));
+          for (const r of prev) this.sql.exec("DELETE FROM reminders WHERE id=? AND at=?", id, r.at);
+          const shown = cities.slice(0, 5).join(", ") + (cities.length > 5 ? " a ďalších " + (cities.length - 5) : "");
+          this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, last, `📮 Pohľadnice z ${cities.length} miest`,
+            `Lietadlá, ktorým si zamával(a), pristáli v mestách: ${shown}. Pozri si pohľadnice v appke.`);
+          return json({ok: true});
+        }
         this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, `📮 Pohľadnica z mesta ${dest}`, `Lietadlo ${call || ""}, ktorému si zamával(a), práve pristálo. Pozri si pohľadnicu v appke.`);
         return json({ok: true});
       }

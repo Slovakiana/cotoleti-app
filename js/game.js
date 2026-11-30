@@ -195,12 +195,23 @@ function flagOf(cc){return /^[A-Z]{2}$/.test(cc||"")?String.fromCodePoint(...[..
 function postcardShow(){
   const due=postcardDue();if(!due.length||document.querySelector(".modal.on"))return;
   const m=$("postcardM");if(!m)return;
-  const p=due[0];
-  $("postcardBody").innerHTML=`<div class="postcardFace"><div class="postcardStamp" aria-hidden="true">${flagOf(p.dc)}</div>
+  const time=t=>new Date(t).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Bratislava"});
+  if(due.length===1){const p=due[0];
+    $("postcardBody").innerHTML=`<div class="postcardFace"><div class="postcardStamp" aria-hidden="true">${flagOf(p.dc)}</div>
     <p class="postcardTo">Pozdrav z mesta</p><h2 class="postcardCity">${gameEsc(p.dest)}</h2>
-    <p>Lietadlo <b>${gameEsc(p.call)}</b>${p.ty&&CAT[p.ty]?" ("+gameEsc(CAT[p.ty].name)+")":""}, ktorému si zamával(a) o ${new Date(p.t).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Bratislava"})}, už pristálo.</p>
-    <p class="lookSub">Pohľadnicu nájdeš v Denníku.${due.length>1?" Čaká ťa ešte "+(due.length-1)+" ďalšia.":""}</p></div>`;
-  p.seen=Date.now();COL.postN=(COL.postN|0)+1;LS.set("ctl_col",COL);
+    <p>Lietadlo <b>${gameEsc(p.call)}</b>${p.ty&&CAT[p.ty]?" ("+gameEsc(CAT[p.ty].name)+")":""}, ktorému si zamával(a) o ${time(p.t)}, už pristálo.</p>
+    <p class="lookSub">Pohľadnicu nájdeš v Denníku.</p></div>`;
+  }else{
+    // viac pohľadníc naraz (napr. po otvorení appky): jeden súhrn namiesto série okien
+    const cities=[...new Map(due.map(p=>[p.dest,p])).values()];
+    $("postcardBody").innerHTML=`<div class="postcardFace"><div class="postcardStamp" aria-hidden="true">📮</div>
+    <p class="postcardTo">Pozdravy z ${due.length} miest</p><h2 class="postcardCity">Tvoje lietadlá pristáli</h2>
+    <ul class="postcardList">${cities.slice(0,6).map(p=>`<li><span aria-hidden="true">${flagOf(p.dc)}</span> <b>${gameEsc(p.dest)}</b> <small>${gameEsc(p.call)}</small></li>`).join("")}</ul>
+    ${cities.length>6?`<p class="lookSub">a ďalšie ${cities.length-6}</p>`:""}
+    <p class="lookSub">Všetky pohľadnice nájdeš v Denníku.</p></div>`;
+  }
+  const now=Date.now();for(const p of due)p.seen=now;
+  COL.postN=(COL.postN|0)+due.length;LS.set("ctl_col",COL);
   if(COL.postN>=10)grantAch("postman");
   m.returnFocus=document.activeElement;m.classList.add("on");$("postcardClose").focus();
   ping("r");
@@ -212,7 +223,7 @@ function postcardJournal(){
   box.hidden=!list.length;
   box.innerHTML=list.length?`<h2>📮 Pohľadnice</h2><ul>${list.map(p=>`<li><span aria-hidden="true">${flagOf(p.dc)}</span><b>${gameEsc(p.dest)}</b><small>${gameEsc(p.call)} · ${new Date(p.at).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"})}</small></li>`).join("")}</ul>`:"";
 }
-$("postcardClose")&&($("postcardClose").onclick=()=>{closeModal($("postcardM"));setTimeout(postcardShow,600)});
+$("postcardClose")&&($("postcardClose").onclick=()=>closeModal($("postcardM")));
 HOOKS.view.push(v=>{if(v==="journal")postcardJournal();if(v==="now")setTimeout(postcardShow,1500)});
 setTimeout(postcardShow,4000);setInterval(()=>{if(!document.hidden&&S.view==="now")postcardShow()},60000);
 
