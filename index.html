@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=155">
-<link rel="stylesheet" href="lib/app.css?v=155">
-<link rel="stylesheet" href="lib/journal.css?v=155">
-<link rel="stylesheet" href="lib/experience.css?v=155">
-<link rel="stylesheet" href="lib/brand.css?v=155">
+<link rel="stylesheet" href="lib/tokens.css?v=156">
+<link rel="stylesheet" href="lib/app.css?v=156">
+<link rel="stylesheet" href="lib/journal.css?v=156">
+<link rel="stylesheet" href="lib/experience.css?v=156">
+<link rel="stylesheet" href="lib/brand.css?v=156">
 </head>
 <body>
 <div id="bg"></div>
@@ -391,7 +391,6 @@
   <details class="more glass collectionGroup" id="community">
     <summary class="collectionRow"><span>Liga a misia</span></summary>
     <div class="live" id="liveLine"></div>
-    <div class="trActs"><button class="p" id="b-cduel">⚔️ Súboj kartičiek</button></div>
     <div class="lookSub" id="famScore" style="text-align:center"></div>
   <section class="card glass compPulse" id="compPulse" hidden aria-label="Tvoja týždenná súťaž">
     <div class="compPulseEyebrow" id="compPulseEyebrow">🏅 Tvoja týždenná liga</div>
@@ -440,7 +439,7 @@
   </section>
   </details>
   <details class="more glass collectionGroup" id="friendsBox">
-  <summary class="collectionRow"><span>Hraj s kamarátmi</span></summary>
+  <summary class="collectionRow"><span>Hraj s ostatnými</span><small>kamaráti · tím · súboje</small></summary>
   <div class="lookSub" id="invCount" style="text-align:center;margin:6px 0" hidden></div>
   <section class="card"><div class="lbl"><span>👯 Moji kamaráti</span></div><p class="lookSub" id="frStatus" role="status"></p><button class="ghost" type="button" id="frRetry" hidden>Skúsiť znova</button><div id="frList" style="margin-top:6px"><div class="lookSub">Načítavam…</div></div></section>
   <section class="card" id="teamCard">
@@ -451,6 +450,11 @@
     <div class="lbl"><span>⚔️ Súboj s kamarátom</span></div>
     <div id="duel"><div class="lookSub" style="margin-top:8px">Pošli kamarátovi výzvu. Keď otvorí odkaz, uvidí tvoje skóre.</div></div>
     <div class="acts"><button class="btn pri" id="b-duel">⚔️ Vyzvi kamaráta</button></div>
+  </section>
+  <section class="card">
+    <div class="lbl"><span>🃏 Súboj kartičiek</span></div>
+    <div class="lookSub" style="margin-top:8px">Porovnaj svoje kartičky s náhodným súperom.</div>
+    <div class="acts"><button class="btn sec" id="b-cduel">⚔️ Súboj kartičiek</button></div>
   </section>
   </details>
   </section>
@@ -702,32 +706,32 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=155"></script>
-<script src="js/ui.js?v=155"></script>
-<script src="js/ar.js?v=155"></script>
-<script src="js/space.js?v=155"></script>
-<script src="js/weather.js?v=155"></script>
-<script src="js/extras.js?v=155"></script>
-<script src="js/account.js?v=155"></script>
-<script src="js/social.js?v=155"></script>
-<script src="js/atlas.js?v=155"></script>
-<script src="js/wrapped.js?v=155"></script>
-<script src="js/push.js?v=155"></script>
-<script src="js/track.js?v=155"></script>
-<script src="js/towns.js?v=155"></script>
-<script src="js/catalog.js?v=155"></script>
-<script src="js/cards.js?v=155"></script>
-<script src="js/journal.js?v=155"></script>
-<script src="js/mail.js?v=155"></script>
-<script src="js/golden.js?v=155"></script>
-<script src="js/teams.js?v=155"></script>
-<script src="js/duel.js?v=155"></script>
-<script src="js/sound.js?v=155"></script>
-<script src="js/santa.js?v=155"></script>
-<script src="js/brand.js?v=155"></script>
-<script src="js/moment.js?v=155"></script>
-<script src="js/game.js?v=155"></script>
-<script src="js/avgeek.js?v=155"></script>
-<script src="js/main.js?v=155"></script>
+<script src="js/core.js?v=156"></script>
+<script src="js/ui.js?v=156"></script>
+<script src="js/ar.js?v=156"></script>
+<script src="js/space.js?v=156"></script>
+<script src="js/weather.js?v=156"></script>
+<script src="js/extras.js?v=156"></script>
+<script src="js/account.js?v=156"></script>
+<script src="js/social.js?v=156"></script>
+<script src="js/atlas.js?v=156"></script>
+<script src="js/wrapped.js?v=156"></script>
+<script src="js/push.js?v=156"></script>
+<script src="js/track.js?v=156"></script>
+<script src="js/towns.js?v=156"></script>
+<script src="js/catalog.js?v=156"></script>
+<script src="js/cards.js?v=156"></script>
+<script src="js/journal.js?v=156"></script>
+<script src="js/mail.js?v=156"></script>
+<script src="js/golden.js?v=156"></script>
+<script src="js/teams.js?v=156"></script>
+<script src="js/duel.js?v=156"></script>
+<script src="js/sound.js?v=156"></script>
+<script src="js/santa.js?v=156"></script>
+<script src="js/brand.js?v=156"></script>
+<script src="js/moment.js?v=156"></script>
+<script src="js/game.js?v=156"></script>
+<script src="js/avgeek.js?v=156"></script>
+<script src="js/main.js?v=156"></script>
 </body>
 </html>

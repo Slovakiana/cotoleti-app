@@ -377,3 +377,42 @@ async function soonArm(){
 }
 {const sub=document.querySelector("#hero .sub");if(sub&&!$("b-soon")){const b=document.createElement("button");b.type="button";b.id="b-soon";b.className="soonBtn";b.hidden=true;b.onclick=soonArm;(($("ritualLine")||sub)).after(b)}}
 for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>soonRender());
+
+/* ---------- 8 Prvý deň: jednoduchšia appka a dôvod vrátiť sa zajtra (štatistiky 30. 11.: 65 % hráčov prišlo len raz) ---------- */
+const NEWBIE_CARDS=3;
+function ownedTypeCount(){return Object.entries(COL.types||{}).filter(([k,v])=>k!=="?"&&v&&v.n).length}
+// kým hráč nemá 3 kartičky, appka ukáže len radar, Mávni a zbierku (Denník, výzvy a ligy sa odomknú potom)
+// automatické testy (Playwright) dostanú celú appku, aby mohli preklikať všetky časti
+function newbieOn(){return !navigator.webdriver&&ownedTypeCount()<NEWBIE_CARDS}
+let newbieWas=null;
+function newbieApply(){
+  const on=newbieOn();document.body.classList.toggle("newbie",on);
+  let hint=$("newbieHint");
+  if(on){
+    if(!hint){hint=document.createElement("p");hint.id="newbieHint";hint.className="newbieHint";document.querySelector("#v-col .collectionLayout")?.before(hint)}
+    const n=ownedTypeCount();hint.textContent=`🔓 Denník, denné výzvy, ligy a odznaky sa odomknú po ${NEWBIE_CARDS} kartičkách (máš ${n}/${NEWBIE_CARDS}).`;
+  }
+  if(newbieWas===true&&!on)setTimeout(()=>toast("🔓 Odomkol(a) si celú appku!","Pribudol Denník, denné výzvy, ligy a odznaky"),2500);
+  newbieWas=on;
+}
+newbieApply();HOOKS.caught.push(()=>setTimeout(newbieApply,300));HOOKS.view.push(()=>newbieApply());
+
+// „Zajtra ťa čaká…“ – v prvý deň po prvej kartičke krátka karta s dôvodmi prísť zajtra
+function tomorrowReasons(){
+  const out=[],now=new Date(),m=now.getMonth()+1,d=now.getDate();
+  if(m===12&&d<24)out.push(["🕯️",`Ďalšie okienko adventného kalendára (${d+1}. 12.)`]);
+  out.push(["🔥","Druhý deň v rade – začne sa tvoja séria"]);
+  const today=dayKey(),miss=new Set((S.list||[]).filter(a=>a.type&&!(COL.types[a.type]&&COL.types[a.type].n)).map(a=>a.type));
+  if(miss.size)out.push(["🃏",`Dnes nad tebou letelo ${miss.size} ${pl(miss.size,"lietadlo","lietadlá","lietadiel")}, ktoré ešte nemáš v zbierke`]);
+  try{const q=typeof tomorrowIds==="function"&&DAILY_POOL.find(x=>x.id===tomorrowIds()[0]);if(q)out.push([q.i,"Zajtrajšia výzva: "+q.n])}catch(e){}
+  return out.slice(0,4);
+}
+function tomorrowShow(){
+  const first=LS.get("ctl_first",0);
+  if(!first||SKD.format(new Date(first))!==dayKey()||!COL.n||LS.get("ctl_tomorrowSeen","")===dayKey()||S.view!=="now"){$("tomorrowCard")?.remove();return}
+  let c=$("tomorrowCard");
+  if(!c){c=document.createElement("section");c.id="tomorrowCard";c.className="card glass tomorrowCard";c.setAttribute("aria-labelledby","tomorrowT");document.querySelector("#v-now .chips")?.after(c)}
+  c.innerHTML=`<button type="button" class="fbClose" data-tomorrow-x aria-label="Zavrieť">×</button><h2 id="tomorrowT">🌅 Zajtra ťa čaká</h2><ul>${tomorrowReasons().map(([i,t])=>`<li><span aria-hidden="true">${i}</span> ${gameEsc(t)}</li>`).join("")}</ul>`;
+}
+document.addEventListener("click",e=>{if(e.target.closest("[data-tomorrow-x]")){LS.set("ctl_tomorrowSeen",dayKey());$("tomorrowCard")?.remove()}});
+HOOKS.caught.push(()=>setTimeout(tomorrowShow,6000));HOOKS.view.push(v=>{if(v==="now")setTimeout(tomorrowShow,400)});setTimeout(tomorrowShow,5000);
