@@ -254,7 +254,7 @@ function skyLockEnable(){
     $("hudWave").onclick=()=>{const w=$("b-wave");if(w&&!w.disabled)w.click()};
     $("hudClose").onclick=()=>{AVG.hud=false;AVG.hudOffT=Date.now();hudRender()};
   }
-  setInterval(()=>{if(AVG.hud||!$("skyHud").hidden)hudRender()},100);
+  setInterval(()=>{if(!document.hidden&&(AVG.hud||!$("skyHud").hidden))hudRender()},100);
   // Sky-Lock sa zapne pri prvom ťuknutí na kompas alebo cez tlačidlo v hrdinovi
   $("compass")?.addEventListener("click",skyLockEnable);
 }

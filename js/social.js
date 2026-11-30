@@ -187,7 +187,7 @@ function socRender(){
     if(typeof refreshAtlasRank==="function"&&(S.view==="now"||S.view==="col"))refreshAtlasRank();
   }
   waveInfo(S.top);
-  if(D&&HOOKS.social)HOOKS.social.forEach(f=>{try{f(D)}catch(e){console.error(e)}});
+  if(D&&HOOKS.social)HOOKS.social.forEach(f=>{try{f(D)}catch(e){softFail("hook",e)}});
 }
 let LG="k";let LG_ATLAS_SCOPE="region";
 // počet obyvateľov krajov (približne, ŠÚ SR 2024) – pre derby na obyvateľa
@@ -726,7 +726,7 @@ async function flushWq(){
             if(card.n)special="Lesklá kartička";
           }
           if(j.ed&&edAdd(type,j.ed)&&card?.n)special=special||j.ed.n;
-          if(!j.dup)try{waveRewards(j,{hex:b.hex,type})}catch(e){}
+          if(!j.dup)try{waveRewards(j,{hex:b.hex,type})}catch(e){softFail("wave",e)}
           LS.set("ctl_col",COL);
           if(!lsFlush()){retry=30000;break}
         }
@@ -769,7 +769,7 @@ async function syncCards(){
     // ✨ lesklé a 📅 edície zo servera – len pridáva, nič neuberá
     for(const ty of j.sh||[]){const v=COL.types[ty];if(v&&!v.shiny){v.shiny=Date.now();ch=1}}
     for(const [id,n,no,ty] of j.ed||[])if(edAdd(ty,{id,n,no}))ch=1;
-    if(ch){LS.set("ctl_col",COL);if(S.view==="col")renderCol()}}catch(e){}
+    if(ch){LS.set("ctl_col",COL);if(S.view==="col")renderCol()}}catch(e){softFail("sync",e)}
 }
 setTimeout(syncCards,4000);HOOKS.view.push(v=>{if(v==="col")syncCards()});
 // Pri otvorení ešte pred ďalšími hernými požiadavkami, a po návrate zo spánku,

@@ -1,9 +1,18 @@
 "use strict";
+// adresa servera appky – jediné miesto, ktoré treba zmeniť pri vlastnej doméne
+const DEFAULT_PROXY="https://cotoleti-app.radovan-kudela.workers.dev";
 // QA-05: prvý pád appky v relácii nahlás anonymne (len súbor a riadok nášho skriptu)
 {let sent=false;const rep=(file,line)=>{if(sent)return;const m=String(file||"").match(/\/js\/([a-z]{2,12})\.js/);if(!m)return;sent=true;
-  try{navigator.sendBeacon&&navigator.sendBeacon("https://cotoleti-app.radovan-kudela.workers.dev/api/err",JSON.stringify({m:"runtime "+m[1]+".js:"+(line|0)}))}catch(e){}};
+  try{navigator.sendBeacon&&navigator.sendBeacon(DEFAULT_PROXY+"/api/err",JSON.stringify({m:"runtime "+m[1]+".js:"+(line|0)}))}catch(e){}};
   addEventListener("error",e=>rep(e.filename,e.lineno));
   addEventListener("unhandledrejection",e=>{const st=String(e.reason&&e.reason.stack||"");const m=st.match(/(\/js\/[a-z]{2,12}\.js)[^:]*:(\d+)/);if(m)rep(m[1],m[2])})}
+// Tichá chyba v dôležitej ceste (radar, uloženie, mávnutie, doplnky): appka beží ďalej, ale server sa to dozvie.
+// Raz za reláciu pre každú oblasť, len oblasť + súbor a riadok nášho skriptu (žiadny text chyby ani údaje hráča).
+const SOFT_SENT=new Set();
+function softFail(area,e){try{console.warn(e)}catch(x){}
+  if(SOFT_SENT.has(area)||!/^[a-z]{2,8}$/.test(area))return;SOFT_SENT.add(area);
+  const m=String(e&&e.stack||"").match(/\/js\/([a-z]{2,12})\.js[^:]*:(\d{1,5})/);
+  try{navigator.sendBeacon&&navigator.sendBeacon(DEFAULT_PROXY+"/api/err",JSON.stringify({m:"soft "+area+(m?" "+m[1]+".js:"+m[2]:"")}))}catch(x){}}
 
 /* ============ základy ============ */
 const $=id=>document.getElementById(id);
@@ -69,7 +78,7 @@ addEventListener("storage",event=>{
 
 function lsWrite(k,s){if(!storageCurrent())return false;try{localStorage.setItem(k,s);return true}catch(e){
   try{const L=JSON.parse(localStorage.getItem("ctl_log")||"[]");if(Array.isArray(L)&&L.length>50)localStorage.setItem("ctl_log",JSON.stringify(L.slice(-Math.floor(L.length/2))));localStorage.removeItem("ctl_seenT");localStorage.removeItem("ctl_seen")}catch(x){}
-  try{localStorage.setItem(k,s);return true}catch(x){try{navigator.sendBeacon&&navigator.sendBeacon("https://cotoleti-app.radovan-kudela.workers.dev/api/err",JSON.stringify({m:"quota "+k+" "+s.length}))}catch(y){}
+  try{localStorage.setItem(k,s);return true}catch(x){try{navigator.sendBeacon&&navigator.sendBeacon(DEFAULT_PROXY+"/api/err",JSON.stringify({m:"quota "+k+" "+s.length}))}catch(y){}
     if(!lsWrite.warned){lsWrite.warned=1;setTimeout(()=>typeof toast==="function"&&toast("⚠️ Pamäť mobilu je plná","Stretnutie sa nemuselo uložiť – uvoľni miesto v Safari"),500)}return false}}}
 const sameCollectionValue=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 const collectionObject=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
@@ -127,7 +136,7 @@ function lsFlush(){
   if(!storageCurrent()&&LSP.size)return false;
   for(const [key,value] of LSP){
     try{if(key==="ctl_col"?flushCollection(value):lsWrite(key,value))LSP.delete(key)}
-    catch(e){}
+    catch(e){softFail("save",e)}
   }
   return !LSP.size;
 }
@@ -339,7 +348,6 @@ const SOURCES=[
   {name:"Čo to letí",url:(la,lo,r)=>`${MYPROXY}/api/planes?lat=${la}&lon=${lo}&r=${Math.min(60,r)}`}
 ];
 // Vlastný sprostredkovací server (Cloudflare Worker) – najspoľahlivejšia cesta
-const DEFAULT_PROXY="https://cotoleti-app.radovan-kudela.workers.dev";
 const MYPROXY=DEFAULT_PROXY;
 // odkazy na zdieľanie idú cez server -> pekný náhľad v Messengeri/WhatsAppe, potom presmerujú do appky
 // r= kto zdieľal (anonymné verejné id) -> meriame, ako sa appka šíri
@@ -700,7 +708,7 @@ function tryCatch(a){
     if(c.al){v.al=v.al||{};v.al[c.al]=(v.al[c.al]||0)+1}
     if(/^OM-/.test(c.reg)){COL.om=COL.om||{};COL.om[c.reg]=COL.om[c.reg]||Date.now()}
     const ks=Object.keys(COL.cx);if(ks.length>4000)ks.sort((x,y)=>COL.cx[x].t-COL.cx[y].t).slice(0,ks.length-4000).forEach(k=>delete COL.cx[k]);
-  }catch(e){}
+  }catch(e){softFail("catch",e)}
   const prevLvl=lvlOf(COL.pts-(upgrading?0:pts));
   const newAch=ACH.filter(x=>{if(COL.ach[x.id])return false;try{return !!x.c(a)}catch(e){return false}});newAch.forEach(x=>COL.ach[x.id]=Date.now());
   LS.set("ctl_col",COL);
@@ -714,7 +722,7 @@ function tryCatch(a){
   else toast(T,Sub,RAR[r].col);
   if(r!=="c"||newAch.length||newType)confetti(r==="l"?120:r==="e"?80:40);
   ping(r);
-  HOOKS.caught.forEach(f=>{try{f(a,r,{upgrading,at})}catch(e){console.error(e)}});
+  HOOKS.caught.forEach(f=>{try{f(a,r,{upgrading,at})}catch(e){softFail("hook",e)}});
   if(S.view==="col")renderCol();
   if(S.view==="journal")renderJournal();
 }

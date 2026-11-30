@@ -5,6 +5,8 @@
 - Rýchla kontrola v Safari: `https://cotoleti-app.radovan-kudela.workers.dev/api/health`
   - `"ok":true` – server aj minútový časovač bežia
   - `radar.ageSec` je vek uloženej regionálnej snímky. Pri neaktívnom radare môže byť vyšší. Čerstvosť pri otvorení overí požiadavka na `/api/planes?lat=48.7&lon=19.5&r=40`.
+  - `load` (od v145) je záťaž servera za posledných 5 minút: `perMin` požiadaviek za minútu, `avgMs` priemerný a `maxMs` najdlhší čas odpovede, `slowPerMin` odpovede nad 1 s. Ak je `avgMs` trvalo nad 300 alebo `slowPerMin` nad 10, server nestíha – napíš Claudovi. Po reštarte servera sú čísla chvíľu nulové.
+  - Tiché chyby appky (od v145) sú v `/admin` v zozname chýb ako `soft:radar`, `soft:save`, `soft:wave`, `soft:sync`, `soft:catch` alebo `soft:hook`, niekedy aj so súborom a riadkom. Appka pri nich beží ďalej, ale niečo sa nepodarilo. Viac ako pár desiatok denne treba preveriť.
   - `radar.sources` uvádza stav, spotrebu a termín ďalšieho pokusu pri každom zapnutom zdroji. Kód 403 vyžaduje kontrolu prístupu, pri 429 server čaká podľa poskytovateľa.
 
 ### Prístupy k dátovým zdrojom

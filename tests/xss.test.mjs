@@ -10,8 +10,9 @@ for (const f of readdirSync(dir).filter(f => f.endsWith(".js"))) {
   readFileSync(new URL(f, dir), "utf8").split("\n").forEach((line, i) => {
     if (!/innerHTML|insertAdjacentHTML|outerHTML|`[^`]*<[a-z]/i.test(line)) return;
     for (const m of line.matchAll(/\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)) {
-      const e = m[1];
-      if (USER.test(e) && !SAFE.test(e) && !/^\s*[\w.]+\s*\?/.test(e) && !/\?\s*"[^"]*"\s*:\s*esc\(/.test(e)) bad.push(`${f}:${i + 1}  \${${e.slice(0, 80)}}`);
+      // podmienka „x.nick ? … : …“ je v poriadku, kontrolujú sa však obe vetvy
+      const e = m[1].replace(/^\s*[\w.]+\s*\?/, "");
+      if (USER.test(e) && !SAFE.test(e) && !/\?\s*"[^"]*"\s*:\s*esc\(/.test(e) && !/^\s*"[^"]*"\s*:\s*esc\(/.test(e)) bad.push(`${f}:${i + 1}  \${${e.slice(0, 80)}}`);
     }
   });
 }
