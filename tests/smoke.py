@@ -414,7 +414,9 @@ def collection_regressions(browser, errors):
         page.locator("#b-claim").click()
         page.wait_for_function("() => $('xferStatus').textContent.includes('nedala uložiť')")
         assert page.evaluate("LS.get(TRANSFER_STAGE,null).id") == "fixture-b"
-        assert page.evaluate("LS.get('ctl_col',{}).pts") == 120
+        # zbierka ostala pôvodná (nie prenesená s 55 bodmi); presné body môže medzitým zvýšiť odznak alebo bonus
+        kept = page.evaluate("() => ({stored: LS.get('ctl_col',{}).pts, live: COL.pts})")
+        assert kept["stored"] != 55 and kept["stored"] >= 120 and kept["stored"] == kept["live"], kept
         page.evaluate("() => {Storage.prototype.setItem=writeBeforeTransfer}")
         with page.expect_navigation():
             page.locator("#b-claim").click()

@@ -1421,7 +1421,27 @@ export class Sky extends DurableObject {
     return json({id: accountId, tok: token, pid, fk, epoch: Number(this.getMeta("player_reset_epoch") || 0),
       rev: existing.rev, backup: JSON.parse(existing.backup)});
   }
+  // ⏱️ záťaž objektu Sky: počet požiadaviek a čas odpovede po minútach (len v pamäti, bez údajov o hráčoch)
+  loadNote(ms) {
+    const m = Math.floor(Date.now() / 60e3), L = this._load || (this._load = []);
+    let b = L[L.length - 1];
+    if (!b || b.m !== m) { b = {m, n: 0, sum: 0, max: 0, slow: 0}; L.push(b); if (L.length > 6) L.shift(); }
+    b.n++; b.sum += ms; if (ms > b.max) b.max = ms; if (ms > 1000) b.slow++;
+  }
+  loadReport() {
+    const m = Math.floor(Date.now() / 60e3), L = (this._load || []).filter(b => b.m < m && b.m >= m - 5);
+    const n = L.reduce((a, b) => a + b.n, 0);
+    return {minutes: L.length, perMin: L.length ? Math.round(n / L.length) : 0, avgMs: n ? Math.round(L.reduce((a, b) => a + b.sum, 0) / n) : 0,
+      maxMs: L.reduce((a, b) => Math.max(a, b.max), 0), slowPerMin: L.length ? Math.round(L.reduce((a, b) => a + b.slow, 0) / L.length) : 0,
+      inFlight: this._inFlight || 0};
+  }
   async fetch(req) {
+    const t0 = Date.now(), cron = new URL(req.url).pathname === "/cron";
+    this._inFlight = (this._inFlight || 0) + 1;
+    try { return await this.handle(req); }
+    finally { this._inFlight--; if (!cron) this.loadNote(Date.now() - t0); }
+  }
+  async handle(req) {
     const u = new URL(req.url), d = this.day(), now = Date.now(), p = u.pathname;
     let _b = null;
     const body = async () => _b ||= objectJSON(await req.text()) || {};
@@ -1486,6 +1506,9 @@ export class Sky extends DurableObject {
       // QA-05: pád appky – len názov nášho skriptu a riadok (žiadny voľný text ani údaje hráča)
       const rt = message.match(/^runtime ([a-z]{2,12})\.js:(\d{1,5})$/);
       if (rt && APP_SCRIPTS.has(rt[1])) kind = "runtime:" + rt[1] + ".js:" + rt[2];
+      // tichá chyba v dôležitej ceste: len známa oblasť a voliteľne náš skript + riadok
+      const sf = message.match(/^soft (radar|save|catch|wave|sync|hook)(?: ([a-z]{2,12})\.js:(\d{1,5}))?$/);
+      if (sf) kind = "soft:" + sf[1] + (sf[2] && APP_SCRIPTS.has(sf[2]) ? " " + sf[2] + ".js:" + sf[3] : "");
       this.sql.exec("INSERT INTO errs(day, msg, n) VALUES(?, ?, 1) ON CONFLICT(day, msg) DO UPDATE SET n = n + 1", d, kind);
       return json({ok: true});
     }
@@ -1559,7 +1582,7 @@ export class Sky extends DurableObject {
           const st = this.radarStatus(i);
           return {name: ADSB_NAMES[i], requestsToday: st.count, requestsThisWeek: st.weekCount, requestsThisMonth: st.monthCount, dailyLimit: this.radarLimit(i), weeklyLimit: i === 0 ? this.radarBudget(i).weekly : null, monthlyLimit: i === 0 ? this.radarBudget(i).monthly : null, estimatedBytesToday: st.dayBytes, estimatedBytesThisMonth: st.monthBytes, status: st.status || null, retryAt: st.until || null};
         })};
-      return json({radar, ok: now - c < 5 * 60e3 && !cronError, cronStart, cronError: cronError || null, push, version: VERSION, relayPilot: this.relayEnabled() && this.flags().social !== "min", lastCron: c, behindMin: Math.round((now - c) / 60e3), upstreamMin: up ? Math.round((now - up) / 60e3) : null, active: (this.row("SELECT COUNT(*) AS c FROM pres WHERE t > ?", now - 3 * 60e3) || {c: 0}).c});
+      return json({radar, load: this.loadReport(), ok: now - c < 5 * 60e3 && !cronError, cronStart, cronError: cronError || null, push, version: VERSION, relayPilot: this.relayEnabled() && this.flags().social !== "min", lastCron: c, behindMin: Math.round((now - c) / 60e3), upstreamMin: up ? Math.round((now - up) / 60e3) : null, active: (this.row("SELECT COUNT(*) AS c FROM pres WHERE t > ?", now - 3 * 60e3) || {c: 0}).c});
     }
     if (p === "/api/planes") {
       // 🛩️ lietadlá okolo hráča zo spoločnej snímky oblohy nad SR (formát ako adsb.lol) – jedna požiadavka na sieť pre všetkých

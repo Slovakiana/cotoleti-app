@@ -506,6 +506,11 @@ await t("ligy: na hráča a menšie mestá", async () => {
   assert.ok(Array.isArray(s.krajePP)); assert.ok(Array.isArray(s.townsSmall));
 });
 await t("zdravie servera", async () => assert.equal((await call("/api/health")).s, 200));
+await t("zdravie servera ukáže záťaž bez údajov o hráčoch", async () => {
+  const L = sky._load; sky._load = [{m: Math.floor(Date.now() / 60e3) - 1, n: 120, sum: 6000, max: 1500, slow: 2}];
+  const load = (await call("/api/health")).j.load; sky._load = L;
+  assert.deepEqual(load, {minutes: 1, perMin: 120, avgMs: 50, maxMs: 1500, slowPerMin: 2, inFlight: 1});
+});
 await t("push odlíši prijatie, neplatný odber, dočasný výpadok a timeout", async () => {
   const id="v2push-provider-test-player";
   const endpoint="https://fcm.googleapis.com/fcm/send/example-fixture";
@@ -1033,4 +1038,15 @@ await (async () => {
   const kinds = db.prepare("SELECT msg FROM errs").all().map(r => r.msg);
   assert.ok(kinds.includes("runtime:cards.js:123") && !kinds.some(k => /evil|heslo/.test(k)), kinds.join(","));
   console.log("✓ hlásenie pádov bez voľného textu");
+})();
+await (async () => {
+  // tiché chyby: len známa oblasť a náš skript, nič iné
+  await call("/api/err", {m: "soft wave social.js:729"}, "4.4.4.5");
+  await call("/api/err", {m: "soft save"}, "4.4.4.5");
+  await call("/api/err", {m: "soft heslo"}, "4.4.4.5");
+  await call("/api/err", {m: "soft radar evil.js:1"}, "4.4.4.5");
+  const kinds = db.prepare("SELECT msg FROM errs").all().map(r => r.msg);
+  assert.ok(kinds.includes("soft:wave social.js:729") && kinds.includes("soft:save"), kinds.join(","));
+  assert.ok(!kinds.some(k => /heslo|evil/.test(k)), kinds.join(","));
+  console.log("✓ tiché chyby bez voľného textu");
 })();

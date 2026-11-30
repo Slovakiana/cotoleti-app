@@ -365,7 +365,7 @@ function heroEmpty(){
   $("h-route").classList.remove("on");$("h-links").innerHTML="";$("hero").classList.remove("overhead","emerg");
 }
 function renderHeroStatic(a){
-  if(!a){heroEmpty();HOOKS.heroStatic.forEach(f=>{try{f(null)}catch(e){}});return}
+  if(!a){heroEmpty();HOOKS.heroStatic.forEach(f=>{try{f(null)}catch(e){softFail("hook",e)}});return}
   ["h-st3","h-dir"].forEach(id=>$(id).style.display="");$("b-wave").disabled=false;$("b-wave").style.opacity=1;
   const stale=skyStale()&&!a.santa,m=S.meta.get(a.hex)||{},r=rarity(a),rt=routeOf(a),al=airlineOf(a)||(m.route&&m.route.airline&&m.route.airline.name)||"";
   $("h-lbl").textContent=S.pick&&S.pick===a.hex?"Vybrané lietadlo":t("now");
@@ -541,13 +541,13 @@ function tick(fresh){
   renderRadarHeader(best);
   renderFirstWaveGuide(best);
   if(fresh||now%5000<1000){const up=S.list.filter(a=>a.el>0),hi=up.filter(a=>a.el>=10).length,lab=skyStale()?"Radar oblohy: posledná známa poloha lietadiel":up.length?`Radar oblohy: ${up.length} ${pl(up.length,"lietadlo","lietadlá","lietadiel")} nad obzorom, ${hi} z nich vyššie ako 10 stupňov${best&&best.el!=null?`. ${S.pick===best.hex?"Vybrané":"Najvyššie"}: ${titleOf(best)}, ${RAR[rarity(best)].n.toLowerCase()}, na ${dirL(best.bear)}, ${Math.round(best.el)} stupňov nad obzorom${best.trk!=null?", letí na "+dirL(best.trk):""}${best.el>=10?", dá sa mu zamávať":""}`:""}. Ťuknutím na lietadlo v radare ho vyberieš.`:"Radar oblohy: nad tebou je teraz prázdno";if($("sky").getAttribute("aria-label")!==lab)$("sky").setAttribute("aria-label",lab)}
-  HOOKS.live.forEach(f=>{try{f(best,fresh)}catch(e){console.error(e)}});
-  if(HOOKS.list)HOOKS.list.forEach(f=>{try{f(S.list)}catch(e){console.error(e)}});
+  HOOKS.live.forEach(f=>{try{f(best,fresh)}catch(e){softFail("radar",e)}});
+  if(HOOKS.list)HOOKS.list.forEach(f=>{try{f(S.list)}catch(e){softFail("radar",e)}});
   if(fresh||now%3000<1000)renderList(S.list);
   // lietadlá sa už nezbierajú samé – úlovok len zamávaním (hra je o pozeraní hore)
   if(fresh&&!skyStale())seenLog(S.list);
   if(best&&!skyStale()&&best.el>=60&&!S.buzzed.has(best.hex)){S.buzzed.add(best.hex);if(S.vib)haptic([120,60,120,60,240])}
-  if(fresh){if(!skyStale())S.list.slice(0,8).forEach(a=>loadMeta(a));HOOKS.fresh.forEach(f=>{try{f()}catch(e){console.error(e)}})}
+  if(fresh){if(!skyStale())S.list.slice(0,8).forEach(a=>loadMeta(a));HOOKS.fresh.forEach(f=>{try{f()}catch(e){softFail("radar",e)}})}
 }
 /* ============ hlas ============ */
 function voiceSay(txt){
@@ -725,7 +725,7 @@ function setView(v){
   ["now","journal","col"].forEach(k=>$("v-"+k).classList.toggle("on",k===v));
   if(v==="col")renderCol();
   if(v==="journal")renderJournal();
-  HOOKS.view.forEach(f=>{try{f(v)}catch(e){}});
+  HOOKS.view.forEach(f=>{try{f(v)}catch(e){softFail("hook",e)}});
   // každá záložka si pamätá, kde si skončil; opakované ťuknutie = hore
   window.scrollTo({top:prev===v?0:(S.scroll[v]||0)});
   if(v==="now")requestAnimationFrame(skySize);
