@@ -856,7 +856,8 @@ body.ui2[data-moment="nad"] #hero .acts .btn{min-height:56px}
 body[data-light="night"] #nightTint{display:none}
 body[data-light="night"]{background:var(--c-night-bg)}
 body[data-light="night"] .glass{background:var(--z-surface);backdrop-filter:none;-webkit-backdrop-filter:none}
-body[data-light="night"] #sky{filter:sepia(1) saturate(2.2) hue-rotate(-12deg) brightness(.8)}
+/* noc: radar len stlmený, farby vzácností ostávajú (jantárový filter ich zmazal) */
+body[data-light="night"] #sky{filter:brightness(.82) saturate(.9)}
 body[data-light="day"] .glass,body[data-light="day"] .card{background:var(--z-surface);backdrop-filter:none;-webkit-backdrop-filter:none;border-color:var(--gline)}
 body[data-light="day"] #sky{filter:contrast(1.35) brightness(1.2)}
 body[data-light="day"] #top .logo,body[data-light="day"] .stageTxt{text-shadow:0 1px 2px var(--c-black)}
