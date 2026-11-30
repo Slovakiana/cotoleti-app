@@ -981,7 +981,7 @@ body[data-light="day"] .logTripHead{text-shadow:none}
 /* Mávni je vždy na dosah palca, keď je nad tebou lietadlo */
 body.ui2 #hero>.acts{position:sticky;bottom:calc(var(--bot,0px) + 96px);z-index:5;padding:8px;margin:0 -8px;border-radius:20px;background:var(--z-surface)}
 /* denné výzvy sú v „Cieľ dňa“ – čip by ich duplikoval */
-#todayRow #dailyStrip{display:none}
+/* Hangár: denné úlohy sú na Oblohe, tu len odkaz „🎯 Výzvy 0/3 ›“ */
 /* ===== Radar na celú šírku (telefón): väčší kruh = lietadlá sa dajú trafiť prstom ===== */
 @media(max-width:879px){
   #stage{height:calc(var(--top,0px) + 50px + min(100vw - 24px,560px) + 64px);min-height:0}
@@ -1009,3 +1009,22 @@ body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
 #b-sndRec.on{border-color:var(--c-bad);color:var(--c-text)}
 /* tlačidlo Mávni nesmie zakryť nič: upozornenia sú hore, výsledok mávnutia nad plávajúcim aj prilepeným tlačidlom */
 body:has(#fabWave.on) #hero .waveFeedback.show,body.ui2[data-moment="nad"] #hero .waveFeedback.show{bottom:calc(var(--bot,0px) + 168px)}
+/* Hangár (audit v152): nastavenia len pod ozubeným kolieskom, album a rebríček len v Kartičkách, kompaktný profil */
+#v-col #settings:not([open]){display:none}
+#v-col[data-htab="spec"] #atlasCollection,#v-col[data-htab="spec"] #skyAlbum,#v-col[data-htab="spec"] #showcase{display:none}
+#v-col #c-seen{display:none}
+.st3b.st2{grid-template-columns:repeat(2,1fr)}
+.st3b .mileBtn{margin:0;width:auto}
+.seasonChip{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:99px;background:var(--z-raised);border:1px solid var(--gline);font-size:calc(13px*var(--fs,1));color:var(--c-white)}
+#c-season small{display:block;margin-top:4px;color:var(--mut)}
+#v-col details.prof.hangarFixed{padding-top:12px}
+/* Sady: Sady · Klenoty · Edície · Trofeje sú filtre, nie ďalšie záložky */
+#v-col[data-htab="spec"] .atTabs button{flex:0 1 auto;min-height:36px;border-radius:99px;padding:6px 14px}
+/* odznaky: nadpisy skupín a tlačidlo „zobraziť všetky“ cez celú šírku */
+.achHead{grid-column:1/-1;margin:14px 0 4px;font-size:calc(13px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.achHead:first-child{margin-top:0}
+.ach .achAll{grid-column:1/-1;margin-top:12px}
+/* Cieľ dňa je na Oblohe zbalený pod tlačidlami */
+#v-now #dailyBox{margin-top:12px}
+
+#v-col .lvl{font-size:22px;margin-top:4px}

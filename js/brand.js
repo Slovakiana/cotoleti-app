@@ -12,6 +12,7 @@ function spotterIdentity() {
     nickname,
     title: level > 0 && type === "Začínajúci pozorovateľ" ? lvlName(level) : type,
     verified: Object.entries(COL.types).filter(([key, card]) => key !== "?" && card.n && card.ver).length,
+    types: Object.entries(COL.types).filter(([key, card]) => key !== "?" && card.n).length,
     countries: journalEntries("ct").length,
     badges: ACH.filter(badge => COL.ach[badge.id] && !(child && badge.soc)).length,
     shareable: !child && (!!COL.n || Object.values(COL.types).some(card => card.n))
@@ -22,7 +23,9 @@ function renderSpotterIdentity() {
   const model = spotterIdentity();
   $("spotterIdentityName").textContent = model.nickname || "Môj profil";
   $("spotterIdentityTitle").textContent = model.title;
-  $("spotterTypes").textContent = nf(model.verified);
+  // jedno číslo typov (všetky v zbierke), overené ako poznámka – nie dve rozdielne čísla
+  $("spotterTypes").textContent = nf(model.types);
+  const ver = $("spotterVerified"); if (ver) ver.textContent = model.types && model.verified < model.types ? "· " + nf(model.verified) + " overené" : "";
   $("spotterCountries").textContent = nf(model.countries);
   $("spotterBadges").textContent = nf(model.badges);
   $("spotterOpen").hidden = !model.shareable;

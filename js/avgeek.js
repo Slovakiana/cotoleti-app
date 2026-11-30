@@ -379,7 +379,7 @@ $("cardBig")?.addEventListener("click",e=>{const b=e.target.closest("[data-log-t
 /* ---------- Overhaul 2027: Hangár = Profil · Zbierka (4 záložky) · Komunita ---------- */
 let hangarTab="cards";
 function hangarTabSet(t,focus){
-  hangarTab=t;
+  hangarTab=t;$("v-col").dataset.htab=t;LS.set("ctl_htab",t);
   document.querySelectorAll("[data-htab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.htab===t)));
   $("atlasSection").hidden=!(t==="cards"||t==="spec");$("airlineSection").hidden=t!=="al";$("achBox").hidden=t!=="ach";
   if(t==="cards"&&!["mine","miss"].includes(atlasMode))atlasMode="mine";
@@ -389,10 +389,12 @@ function hangarTabSet(t,focus){
   if(focus)document.querySelector(`[data-htab="${t}"]`)?.focus({preventScroll:true});
 }
 document.querySelector(".hangarTabs")?.addEventListener("click",e=>{const b=e.target.closest("[data-htab]");if(b){hangarTabSet(b.dataset.htab);haptic(8)}});
-document.querySelector(".hangarTabs")?.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const ts=["cards","al","ach","spec"],i=ts.indexOf(hangarTab);hangarTabSet(ts[(i+(e.key==="ArrowRight"?1:3))%4],true);e.preventDefault()});
+document.querySelector(".hangarTabs")?.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const ts=["cards","spec","ach","al"],i=ts.indexOf(hangarTab);hangarTabSet(ts[(i+(e.key==="ArrowRight"?1:3))%4],true);e.preventDefault()});
 // keď niekto (kód alebo odkaz) prepne atlasMode, záložka Hangára ho nasleduje
 HOOKS.view.push(v=>{if(v!=="col")return;const t=["mine","miss"].includes(atlasMode)?"cards":"spec";if((hangarTab==="cards"||hangarTab==="spec")&&hangarTab!==t)hangarTabSet(t)});
-{const orig=openCollectionSection;openCollectionSection=function(id){if(id==="achBox"){setView("col");hangarTabSet("ach");$("achBox").scrollIntoView({block:"start"});return}if(id==="airlineSection"){setView("col");hangarTabSet("al");return}return orig(id)}}
+// Hangár si pamätá naposledy otvorenú záložku
+{const t=LS.get("ctl_htab","cards");if(["spec","ach","al"].includes(t))hangarTabSet(t);else $("v-col").dataset.htab="cards"}
+{const orig=openCollectionSection;openCollectionSection=function(id){if(id==="dailyBox"){setView("now");const d=$("dailyBox");d.open=true;d.querySelector("summary")?.focus({preventScroll:true});d.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"});return}if(id==="achBox"){setView("col");hangarTabSet("ach");$("achBox").scrollIntoView({block:"start"});return}if(id==="airlineSection"){setView("col");hangarTabSet("al");return}return orig(id)}}
 
 /* ---------- Overhaul 2027: spoločná hlavička (názov záložky vľavo, jeden stav vpravo) ---------- */
 const VIEW_TITLE={now:"Obloha",journal:"Denník",col:"Hangár"};
