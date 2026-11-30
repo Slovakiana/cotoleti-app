@@ -311,10 +311,17 @@ await t("ADS-B: časovač obnovuje snímku každých 10 s, striedá zdroje a rad
     assert.ok(Date.now()-radar.lastRadarSnapshot().t<1000);
     time+=130e3;const n=hosts.length;await radar.alarm();
     assert.equal(hosts.length,n,"bez hráčov sa nepýta");
+    // záložné zdroje, ktoré server odmieta (403), sa do rozpočtu nerátajú
+    db.exec("DELETE FROM meta WHERE k LIKE 'radar%'");
+    for(const i of [1,2])radar.setMeta("radar:"+i,JSON.stringify({...radar.radarStatus(i),status:403,until:time+3600e3}));
+    assert.ok(radar.radarInterval()>10000,"zablokované zálohy nezrýchlia čerpanie jediného zdroja");
+    // takmer minutý rozpočet: interval sa natiahne až na 90 s, aby radar vydržal do konca dňa
+    radar.setMeta("radar:0",JSON.stringify({...radar.radarStatus(0),count:420}));
+    assert.ok(radar.radarInterval()>30000&&radar.radarInterval()<=90000,String(radar.radarInterval()));
     // len adsb.lol bez kľúča: rozpočet sa rozloží, interval sa predĺži
     const solo=new mod.Sky({storage},{});
     db.exec("DELETE FROM meta WHERE k LIKE 'radar%'");
-    assert.ok(solo.radarInterval()>10000&&solo.radarInterval()<=30000);
+    assert.ok(solo.radarInterval()>10000&&solo.radarInterval()<=90000);
   } finally {Date.now=clock;globalThis.fetch=before;db.exec("DELETE FROM meta WHERE k LIKE 'radar%'");alarm=null;}
 });
 await t("nízko zamávané lietadlo sa overí, keď je neskôr vysoko", async () => {

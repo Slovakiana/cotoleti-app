@@ -13,9 +13,11 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sky"] }],
   "triggers": { "crons": ["* * * * *"] },
-  // ADS-B audit: záložné zdroje radaru (verejné API, 1 dotaz/s). Premenné z nástenky Cloudflare ostávajú.
+  // Zdroje radaru. airplanes.live dáva prístup len prispievateľom (vypnutý), adsb.fi odmieta servery Cloudflare
+  // (403, do rozpočtu sa nepočíta, server to skúsi raz za hodinu). adsb.lol: kľúč s limitom ~2000/deň → 1800 s rezervou.
+  // Premenné z nástenky Cloudflare ostávajú.
   "keep_vars": true,
-  "vars": { "AIRPLANES_LIVE_ENABLED": "1", "ADSB_FI_ENABLED": "1" },
+  "vars": { "AIRPLANES_LIVE_ENABLED": "0", "ADSB_FI_ENABLED": "1", "ADSB_LOL_DAILY_LIMIT": "1800", "ADSB_LOL_WEEKLY_LIMIT": "12600" },
   // náhľady pre iné vetvy (napr. Dependabot): bez databázy a bez časovača, produkcia sa nemení
   "previews": {}
 }
