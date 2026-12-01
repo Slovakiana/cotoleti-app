@@ -1,0 +1,15 @@
+{
+  "name": "cotoleti-worker-tests",
+  "private": true,
+  "description": "Testy servera v skutočnom prostredí Cloudflare Workers (workerd) cez @cloudflare/vitest-plugin",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "4.1.12",
+    "@vitest/runner": "4.1.12",
+    "@vitest/snapshot": "4.1.12",
+    "@cloudflare/vitest-plugin": "1.10.1"
+  }
+}

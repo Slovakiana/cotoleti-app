@@ -1,0 +1,6 @@
+[
+  {"name": "Skripty appky (js/*.js)", "path": "../js/*.js", "limit": "760 kB", "gzip": false},
+  {"name": "Štýly (lib/*.css)", "path": ["../lib/tokens.css", "../lib/app.css", "../lib/journal.css", "../lib/experience.css", "../lib/brand.css"], "limit": "200 kB", "gzip": false},
+  {"name": "Server (server/worker.js)", "path": "../server/worker.js", "limit": "260 kB", "gzip": false},
+  {"name": "Písma", "path": "../fonts/*.woff2", "limit": "120 kB", "gzip": false}
+]

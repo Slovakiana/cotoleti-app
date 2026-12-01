@@ -1,0 +1,22 @@
+# Upptime: skopíruj tento súbor do vlastného repozitára vytvoreného zo šablóny upptime/upptime (návod v RUNBOOK.md).
+owner: Slovakiana
+repo: cotoleti-status
+sites:
+  - name: Server (zdravie)
+    url: https://cotoleti-app.radovan-kudela.workers.dev/api/health
+    expectedStatusCodes: [200]
+    maxResponseTime: 3000
+  - name: Radar (živé dáta)
+    url: https://cotoleti-app.radovan-kudela.workers.dev/api/planes?lat=48.7&lon=19.5&r=40
+    expectedStatusCodes: [200]
+    maxResponseTime: 5000
+  - name: Appka (GitHub Pages)
+    url: https://slovakiana.github.io/cotoleti-app/
+status-website:
+  baseUrl: /cotoleti-status
+  name: Čo to letí? – stav
+  introTitle: "Stav appky Čo to letí?"
+  introMessage: Server, radar a appka. Kontrola každých 5 minút.
+  navbar:
+    - title: Appka
+      href: https://slovakiana.github.io/cotoleti-app/

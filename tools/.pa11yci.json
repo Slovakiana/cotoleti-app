@@ -1,0 +1,4 @@
+{
+  "defaults": {"standard": "WCAG2AA", "timeout": 60000, "wait": 2500, "chromeLaunchConfig": {"args": ["--no-sandbox"]}},
+  "urls": ["https://slovakiana.github.io/cotoleti-app/privacy.html", "https://slovakiana.github.io/cotoleti-app/rules.html"]
+}

@@ -1,0 +1,55 @@
+name: Web (Lighthouse, Unlighthouse, pa11y)
+# Meria živú appku na GitHub Pages: výkon, PWA, prístupnosť. Po pushi do main (počká na nasadenie), raz týždenne a na požiadanie.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Počkať na nasadenie GitHub Pages
+        if: github.event_name == 'push'
+        run: sleep 240
+      - name: Lighthouse CI
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        with:
+          urls: |
+            https://slovakiana.github.io/cotoleti-app/
+            https://slovakiana.github.io/cotoleti-app/privacy.html
+          configPath: tools/lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: true
+  unlighthouse:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Unlighthouse (všetky stránky)
+        run: npx -y @unlighthouse/cli@0.20.0 --site https://slovakiana.github.io/cotoleti-app/ --build-static --output-path unlighthouse-report || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unlighthouse
+          path: unlighthouse-report/
+          if-no-files-found: ignore
+  pa11y:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: cd tools && npm ci --no-audit --no-fund && npx pa11y-ci --config .pa11yci.json
