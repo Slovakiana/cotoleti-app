@@ -979,7 +979,9 @@ def main():
                     throw Error("Opakované mávnutie tomu istému stroju zmenilo úroveň");
                 if (!cardCatchProgress("B738",{n:5}).includes("Nová hviezda")
                     || cardStarMilestone("B738",{n:5})!==2 || cardStarMilestone("B738",{n:6})!==0
-                    || !cardCatchProgress("B738",{n:60}).includes("Najvyššia úroveň"))
+                    || !cardCatchProgress("B738",{n:60}).includes("do striebornej prestíže")
+                    || !cardCatchProgress("B738",{n:100}).includes("Strieborná prestíž")
+                    || !cardCatchProgress("B738",{n:250}).includes("Platinová prestíž"))
                     throw Error("Chybná spätná väzba pri novej alebo poslednej hviezde");
                 S.top = previous;
                 openCard("B738");
