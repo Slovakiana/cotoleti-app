@@ -1,6 +1,7 @@
 // pixelmatch: porovná snímky hlavných obrazoviek s uloženými vzormi (tools/visual-baseline/).
 // Chýbajúci vzor sa vytvorí. Rozdiely ide do tools/reports/visual/. Čas aj dáta sú pevné, animácie vypnuté.
 // Zatiaľ len hlási (exit 0). Nový vzor po zámernej zmene vzhľadu: node visual.mjs --update
+// Vzory sú vytvorené na GitHub Actions (ubuntu-latest) – iný počítač vykresľuje emoji a vyhladzovanie inak.
 import pixelmatch from "pixelmatch";
 import {PNG} from "pngjs";
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs";
@@ -16,6 +17,7 @@ let worst = 0;
 for (const [name, go] of Object.entries(shots)) {
   await go(app.page); await app.page.waitForTimeout(900);
   const png = PNG.sync.read(await app.page.screenshot()), file = new URL(name + ".png", base);
+  writeFileSync(new URL(name + "-now.png", rep), PNG.sync.write(png)); // aktuálna snímka (z CI sa dá použiť ako nový vzor)
   if (update || !existsSync(file)) { writeFileSync(file, PNG.sync.write(png)); console.log(`• ${name}: uložený nový vzor`); continue; }
   const ref = PNG.sync.read(readFileSync(file));
   if (ref.width !== png.width || ref.height !== png.height) { console.log(`✗ ${name}: iný rozmer (${ref.width}×${ref.height} → ${png.width}×${png.height})`); worst = 100; continue; }
