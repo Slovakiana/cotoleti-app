@@ -91,3 +91,18 @@ Pilot je predvolene zapnutý. Vypína ho produkčná premenná `RELAY_PILOT=0`; 
 - **SEC-03:** API odpovedá prehliadačom len z `slovakiana.github.io` a domény Workeru. Ďalšiu adresu (vlastná doména) pridaj do premennej `EXTRA_ORIGINS`.
 - **SEC-05:** prahy proti podvádzaniu: `CHEAT_NEAR_KM` (30), `CHEAT_FAR_KM` (130).
 - **Nová ilustrácia:** po pridaní do `lib/card-art/` spusti `python3 tests/make_thumbs.py` (náhľady pre mriežku).
+
+## Kontroly kvality (od 1. 12. 2026)
+Bezplatné nástroje z GitHubu (dokument „25+ bezplatných nástrojov z GitHubu pre Čo to letí?“). Zatiaľ len **hlásia**, nič neblokujú.
+- **Actions → Kvalita** (pri každom pushi): esbuild (syntax pre Safari 15), ESLint + kompatibilita prehliadačov, Biome, Stylelint, html-validate, jscpd, size-limit, axe-core (prístupnosť), pixelmatch (vizuálne porovnanie), testy servera vo workerd (Cloudflare vitest-plugin), Gitleaks, zizmor, actionlint, OSV-Scanner, lychee (odkazy). Výsledky v súhrne jobu a v artefaktoch „kvalita-reporty-*“.
+- **Actions → Web** (po pushi do main, v pondelok): Lighthouse CI, Unlighthouse, pa11y-ci na živej appke.
+- **CodeQL** a **OpenSSF Scorecard**: nálezy v Security → Code scanning.
+- **OWASP ZAP** (nedeľa) a **sitespeed.io** (utorok): artefakty v Actions.
+- **Záťažový test (k6)**: len ručne (Actions → Záťažový test (k6) → Run workflow), predvolene 20 hráčov na 1 min.
+- **Zmenšenie obrázkov** (Calibre image-actions): v každom pull requeste s obrázkami; ručné spustenie pripraví zmenšené obrázky ako artefakt.
+- Nástroje sú v `tools/` (vlastný `package.json`, appku ani server neovplyvňujú). Lokálne: `cd tools && npm ci && npm run lint:js` atď. Vizuálny vzor po zámernej zmene vzhľadu: `node tools/visual.mjs --update`.
+
+**Čo treba spraviť ručne**
+- **Upptime** (strážca každých 5 min + stavová stránka): na github.com/upptime/upptime → „Use this template“ → vlastník Slovakiana, názov `cotoleti-status`, verejný. Do nového repozitára skopíruj `tools/upptime/.upptimerc.yml` ako `.upptimerc.yml`, v Settings → Pages zapni GitHub Pages z vetvy `gh-pages`. Upozornenia pri výpadku prídu ako GitHub issues.
+- **Renovate**: nainštaluj aplikáciu na github.com/apps/renovate len pre `cotoleti-app`. Nastavenie je v `renovate.json` (len nástroje v `tools/`).
+- **Sentry (toucan-js)** a **Umami**: zatiaľ nezapojené – Sentry potrebuje účet a rozhodnutie o posielaní chýb tretej strane (privacy.html), Umami vlastný server.

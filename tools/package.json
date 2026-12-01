@@ -1,0 +1,43 @@
+{
+  "name": "cotoleti-tools",
+  "private": true,
+  "description": "Vývojárske nástroje na kontrolu kvality (nie sú súčasťou appky ani servera)",
+  "type": "module",
+  "scripts": {
+    "lint:js": "cd .. && tools/node_modules/.bin/eslint -c tools/eslint.config.js js sw.js server/worker.js",
+    "lint:biome": "biome lint --config-path=. ../js ../sw.js ../server",
+    "lint:css": "stylelint --config stylelint.config.js \"../lib/*.css\"",
+    "lint:html": "html-validate --config htmlvalidate.json ../index.html ../privacy.html ../rules.html",
+    "dup": "jscpd --config jscpd.json",
+    "size": "size-limit",
+    "syntax": "node check-syntax.mjs",
+    "a11y": "node axe.mjs",
+    "visual": "node visual.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
+    "@biomejs/biome": "2.3.8",
+    "@eslint/js": "9.39.1",
+    "@size-limit/file": "11.2.0",
+    "esbuild": "0.27.0",
+    "eslint": "9.39.1",
+    "eslint-plugin-compat": "6.0.2",
+    "globals": "16.5.0",
+    "html-validate": "10.3.1",
+    "jscpd": "4.0.5",
+    "pa11y-ci": "4.0.1",
+    "pixelmatch": "7.1.0",
+    "playwright": "1.63.0",
+    "pngjs": "7.0.0",
+    "size-limit": "11.2.0",
+    "stylelint": "16.26.0",
+    "stylelint-config-recommended": "17.0.0"
+  },
+  "browserslist": [
+    "iOS >= 15",
+    "Safari >= 15",
+    "Chrome >= 100",
+    "Firefox >= 115",
+    "Samsung >= 18"
+  ]
+}

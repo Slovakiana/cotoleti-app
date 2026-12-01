@@ -1,0 +1,33 @@
+name: Zmenšenie obrázkov
+# Calibre image-actions: v pull requeste zmenší nové alebo zmenené obrázky (JPEG, PNG, WebP) a výsledok tam commitne.
+on:
+  pull_request:
+    paths: ["**.jpg", "**.jpeg", "**.png", "**.webp"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  compress:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: calibreapp/image-actions@761ca74da1e23f79c4892b4311e153f2d93780eb # 1.6.0
+        with:
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          compressOnly: ${{ github.event_name == 'workflow_dispatch' }}
+          jpegQuality: "82"
+          webpQuality: "82"
+          pngQuality: "80"
+          ignorePaths: "tools/**,tests/**"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: zmensene-obrazky
+          path: |
+            lib/card-art/
+            icons/
+            og/

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "enabledManagers": [
+    "npm"
+  ],
+  "includePaths": [
+    "tools/**"
+  ],
+  "timezone": "Europe/Bratislava",
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "packageRules": [
+    {
+      "matchFileNames": [
+        "tools/**"
+      ],
+      "groupName": "vývojárske nástroje",
+      "automerge": false
+    }
+  ]
+}

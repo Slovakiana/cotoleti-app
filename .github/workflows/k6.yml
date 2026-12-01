@@ -1,0 +1,25 @@
+name: Záťažový test (k6)
+# Len ručne: Actions → Záťažový test (k6) → Run workflow. Pred Santom alebo TV vyskúšať, koľko server vydrží.
+on:
+  workflow_dispatch:
+    inputs:
+      vus:
+        description: "Počet súčasných hráčov"
+        default: "20"
+      duration:
+        description: "Trvanie (napr. 1m, 3m)"
+        default: "1m"
+permissions:
+  contents: read
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: k6
+        env:
+          VUS: ${{ inputs.vus }}
+          DURATION: ${{ inputs.duration }}
+        run: docker run --rm -i -e VUS -e DURATION grafana/k6:1.4.2 run - < tools/load/k6.js

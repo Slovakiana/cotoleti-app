@@ -1,0 +1,1 @@
+{"threshold": 100, "minTokens": 70, "reporters": ["console", "markdown"], "output": "./reports/jscpd", "path": ["../js", "../server", "../lib"], "format": ["javascript", "css"], "ignore": ["**/node_modules/**", "../lib/leaflet/**", "../lib/*.min.js", "../lib/qrcode.js"]}

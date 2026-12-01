@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "formatter": {"enabled": false},
+  "assist": {"enabled": false},
+  "linter": {"enabled": true, "rules": {"recommended": true, "style": {"recommended": false}, "complexity": {"recommended": false}}},
+  "files": {"includes": ["../js/**", "../sw.js", "../server/**", "!**/node_modules"]}
+}
