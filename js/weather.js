@@ -13,7 +13,7 @@ async function loadWx(){
   if(WX.attempted!==key)WX.fail=0;
   WX.attempted=key;
   const lv=[400,300,250,200],hourly=lv.map(l=>"temperature_"+l+"hPa,relative_humidity_"+l+"hPa").join(",");
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${requestedPos.lat.toFixed(2)}&longitude=${requestedPos.lon.toFixed(2)}&current=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,is_day,temperature_2m&hourly=${hourly}&forecast_days=2&timezone=auto`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${requestedPos.lat.toFixed(2)}&longitude=${requestedPos.lon.toFixed(2)}&current=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,is_day,temperature_2m,weather_code,visibility,wind_speed_10m&hourly=${hourly}&forecast_days=2&timezone=auto`;
   let data;
   try{const {ok,j}=await getJSON(ROUTES[0].wrap(u),8000);if(ok&&j?.current)data=j}catch(e){}
   finally{WX.loading=false}

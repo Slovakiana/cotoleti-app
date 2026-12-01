@@ -80,7 +80,11 @@ function svgDefs(id,col,sh,acc){
 }
 const FRAME={c:["#e3e9f5","#8d9bb8"],u:["#a8f5c6","#1f9e5a"],r:["#a9d4ff","#2f6fd6"],e:["#e3a8ff","#7b3fe4"],l:["#fff1a8","#d9a000"]};
 // 🌙🌅🎯🏠❄️ formy kartičky – odomknú sa podmienkou pri stretnutí (vedomosti o oblohe, nie náhoda)
-const FORMS=[["n","🌙","Noc","po zotmení, aspoň 20° nad obzorom"],["g","🌅","Zlatá hodinka","okolo východu alebo západu slnka"],["z","🎯","Nad hlavou","priamo nad hlavou (80°+)"],["h","🏠","Domov","let na Slovensko"],["f","❄️","Mráz","keď je vonku pod 0 °C"]];
+const FORMS=[["n","🌙","Noc","po zotmení, aspoň 20° nad obzorom"],["g","🌅","Zlatá hodinka","okolo východu alebo západu slnka"],["z","🎯","Nad hlavou","priamo nad hlavou (80°+)"],["h","🏠","Domov","let na Slovensko"],["f","❄️","Mráz","keď je vonku pod 0 °C"],
+  // formy počasia (v160): podľa aktuálneho počasia v mieste hráča (Open-Meteo)
+  ["o","🌫️","Hmla","keď je hmla alebo dohľadnosť pod 1,5 km"],["d","🌧️","Dážď","keď prší alebo je búrka"],["s","🌨️","Sneh","keď sneží"],["c","☁️","Nad mrakmi","nízka oblačnosť zakrýva oblohu (85 %+)"],["w","💨","Víchor","keď fúka vietor 40 km/h a viac"]];
+// pozadie formy (maľba) majú len pôvodné formy; ostatné dostanú farebný tón a efekt počasia
+const FORM_BG=new Set(["n","g","z","h","f"]);
 const SEATSX={A306:48,E390:26,R135:0,AN30:0,A124:150,IL76:50,BLCF:113,A3ST:47,A337:51,K35R:90,E3TF:0,C17:77,A400:37,C130:20,C30J:20,AN12:20,MD11:90,B748:137,B744:120};
 const SVGE=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function wrapLines(s,n){const out=[];let l="";for(const w of String(s).replace(/(\d) (?=\d{3}\b)/g,"$1\u00a0").replace(/ (\d{1,4}[.,]?)$/,"\u00a0$1").split(" ")){if((l+" "+w).trim().length>n&&l){out.push(l);l=w}else l=(l+" "+w).trim()}if(l)out.push(l);return out}
@@ -124,8 +128,22 @@ const FORM_ART={
   g:{ink:"#ffddb0",dark:"#30150f",metal:"#d88949",mark:'<path d="M5 19h22M9 23h14M10 16a6 6 0 0 1 12 0M16 4v4m-9 2 3 2m15-2-3 2"/>'},
   z:{ink:"#b6fff7",dark:"#062431",metal:"#4bbac6",mark:'<circle cx="16" cy="14" r="7"/><path d="M16 2v7m0 10v7M4 14h7m10 0h7"/>'},
   h:{ink:"#daffbc",dark:"#102b26",metal:"#79a66d",mark:'<path d="m3 22 9-14 5 7 4-9 8 16H3Zm6-9 3 2 3-2"/>'},
-  f:{ink:"#e0f9ff",dark:"#0d233d",metal:"#87bfdc",mark:'<path d="M16 3v22M6 8l20 12M6 20 26 8M12 5l4 4 4-4m-8 18 4-4 4 4"/>'}
+  f:{ink:"#e0f9ff",dark:"#0d233d",metal:"#87bfdc",mark:'<path d="M16 3v22M6 8l20 12M6 20 26 8M12 5l4 4 4-4m-8 18 4-4 4 4"/>'},
+  o:{ink:"#eef2f5",dark:"#1c2328",metal:"#9aa7b1",mark:'<path d="M4 10h24M2 16h28M5 22h22"/>'},
+  d:{ink:"#cfe6ff",dark:"#0b1a2e",metal:"#5d86b8",mark:'<path d="M8 11a8 8 0 0 1 16 0H8ZM10 16l-2 6m8-6-2 6m8-6-2 6"/>'},
+  s:{ink:"#ffffff",dark:"#14223a",metal:"#b9cfe8",mark:'<path d="M16 4v24M6 10l20 12M6 22 26 10"/><circle cx="16" cy="16" r="3"/>'},
+  c:{ink:"#f4f8ff",dark:"#16274a",metal:"#8ea6d4",mark:'<path d="M7 22a5 5 0 0 1 1-10 7 7 0 0 1 13-2 5 5 0 0 1 4 12Z"/><path d="M16 2v5"/>'},
+  w:{ink:"#d9fff1",dark:"#0e2a2a",metal:"#6fbfa5",mark:'<path d="M3 11h17a4 4 0 1 0-4-4M3 17h23a4 4 0 1 1-4 4M3 23h11"/>'}
 };
+// efekt počasia na kartičke (pevný vzor, rovnaký pri každom vykreslení)
+const FORM_FX=(()=>{let seed=11;const r=()=>(seed=(seed*16807)%2147483647)/2147483647,n=(k,f)=>Array.from({length:k},f).join("");
+  return {
+    d:`<g data-card-fx="d" stroke="#e3f1ff" stroke-width="2" stroke-linecap="round" opacity=".62">${n(64,()=>{const x=17+r()*386,y=72+r()*330;return `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l-8 22"/>`})}</g>`,
+    s:`<g data-card-fx="s" fill="#ffffff" opacity=".8">${n(60,()=>`<circle cx="${(17+r()*386).toFixed(0)}" cy="${(72+r()*346).toFixed(0)}" r="${(1+r()*2.6).toFixed(1)}"/>`)}</g>`,
+    o:`<g data-card-fx="o" fill="#e9eef2">${n(5,(_,i)=>`<rect x="17" y="${110+i*62}" width="386" height="${34+(i%2)*16}" opacity="${(.26+.06*(i%3)).toFixed(2)}"/>`)}</g>`,
+    c:`<g data-card-fx="c" fill="#f3f7ff" opacity=".6">${n(11,(_,i)=>`<circle cx="${17+i*38}" cy="${404-((i*37)%22)}" r="${30+((i*13)%18)}"/>`)}</g>`,
+    w:`<g data-card-fx="w" fill="none" stroke="#e5fff5" stroke-width="2.6" stroke-linecap="round" opacity=".7">${n(7,(_,i)=>{const y=110+i*44,x=40+((i*71)%120);return `<path d="M${x} ${y}h${110+((i*53)%90)}c26 0 26-22 6-22"/>`})}</g>`
+  }})();
 const CARD_ILLUSTRATIONS={
   "F16:":"f16",
   "F35:":"f35",
@@ -297,7 +315,7 @@ const FORM_POSES={
 };
 let cardRenderSerial=0;
 function hasCardForm(v,k){
-  return !!(v?.n&&Object.hasOwn(FORM_ART,k)&&(v.forms?.[k]||(k==="n"&&v.night)));
+  return !!(v?.n&&Object.prototype.hasOwnProperty.call(FORM_ART,k)&&(v.forms?.[k]||(k==="n"&&v.night)));
 }
 function cardCoverForm(v){
   if(v?.coverForm==="-")return "";
@@ -318,7 +336,7 @@ function cardIllustration(code,form){
   try{return CARD_FAMILY_ART[catGuess(code).fam]||""}catch(e){return ""}
 }
 // UX-04: v mriežke zbierky stačí náhľad 480 px (4× menej dát), plná ilustrácia len v detaile
-function cardArtURL(form,code,small){return "lib/card-art/"+(small?"sm/":"")+(cardIllustration(code,form)||form||"classic")+".webp"+CARD_ART_REV}
+function cardArtURL(form,code,small){return "lib/card-art/"+(small?"sm/":"")+(cardIllustration(code,form)||(FORM_BG.has(form)?form:"classic"))+".webp"+CARD_ART_REV}
 async function cardExportSVG(k,v,opt){
   let artHref="";
   try{
@@ -398,7 +416,8 @@ function cardScene(k,v,id,form,ink,dark,metal,href,locked,small){
     ${illustrated&&href===undefined?silhouette.replace("<g ","<g data-card-sil "):""}
     ${art?`<image href="${SVGE(art)}" x="17" y="72" width="386" height="348" preserveAspectRatio="xMidYMid ${illustrated?"meet":"slice"}"${mirrored?' transform="translate(420 0) scale(-1 1)"':""}/>`:""}
     <rect x="17" y="72" width="386" height="348" fill="${dark}" opacity="${illustrated?0:form?.10:.29}"/>
-    ${formTint?`<rect data-card-tint="${form}" x="17" y="72" width="386" height="348" fill="${formTint}" opacity=".34" style="mix-blend-mode:color"/>`:""}
+    ${formTint?`<rect data-card-tint="${form}" x="17" y="72" width="386" height="348" fill="${formTint}" opacity="${FORM_BG.has(form)?.34:.5}" style="mix-blend-mode:color"/>`:""}
+    ${!locked&&FORM_FX[form]?FORM_FX[form]:""}
     <rect x="17" y="72" width="386" height="348" fill="url(#shade${id})" opacity="${illustrated ? .55 : 1}"/>
     ${illustrated?"":`<g transform="translate(19 85) scale(.72 .93)">${collectorEditionArt(k,locked?null:v)}</g>`}
     <g fill="none" stroke="${ink}" stroke-opacity=".5">
@@ -496,7 +515,7 @@ function collectorProof(k,v){
   if(v.ver)badges.push("✓ Overená");
   else if(v.n)badges.push("Neoverená");
   const ed=collectorEditions(k);if(ed.length)badges.push("📅 "+ed.length+" "+pl(ed.length,"edícia","edície","edícií"));
-  const fc=collectorFormCount(v);if(fc)badges.push("🌌 "+fc+"/5 foriem");
+  const fc=collectorFormCount(v);if(fc)badges.push("🌌 "+fc+"/"+FORMS.length+" foriem");
   return badges;
 }
 function collectorDossier(k,v){
@@ -830,6 +849,14 @@ HOOKS.caught.push((a,r,{upgrading})=>{
   if(a.el>=80)set("z");
   if(c&&c.dc==="SK")set("h");
   try{if(WX&&WX.data&&WX.data.current&&WX.data.current.temperature_2m<0)set("f")}catch(e){}
+  // formy počasia: len s čerstvým počasím z miesta hráča (do 1 h)
+  try{const w=typeof weatherHere==="function"&&Date.now()-WX.t<3600e3?weatherHere()?.current:null;
+    if(w){const code=+w.weather_code;
+      if(code===45||code===48||(w.visibility!=null&&w.visibility<1500))set("o");
+      if((code>=51&&code<=67)||(code>=80&&code<=82)||code>=95)set("d");
+      if((code>=71&&code<=77)||code===85||code===86)set("s");
+      if(w.cloud_cover_low>=85&&a.alt!=null&&a.alt>1500)set("c");
+      if(w.wind_speed_10m>=40)set("w")}}catch(e){}
   if(fm.n&&!v.night)v.night=fm.n;
   // Denník: forma tohto konkrétneho stretnutia (nová aj už získaná)
   if(c&&met.length)c.fm=got.length?got[0][0]:met[0];
@@ -838,7 +865,7 @@ HOOKS.caught.push((a,r,{upgrading})=>{
     WB.special=WB.special||"Nová forma · "+got[0][2];
     WB.type=ty;
   }
-  if(got.length&&!msg)msg=[got[0][1]+" Nová forma: "+got[0][2],(v.name||ty)+" · formy "+FORMS.filter(f=>fm[f[0]]).length+"/5"];
+  if(got.length&&!msg)msg=[got[0][1]+" Nová forma: "+got[0][2],(v.name||ty)+" · formy "+FORMS.filter(f=>fm[f[0]]).length+"/"+FORMS.length];
   if(v.gift&&v.n===1){v.gift.done=1;COL.pts+=5;msg=msg||["🤝 Splnený sľub!",(v.name||ty)+" – darovaná kartička je teraz celá tvoja · +5 b"]}
   if(!CAT[ty]&&!v.offset){v.offset=1;msg=msg||["⭐ Mimo série!",(v.name||ty)+" – typ, ktorý nie je ani v atlase"]}
   LS.set("ctl_col",COL);

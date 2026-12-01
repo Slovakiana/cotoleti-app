@@ -11,7 +11,7 @@ export default [
     files: ["**/*.js"],
     languageOptions: {ecmaVersion: 2023, sourceType: "script", globals: {...globals.browser, ...globals.serviceworker}},
     // cieľové prehliadače (rovnaké ako browserslist v tools/package.json)
-    settings: {browsers: ["iOS >= 15", "Safari >= 15", "Chrome >= 100", "Firefox >= 115", "Samsung >= 18"]},
+    settings: {browsers: ["iOS >= 15", "Safari >= 15", "Chrome >= 100", "Firefox >= 115", "Samsung >= 18"], polyfills: ["Object.hasOwn"]},
     rules: {"no-undef": "off", "no-unused-vars": "off", "no-empty": ["warn", {allowEmptyCatch: true}], "no-redeclare": "off", "no-inner-declarations": "off"}
   },
   {ignores: ["tools/**", "lib/**", "node_modules/**"]},
