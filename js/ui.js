@@ -249,6 +249,7 @@ function skyFrame(){
       s.al=Math.min(1,s.al+(rm?1:dt/900));s.seen=now;
       // blíži sa (letí smerom k tebe) = o niečo výraznejšie
       const toMe=Math.cos(rad(((b+180)-(p.trk??b))%360)),near=1-f;
+      Object.assign(s,{type:a.type,km,toMe,spd:a.spd,radKm}); // pre vtipnú hlášku po ťuknutí
       c.globalAlpha=s.al*(.32+.28*near+(toMe>.6?.15:0));
       c.save();c.translate(s.x,s.y);c.rotate(rad(p.trk??0)+rotF);c.scale(8,8);c.fillStyle=RAR[rarity(a)].col;
       if(SKY_PLANE)c.fill(SKY_PLANE);c.restore();
@@ -389,11 +390,25 @@ function skyTap(ev){
   if(near.length>1&&!f){const rr=60,n=near.length,base=Math.atan2(SKY.cy-y,SKY.cx-x);
     SKY.fan={x,y,r:rr,t:performance.now(),items:near.slice(0,8).map((p,i)=>{const an=base+(i-(Math.min(n,8)-1)/2)*(Math.PI/3.2);const a=S.list.find(q=>q.hex===p.hex);return {hex:p.hex,col:p.col,waved:p.waved,trk:p.trk,x:x+rr*Math.cos(an),y:y+rr*Math.sin(an),label:(a&&(a.call&&!a.priv?String(a.call).trim():a.type))||""}})};
     haptic(8);return}
+  // 🤫 ťuk na lietadlo za obzorom (mimo kruhu): vtipná hláška + prečo sa ešte nedá chytiť
+  if(Math.hypot(x-SKY.cx,y-SKY.cy)>SKY.R+6&&SKY.far){let hit=null,bd=26;
+    for(const s of SKY.far.values()){const dd=Math.hypot(s.x-x,s.y-y);if(dd<bd&&s.al>.3){bd=dd;hit=s}}
+    if(hit){farTease(hit);SKY.fx={x:hit.x,y:hit.y,t:performance.now()};return}}
   const best=skyHit(x,y);
   if(best){SKY.fx={x:best.x,y:best.y,t:performance.now()};skySelect(best.hex)}
   else if(S.pick&&Math.hypot(x-SKY.cx,y-SKY.cy)<SKY.R){S.pick=null;haptic(6);tick(false)}
 }
 
+const FAR_TEASE=["Pssst! Ešte ma nevidíš 🙈","Neťukaj, šteklí to! 😄","Som ešte za obzorom, daj mi chvíľku ✈️","Pomaly, pomaly… ešte len letím 🐢","Ešte som ďaleko, ani ma nepočuješ 🤫","Ťuk-ťuk? Nikto nie je doma… zatiaľ 🚪","Najprv priletím, potom sa zoznámime 👋","Ešte som v inom kraji, vydrž 🗺️"];
+function farTease(s){
+  haptic(8);if(typeof SFX!=="undefined")SFX.play("tap");
+  const name=s.type&&typeof catGuess==="function"&&catGuess(s.type)?.name||"Lietadlo",km=Math.round(s.km||0);
+  let why;
+  if(s.toMe>.5&&s.spd>100){const min=Math.max(1,Math.round((s.km-s.radKm)/(s.spd*s.toMe)*60));why=`${name} · ${km} km · letí k tebe, do radaru asi o ${min} min`}
+  else why=`${name} · ${km} km · zatiaľ letí inam, možno sa ešte otočí`;
+  SKY.teaseN=((SKY.teaseN??Math.floor(Math.random()*FAR_TEASE.length))+1)%FAR_TEASE.length;
+  toast(FAR_TEASE[SKY.teaseN],why+". Mávnuť sa dá, až keď vletí do kruhu a vystúpi nad 10°.");
+}
 function renderRadarHeader(a){
   const stale=skyStale(),state=!S.pos?"waiting":stale?"stale":S.loaded&&!S.failN&&S.rawT>0?"live":"waiting";
   const badge=$("radarState");
