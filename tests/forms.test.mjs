@@ -1,0 +1,20 @@
+// Formy kartičiek: každá forma má farby a značku (FORM_ART), formy počasia aj efekt a podmienku pri úlovku,
+// a kartička bez vlastnej maľby formy nesiaha po neexistujúcom obrázku.
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+const src = readFileSync(new URL("../js/cards.js", import.meta.url), "utf8");
+const forms = [...src.slice(src.indexOf("const FORMS=["), src.indexOf("const FORM_BG")).matchAll(/\["([a-z])","/g)].map(m => m[1]);
+assert.ok(forms.length >= 10, "aspoň 10 foriem: " + forms.join(","));
+assert.equal(new Set(forms).size, forms.length, "kľúče foriem sú jedinečné");
+const art = src.slice(src.indexOf("const FORM_ART={"), src.indexOf("const FORM_FX"));
+for (const k of forms) assert.ok(new RegExp(`\\n  ${k}:\\{ink:`).test(art), "forma " + k + " má FORM_ART");
+const weather = ["o", "d", "s", "c", "w"];
+for (const k of weather) {
+  assert.ok(new RegExp(`\\b${k}:\`<g data-card-fx="${k}"`).test(src), "forma počasia " + k + " má efekt");
+  assert.ok(src.includes(`set("${k}")`), "forma počasia " + k + " sa dá získať");
+}
+assert.ok(/FORM_BG\.has\(form\)\?form:"classic"/.test(src), "bez maľby formy sa použije classic.webp");
+const wx = readFileSync(new URL("../js/weather.js", import.meta.url), "utf8");
+for (const f of ["weather_code", "visibility", "wind_speed_10m"]) assert.ok(wx.includes(f), "počasie načíta " + f);
+assert.ok(!/\/5 foriem|\+"\/5"\]/.test(src), "počet foriem sa neuvádza napevno ako /5");
+console.log(`✓ ${forms.length} foriem kartičiek (z toho ${weather.length} počasia) s farbami, efektmi a podmienkami`);

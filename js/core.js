@@ -1,4 +1,6 @@
 "use strict";
+// Safari 15.0–15.3 (staršie iPhony) nepozná Object.hasOwn – náhrada (nález ESLint, kontrola kompatibility)
+if(!Object.hasOwn)Object.hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 // adresa servera appky – jediné miesto, ktoré treba zmeniť pri vlastnej doméne
 const DEFAULT_PROXY="https://cotoleti-app.radovan-kudela.workers.dev";
 // QA-05: prvý pád appky v relácii nahlás anonymne (len súbor a riadok nášho skriptu)
