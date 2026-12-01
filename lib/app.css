@@ -960,7 +960,7 @@ details.prof.hangarFixed{margin-top:-8px}
 .dailyGoal>summary{font-weight:800}
 .dailyGoal .huntHome,.dailyGoal .adventCard{margin:8px 0;box-shadow:none}
 .hangarCol{display:grid;gap:12px;min-width:0;align-content:start}
-.hangarTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:99px;background:rgba(5,8,15,.55);border:1px solid var(--gline)}
+.hangarTabs{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:4px;padding:4px;border-radius:99px;background:rgba(5,8,15,.55);border:1px solid var(--gline)}
 .hangarTabs button{min-height:44px;border:0;border-radius:99px;background:transparent;color:var(--c-text);font:700 calc(13px*var(--fs,1)) var(--body)}
 .hangarTabs [aria-selected="true"]{background:var(--c-action);color:var(--c-on-action)}
 #atlasSection[hidden],#airlineSection[hidden],#achBox[hidden]{display:none}
@@ -1047,3 +1047,21 @@ body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,b
 .tomorrowCard ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .tomorrowCard li{display:flex;gap:10px;font-size:calc(14px*var(--fs,1));line-height:1.35}
 .tomorrowCard .fbClose{position:absolute;top:10px;right:12px}
+/* Hangár: 5 záložiek sa zmestí aj na 320 px */
+.hangarTabs button{padding:0 10px}
+@media (max-width:380px){.hangarTabs{gap:0;padding:3px}.hangarTabs button{padding:0 5px;font-size:calc(12px*var(--fs,1));letter-spacing:-.01em}}
+/* 🔖 Moje lietadlá */
+.regHero{display:grid;gap:4px;margin:6px 0 4px}
+.regHero b{font:900 calc(36px*var(--fs,1))/1 var(--disp)}
+.regHero span,.regHero small{color:var(--mut);font-size:calc(13px*var(--fs,1))}
+.regHead{margin:18px 0 8px;font-size:calc(13px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.regChips{display:flex;flex-wrap:wrap;gap:6px}
+.regChip{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:99px;background:var(--z-raised);border:1px solid var(--gline);font-size:calc(13px*var(--fs,1))}
+.regFleets,.regRecent{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.regFleets summary{display:flex;justify-content:space-between;gap:8px;min-height:44px;align-items:center;padding:0 12px;border-radius:12px;background:var(--z-raised);cursor:pointer}
+.regFleets summary span{color:var(--mut);font-size:calc(13px*var(--fs,1))}
+.regFleets details p{margin:8px 12px}
+.regList{font:600 calc(13px*var(--fs,1))/1.6 ui-monospace,Menlo,monospace;color:var(--c-text);word-break:break-word}
+.regRecent li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}
+.regRecent small{grid-column:2;color:var(--mut);font-size:calc(12px*var(--fs,1))}
+

@@ -416,3 +416,56 @@ function tomorrowShow(){
 }
 document.addEventListener("click",e=>{if(e.target.closest("[data-tomorrow-x]")){LS.set("ctl_tomorrowSeen",dayKey());$("tomorrowCard")?.remove()}});
 HOOKS.caught.push(()=>setTimeout(tomorrowShow,6000));HOOKS.view.push(v=>{if(v==="now")setTimeout(tomorrowShow,400)});setTimeout(tomorrowShow,5000);
+
+/* ---------- 9 Moje lietadlá (v162): zbierka konkrétnych lietadiel – každé má vlastnú registráciu ---------- */
+// zdroj: stretnutia COL.cx (jedno na lietadlo podľa transpondéra) – typ, aerolinka, registrácia, čas
+// krajina registrácie podľa predpony (OM- Slovensko, 9H- Malta, …); bez registrácie = „bez znakov“
+const REG_PREFIX=[["OM","SK","Slovensko"],["OK","CZ","Česko"],["HA","HU","Maďarsko"],["OE","AT","Rakúsko"],["SP","PL","Poľsko"],["D","DE","Nemecko"],["G","GB","Spojené kráľovstvo"],["EI","IE","Írsko"],["9H","MT","Malta"],["F","FR","Francúzsko"],["I","IT","Taliansko"],["EC","ES","Španielsko"],["PH","NL","Holandsko"],["OO","BE","Belgicko"],["LX","LU","Luxembursko"],["HB","CH","Švajčiarsko"],["YR","RO","Rumunsko"],["LZ","BG","Bulharsko"],["SX","GR","Grécko"],["CS","PT","Portugalsko"],["TC","TR","Turecko"],["4X","IL","Izrael"],["A6","AE","Spojené arabské emiráty"],["A7","QA","Katar"],["A9C","BH","Bahrajn"],["HZ","SA","Saudská Arábia"],["SU","EG","Egypt"],["OH","FI","Fínsko"],["SE","SE","Švédsko"],["LN","NO","Nórsko"],["OY","DK","Dánsko"],["TF","IS","Island"],["ES","EE","Estónsko"],["YL","LV","Lotyšsko"],["LY","LT","Litva"],["UR","UA","Ukrajina"],["ER","MD","Moldavsko"],["9A","HR","Chorvátsko"],["S5","SI","Slovinsko"],["YU","RS","Srbsko"],["E7","BA","Bosna a Hercegovina"],["Z3","MK","Severné Macedónsko"],["ZA","AL","Albánsko"],["4O","ME","Čierna Hora"],["4L","GE","Gruzínsko"],["EK","AM","Arménsko"],["4K","AZ","Azerbajdžan"],["UP","KZ","Kazachstan"],["T7","SM","San Maríno"],["2","GG","Guernsey"],["M","IM","Ostrov Man"],["VP","BM","Bermudy"],["VQ","BM","Bermudy"],["N","US","USA"],["C","CA","Kanada"],["B","CN","Čína"],["JA","JP","Japonsko"],["HL","KR","Južná Kórea"],["VT","IN","India"],["9V","SG","Singapur"],["VH","AU","Austrália"],["ZS","ZA","Južná Afrika"],["5Y","KE","Keňa"],["ET","ET","Etiópia"],["CN","MA","Maroko"],["TS","TN","Tunisko"],["7T","DZ","Alžírsko"],["AP","PK","Pakistan"],["EP","IR","Irán"],["JY","JO","Jordánsko"],["OD","LB","Libanon"],["9K","KW","Kuvajt"],["A4O","OM","Omán"],["PR","BR","Brazília"],["PP","BR","Brazília"],["PT","BR","Brazília"],["XA","MX","Mexiko"],["CC","CL","Čile"],["LV","AR","Argentína"],["RA","RU","Rusko"],["EW","BY","Bielorusko"]];
+const REG_STEPS=[10,25,50,100,250,500,1000,2000,4000];
+function regCountry(reg){
+  const r=String(reg||"").toUpperCase();if(!r)return null;
+  // dlhšia predpona má prednosť (A9C pred A9, 9H pred 9…); N a B bez pomlčky (N123AB, B-1234)
+  let best=null;for(const p of REG_PREFIX){const pre=p[0];if((r.startsWith(pre+"-")||(pre.length<=2&&/^(N|JA|HL)$/.test(pre)&&r.startsWith(pre)&&/\d/.test(r[pre.length]||"")))&&(!best||pre.length>best[0].length))best=p}
+  return best;
+}
+function regEntries(){
+  const out=[];
+  for(const [hex,c] of Object.entries(COL.cx||{})){if(!c||!c.t)continue;
+    const reg=String(c.reg||"").toUpperCase().trim();out.push({hex,reg,ty:c.ty||"",al:c.al||"",t:c.t,cc:regCountry(reg)})}
+  return out.sort((a,b)=>b.t-a.t);
+}
+function regStep(n){const next=REG_STEPS.find(x=>x>n);const prev=[0,...REG_STEPS].filter(x=>x<=n).pop();return {next,prev}}
+function regRender(){
+  const box=$("regAlbum");if(!box)return;
+  const all=regEntries(),n=all.length,{next,prev}=regStep(n);
+  $("regN").textContent=nf(n);
+  if(!n){box.innerHTML=`<p class="lookSub">Každé lietadlo má vlastnú registráciu (napríklad OM-LEX alebo HA-LZB). Keď zamávaš, pribudne sem – aj keď kartičku typu už máš.</p>`;return}
+  const pct=next?Math.round((n-prev)/(next-prev)*100):100;
+  // krajiny registrácie
+  const byC=new Map();for(const e of all){const k=e.cc?e.cc[1]+"|"+e.cc[2]:"?|Bez znakov";byC.set(k,(byC.get(k)||0)+1)}
+  const countries=[...byC.entries()].filter(([k])=>!k.startsWith("?")).sort((a,b)=>b[1]-a[1]);
+  // flotily podľa aerolinky
+  const byA=new Map();for(const e of all){if(!e.al)continue;const a=byA.get(e.al)||{n:0,types:new Map(),regs:[]};a.n++;a.types.set(e.ty,(a.types.get(e.ty)||0)+1);if(e.reg)a.regs.push(e.reg);byA.set(e.al,a)}
+  const fleets=[...byA.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,12);
+  const om=all.filter(e=>e.cc&&e.cc[0]==="OM");
+  const alName=c=>typeof airlineBrand==="function"&&AIRLINES[c]?AIRLINES[c]:c;
+  const tyName=k=>k&&k!=="?"?catGuess(k).name:"neznámy typ";
+  box.innerHTML=`<div class="regHero"><b>${nf(n)}</b><span>${pl(n,"lietadlo","lietadlá","lietadiel")}, ktorým si zamával(a)</span>
+    <div class="xp"><i style="width:${pct}%"></i></div><small>${next?`Ďalší míľnik: ${nf(next)} lietadiel (ešte ${nf(next-n)})`:"Všetky míľniky splnené 🏆"}</small></div>
+    <h3 class="regHead">🌍 Krajiny registrácie · ${countries.length}</h3>
+    <div class="regChips">${countries.map(([k,c])=>{const [cc,name]=k.split("|");return `<span class="regChip"><span aria-hidden="true">${flagOf(cc)}</span> ${gameEsc(name)} <b>${c}</b></span>`}).join("")}</div>
+    <h3 class="regHead">🛫 Flotily · najviac lietadiel</h3>
+    <ul class="regFleets">${fleets.map(([c,a])=>`<li><details><summary><b>${gameEsc(alName(c))}</b><span>${a.n} ${pl(a.n,"lietadlo","lietadlá","lietadiel")}</span></summary>
+      <p class="lookSub">${[...a.types.entries()].sort((x,y)=>y[1]-x[1]).map(([t,k])=>gameEsc(tyName(t))+" ×"+k).join(" · ")}</p>
+      ${a.regs.length?`<p class="regList">${a.regs.slice(0,60).map(gameEsc).join(" · ")}${a.regs.length>60?" …":""}</p>`:""}</details></li>`).join("")}</ul>
+    ${om.length?`<h3 class="regHead">🇸🇰 Slovenské lietadlá OM- · ${om.length}</h3><p class="regList">${om.map(e=>`<b>${gameEsc(e.reg)}</b> ${gameEsc(tyName(e.ty))}`).join(" · ")}</p>`:""}
+    <h3 class="regHead">🕐 Naposledy nové</h3>
+    <ul class="regRecent">${all.slice(0,8).map(e=>`<li><span aria-hidden="true">${e.cc?flagOf(e.cc[1]):"✈️"}</span><b>${gameEsc(e.reg||"bez znakov")}</b><small>${gameEsc(tyName(e.ty))}${e.al?" · "+gameEsc(alName(e.al)):""}</small></li>`).join("")}</ul>`;
+}
+// míľnik zbierky lietadiel: oznámenie a +míle (raz za míľnik)
+HOOKS.caught.push(()=>setTimeout(()=>{try{
+  const n=Object.keys(COL.cx||{}).length,hit=REG_STEPS.filter(x=>x<=n).pop();
+  if(hit&&(COL.regStep|0)<hit){const first=COL.regStep==null;COL.regStep=hit;
+    if(!first){COL.mi=(COL.mi|0)+Math.min(200,hit);toast("🔖 "+nf(hit)+" rôznych lietadiel!","Míľnik zbierky Moje lietadlá · +"+Math.min(200,hit)+" míľ")}
+    LS.set("ctl_col",COL)}
+  if(hangarTab==="regs"&&S.view==="col")regRender()}catch(e){}},1200));

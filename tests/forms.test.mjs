@@ -28,3 +28,12 @@ for (const [tier, steps] of Object.entries(PRESTIGE)) {
 }
 assert.ok(/data-card-prestige/.test(src) && /MAJSTER/.test(src), "kartička s prestížou má rám a nápis MAJSTER");
 console.log("✓ prestíž kartičiek: 3 stupne po 4 hviezdach pre každú vzácnosť");
+// moje lietadlá (v162): krajina registrácie podľa predpony
+const game = readFileSync(new URL("../js/game.js", import.meta.url), "utf8");
+const regCode = game.slice(game.indexOf("const REG_PREFIX="), game.indexOf("function regEntries"));
+const regCountry = Function(regCode + "; return regCountry;")();
+const cases = {"OM-LEX": "SK", "HA-LZB": "HU", "9H-QAA": "MT", "EI-DCL": "IE", "A6-EUA": "AE", "A9C-AB": "BH", "D-AIBA": "DE", "N784AV": "US", "JA731A": "JP", "B-1234": "CN", "OE-LBM": "AT", "G-EZTA": "GB"};
+for (const [reg, cc] of Object.entries(cases)) assert.equal(regCountry(reg)?.[1], cc, reg);
+assert.equal(regCountry(""), null); assert.equal(regCountry("XYZ"), null);
+assert.ok(/data-htab="regs"/.test(readFileSync(new URL("../index.html", import.meta.url), "utf8")), "Hangár má záložku Lietadlá");
+console.log("✓ moje lietadlá: krajina registrácie podľa predpony (" + Object.keys(cases).length + " prípadov)");
