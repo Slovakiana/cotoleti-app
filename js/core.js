@@ -345,7 +345,7 @@ function normReadsb(j){
   });
 }
 // Snímka oblohy je živá do 45 s (server ju obnovuje každých ~10 s), ako posledná známa sa ukazuje do 2 min.
-const RADAR_LIVE_AGE=45e3,RADAR_PREVIEW_AGE=120e3,RADAR_POLL=10e3,RADAR_FAR_NM=50;
+const RADAR_LIVE_AGE=45e3,RADAR_PREVIEW_AGE=120e3,RADAR_POLL=10e3,RADAR_FAR_NM=60;
 const SOURCES=[
   {name:"Čo to letí",url:(la,lo,r)=>`${MYPROXY}/api/planes?lat=${la}&lon=${lo}&r=${Math.min(60,r)}`}
 ];
