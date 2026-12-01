@@ -444,8 +444,9 @@ function cardSVG(code,v,opt={}){
   v=v||{};
   const ink=edition?.ink||tier.hue,metal=edition?.metal||FRAME[r][1],dark=edition?.dark||tier.low;
   const custom=!opt.mini&&FRAMES_SHOP[COL.frame];
-  const edge=v.gold?"#ffcf67":custom?.[0]||tier.hue;
-  const edgeMid=custom?.[1]||FRAME[r][1];
+  const prestige=v.n?cardPrestige(v.n,key):0,pr=prestige?PRESTIGE_LV[prestige-1]:null;
+  const edge=v.gold?"#ffcf67":pr?.[3]||custom?.[0]||tier.hue;
+  const edgeMid=pr?.[4]||custom?.[1]||FRAME[r][1];
   const label=form?FORMS.find(([k])=>k===form)[2]:locked?"Neulovená":v.gift&&!v.n?"Darovaná kópia":"Originál";
   // UI2: dlaždica v mriežke nesie len maľbu, kód, vzácnosť, hviezdy a väčší názov (zvyšok je v detaile)
   const lean=!!opt.mini&&typeof UI2!=="undefined"&&UI2;
@@ -453,7 +454,7 @@ function cardSVG(code,v,opt={}){
   const size=lean?Math.min(names.length===1?50:40,Math.floor(640/Math.max(...names.map(s=>s.length)))):Math.min(names.length===1?43:33,Math.floor(595/Math.max(...names.map(s=>s.length))));
   const level=v.n?cardLvl(v.n,key):0;
   const number=c.no?"№ "+String(c.no).padStart(3,"0"):key;
-  const description=[c.name,RAR[r].n,label,v.shiny?"Lesklá":"",level?"Hviezdy "+level+" zo 4":"",relay?"Letová štafeta":""].filter(Boolean).join(" · ");
+  const description=[c.name,RAR[r].n,label,v.shiny?"Lesklá":"",level?"Hviezdy "+level+" zo 4":"",pr?pr[2]+" prestíž":"",relay?"Letová štafeta":""].filter(Boolean).join(" · ");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 588" data-card-form="${form||"classic"}" data-card-tier="${r}" data-card-level="${level}" role="img" aria-label="${SVGE(description)}" font-family="Inter,system-ui,sans-serif">
   <defs>
     <linearGradient id="metal${id}" x2=".85" y2="1"><stop stop-color="${edge}"/><stop offset=".23" stop-color="${edgeMid}"/><stop offset=".44" stop-color="${edge}"/><stop offset=".67" stop-color="${edgeMid}"/><stop offset=".88" stop-color="${edge}"/><stop offset="1" stop-color="${edgeMid}"/></linearGradient>
@@ -477,6 +478,8 @@ function cardSVG(code,v,opt={}){
   ${lean?"":`<path d="M27 519H393" stroke="${ink}" stroke-opacity=".5"/>
   <text x="27" y="554" fill="${ink}" font-size="${label.length>13?23:26}" font-weight="750">${label}</text>`}
   ${cardStars(level,id)}
+  ${pr?`<g data-card-prestige="${pr[0]}"><rect x="2.5" y="2.5" width="415" height="583" rx="25.5" fill="none" stroke="${pr[3]}" stroke-width="${2+prestige}" stroke-opacity=".95"/><rect x="9" y="9" width="402" height="570" rx="19" fill="none" stroke="${pr[3]}" stroke-opacity=".55" stroke-dasharray="${prestige===3?"2 6":"none"}"/>
+    <rect x="${lean?20:276}" y="${lean?527:497}" width="${lean?168:117}" height="${lean?30:22}" rx="${lean?15:11}" fill="#0b1221" stroke="${pr[3]}" stroke-width="1.5"/><text x="${lean?104:334.5}" y="${lean?548:513}" text-anchor="middle" fill="${pr[3]}" font-size="${lean?17:12.5}" font-weight="850" letter-spacing="2">MAJSTER · ${"I".repeat(prestige)}</text></g>`:""}
   </svg>`;
 }
 
@@ -601,7 +604,7 @@ function renderCards(){
     (focused?.matches("summary")&&focused.parentElement.dataset.setId?`[data-set-id="${CSS.escape(focused.parentElement.dataset.setId)}"] > summary`:null);
   const openSets=new Set([...root.querySelectorAll("details[data-set-id][open]")].map(el=>el.dataset.setId));
   const owned=COL.types,ownedKeys=Object.keys(owned).filter(k=>k!=="?"),inCat=ownedKeys.filter(k=>inSeries(k)&&owned[k].n).length,tot=CATALOG.filter(c=>!TROPHY.has(c[0])).length;
-  const shinyN=ownedKeys.filter(k=>owned[k].shiny).length,trN=ownedKeys.filter(k=>TROPHY.has(k)).length,edN=Object.keys(COL.ed||{}).length;
+  const shinyN=ownedKeys.filter(k=>owned[k].shiny).length,trN=ownedKeys.filter(k=>TROPHY.has(k)).length,edN=Object.keys(COL.ed||{}).length,prN=ownedKeys.filter(k=>cardPrestige(owned[k].n,k)>0).length;
   $("c-cardsN").textContent=`${inCat}/${tot}`;
   const inSet=k=>SETS.some(s=>!(COL.sets||{})[s.id]&&s.t&&s.t.includes(k)&&s.t.some(x=>owned[x]))?-1:0;
   const mine=ownedKeys.sort((x,y)=>(owned[y].first||0)-(owned[x].first||0));
@@ -616,7 +619,7 @@ function renderCards(){
   const more=!atlasOpen&&list.length>6&&atlasMode!=="trophy"?list.length-6:0;if(more)list=list.slice(0,6);
   const tab=(m,l)=>`<button class="${atlasMode===m?"on":""}" data-m="${m}" aria-pressed="${atlasMode===m}">${l}</button>`;
   $("c-types").innerHTML=`<div class="atlasTop" style="grid-column:1/-1"><div class="xp"><i style="width:${inCat/tot*100}%"></i></div>
-    <div class="lookSub"${trN||shinyN||edN?"":" hidden"}>${trN?" · 🏆 "+trN+" "+pl(trN,"trofej","trofeje","trofejí"):""}${shinyN?" · ✨ "+shinyN+" "+pl(shinyN,"lesklá","lesklé","lesklých"):""}${edN?" · 📅 "+edN+(edN===1?" edícia":edN<5?" edície":" edícií"):""}</div>
+    <div class="lookSub"${trN||shinyN||edN||prN?"":" hidden"}>${trN?" · 🏆 "+trN+" "+pl(trN,"trofej","trofeje","trofejí"):""}${prN?" · 🏅 "+prN+" "+pl(prN,"majstrovská","majstrovské","majstrovských"):""}${shinyN?" · ✨ "+shinyN+" "+pl(shinyN,"lesklá","lesklé","lesklých"):""}${edN?" · 📅 "+edN+(edN===1?" edícia":edN<5?" edície":" edícií"):""}</div>
     <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine","Moje ("+ownedKeys.filter(k=>owned[k].n).length+(ownedKeys.some(k=>!owned[k].n)?" + 🤝":"")+")")+tab("miss","Chýbajú ("+missing.length+")"):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div>${typeof hangarSortHTML==="function"&&(atlasMode==="mine"||atlasMode==="miss")?hangarSortHTML():""}</div>`+
     (atlasMode==="sets"?setsHTML():atlasMode==="ed"?edHTML():"")+
     (atlasMode==="vault"?collectorVaultHTML(ownedKeys,owned):"")+
@@ -675,13 +678,17 @@ function firstCatchNote(v){
 function cardProgress(k,v){
   if(v.srv&&!v.fp)return "Obnovená kartička";
   const next=nextLv(v.n,k);
-  return next?v.n+" z "+next+" lietadiel do ďalšej hviezdy":"Najvyššia úroveň kartičky";
+  if(next)return v.n+" z "+next+" lietadiel do ďalšej hviezdy";
+  const p=cardPrestige(v.n,k),np=nextPrestige(v.n,k);
+  return np?v.n+" z "+np+" do "+PRESTIGE_LV[p][2].toLowerCase().replace(/á$/,"ej")+" prestíže":"💎 Platinová prestíž · Majster typu";
 }
 function cardStarMilestone(k,v){
   const level=cardLvl(v.n,k);
   return level>1&&level>cardLvl(v.n-1,k)?level:0;
 }
 function cardCatchProgress(k,v){
+  const pNow=cardPrestige(v.n,k);
+  if(pNow>cardPrestige(v.n-1,k)){const p=PRESTIGE_LV[pNow-1];return p[1]+" "+p[2]+" prestíž · Majster "+catGuess(k).name+(pNow<3?" · "+cardProgress(k,v):"")}
   const level=cardStarMilestone(k,v);
   const title=level?"Nová hviezda · úroveň "+level+" z 4":"Ďalší "+catGuess(k).name+" v zbierke";
   return title+" · "+cardProgress(k,v);
@@ -972,6 +979,11 @@ const LVT={c:[1,5,20,60],u:[1,3,10,25],r:[1,2,5,10],e:[1,2,3,5],l:[1,2,3,5]};
 const lvTab=k=>LVT[typeTier(k)]||LVT.u;
 const CARD_LV=LVT.u;
 const cardLvl=(n,k)=>lvTab(k).filter(x=>n>=x).length;
+// ⭐ prestíž (v161): po 4 hviezdach ďalšie stretnutia s typom dávajú strieborný, zlatý a platinový rám („Majster typu“)
+const PRESTIGE={c:[100,160,250],u:[40,65,100],r:[16,26,40],e:[8,13,20],l:[8,13,20]};
+const PRESTIGE_LV=[["s","🥈","Strieborná","#eef3fa","#8794a8"],["g","🥇","Zlatá","#ffe08a","#a8721a"],["p","💎","Platinová","#e4f9ff","#6aaed0"]];
+const cardPrestige=(n,k)=>(PRESTIGE[typeTier(k)]||PRESTIGE.u).filter(x=>(n|0)>=x).length;
+const nextPrestige=(n,k)=>(PRESTIGE[typeTier(k)]||PRESTIGE.u).find(x=>x>(n|0));
 const nextLv=(n,k)=>lvTab(k).find(x=>x>n);
 const stars=l=>"★".repeat(l)+"☆".repeat(4-l);
 function monthKey(){return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Bratislava",year:"numeric",month:"2-digit"}).format(new Date())}
