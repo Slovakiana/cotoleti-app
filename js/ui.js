@@ -249,11 +249,12 @@ function skyFrame(){
       s.al=Math.min(1,s.al+(rm?1:dt/900));s.seen=now;
       // blíži sa (letí smerom k tebe) = o niečo výraznejšie
       const toMe=Math.cos(rad(((b+180)-(p.trk??b))%360)),near=1-f;
-      c.globalAlpha=s.al*(.14+.18*near+(toMe>.6?.12:0));
-      c.save();c.translate(s.x,s.y);c.rotate(rad(p.trk??0)+rotF);c.scale(6.5,6.5);c.fillStyle=RAR[rarity(a)].col;
+      Object.assign(s,{type:a.type,km,toMe,spd:a.spd,radKm}); // pre vtipnú hlášku po ťuknutí
+      c.globalAlpha=s.al*(.32+.28*near+(toMe>.6?.15:0));
+      c.save();c.translate(s.x,s.y);c.rotate(rad(p.trk??0)+rotF);c.scale(8,8);c.fillStyle=RAR[rarity(a)].col;
       if(SKY_PLANE)c.fill(SKY_PLANE);c.restore();
       // jemná stopa smeru letu
-      if(!rm){const tr=rad(p.trk??0)+rotF;c.strokeStyle=RAR[rarity(a)].col;c.lineWidth=1;c.globalAlpha*=.5;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x-Math.sin(tr)*14,s.y+Math.cos(tr)*14);c.stroke()}
+      if(!rm){const tr=rad(p.trk??0)+rotF;c.strokeStyle=RAR[rarity(a)].col;c.lineWidth=1.2;c.globalAlpha*=.6;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x-Math.sin(tr)*18,s.y+Math.cos(tr)*18);c.stroke()}
     }
     c.globalAlpha=1;
     if(now-(SKY.farGc||0)>5000){SKY.farGc=now;for(const [h,s] of F)if(now-s.seen>5000)F.delete(h)}
@@ -389,11 +390,25 @@ function skyTap(ev){
   if(near.length>1&&!f){const rr=60,n=near.length,base=Math.atan2(SKY.cy-y,SKY.cx-x);
     SKY.fan={x,y,r:rr,t:performance.now(),items:near.slice(0,8).map((p,i)=>{const an=base+(i-(Math.min(n,8)-1)/2)*(Math.PI/3.2);const a=S.list.find(q=>q.hex===p.hex);return {hex:p.hex,col:p.col,waved:p.waved,trk:p.trk,x:x+rr*Math.cos(an),y:y+rr*Math.sin(an),label:(a&&(a.call&&!a.priv?String(a.call).trim():a.type))||""}})};
     haptic(8);return}
+  // 🤫 ťuk na lietadlo za obzorom (mimo kruhu): vtipná hláška + prečo sa ešte nedá chytiť
+  if(Math.hypot(x-SKY.cx,y-SKY.cy)>SKY.R+6&&SKY.far){let hit=null,bd=26;
+    for(const s of SKY.far.values()){const dd=Math.hypot(s.x-x,s.y-y);if(dd<bd&&s.al>.3){bd=dd;hit=s}}
+    if(hit){farTease(hit);SKY.fx={x:hit.x,y:hit.y,t:performance.now()};return}}
   const best=skyHit(x,y);
   if(best){SKY.fx={x:best.x,y:best.y,t:performance.now()};skySelect(best.hex)}
   else if(S.pick&&Math.hypot(x-SKY.cx,y-SKY.cy)<SKY.R){S.pick=null;haptic(6);tick(false)}
 }
 
+const FAR_TEASE=["Pssst! Ešte ma nevidíš 🙈","Neťukaj, šteklí to! 😄","Som ešte za obzorom, daj mi chvíľku ✈️","Pomaly, pomaly… ešte len letím 🐢","Ešte som ďaleko, ani ma nepočuješ 🤫","Ťuk-ťuk? Nikto nie je doma… zatiaľ 🚪","Najprv priletím, potom sa zoznámime 👋","Ešte som v inom kraji, vydrž 🗺️"];
+function farTease(s){
+  haptic(8);if(typeof SFX!=="undefined")SFX.play("tap");
+  const name=s.type&&typeof catGuess==="function"&&catGuess(s.type)?.name||"Lietadlo",km=Math.round(s.km||0);
+  let why;
+  if(s.toMe>.5&&s.spd>100){const min=Math.max(1,Math.round((s.km-s.radKm)/(s.spd*s.toMe)*60));why=`${name} · ${km} km · letí k tebe, do radaru asi o ${min} min`}
+  else why=`${name} · ${km} km · zatiaľ letí inam, možno sa ešte otočí`;
+  SKY.teaseN=((SKY.teaseN??Math.floor(Math.random()*FAR_TEASE.length))+1)%FAR_TEASE.length;
+  toast(FAR_TEASE[SKY.teaseN],why+". Mávnuť sa dá, až keď vletí do kruhu a vystúpi nad 10°.");
+}
 function renderRadarHeader(a){
   const stale=skyStale(),state=!S.pos?"waiting":stale?"stale":S.loaded&&!S.failN&&S.rawT>0?"live":"waiting";
   const badge=$("radarState");
@@ -406,11 +421,6 @@ function renderRadarHeader(a){
   if(caption.textContent!==text)caption.textContent=text;
 }
 /* ============ hlavná karta ============ */
-function expandRadar(){
-  $("radius").value="50";
-  $("radius").dispatchEvent(new Event("change"));
-  toast("📡 Hľadám ďalej","Okruh 93 km");
-}
 function heroEmpty(){
   $("h-position-age").hidden=true;
   $("h-eta").classList.remove("on");
@@ -435,8 +445,8 @@ function heroEmpty(){
   }
   $("h-quip").textContent="";["h-st3","h-dir","h-eta"].forEach(id=>$(id).style.display="none");
   $("b-wave").disabled=true;$("b-wave").style.opacity=.5;
-  if(S.pos&&(S.raw.length||S.loaded)&&$("h-call").textContent===t("empty")&&+$("radius").value<50){$("h-quip").innerHTML='<span class="emptyActs"><button class="ghost" id="eRad">📡 Hľadať ďalej (93 km)</button></span>';
-    $("eRad").onclick=expandRadar}
+  // radar má pre všetkých rovnaký okruh 46 km; čo sa blíži, ukazujú siluety za obzorom okolo kruhu
+  if(S.pos&&(S.raw.length||S.loaded)&&$("h-call").textContent===t("empty")&&S.farRaw?.length)$("h-quip").textContent="Lietadlá za obzorom vidíš okolo radaru – počkaj, kým priletia.";
   $("h-route").classList.remove("on");$("h-links").innerHTML="";$("hero").classList.remove("overhead","emerg");
 }
 function renderHeroStatic(a){
@@ -570,7 +580,7 @@ function firstWaveNext(a){
   if(S.manual)return ["Prezeráš oblohu nad vybraným mestom. Mávnutie bez GPS sa neoverí.", "Použiť GPS", ()=>$("placeGps").click()];
   if(!a||a.emg||a.santa||a.el==null||a.el<10){
     const message="Zatiaľ tu nie je lietadlo vhodné na mávnutie.";
-    return +$("radius").value<50?[message,"Hľadať ďalej",expandRadar]:[message];
+    return [S.farRaw?.length?message+" Siluety okolo radaru ukazujú, čo sa blíži.":message];
   }
   return ["Ťukni na „Mávni“. Počkaj, kým server overí stretnutie."];
 }
@@ -587,7 +597,7 @@ function renderFirstWaveGuide(a){
   hint.hidden=!text;
   if(button.textContent!==(label||"")){button.textContent=label||"";button.onclick=action||null}
   const existingLocationChoice=!S.pos&&($("heroCities")||$("posBtns").style.display==="flex");
-  button.hidden=!label||!!existingLocationChoice||(action===expandRadar&&!!$("eRad"));
+  button.hidden=!label||!!existingLocationChoice;
   button.dataset.primary=String(hasPrimary);
   $("waveHint").hidden=!!text;
 }
@@ -829,7 +839,8 @@ $("t-vib").onclick=()=>{S.vib=!S.vib;LS.set("ctl_vib",S.vib);syncToggles();if(S.
 $("t-vych").onclick=()=>{S.vych=!S.vych;LS.set("ctl_vych",S.vych);syncToggles();applyTexts();renderHeroStatic(S.top);if(S.vych)toast("Východniarsky mód","Šicko po našemu 🥟")};
 $("b-comp").onclick=enableCompass;
 $("compass").onclick=()=>{if(S.heading==null)enableCompass()};
-$("radius").value=String(LS.get("ctl_radius",25));$("radius").onchange=()=>{LS.set("ctl_radius",+$("radius").value);fetchPlanes(true)};
+// rovnaký okruh radaru pre všetkých (46 km): mávať sa dá len tomu, čo je naozaj nad tebou
+$("radius").value="25";LS.set("ctl_radius",25);$("radius").onchange=()=>{LS.set("ctl_radius",+$("radius").value);fetchPlanes(true)};
 function setManual(la,lo,name){S.manual=true;S.gpsValid=false;gpsGeneration++;gpsSampleTime=0;ev("manual");if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}S.pos={lat:la,lon:lo,alt:0};LS.set("ctl_pos",S.pos);LS.set("ctl_manual",true);err("");showPos();$("posBtns").style.display="none";fetchPlanes(true);toast("📍 "+(name||"Poloha nastavená"),name?"Ukazujem oblohu nad týmto miestom":la.toFixed(3)+", "+lo.toFixed(3))}
 $("mset").onclick=()=>{
   const la=parseFloat(($("mlat").value||"").replace(",",".")),lo=parseFloat(($("mlon").value||"").replace(",","."));

@@ -621,7 +621,11 @@ def main():
                     S.pos = null;
                     if (firstWaveNext(live)[1] !== "Vybrať polohu") throw Error("Chýba voľba polohy");
                     Object.assign(S, {pos: {lat: 48.15, lon: 17.11}, loaded: true, lastKnown: false, failN: 0});
-                    if (firstWaveNext(null)[1] !== "Hľadať ďalej") throw Error("Chýba ďalší krok pri prázdnej oblohe");
+                    // v159: okruh radaru je pevný (46 km), prázdna obloha už neponúka „Hľadať ďalej“
+                    if (firstWaveNext(null)[1] !== undefined) throw Error("Prázdna obloha nemá ponúkať väčší okruh");
+                    S.farRaw = [{hex: "far001"}];
+                    if (!firstWaveNext(null)[0].includes("Siluety okolo radaru")) throw Error("Chýba odkaz na lietadlá za obzorom");
+                    S.farRaw = [];
                     S.manual = true;
                     if (firstWaveNext(live)[1] !== "Použiť GPS") throw Error("Chýba prechod na GPS");
                     S.manual = false;
