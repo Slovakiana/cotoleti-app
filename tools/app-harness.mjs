@@ -3,7 +3,8 @@ import {chromium} from "playwright";
 import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
 import {extname, join, normalize} from "node:path";
-const ROOT = new URL("../", import.meta.url).pathname;
+// VISUAL_ROOT: iný priečinok appky (napr. vetva main na porovnanie)
+const ROOT = process.env.VISUAL_ROOT || new URL("../", import.meta.url).pathname;
 const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".woff": "font/woff", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json"};
 export async function startApp({time = Date.parse("2026-12-01T12:00:00Z")} = {}) {
   const srv = createServer(async (req, res) => {

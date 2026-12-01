@@ -1,12 +1,13 @@
 // pixelmatch: porovná snímky hlavných obrazoviek s uloženými vzormi (tools/visual-baseline/).
 // Chýbajúci vzor sa vytvorí. Rozdiely ide do tools/reports/visual/. Čas aj dáta sú pevné, animácie vypnuté.
 // Zatiaľ len hlási (exit 0). Nový vzor po zámernej zmene vzhľadu: node visual.mjs --update
-// Vzory sú vytvorené na GitHub Actions (ubuntu-latest) – iný počítač vykresľuje emoji a vyhladzovanie inak.
+// V CI sa vzory vykreslia z vetvy main na tom istom počítači (iný počítač vykresľuje emoji a vyhladzovanie inak).
 import pixelmatch from "pixelmatch";
 import {PNG} from "pngjs";
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {startApp, fillCollection} from "./app-harness.mjs";
-const update = process.argv.includes("--update"), base = new URL("visual-baseline/", import.meta.url), rep = new URL("reports/visual/", import.meta.url);
+// VISUAL_BASE: priečinok so vzormi (v CI sa vzory vykreslia z vetvy main na tom istom počítači)
+const update = process.argv.includes("--update"), base = process.env.VISUAL_BASE ? new URL("file://" + process.env.VISUAL_BASE.replace(/\/?$/, "/")) : new URL("visual-baseline/", import.meta.url), rep = new URL("reports/visual/", import.meta.url);
 mkdirSync(base, {recursive: true}); mkdirSync(rep, {recursive: true});
 const app = await startApp();
 await fillCollection(app.page);

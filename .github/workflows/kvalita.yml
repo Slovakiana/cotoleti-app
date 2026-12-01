@@ -66,8 +66,13 @@ jobs:
       - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Prístupnosť (axe-core)
         run: npm run -s a11y
+      - name: Vzory z vetvy main (rovnaký počítač = presné porovnanie)
+        run: |
+          git -C .. fetch --depth=1 origin main
+          git -C .. worktree add /tmp/main-app FETCH_HEAD
+          VISUAL_ROOT=/tmp/main-app/ VISUAL_BASE=/tmp/visual-base node visual.mjs --update
       - name: Vizuálne porovnanie (pixelmatch)
-        run: npm run -s visual
+        run: VISUAL_BASE=/tmp/visual-base npm run -s visual
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
