@@ -118,6 +118,8 @@ function skySize(){const cv=$("sky");if(!cv)return;const d=Math.min(2,devicePixe
   const top=Math.min(header.top-r.top,header.bottom-r.top)+4,end=bottom.top-r.top-4;
   SKY.R=Math.max(32,Math.min((end-top)/2-14,SKY.W/2-24,230));
   SKY.cx=SKY.W/2;SKY.cy=(top+end)/2;
+  // priestor pre lietadlá za obzorom: pod riadkom so štítkami a nad tlačidlami (nie cez hlavičku stránky)
+  SKY.fy0=Math.max(0,header.bottom-r.top+4);SKY.fy1=Math.min(SKY.H,bottom.top-r.top-4);
   SKY.bgKey="";SKY.sw=null;SKY.paintedT=0;
   if(!SKY.mq&&window.matchMedia)SKY.mq=matchMedia("(prefers-reduced-motion: reduce)");
   if(!SKY.io&&"IntersectionObserver" in window){SKY.io=new IntersectionObserver(e=>{SKY.vis=e[e.length-1].isIntersecting});SKY.io.observe(cv)}}
@@ -233,6 +235,29 @@ function skyFrame(){
   if(typeof SPACE!=="undefined"&&S.pos&&SPACE.sunAlt()<-6)SPACE.visibleNow().filter(s=>s.el>30).forEach(s=>{const p=skyProj(s.az,s.el),big=s.kind==="iss"||s.kind==="css";c.textAlign="center";c.textBaseline="middle";
     c.globalAlpha=s.sunlit||big?1:.5;c.fillStyle=big?"#ffcf4f":s.kind==="starlink"?"#c7a8ff":"#fff";c.font=(big?"14":"9")+"px sans-serif";c.fillText("★",p.x,p.y);
     if(big){c.font="700 10px Inter, sans-serif";c.textAlign="left";c.fillText(s.kind==="iss"?"ISS":"Tiangong",p.x+9,p.y)}c.globalAlpha=1});
+  // ✈ za obzorom: lietadlá mimo okruhu radaru ako jemné siluety v priestore okolo kruhu (len na pohľad, nedá sa na ne ťuknúť)
+  if(S.pos&&S.farRaw?.length&&!stale){
+    const F=SKY.far||(SKY.far=new Map()),rotF=rad(skyRot()),k3=rm?1:1-Math.exp(-dt/600),radKm=(+($("radius")?.value)||25)*1.852;
+    for(const a of S.farRaw){if(a.ground||a.lat==null)continue;
+      const age=Math.max(0,(now-(a.positionAt||S.rawT))/1000);if(age>150)continue;
+      const p=deadReckon(a,age),{d,b}=distBear(S.pos.lat,S.pos.lon,p.lat,p.lon),km=d/1000;
+      const an=rad(b)+rotF,sx=Math.sin(an),sy=-Math.cos(an);
+      const tx=sx>1e-3?(W-8-cx)/sx:sx<-1e-3?(8-cx)/sx:1e9,ty=sy>1e-3?((SKY.fy1??H)-8-cy)/sy:sy<-1e-3?((SKY.fy0??0)+8-cy)/sy:1e9,room=Math.min(tx,ty)-(R+16);
+      if(room<4)continue;
+      const f=Math.max(0,Math.min(1,(km-radKm)/(RADAR_FAR_NM*1.852-radKm))),rr=R+16+f*room,x=cx+sx*rr,y=cy+sy*rr;
+      let s=F.get(a.hex);if(!s){s={x,y,al:0};F.set(a.hex,s)}else{s.x+=(x-s.x)*k3;s.y+=(y-s.y)*k3}
+      s.al=Math.min(1,s.al+(rm?1:dt/900));s.seen=now;
+      // blíži sa (letí smerom k tebe) = o niečo výraznejšie
+      const toMe=Math.cos(rad(((b+180)-(p.trk??b))%360)),near=1-f;
+      c.globalAlpha=s.al*(.14+.18*near+(toMe>.6?.12:0));
+      c.save();c.translate(s.x,s.y);c.rotate(rad(p.trk??0)+rotF);c.scale(6.5,6.5);c.fillStyle=RAR[rarity(a)].col;
+      if(SKY_PLANE)c.fill(SKY_PLANE);c.restore();
+      // jemná stopa smeru letu
+      if(!rm){const tr=rad(p.trk??0)+rotF;c.strokeStyle=RAR[rarity(a)].col;c.lineWidth=1;c.globalAlpha*=.5;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x-Math.sin(tr)*14,s.y+Math.cos(tr)*14);c.stroke()}
+    }
+    c.globalAlpha=1;
+    if(now-(SKY.farGc||0)>5000){SKY.farGc=now;for(const [h,s] of F)if(now-s.seen>5000)F.delete(h)}
+  }
   // lietadlá
   const list=enrich(now).filter(a=>a.el!=null&&a.el>-2).slice(0,45),topHex=S.top&&S.top.hex,gold=typeof goldenHex==="function"?goldenHex():null,rot=rad(skyRot());
   const k=rm||stale?1:1-Math.exp(-dt/320),pts=[],today=dayKey();
