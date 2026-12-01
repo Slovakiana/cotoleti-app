@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=162">
-<link rel="stylesheet" href="lib/app.css?v=162">
-<link rel="stylesheet" href="lib/journal.css?v=162">
-<link rel="stylesheet" href="lib/experience.css?v=162">
-<link rel="stylesheet" href="lib/brand.css?v=162">
+<link rel="stylesheet" href="lib/tokens.css?v=163">
+<link rel="stylesheet" href="lib/app.css?v=163">
+<link rel="stylesheet" href="lib/journal.css?v=163">
+<link rel="stylesheet" href="lib/experience.css?v=163">
+<link rel="stylesheet" href="lib/brand.css?v=163">
 </head>
 <body>
 <div id="bg"></div>
@@ -117,6 +117,14 @@
   <p class="locHint" id="pushMHint">Najviac 4 správy denne. Vypnúť ich môžeš kedykoľvek v nastaveniach.</p>
   <button class="btn pri" type="button" id="pushMYes">🔔 Zapnúť upozornenia</button>
   <button class="linkBtn" type="button" id="pushMNo">Teraz nie</button>
+</div></div>
+<div class="modal" id="moveM" role="dialog" aria-modal="true" aria-labelledby="moveT"><div class="mcard locCard">
+  <div class="locIcon" aria-hidden="true">🚚</div>
+  <h2 id="moveT" data-overlay-focus tabindex="-1">Appka sa presťahovala</h2>
+  <p>Nová adresa je <b>cotoleti.pages.dev</b>. Táto stará adresa časom prestane fungovať.</p>
+  <p class="locHint" id="moveTxt"></p>
+  <button class="btn pri" type="button" id="moveGo">🚚 Presťahovať sa aj so zbierkou</button>
+  <button class="linkBtn" type="button" id="moveLater">Neskôr</button>
 </div></div>
 <div class="modal" id="locM" role="dialog" aria-modal="true" aria-labelledby="locT"><div class="mcard locCard">
   <div class="locIcon" aria-hidden="true">📍</div>
@@ -711,32 +719,32 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=162"></script>
-<script src="js/ui.js?v=162"></script>
-<script src="js/ar.js?v=162"></script>
-<script src="js/space.js?v=162"></script>
-<script src="js/weather.js?v=162"></script>
-<script src="js/extras.js?v=162"></script>
-<script src="js/account.js?v=162"></script>
-<script src="js/social.js?v=162"></script>
-<script src="js/atlas.js?v=162"></script>
-<script src="js/wrapped.js?v=162"></script>
-<script src="js/push.js?v=162"></script>
-<script src="js/track.js?v=162"></script>
-<script src="js/towns.js?v=162"></script>
-<script src="js/catalog.js?v=162"></script>
-<script src="js/cards.js?v=162"></script>
-<script src="js/journal.js?v=162"></script>
-<script src="js/mail.js?v=162"></script>
-<script src="js/golden.js?v=162"></script>
-<script src="js/teams.js?v=162"></script>
-<script src="js/duel.js?v=162"></script>
-<script src="js/sound.js?v=162"></script>
-<script src="js/santa.js?v=162"></script>
-<script src="js/brand.js?v=162"></script>
-<script src="js/moment.js?v=162"></script>
-<script src="js/game.js?v=162"></script>
-<script src="js/avgeek.js?v=162"></script>
-<script src="js/main.js?v=162"></script>
+<script src="js/core.js?v=163"></script>
+<script src="js/ui.js?v=163"></script>
+<script src="js/ar.js?v=163"></script>
+<script src="js/space.js?v=163"></script>
+<script src="js/weather.js?v=163"></script>
+<script src="js/extras.js?v=163"></script>
+<script src="js/account.js?v=163"></script>
+<script src="js/social.js?v=163"></script>
+<script src="js/atlas.js?v=163"></script>
+<script src="js/wrapped.js?v=163"></script>
+<script src="js/push.js?v=163"></script>
+<script src="js/track.js?v=163"></script>
+<script src="js/towns.js?v=163"></script>
+<script src="js/catalog.js?v=163"></script>
+<script src="js/cards.js?v=163"></script>
+<script src="js/journal.js?v=163"></script>
+<script src="js/mail.js?v=163"></script>
+<script src="js/golden.js?v=163"></script>
+<script src="js/teams.js?v=163"></script>
+<script src="js/duel.js?v=163"></script>
+<script src="js/sound.js?v=163"></script>
+<script src="js/santa.js?v=163"></script>
+<script src="js/brand.js?v=163"></script>
+<script src="js/moment.js?v=163"></script>
+<script src="js/game.js?v=163"></script>
+<script src="js/avgeek.js?v=163"></script>
+<script src="js/main.js?v=163"></script>
 </body>
 </html>

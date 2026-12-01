@@ -357,7 +357,7 @@ const MYPROXY=DEFAULT_PROXY;
 // r= kto zdieľal (anonymné verejné id) -> meriame, ako sa appka šíri
 const shareUrl=(kind,data,q="")=>DEFAULT_PROXY+"/s/"+kind+"/"+data+(q?"?"+q:"");
 const appLink=()=>shareUrl("x","");
-const APP_HOST="slovakiana.github.io/cotoleti-app",TAGS=" #čotoletí #lietadlo #slovensko";
+const APP_HOST=location.hostname==="cotoleti.pages.dev"?"cotoleti.pages.dev":"slovakiana.github.io/cotoleti-app",TAGS=" #čotoletí #lietadlo #slovensko";
 function planeLink(a){
   if(!a||!/^[0-9a-f]{6}$/.test(a.hex))return appLink();
   const rt=routeOf(a);

@@ -1051,6 +1051,7 @@ await (async () => {
   // SEC-03: CORS len pre vlastné adresy
   const ask = async o => (await W.fetch(new Request("https://x/api/health", {headers: o ? {Origin: o} : {}}), env)).headers.get("access-control-allow-origin");
   assert.equal(await ask("https://slovakiana.github.io"), "https://slovakiana.github.io");
+  assert.equal(await ask("https://cotoleti.pages.dev"), "https://cotoleti.pages.dev");
   assert.equal(await ask("https://zly-web.example"), null);
   assert.equal(await ask(""), "*");
   console.log("✓ CORS len pre appku");
