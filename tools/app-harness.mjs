@@ -6,7 +6,7 @@ import {extname, join, normalize} from "node:path";
 // VISUAL_ROOT: iný priečinok appky (napr. vetva main na porovnanie)
 const ROOT = process.env.VISUAL_ROOT || new URL("../", import.meta.url).pathname;
 const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".woff": "font/woff", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json"};
-export async function startApp({time = Date.parse("2026-12-01T12:00:00Z")} = {}) {
+export async function startApp({time = Date.parse("2026-12-01T12:00:00Z"), viewport = {width: 390, height: 844}, motion = "reduce", scale = 1} = {}) {
   const srv = createServer(async (req, res) => {
     const p = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^\/+/, "") || "index.html";
     try { const body = await readFile(join(ROOT, p)); res.writeHead(200, {"content-type": TYPES[extname(p)] || "application/octet-stream"}); res.end(body); }
@@ -14,7 +14,7 @@ export async function startApp({time = Date.parse("2026-12-01T12:00:00Z")} = {})
   });
   await new Promise(r => srv.listen(0, r));
   const port = srv.address().port, browser = await chromium.launch();
-  const ctx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, reducedMotion: "reduce",
+  const ctx = await browser.newContext({viewport, deviceScaleFactor: scale, isMobile: true, hasTouch: true, reducedMotion: motion,
     geolocation: {latitude: 48.15, longitude: 17.11}, permissions: ["geolocation"], serviceWorkers: "block", locale: "sk-SK", timezoneId: "Europe/Bratislava"});
   await ctx.addInitScript(() => { localStorage.setItem("ctl_onb", "1"); localStorage.setItem("ctl_kid", "false"); localStorage.setItem("ctl_pushAsked", "true"); });
   const types = ["B738", "A320", "A21N", "B77W", "A388", "E190", "AT76", "B789", "C172", "F16"], ac = [];
