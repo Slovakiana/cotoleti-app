@@ -244,7 +244,7 @@ function skyFrame(){
       const an=rad(b)+rotF,sx=Math.sin(an),sy=-Math.cos(an);
       const tx=sx>1e-3?(W-8-cx)/sx:sx<-1e-3?(8-cx)/sx:1e9,ty=sy>1e-3?((SKY.fy1??H)-8-cy)/sy:sy<-1e-3?((SKY.fy0??0)+8-cy)/sy:1e9,room=Math.min(tx,ty)-(R+16);
       if(room<4)continue;
-      const f=Math.max(0,Math.min(1,(km-radKm)/(RADAR_FAR_NM*1.852-radKm))),rr=R+16+f*room,x=cx+sx*rr,y=cy+sy*rr;
+      const f=Math.max(0,Math.min(1,(km-radKm)/((S.farNm||RADAR_FAR_NM)*1.852-radKm))),rr=R+16+f*room,x=cx+sx*rr,y=cy+sy*rr;
       let s=F.get(a.hex);if(!s){s={x,y,al:0};F.set(a.hex,s)}else{s.x+=(x-s.x)*k3;s.y+=(y-s.y)*k3}
       s.al=Math.min(1,s.al+(rm?1:dt/900));s.seen=now;
       // blíži sa (letí smerom k tebe) = o niečo výraznejšie

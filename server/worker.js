@@ -108,7 +108,8 @@ const radarCoordinates = (lat, lon, radius) => {
   if (lat == null || lon == null || lat === "" || lon === "") return null;
   const la = Number(lat), lo = Number(lon);
   if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180 || distKm(la, lo, 48.7, 19.5) > 330) return null;
-  return {la, lo, r: Math.min(60, Math.max(5, num(radius) || 40))};
+  // do 100 NM: appka zobrazuje aj lietadlá za obzorom (mimo zvoleného okruhu)
+  return {la, lo, r: Math.min(100, Math.max(5, num(radius) || 40))};
 };
 const currentAircraft = a => a && /^~?[a-f0-9]{6}$/i.test(a.hex || "") &&
   Number.isFinite(a.lat) && Math.abs(a.lat) <= 90 && Number.isFinite(a.lon) && Math.abs(a.lon) <= 180 &&
@@ -177,7 +178,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v157";
+const VERSION = "v158";
 const PLAYER_DATA_TABLES = [
   "wavewhy", "typeseq", "edcatch", "catches", "mayorm", "mayorhof", "heatp",
   "mission_waves", "relay_waves", "wavelog", "waveby", "maildel", "nicks",

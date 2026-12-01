@@ -387,7 +387,8 @@ const staleSkyLabel=()=>`Posledná známa obloha · pred ${Math.max(0,Math.floor
 async function tryCombo(i,query,signal){
   const start=performance.now();
   // „za obzorom“: zo servera aj lietadlá do 50 NM (~93 km); na radare a v hre sa počítajú len tie v zvolenom okruhu
-  const farNm=Math.max(query.radius+2,RADAR_FAR_NM);
+  // okolie za obzorom: aspoň 50 NM, inak o 80 % väčšie než zvolený okruh (pri 93 km okruhu by inak nezostalo nič „za“), najviac 100 NM
+  const farNm=Math.min(100,Math.max(RADAR_FAR_NM,Math.round((query.radius+2)*1.8)));
   const {ok,status,j,retry,next,live}=await getJSON(SOURCES[i].url(query.la,query.lo,farNm),12000,signal);
   const liveMax=Math.min(110e3,Math.max(RADAR_LIVE_AGE,Number(live)||0));
   const stale=i===0&&status===503&&j?.state==="stale";
@@ -397,7 +398,7 @@ async function tryCombo(i,query,signal){
   if(!(at>0)||age < -5000||age>(stale?RADAR_PREVIEW_AGE:liveMax))throw Error("Staré dáta");
   const all=normReadsb(j).map(a=>({...a,positionAt:at-a.seenPos*1000})),la=+query.la,lo=+query.lo,inner=(query.radius+2)*1852;
   const list=[],far=[];for(const a of all)(a.lat!=null&&distBear(la,lo,a.lat,a.lon).d>inner?far:list).push(a);
-  return {i,list,far,age:Math.max(0,age),ms:Math.round(performance.now()-start),via:j.provider||j.src,stale,next:Number(next)||0,retry:Number(retry)||0,liveMax};
+  return {i,list,far,farNm,age:Math.max(0,age),ms:Math.round(performance.now()-start),via:j.provider||j.src,stale,next:Number(next)||0,retry:Number(retry)||0,liveMax};
 }
 // ďalší dotaz tesne po tom, čo server pripraví novú snímku (hlavička X-Next-Snapshot), inak o 10 s
 function radarNextDelay(next){
@@ -405,14 +406,14 @@ function radarNextDelay(next){
   if(next>0){const d=next-now+1200+Math.random()*800;if(d>=3e3&&d<=95e3)return d}
   return RADAR_POLL;
 }
-function gotPlanes(query,{i,list,far=[],age,via,stale=false,next=0,retry=0,liveMax=RADAR_LIVE_AGE}){
+function gotPlanes(query,{i,list,far=[],farNm=RADAR_FAR_NM,age,via,stale=false,next=0,retry=0,liveMax=RADAR_LIVE_AGE}){
   const now=Date.now();S.liveMax=liveMax;
   S.failN=0;S.missN=0;S.nextTry=stale?now+Math.max(15e3,retry*1000):0;S.nextPoll=stale?S.nextTry:now+radarNextDelay(next);
   S.loaded=true;
   if(typeof SOC!=="undefined"&&SOC.data&&SOC.data.flags&&SOC.data.flags.hideMil)list=list.filter(a=>!a.mil);
   const prev=!stale&&!S.lastKnown&&S.skyPosition===query.position?new Map(enrich(now).map(a=>[a.hex,a])):new Map();
   S.skyPosition=query.position;
-  S.raw=list;S.farRaw=far;S.rawT=Date.now()-age;S.noData=false;err("");S.lastKnown=stale;
+  S.raw=list;S.farRaw=far;S.farNm=farNm;S.rawT=Date.now()-age;S.noData=false;err("");S.lastKnown=stale;
   blendFrom(prev,now);
   if(!S.ttfp&&typeof ev==="function"){S.ttfp=performance.now();const t=S.ttfp/1000;ev("ttfp_"+(t<1?"1s":t<3?"3s":t<6?"6s":t<12?"12s":"slow"))}
   if(!stale&&(!S.lkT||Date.now()-S.lkT>30e3||!list.length)){
