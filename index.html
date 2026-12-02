@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=162">
-<link rel="stylesheet" href="lib/app.css?v=162">
-<link rel="stylesheet" href="lib/journal.css?v=162">
-<link rel="stylesheet" href="lib/experience.css?v=162">
-<link rel="stylesheet" href="lib/brand.css?v=162">
+<link rel="stylesheet" href="lib/tokens.css?v=163">
+<link rel="stylesheet" href="lib/app.css?v=163">
+<link rel="stylesheet" href="lib/journal.css?v=163">
+<link rel="stylesheet" href="lib/experience.css?v=163">
+<link rel="stylesheet" href="lib/brand.css?v=163">
 </head>
 <body>
 <div id="bg"></div>
@@ -371,7 +371,7 @@
   </div>
   <section class="card glass" id="atlasSection">
     <div class="lbl"><span>🃏 Atlas oblohy · Séria 1</span><span id="c-cardsN"></span></div>
-    <button type="button" class="atlas-entry" id="atlasCollection"><span><strong>🇸🇰 Rebríček Atlasu</strong><small id="atlasCollectionPlace">Celé Slovensko</small></span><span aria-hidden="true">›</span></button>
+    <button type="button" class="atlas-entry" id="atlasCollection"><span><strong>🇸🇰 Atlas Slovenska</strong><small id="atlasCollectionPlace">Rebríček zberateľov typov</small></span><span aria-hidden="true">›</span></button>
     <div class="shelf" id="showcase" hidden></div>
     <div class="cards" id="c-types"><div class="lookSub">Zatiaľ prázdna. Pozri hore!</div></div>
   </section>
@@ -391,7 +391,6 @@
   <div class="collectionOverview">
   <section class="collectionBlock" aria-labelledby="collectionCommunityTitle">
     <h2 id="collectionCommunityTitle">Komunita</h2>
-    <button type="button" class="atlas-entry" id="atlasQuick"><span><strong>🇸🇰 Atlas SR</strong><small id="atlasQuickPlace">Získaj svoje miesto v rebríčku</small></span><span aria-hidden="true">›</span></button>
 
   <details class="more glass collectionGroup" id="community">
     <summary class="collectionRow"><span>Liga a misia</span></summary>
@@ -418,14 +417,11 @@
   <section class="card glass" id="krajeCard" style="display:none">
     <div class="lbl"><span id="lgHead">🇸🇰 Dnes mávalo Slovensko</span><span id="wavesToday"></span></div>
     <div id="recBox"></div>
-    <div class="lgTabs" id="lgTabs"><button data-t="k" class="on">Dnes</button><button data-t="w">Týždeň</button><button data-t="m">Mestá</button><button data-t="a">🃏 Atlasy</button><button data-t="f">👯 Kamaráti</button><button data-t="d" class="lgX">🏅 Divízia</button><button data-more="1" aria-expanded="false">⋯</button><button data-t="p" class="lgX">Na hráča</button><button data-t="o" class="lgX">Derby</button><button data-t="s" class="lgX">Menšie mestá</button><button data-t="t" class="lgX">Tímy</button></div>
-    <div id="lgAtlasScope" class="lgAtlasScope" hidden aria-label="Rozsah zberateľského rebríčka">
-      <div class="scopeBtns" role="group" aria-label="Rozsah zberateľského rebríčka"><button type="button" data-scope="region" class="on" aria-pressed="true">📍 Môj kraj</button><button type="button" data-scope="sk" aria-pressed="false">🇸🇰 Celé Slovensko</button></div>
-      <p>Tu sú len zberatelia s overenými kartičkami. V kraji sa započítajú typy prvýkrát overené v danom kraji; ostatných nájdeš v celoslovenskom rebríčku.</p>
-    </div>
+    <div class="lgTabs" id="lgTabs"><button data-t="k" class="on">Dnes</button><button data-t="d">Divízia</button><button data-t="w">Týždeň</button><button data-t="m">Mestá</button><button data-t="f">Kamaráti</button></div>
+    <div id="lgSub" class="scopeBtns lgSub" role="group" aria-label="Spôsob poradia" hidden><button type="button" data-sub="0" class="on" aria-pressed="true"></button><button type="button" data-sub="1" aria-pressed="false"></button></div>
     <div id="kraje" style="margin-top:8px"></div>
     <div id="lgNote" class="lookSub" style="margin-top:6px"></div>
-    <details class="lgRules"><summary>ⓘ Ako sa to počíta?</summary><div id="lgRules"></div></details>
+    <details class="lgRules"><summary>ⓘ Ako sa to počíta?</summary><div id="lgRules"></div><button class="linkBtn" type="button" data-score-help>Čím sa líšia body, mávnutia do ligy a atlasové body?</button></details>
     <div id="mayor" class="mayor" hidden></div>
     <div id="adopt" class="mayor"></div>
   </section>
@@ -450,6 +446,7 @@
   <section class="card" id="teamCard">
     <div class="lbl"><span>👥 Tím</span><span id="teamRank"></span></div>
     <div id="teamBox"></div>
+    <div id="teamTop" class="teamTop"></div>
   </section>
   <section class="card">
     <div class="lbl"><span>⚔️ Súboj s kamarátom</span></div>
@@ -691,10 +688,22 @@
 
 <dialog id="atlasRankDialog" aria-labelledby="atlasRankTitle">
   <div class="atlas-rank-head"><h2 id="atlasRankTitle">🇸🇰 Atlas Slovenska</h2><button class="ghost" id="atlasRankClose" type="button">Zavrieť</button></div>
+  <p class="atlasExplain">Atlas ráta len <b>nové typy lietadiel</b> overené s GPS na Slovensku, každý typ raz. Body za level sa sem nerátajú. <button class="linkBtn" type="button" data-score-help>Ako sa rátajú atlasové body?</button></p>
+  <div id="atlasScope" class="scopeBtns" role="group" aria-label="Rozsah rebríčka"><button type="button" data-scope="sk" class="on" aria-pressed="true">🇸🇰 Slovensko</button><button type="button" data-scope="region" aria-pressed="false">📍 Môj kraj</button></div>
   <p id="atlasRankStatus" role="status"></p>
   <section id="atlasLeaders" hidden><h3>Prví na Slovensku</h3><ol class="atlas-rank-list" id="atlasPodium"></ol></section>
   <section id="atlasMine" hidden><h3>Moje miesto</h3><p id="atlasMineText"></p><ol class="atlas-rank-list" id="atlasNearby"></ol></section>
   <details id="atlasAll" hidden><summary>Ďalšie miesta</summary><ol class="atlas-rank-list" id="atlasRest"></ol></details>
+</dialog>
+<dialog id="scoreHelp" aria-labelledby="scoreHelpTitle">
+  <div class="atlas-rank-head"><h2 id="scoreHelpTitle">Ako sa to ráta</h2><button class="ghost" id="scoreHelpClose" type="button">Zavrieť</button></div>
+  <p>V appke sú tri rôzne počítadlá. Nesčítavajú sa, každé meria niečo iné.</p>
+  <dl class="scoreHelp">
+    <dt>⭐ Body (level a sezóna)</dt><dd>Za každé zamávanie lietadlu, aj keď vyberieš miesto na mape. Rastú stále a posúvajú ťa na vyšší level. Sú len tvoje, nie sú v rebríčku.</dd>
+    <dt>👋 Mávnutia do ligy</dt><dd>Overené mávnutia s GPS na Slovensku, najviac 25 za deň. Z nich je poradie krajov, miest, divízie, kamarátov aj tímov.</dd>
+    <dt>🇸🇰 Atlasové body</dt><dd>Za každý nový typ lietadla raz, ak ho server overí s GPS na Slovensku a lietadlo je aspoň 8° nad obzorom. Bežný typ 3, nezvyčajný 8, vzácny 25, epický 45, legendárny 80. Prvý na Slovensku +100. Z nich je Atlas Slovenska.</dd>
+  </dl>
+  <p class="lookSub">Príklad: 50 zamávaní na to isté lietadlo pridá body za level, ale v Atlase sa ráta len raz.</p>
 </dialog>
 <dialog id="accountDialog" aria-labelledby="accountTitle">
   <h2 id="accountTitle"></h2>
@@ -711,32 +720,32 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=162"></script>
-<script src="js/ui.js?v=162"></script>
-<script src="js/ar.js?v=162"></script>
-<script src="js/space.js?v=162"></script>
-<script src="js/weather.js?v=162"></script>
-<script src="js/extras.js?v=162"></script>
-<script src="js/account.js?v=162"></script>
-<script src="js/social.js?v=162"></script>
-<script src="js/atlas.js?v=162"></script>
-<script src="js/wrapped.js?v=162"></script>
-<script src="js/push.js?v=162"></script>
-<script src="js/track.js?v=162"></script>
-<script src="js/towns.js?v=162"></script>
-<script src="js/catalog.js?v=162"></script>
-<script src="js/cards.js?v=162"></script>
-<script src="js/journal.js?v=162"></script>
-<script src="js/mail.js?v=162"></script>
-<script src="js/golden.js?v=162"></script>
-<script src="js/teams.js?v=162"></script>
-<script src="js/duel.js?v=162"></script>
-<script src="js/sound.js?v=162"></script>
-<script src="js/santa.js?v=162"></script>
-<script src="js/brand.js?v=162"></script>
-<script src="js/moment.js?v=162"></script>
-<script src="js/game.js?v=162"></script>
-<script src="js/avgeek.js?v=162"></script>
-<script src="js/main.js?v=162"></script>
+<script src="js/core.js?v=163"></script>
+<script src="js/ui.js?v=163"></script>
+<script src="js/ar.js?v=163"></script>
+<script src="js/space.js?v=163"></script>
+<script src="js/weather.js?v=163"></script>
+<script src="js/extras.js?v=163"></script>
+<script src="js/account.js?v=163"></script>
+<script src="js/social.js?v=163"></script>
+<script src="js/atlas.js?v=163"></script>
+<script src="js/wrapped.js?v=163"></script>
+<script src="js/push.js?v=163"></script>
+<script src="js/track.js?v=163"></script>
+<script src="js/towns.js?v=163"></script>
+<script src="js/catalog.js?v=163"></script>
+<script src="js/cards.js?v=163"></script>
+<script src="js/journal.js?v=163"></script>
+<script src="js/mail.js?v=163"></script>
+<script src="js/golden.js?v=163"></script>
+<script src="js/teams.js?v=163"></script>
+<script src="js/duel.js?v=163"></script>
+<script src="js/sound.js?v=163"></script>
+<script src="js/santa.js?v=163"></script>
+<script src="js/brand.js?v=163"></script>
+<script src="js/moment.js?v=163"></script>
+<script src="js/game.js?v=163"></script>
+<script src="js/avgeek.js?v=163"></script>
+<script src="js/main.js?v=163"></script>
 </body>
 </html>
