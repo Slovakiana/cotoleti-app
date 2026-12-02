@@ -920,34 +920,6 @@ function openCollectionSection(id){
   section.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"});
 }
 $("streakChip").onclick=()=>openCollectionSection("dailyBox");
-/* 🚚 sťahovanie appky na novú adresu (v163): slovakiana.github.io → cotoleti.pages.dev
-   Stará adresa ponúkne presun a prenesie zbierku jednorazovým kódom (rovnaký prenos ako medzi mobilmi). */
-const MOVE_FROM="slovakiana.github.io",MOVE_TO="https://cotoleti.pages.dev/";
-async function moveCheck(){
-  if(location.hostname!==MOVE_FROM||LS.get("ctl_moveLater",0)>Date.now())return;
-  // ponuku ukáž, až keď nová adresa naozaj beží
-  const ok=await new Promise(res=>{const im=new Image();im.onload=()=>res(im.naturalWidth>0);im.onerror=()=>res(false);im.src=MOVE_TO+"icons/icon-192.png?m="+Date.now()});
-  if(!ok)return;
-  const m=$("moveM");if(!m)return;
-  $("moveTxt").textContent=COL.n?`Tvoju zbierku (${nf(COL.n)} ${pl(COL.n,"stretnutie","stretnutia","stretnutí")}) prenesieme jedným ťuknutím. Potom si novú adresu pridaj na plochu namiesto tejto.`:"Otvor appku na novej adrese a pridaj si ju na plochu namiesto tejto.";
-  m.classList.add("on");
-}
-async function moveNow(){
-  $("moveGo").disabled=true;
-  if(!COL.n){location.href=MOVE_TO;return}
-  try{
-    if(!lsFlush())throw Error("storage");
-    const data={};for(const key of Object.keys(XKEYS)){const v=localStorage.getItem(key);if(v!==null)data[key]=v}
-    const r=await apiPost("/api/xfer",{data:JSON.stringify(data)}),j=await r.json();
-    if(!r.ok||!j.code)throw Error("code");
-    location.href=MOVE_TO+"#presun="+j.code;
-  }catch(e){$("moveGo").disabled=false;toast("Presun sa nepodaril","Skontroluj pripojenie a skús znova o chvíľu.")}
-}
-$("moveGo")&&($("moveGo").onclick=moveNow);
-$("moveLater")&&($("moveLater").onclick=()=>{LS.set("ctl_moveLater",Date.now()+864e5);$("moveM").classList.remove("on")});
-// nová adresa: prevezmi zbierku z odkazu #presun=KÓD
-{const mv=/^#presun=([A-Z0-9]{8})$/.exec(location.hash);if(mv){history.replaceState(null,"",location.pathname);LS.set("ctl_onb",1);setTimeout(()=>xferClaim(mv[1]),1200)}}
-setTimeout(moveCheck,3000);
 async function boot(){
   SKY.cv=$("sky");SKY.c=SKY.cv.getContext("2d");skySize();addEventListener("resize",()=>skySize());skyWatchLayout();skyFrame();
   paintSky();
@@ -1175,16 +1147,15 @@ function xferStatus(message=""){
   $("xferStatus").textContent=message||(pending?"Prenos je rozpracovaný. Dá sa dokončiť aj po obnovení stránky.":"");
   $("xferStatus").hidden=!$("xferStatus").textContent;
 }
-async function xferClaim(given){
+async function xferClaim(){
   if(transferBusy||!storageCurrent())return;
   transferBusy=true;$("b-claim").disabled=true;
   let stage=LS.get(TRANSFER_STAGE,null);
   try{
     if(!stage){
-      const code=(given||prompt("Zadaj 8-miestny kód z druhého mobilu:")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+      const code=(prompt("Zadaj 8-miestny kód z druhého mobilu:")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
       if(code.length!==8)return;
-      // pri sťahovaní na novú adresu sa netreba pýtať, ak je tu ešte prázdna zbierka
-      if((!given||COL.n>0)&&!confirm(given?"Prenesiem sem tvoju zbierku zo starej adresy appky. Súčasná zbierka na tejto adrese sa nahradí. Pokračovať?":"Prenesiem sem zbierku z druhého mobilu. Súčasná zbierka v tomto profile sa nahradí. Pokračovať?"))return;
+      if(!confirm("Prenesiem sem zbierku z druhého mobilu. Súčasná zbierka v tomto profile sa nahradí. Pokračovať?"))return;
       const claim=crypto.randomUUID();
       const info=await requestTransfer("/api/xprepare",{code,claim});
       if(!info.id||!info.ticket||typeof info.data!=="string")throw Error("transfer_data");
