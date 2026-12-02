@@ -606,7 +606,7 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 #atlasRankDialog,#scoreHelp{width:min(94vw,500px);max-height:88dvh;box-sizing:border-box;padding:16px;border:1px solid var(--p-6a5f39);border-radius:20px;background:var(--c-surface-2);color:var(--c-white)}
 #atlasRankDialog::backdrop,#scoreHelp::backdrop{background:#040d1bbd}
 .atlasExplain{margin:4px 0 12px;font-size:calc(14px*var(--fs,1));line-height:1.45;color:var(--mut)}.atlasExplain .linkBtn{display:inline;margin:0 0 0 4px}
-#atlasScope{margin:0 0 12px}.lgSub{margin:10px 0 0}.lgSub[hidden]{display:none}.lgRules .linkBtn{margin:8px 0 0;text-align:left}
+#atlasScope{margin:0 0 12px}.compRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.compRow .atlas-entry{margin:0}.lgSub{margin:10px 0 0}.lgSub[hidden]{display:none}.lgRules .linkBtn{margin:8px 0 0;text-align:left}
 .scoreHelp{margin:12px 0}.scoreHelp dt{font-weight:800;margin-top:12px}.scoreHelp dd{margin:4px 0 0;line-height:1.45;color:var(--mut)}
 #atlasRankDialog h2,#atlasRankDialog h3{margin:0 0 8px}
 .atlas-rank-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -1043,7 +1043,7 @@ body:has(#fabWave.on) #hero .waveFeedback.show,body.ui2[data-moment="nad"] #hero
 .locCard .linkBtn{margin-top:10px}
 
 /* prvý deň (menej ako 3 kartičky): len radar, Mávni a zbierka */
-body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,body.newbie #todayRow,body.newbie .hangarTabs,body.newbie #achBox,body.newbie .collectionOverview,body.newbie #streakChip{display:none}
+body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,body.newbie #todayRow,body.newbie .hangarTabs,body.newbie #achBox,body.newbie .collectionOverview,body.newbie #compRow,body.newbie #streakChip{display:none}
 .newbieHint{margin:0 0 12px;padding:10px 14px;border-radius:16px;background:var(--z-raised);border:1px solid var(--gline);color:var(--mut);font-size:calc(13px*var(--fs,1))}
 /* 🌅 Zajtra ťa čaká */
 .tomorrowCard{position:relative;margin-top:12px}
