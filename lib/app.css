@@ -337,7 +337,7 @@ body.moment #top{opacity:0;pointer-events:none}
 .post .via{margin-top:12px;font-size:calc(13px*var(--fs,1));color:var(--p-8a6a4a)}
 /* liga */
 .lgTabs{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.lgTabs::-webkit-scrollbar{display:none}
-.lgTabs button{flex:0 0 auto!important;padding:8px 12px!important;white-space:nowrap}
+.lgTabs button{white-space:nowrap}
 body.kid #friendsBox,body.kid #teamCard,body.kid #b-duel,body.kid #duel,body.kid #tmInvite,body.kid #duelFr,body.kid [data-mail],body.kid #pushAsk,body.kid #postReply,body.kid #trNotify{display:none!important}
 .wideB{width:100%;margin-top:10px;min-height:48px;justify-content:center}
 .inappBar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:120;padding:12px 44px 12px 14px;border-radius:20px;font-size:calc(13px*var(--fs,1));line-height:1.4;display:flex;flex-direction:column;gap:2px}
@@ -483,7 +483,7 @@ body:has(#onb.active) #toast{visibility:hidden}
 body[data-sky=d] .glass,body[data-sky=g] .glass{background:linear-gradient(180deg,rgba(8,16,48,.42),rgba(8,16,48,.28))}
 body[data-sky=d] .pageHead p,body[data-sky=d] .kick,body[data-sky=d] .lbl,body[data-sky=d] .lookSub,body[data-sky=g] .lookSub,body[data-sky=d] .sub{color:rgba(255,255,255,.94);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .newTag{display:inline-block;font:800 10px/1 var(--body);letter-spacing:.06em;padding:3px 6px;border-radius:6px;background:var(--c-accent-pink);color:var(--c-white);vertical-align:2px}
-.lgTabs{flex-wrap:wrap!important;overflow:visible!important}body.kid .lgTabs [data-t=f],body.kid .lgTabs [data-t=d],body.kid .lgTabs [data-t=t],body.kid .sr:has(#nick){display:none!important}
+.lgTabs{flex-wrap:nowrap!important;overflow:visible!important}body.kid .lgTabs [data-t=f],body.kid .lgTabs [data-t=d],body.kid .lgTabs [data-t=t],body.kid .sr:has(#nick){display:none!important}
 #b-cduel{background:rgba(255,255,255,.1)!important;color:var(--c-white)!important;border:1px solid var(--gline)!important}
 .onbInvite{margin:0 0 10px;padding:10px 12px;border-radius:16px;background:rgba(255,79,216,.18);border:1px solid rgba(255,79,216,.45);font-weight:700;font-size:calc(14px*var(--fs,1))}
 body:has(#fabWave.on) main.view{padding-bottom:calc(var(--bot) + 170px)}
@@ -514,7 +514,8 @@ body:has(#fabWave.on) main.view{padding-bottom:calc(var(--bot) + 170px)}
 .holoWrap.shiny::before{inset:17% 6% 37% 6%;opacity:.18}
 @media (prefers-reduced-motion:reduce){.holoWrap.l::after,.cardBack{animation:none!important}}
 .shopRow .btn{flex:0 0 auto;min-width:86px;padding:8px 12px}
-.lgTabs button,.atTabs button{font-size:calc(13px*var(--fs,1))!important;padding:7px 11px!important;min-height:44px!important}
+.atTabs button{font-size:calc(13px*var(--fs,1))!important;padding:7px 11px!important;min-height:44px!important}
+#lgTabs button{font-size:calc(12px*var(--fs,1));padding:7px 4px;min-height:44px;flex:1 1 auto}
 .atTabs{display:flex;flex-wrap:wrap;gap:6px}.atTabs button{flex:1 1 auto}
 .verOk,.verNo{text-align:center;font-weight:800;font-size:calc(14px*var(--fs,1));padding:7px 10px;border-radius:12px;margin:8px 0}.verOk{background:rgba(109,255,199,.14);color:var(--c-action-soft)}.verNo{background:rgba(255,190,90,.12);color:var(--c-gold-soft);font-weight:600}
 .lgTabs .lgX{display:none}.lgTabs.more .lgX{display:inline-flex}
@@ -602,8 +603,11 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 .atlas-entry small{display:block;margin-top:2px;color:var(--c-gold-soft);font-size:.85em}
 .atlas-entry[hidden],#atlasOpportunity[hidden],#atlasMine[hidden]{display:none}
 #atlasOpportunity{color:var(--p-bce2dc);margin:6px 0;font-size:13px}
-#atlasRankDialog{width:min(94vw,500px);max-height:88dvh;box-sizing:border-box;padding:16px;border:1px solid var(--p-6a5f39);border-radius:20px;background:var(--c-surface-2);color:var(--c-white)}
-#atlasRankDialog::backdrop{background:#040d1bbd}
+#atlasRankDialog,#scoreHelp{width:min(94vw,500px);max-height:88dvh;box-sizing:border-box;padding:16px;border:1px solid var(--p-6a5f39);border-radius:20px;background:var(--c-surface-2);color:var(--c-white)}
+#atlasRankDialog::backdrop,#scoreHelp::backdrop{background:#040d1bbd}
+.atlasExplain{margin:4px 0 12px;font-size:calc(14px*var(--fs,1));line-height:1.45;color:var(--mut)}.atlasExplain .linkBtn{display:inline;margin:0 0 0 4px}
+#atlasScope{margin:0 0 12px}.lgSub{margin:10px 0 0}.lgSub[hidden]{display:none}.lgRules .linkBtn{margin:8px 0 0;text-align:left}
+.scoreHelp{margin:12px 0}.scoreHelp dt{font-weight:800;margin-top:12px}.scoreHelp dd{margin:4px 0 0;line-height:1.45;color:var(--mut)}
 #atlasRankDialog h2,#atlasRankDialog h3{margin:0 0 8px}
 .atlas-rank-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .atlas-rank-head button{min-height:44px}

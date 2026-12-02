@@ -3,14 +3,20 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const html=(readFileSync(new URL("../index.html",import.meta.url),"utf8")+readFileSync(new URL("../lib/app.css",import.meta.url),"utf8"));
 const social=readFileSync(new URL("../js/social.js",import.meta.url),"utf8");
+const atlas=readFileSync(new URL("../js/atlas.js",import.meta.url),"utf8");
 const worker=readFileSync(new URL("../server/worker.js",import.meta.url),"utf8");
 
-assert.match(html,/id="lgAtlasScope"/,"rebríček má prepínač rozsahu");
+assert.match(html,/id="atlasScope"/,"Atlas má prepínač rozsahu");
 assert.match(html,/data-scope="region"/,"má krajský pohľad");
 assert.match(html,/data-scope="sk"/,"má celoslovenský pohľad");
-assert.match(social,/LG_ATLAS_SCOPE==="sk"\?"":krajOf\(S\.pos\)/,"národný rebríček sa pýta na celý štát");
-assert.match(social,/rows=\(j\.top\|\|\[\]\)\.map\(/,"zobrazia sa všetci hráči, ktorých server vrátil");
-assert.doesNotMatch(social,/\(j\.top\|\|\[\]\)\.slice\(0,10\)/,"rebríček nie je svojvoľne skrátený na 10");
+assert.match(atlas,/apiPost\("\/api\/atlasy", \{k: kraj\}\)/,"krajský Atlas sa pýta na kraj");
+// v163+: menej rebríčkov – liga má 5 záložiek, Atlas jeden vchod, tri počítadlá vysvetlené na jednom mieste
+const tabs=(html.match(/id="lgTabs">(.*?)<\/div>/)||[])[1]||"";
+assert.equal((tabs.match(/data-t=/g)||[]).length,5,"liga má 5 záložiek");
+assert.doesNotMatch(tabs,/data-more/,"žiadne skryté záložky pod ⋯");
+assert.doesNotMatch(html,/id="atlasQuick"/,"Atlas má jeden vchod");
+assert.match(html,/id="scoreHelp"/,"vysvetlenie bodov, mávnutí a atlasových bodov");
+assert.match(html,/Body za level sa sem nerátajú/,"okno Atlasu vysvetľuje, že nejde o body levelu");
 assert.match(social,/25 započítaných mávnutí denne od jedného hráča/,"týždenná liga vysvetľuje limit na hráča");
 assert.match(social,/nie 25 na celý kraj/,"denná liga odstraňuje nejasnosť");
 assert.match(worker,/dd\.n < 25/,"zachovaná serverová ochrana ligy");

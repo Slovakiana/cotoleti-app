@@ -335,18 +335,16 @@ def collection_regressions(browser, errors):
           SOC.data={...SOC.data,kraje:[{k:"BA",n:1}],allTime:1};
           $("krajeCard").style.display="";
           $("community").open=true;
-          LG="a";LG_ATLAS_SCOPE="region";
-          window.leagueProbes=[];
           window.savedApiPost=apiPost;
-          apiPost=(path,payload)=>path==="/api/atlasy"?new Promise(resolve=>leagueProbes.push({payload,resolve})):savedApiPost(path,payload);
-          renderLeague();
+          // liga: 5 záložiek, Týždeň má prepínač Spolu/Férovo, Mestá Všetky/Menšie
+          SOC.data={...SOC.data,krajeWeek:[{k:"BA",n:50},{k:"TT",n:40}],towns:[{town:"Trnava",n:4}],townsSmall:[{town:"Senec",n:2}]};
+          LG="w";LG_SUB.w=1;renderLeague();
+          if(!$("lgHead").textContent.includes("férovo")||$("lgSub").hidden)throw Error("Týždeň: chýba férové poradie");
+          LG_SUB.w=0;LG="m";LG_SUB.m=1;renderLeague();
+          if(!$("kraje").textContent.includes("Senec"))throw Error("Mestá: chýbajú menšie mestá");
+          LG_SUB.m=0;LG="k";renderLeague();
+          if(!$("lgSub").hidden)throw Error("Dnes nemá mať prepínač");
         }""")
-        page.locator('[data-scope="sk"]').click()
-        page.wait_for_function("() => leagueProbes.length === 2")
-        page.evaluate("leagueProbes[0].resolve({ok:true,json:async()=>({top:[{nick:'Krajský pilot',rank:1,n:1,sc:3}]})})")
-        assert "Krajský pilot" not in page.locator("#kraje").inner_text()
-        page.evaluate("leagueProbes[1].resolve({ok:true,json:async()=>({top:[{nick:'Pilot Slovenska',rank:1,n:2,sc:8}]})})")
-        page.wait_for_function("() => $('kraje').textContent.includes('Pilot Slovenska')")
         page.evaluate("""() => {
           apiPost=(path,data)=>path==="/api/friends"||path==="/api/subset"?
             Promise.resolve({ok:false,status:503,json:async()=>({error:"unavailable"})}):savedApiPost(path,data);
@@ -1316,14 +1314,19 @@ def main():
             atlas_page.on("pageerror", lambda e: errs.append("PAGEERROR Atlas SR " + str(e)))
             atlas_page.add_init_script("localStorage.setItem('ctl_onb','1')")
             atlas_page.goto("http://localhost:8799/index.html")
-            atlas_page.wait_for_function("() => $('atlasQuickPlace').textContent.includes('24. miesto')")
-            # Atlas SR je v Hangári → Komunita (Obloha = len živé lietadlá)
+            atlas_page.wait_for_function("() => $('atlasCollectionPlace').textContent.includes('24. miesto')")
+            # Atlas Slovenska má jeden vchod: Hangár → Kartičky
             atlas_page.evaluate("() => setView('col')")
-            assert "4 b" in atlas_page.locator("#atlasQuickPlace").inner_text()
-            atlas_page.locator("#atlasQuick").click()
+            assert "40 atlasových bodov" in atlas_page.locator("#atlasCollectionPlace").inner_text()
+            atlas_page.locator("#atlasCollection").click()
             atlas_page.locator("#atlasRankDialog").wait_for(state="visible")
             assert "24." in atlas_page.locator("#atlasNearby").inner_text()
             assert "Vetronár" in atlas_page.locator("#atlasPodium").inner_text()
+            assert "4 atlasové body" in atlas_page.locator("#atlasMineText").inner_text()
+            assert "nerátajú" in atlas_page.locator(".atlasExplain").inner_text()
+            atlas_page.locator(".atlasExplain [data-score-help]").click()
+            atlas_page.locator("#scoreHelp").wait_for(state="visible")
+            atlas_page.locator("#scoreHelpClose").click()
             atlas_page.locator("#atlasRankClose").click()
             rank.update(sc=48, rank=22, n=9, gap=5)
             atlas_page.evaluate("() => reportFirstWave({ver:1,atlasPoints:8,type:'A320'})")
