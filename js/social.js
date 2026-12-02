@@ -140,6 +140,7 @@ function renderCompetitionPulse(){
   $("compPulseTitle").textContent=model.title;
   $("compPulseDetail").textContent=model.detail;
   $("compPulseBar").style.width=model.pct+"%";
+  if(j&&j.div&&j.rank)$("goLeaguePlace").textContent=j.rank+". miesto v divízii";
   if(!old||Date.now()-old.t>120e3){
     if(!SOC.pulseLoading&&!leagueRequests.has("division")&&(!SOC.pulseRetry||Date.now()>SOC.pulseRetry)){
       SOC.pulseLoading=true;
@@ -323,6 +324,7 @@ $("repM").addEventListener("click",async e=>{
 });
 $("lgTabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   LG=b.dataset.t;[...$("lgTabs").children].forEach(x=>x.classList.toggle("on",x===b));renderLeague();haptic(6)};
+$("goLeague").onclick=()=>$("compPulseGo").click();
 $("compPulseGo").onclick=()=>{openCollectionSection("community");LG="d";[...$("lgTabs").children].forEach(x=>x.classList.toggle("on",x.dataset.t==="d"));$("krajeCard").style.display="";renderLeague();$("krajeCard").scrollIntoView({behavior:typeof RM==="function"&&RM()?"auto":"smooth",block:"start"});haptic(6)};
 $("lgSub").onclick=e=>{const b=e.target.closest("button[data-sub]");if(!b||!LG_SUB_LABEL[LG]||LG_SUB[LG]===+b.dataset.sub)return;LG_SUB[LG]=+b.dataset.sub;renderLeague();haptic(6)};
 // 👥 rebríček tímov patrí ku karte Tím (nie medzi záložky ligy)

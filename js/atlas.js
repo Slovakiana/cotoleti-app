@@ -61,6 +61,7 @@ function renderAtlasRank() {
   $("atlasCollectionPlace").textContent = national
     ? atlasRankLabel(national) + " · " + atlasTypes(national.n) + " · " + atlasPoints(national.sc)
     : "Rebríček zberateľov typov";
+  $("goAtlasPlace").textContent = national ? atlasRankLabel(national) : "Moje miesto";
   renderAtlasScope();
   const regional = atlasScope === "region";
   const board = regional ? atlasRegion?.data : nationalAtlas?.data, mine = board?.me;
@@ -189,7 +190,7 @@ function showAtlasAward(result) {
   });
 }
 
-for (const id of ["atlasCollection", "atlasWaveResult", "atlasCardResult"]) $(id).onclick = openNationalAtlas;
+for (const id of ["goAtlas", "atlasCollection", "atlasWaveResult", "atlasCardResult"]) $(id).onclick = openNationalAtlas;
 $("atlasRankClose").onclick = () => atlasRankDialog.close();
 atlasRankDialog.addEventListener("keydown", event => { if (event.key === "Escape") event.stopPropagation(); });
 HOOKS.view.push(view => { if (view === "now" || view === "col") refreshAtlasRank(); });
