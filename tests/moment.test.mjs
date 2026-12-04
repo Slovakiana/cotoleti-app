@@ -16,6 +16,13 @@ assert.equal(ms({el:42},{manual:true}),"blizi","ručne zvolené mesto bez GPS");
 assert.equal(ms({el:42,emg:true},{}),"blizi","núdzový kód – hra vypnutá");
 assert.equal(ms({el:42},{waved:true}),"ulovene","po zamávaní");
 assert.equal(ew(80),"priamo nad hlavou");assert.equal(ew(5),"tesne nad obzorom");assert.equal(ew(-3),"tesne nad obzorom");
+// v165: upozornenie na nízke lietadlo pred mávnutím
+{const a=src.indexOf("function lowHintText"),b=src.indexOf("function lowHintRender");
+const c2={};vm.createContext(c2);vm.runInContext("const MOMENT_WAVE_EL=10;"+src.slice(a,b)+";this.f=lowHintText;",c2);
+assert.equal(c2.f({el:12},null),"","nad 10° žiadne upozornenie");
+assert.match(c2.f({el:7.96},null),/7,9°/,"stupne s desatinou, bez zaokrúhlenia nahor");
+assert.match(c2.f({el:5},{t:150,el:25}),/asi o 3 min/,"kedy vystúpi");
+assert.doesNotMatch(c2.f({el:5},{t:-30,el:25}),/Vystúpi/,"vzďaľujúce sa lietadlo");}
 const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 assert.ok(html.indexOf("js/moment.js")<html.indexOf("js/main.js"),"moment.js pred main.js");
 for(const id of ["b-wave","b-ar","sky","hero","h-dir"])assert.ok(html.includes(`id="${id}"`),id+" zostáva (smoke test)");

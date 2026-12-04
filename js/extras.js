@@ -429,8 +429,16 @@ function safariKeepHint(){
   setTimeout(()=>toast("🛟 Ochráň svoju zbierku ("+n+" "+pl(n,"kartička","kartičky","kartičiek")+")","iPhone môže stránku, ktorú 7 dní neotvoríš, zmazať aj so zbierkou. Pridaj si appku na plochu (Zdieľať ⬆️ → Pridať na plochu) – tam je v bezpečí.",null,9000),2500);
   if(LS.get("ctl_noinst",false)&&Date.now()-(LS.get("ctl_noinstT",0)|0)>14*86400e3)LS.set("ctl_noinst",false);
 }
+// 💾 hráč v prehliadači (mimo iPhonu) s 10+ kartičkami: raz za 5 dní pripomeň zálohu, kým si ju 14 dní nestiahne
+function backupHint(){
+  if(isIOS()||standalone()||inApp||(typeof KID==="function"&&KID()))return;
+  const n=Object.values(COL.types||{}).filter(v=>v&&v.n>0).length;if(n<10)return;
+  if(Date.now()-(LS.get("ctl_backupT",0)|0)<14*86400e3||Date.now()-(LS.get("ctl_backupHint",0)|0)<5*86400e3)return;
+  LS.set("ctl_backupHint",Date.now());
+  setTimeout(()=>toast("💾 Zálohuj si zbierku ("+n+" "+pl(n,"kartička","kartičky","kartičiek")+")","Nastavenia → Záloha zbierky. Alebo si pridaj appku na plochu."),6000);
+}
 function installHint(){
-  safariKeepHint();
+  safariKeepHint();backupHint();
   if(standalone()||LS.get("ctl_noinst",false)||inApp||(visits<2&&(LS.get("ctl_waveN",0)|0)<3))return;
   if(isIOS()){$("installBar").hidden=false;$("installTxt").textContent="📲 Na plochu"}
 }
@@ -462,7 +470,30 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
       },5000);
     }
   }
-  navigator.serviceWorker.register("sw.js").then(reg=>{
+  // 🔄 ponuka novej verzie: keď je nová verzia pripravená (alebo ju server už má dlhšie ako 10 min), ukáž pásik
+  let swReg=null,hiddenAt=0,verAsk=0;
+  const APP_VER=+((document.querySelector('script[src*="core.js"]')?.getAttribute("src")||"").match(/v=(\d+)/)?.[1]||0);
+  const updShow=()=>{if(!ROBOT)$("updBar").hidden=false};
+  async function verCheck(){
+    if(!APP_VER||Date.now()-verAsk<30*60e3)return;verAsk=Date.now();
+    try{
+      const j=await (await fetch(DEFAULT_PROXY+"/api/ver",{cache:"no-store"})).json(),sv=+String(j.v||"").replace(/\D/g,"");
+      if(!(sv>APP_VER)){LS.set("ctl_verSeen",null);return}
+      swReg&&swReg.update().catch(()=>{});
+      const seen=LS.get("ctl_verSeen",null);
+      if(!seen||seen.v!==sv){LS.set("ctl_verSeen",{v:sv,t:Date.now()});return}
+      if(Date.now()-seen.t>10*60e3)updShow();
+    }catch(e){}
+  }
+  $("updBar").onclick=async()=>{
+    if(!canReloadApp()){toast("Najprv dokonči, čo robíš","Potom ťukni na obnovenie znova.");return}
+    $("updBar").disabled=true;
+    try{if(swReg)await swReg.update()}catch(e){}
+    await withCollectionStorage(()=>{if(lsFlush())location.reload()});
+    $("updBar").disabled=false;
+  };
+  setTimeout(verCheck,8000);
+  navigator.serviceWorker.register("sw.js").then(reg=>{swReg=reg;
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})});
     setInterval(()=>{if(!document.hidden)reg.update().catch(()=>{})},30*60e3);
   }).catch(()=>{});
@@ -470,8 +501,12 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
     if(hadController){pending=true;reloadWhenIdle().catch(()=>{})}
   });
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden){reloadWhenIdle().catch(()=>{});return}
+    if(document.hidden){hiddenAt=Date.now();reloadWhenIdle().catch(()=>{});return}
     clearTimeout(retryTimer);retryTimer=null;
+    // po dlhšej prestávke (30+ min) sa nová verzia načíta hneď pri návrate, inak ponúkni pásik
+    if(pending&&hiddenAt&&Date.now()-hiddenAt>30*60e3&&canReloadApp()){withCollectionStorage(()=>{if(pending&&lsFlush())location.reload()}).catch(()=>{});return}
+    if(pending)updShow();
+    verCheck();
     if(pending&&!announced&&!canReloadApp()){
       announced=true;toast("Aktualizácia je pripravená","Appka sa obnoví po uložení rozpracovanej hry.");
     }

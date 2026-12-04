@@ -35,7 +35,7 @@ async function ensureTok(force=false){
   }
   if(SOC.helloNext&&Date.now()<SOC.helloNext)return "";
   SOC.helloP=(async()=>{
-    const fail=er=>{SOC.helloErr=er;SOC.helloFail=(SOC.helloFail||0)+1;SOC.helloNext=Date.now()+Math.min(120e3,10e3*SOC.helloFail);SOC.authVerified=false;try{navigator.sendBeacon(DEFAULT_PROXY+"/api/err",JSON.stringify({m:"hello "+er}))}catch(x){}};
+    const fail=er=>{SOC.helloErr=er;SOC.helloFail=(SOC.helloFail||0)+1;SOC.helloNext=Date.now()+Math.min(120e3,10e3*SOC.helloFail);SOC.authVerified=false;errBeacon("hello "+er)};
     try{
       const r=await apiRequest(SOC.api+"/api/hello",{method:"POST",headers:{"Content-Type":"text/plain"},cache:"no-store",body:JSON.stringify({id:SOC.cid,tok:LS.get("ctl_tok0",""),epoch:LS.get("ctl_reset_epoch",0),r:LS.get("ctl_ref",""),kid:typeof KID==="function"&&KID()?1:0})});
       const j=await r.json().catch(()=>({error:"json"}));
@@ -512,7 +512,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
   if(j.error==="rate"){showFirstWaveResult("Mávnuť môžeš znova o chvíľu.");toast("Spomaľ 🙂","Mávať môžeš znova o chvíľu");return}
   if(!r.ok||!j.ok){
     const code=r.status+(j.error?"/"+j.error:"")+(SOC.helloErr?" h"+SOC.helloErr:"");
-    try{navigator.sendBeacon&&navigator.sendBeacon(DEFAULT_PROXY+"/api/err",JSON.stringify({m:"wave fail "+code}))}catch(x){}
+    errBeacon("wave fail "+code)
     // server nemáva? zbierka a body aspoň u teba, aby hra fungovala
     // prihlásenie/server zlyhali – mávnutie si odložíme a o chvíľu ho pošleme znova (overí sa, kým je lietadlo blízko)
     const queued=(r.status===401||r.status>=500||r.status===429)&&wqPush(body);
@@ -765,7 +765,7 @@ async function syncCards(){
     // ✨ lesklé a 📅 edície zo servera – len pridáva, nič neuberá
     for(const ty of j.sh||[]){const v=COL.types[ty];if(v&&!v.shiny){v.shiny=Date.now();ch=1}}
     for(const [id,n,no,ty] of j.ed||[])if(edAdd(ty,{id,n,no}))ch=1;
-    if(ch){LS.set("ctl_col",COL);if(S.view==="col")renderCol()}}catch(e){softFail("sync",e)}
+    if(ch){LS.set("ctl_col",COL);if(S.view==="col")renderCol()}}catch(e){if(e&&e.message!=="auth_pending")softFail("sync",e)}
 }
 setTimeout(syncCards,4000);HOOKS.view.push(v=>{if(v==="col")syncCards()});
 // Pri otvorení ešte pred ďalšími hernými požiadavkami, a po návrate zo spánku,

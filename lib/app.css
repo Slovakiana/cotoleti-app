@@ -999,6 +999,8 @@ body.dataSimple .radarCaption .dataSource:not([data-q="guess"]),body.dataSimple 
 /* kamera „Nájdi“ má prednosť: nič ju neprekryje (oznámenie ide hore, výsledok a HUD sa skryjú) */
 body:has(#ar.on) #toast{bottom:auto;top:calc(var(--top,0px) + 70px)}
 body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
+.updBar{position:fixed;left:50%;top:calc(var(--top,0px) + 10px);transform:translateX(-50%);z-index:94;max-width:min(92vw,380px);min-height:44px;padding:10px 16px;border-radius:99px;font-weight:700;font-size:calc(14px*var(--fs,1));color:var(--txt)}.updBar[hidden]{display:none}
+.lowHint{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:calc(14px*var(--fs,1));line-height:1.4;color:var(--mut)}.lowHint[hidden]{display:none}.fileBtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 #toast{pointer-events:none}#toast.on{pointer-events:auto}
 /* 🎼 Kapela oblohy: panel „Práve hrá“ */
 .sndNow{display:grid;gap:8px;margin:10px 0 0;padding:12px;border-radius:16px;background:var(--z-raised);border:1px solid var(--gline)}

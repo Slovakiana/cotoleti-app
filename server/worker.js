@@ -178,7 +178,9 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v164";
+const VERSION = "v165";
+// 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
+const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
   "wavewhy", "typeseq", "edcatch", "catches", "mayorm", "mayorhof", "heatp",
   "mission_waves", "relay_waves", "wavelog", "waveby", "maildel", "nicks",
@@ -802,7 +804,8 @@ export class Sky extends DurableObject {
       return feed;
     } catch (e) {
       const latest = this.radarStatus(i), failures = (latest.failures || 0) + 1;
-      const delay = e.status === 401 || e.status === 403 ? RADAR_HOUR
+      // odmietnutý prístup (401/403): prvýkrát skús znova o hodinu, opakovane už len raz denne
+      const delay = e.status === 401 || e.status === 403 ? (latest.status === e.status ? RADAR_DAY : RADAR_HOUR)
         : e.status === 429 ? retryDelay(e.retry, Date.now())
         : Math.min(120e3, 5e3 * 2 ** Math.min(failures - 1, 5));
       this.setMeta(key, JSON.stringify({...latest, failures, until: Date.now() + delay, status: e.status || 502}));
@@ -1742,7 +1745,7 @@ export class Sky extends DurableObject {
       const tier = tierOf(ty), shiny = vp.found && (sel == null || sel >= 8) ? (await this.shinyOf(hex, d, tier)) : false;
       let seq = 0, firstK = false, firstT = false, ed = null, atlasPoints = 0;
       // prečo úlovok nie je overený (appka to ukáže hráčovi)
-      const why = !fresh ? "" : !vp.found ? (vp.known ? "lietadlo sme v dátach o letoch nenašli" : "dáta o letoch boli dočasne nedostupné") : (sel != null && sel < 8) ? "nízko nad obzorom (" + Math.round(sel) + "°)" : b.gps !== true ? "poloha bola vybraná ručne, nie z GPS" : !fair ? "si mimo Slovenska alebo máš zapnutú VPN" : !near ? "viac ako 30 km od miesta, kde si dnes začal(a)" : "";
+      const why = !fresh ? "" : !vp.found ? (vp.known ? "lietadlo sme v dátach o letoch nenašli" : "dáta o letoch boli dočasne nedostupné") : (sel != null && sel < 8) ? "nízko nad obzorom (" + (Math.floor(sel * 10) / 10).toFixed(1).replace(".", ",") + "°)" : b.gps !== true ? "poloha bola vybraná ručne, nie z GPS" : !fair ? "si mimo Slovenska alebo máš zapnutú VPN" : !near ? "viac ako 30 km od miesta, kde si dnes začal(a)" : "";
       if (fresh && vp.found && (sel == null || sel >= 8)) this.sql.exec("INSERT INTO catches(id, hex, t, type, reg, el, ok, shiny) VALUES(?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id, hex) DO UPDATE SET type=excluded.type, ok=MAX(catches.ok, excluded.ok) WHERE catches.type='' AND excluded.type<>''", id, hex, now, ty, vp.reg || "", sel, cok ? 1 : 0, shiny ? 1 : 0);
       if (cok && ty) {
         const had = this.row("SELECT seq FROM typeseq WHERE type=? AND id=?", ty, id);
@@ -2577,6 +2580,8 @@ export default {
   async route(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, {headers: CORS});
     const url = new URL(req.url);
+    if (url.pathname === "/api/ver") return json({v: VERSION}, 200, {"Cache-Control": "public, max-age=60"});
+    if ((url.pathname === "/api/ev" || url.pathname === "/api/err") && ROBOT_UA.test(req.headers.get("user-agent") || "")) return json({ok: true});
     if (url.pathname.startsWith("/api/")) {
       if (!env.SKY) return json({error: "no sky"}, 503);
       if (req.method !== "GET" && req.method !== "POST") return json({error: "method"}, 405, {Allow: "GET, POST, OPTIONS"});

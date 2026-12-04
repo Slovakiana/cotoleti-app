@@ -104,4 +104,18 @@ function momentFeedback(){
     warmHot=diff<15;
   }
 }
+// ⏳ lietadlo nízko nad obzorom: povedz to ešte pred mávnutím (do zbierky a Atlasu sa ráta od 10°)
+function lowHintText(a,soon){
+  if(!a||a.el==null||a.el>=MOMENT_WAVE_EL||a.el<0||a.emg||a.santa)return "";
+  const deg=(Math.floor(a.el*10)/10).toFixed(1).replace(".",",");
+  const wait=soon&&soon.t>20&&soon.t<1200&&soon.el!=null&&soon.el>=MOMENT_WAVE_EL?" Vystúpi asi o "+Math.max(1,Math.round(soon.t/60))+" min.":"";
+  return "⏳ Ešte nízko ("+deg+"°). Do zbierky a Atlasu sa ráta od "+MOMENT_WAVE_EL+"°."+wait;
+}
+function lowHintRender(){
+  const el=$("lowHint");if(!el)return;
+  const a=S.top,stale=typeof skyStale==="function"&&skyStale();
+  const txt=!a||stale||S.manual?"":lowHintText(a,typeof approach==="function"&&S.pos?approach(a):null);
+  if(el.textContent!==txt)el.textContent=txt;el.hidden=!txt;
+}
+for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>lowHintRender());
 if(UI2)for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>momentFeedback());
