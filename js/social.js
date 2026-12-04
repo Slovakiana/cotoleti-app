@@ -123,15 +123,16 @@ function planeWaves(hex){
 function competitionPulseModel(j){
   if(!j||!j.div)return {eyebrow:"🏅 Tvoja týždenná liga",title:"Nastúp do divízie",detail:"Zamávaj overenému lietadlu s GPS a získaš prvé miesto v ligovej tabuľke.",pct:0};
   const rows=Array.isArray(j.rows)?j.rows:[],my=rows.find(r=>r.me);
-  if(!my)return {eyebrow:"🏅 Divízia "+j.div,title:"Pozri svoje poradie",detail:"Prebieha aktualizácia výsledkov tvojej divízie.",pct:0};
+  if(!my)return {eyebrow:divName(j),title:"Pozri svoje poradie",detail:"Prebieha aktualizácia výsledkov tvojej divízie.",pct:0};
   const rank=rows.findIndex(r=>r.me)+1,up=rank>1?rows[rank-2]:null,down=rank===1?rows[1]:null;
   const count=Math.max(1,j.of||rows.length),mine=Math.max(0,Number(my.w)||0);
   if(up){const gap=Math.max(1,Math.floor((Number(up.w)||0)-mine)+1);
-    return {eyebrow:"🏅 Divízia "+j.div+" · "+rank+". z "+count,title:"Do vyššieho miesta: "+gap+" 👋",detail:"Najbližší súper: "+String(up.n||"Spotter")+". Rátajú sa overené mávnutia, najviac 25 za deň.",pct:Math.max(0,Math.min(100,Math.round(100*mine/Math.max(mine+gap,Number(up.w)||1))))};}
+    return {eyebrow:divName(j)+" · "+rank+". z "+count,title:"Do vyššieho miesta: "+gap+" 👋",detail:"Najbližší súper: "+String(up.n||"Spotter")+". Rátajú sa overené mávnutia, najviac 25 za deň.",pct:Math.max(0,Math.min(100,Math.round(100*mine/Math.max(mine+gap,Number(up.w)||1))))};}
   if(down){const lead=Math.max(0,mine-(Number(down.w)||0));
-    return {eyebrow:"👑 Divízia "+j.div+" · 1. z "+count,title:"Vedieš svoju divíziu!",detail:lead?"Pred druhým hráčom máš náskok "+lead+" 👋. Udrž si prvenstvo do konca týždňa.":"O prvenstvo sa delíš počtom mávnutí. Každé overené stretnutie rozhoduje.",pct:100};}
-  return {eyebrow:"🏅 Divízia "+j.div,title:"Si prvý v divízii 👑",detail:"Zatiaľ si tu sám. Pozvi ďalších spotterov a začnite súťažiť.",pct:100};
+    return {eyebrow:"👑 "+divName(j).slice(3)+" · 1. z "+count,title:"Vedieš svoju divíziu!",detail:lead?"Pred druhým hráčom máš náskok "+lead+" 👋. Udrž si prvenstvo do konca týždňa.":"O prvenstvo sa delíš počtom mávnutí. Každé overené stretnutie rozhoduje.",pct:100};}
+  return {eyebrow:divName(j),title:"Si prvý v divízii 👑",detail:"Zatiaľ si tu sám. Pozvi ďalších spotterov a začnite súťažiť.",pct:100};
 }
+function divName(j){return "🏅 "+(j&&j.divs>1?"Divízia "+j.div:"Hráči tento týždeň")}
 function renderCompetitionPulse(){
   const el=$("compPulse");if(!el||!SOC.api||!SOC.data)return;
   el.hidden=false;
@@ -249,7 +250,7 @@ function renderLeague(){
     if(!j)return;
     if(!j.div){$("kraje").innerHTML=`<div class="lookSub" style="padding:8px 0">Tento týždeň ešte nemáš overené mávnutie. Zamávaj a zaradíme ťa do divízie s hráčmi, ktorí mávajú podobne ako ty 👋</div>`;return}
     {const me=(j.rows||[]).findIndex(r=>r.me),up=me>0?j.rows[me-1].w-j.rows[me].w+1:0;
-    note=`🏅 Divízia ${j.div} z ${j.divs} (1 = najlepšia) · si <b>${j.rank}.</b> z ${j.of}${up?` · na ${j.rank-1}. miesto ti chýba ${up} 👋`:j.rank===1?" · vedieš 👑":""}${lgDelta("d",j.rank)}`}
+    note=`🏅 ${j.divs>1?`Divízia ${j.div} z ${j.divs} (1 = najlepšia)`:"Hráči tento týždeň"} · si <b>${j.rank}.</b> z ${j.of}${up?` · na ${j.rank-1}. miesto ti chýba ${up} 👋`:j.rank===1?" · vedieš 👑":""}${lgDelta("d",j.rank)}`}
     rows=(j.rows||[]).map(r=>[r.n,r.w,r.me,!r.me&&r.n!=="Spotter"]);
   }
   else if(LG==="f"){
@@ -780,3 +781,16 @@ setTimeout(verifyPlayerOnResume,0);
 addEventListener("online",verifyPlayerOnResume);
 document.addEventListener("visibilitychange",verifyPlayerOnResume);
 
+
+// 🏅 kým je len jedna divízia, volá sa „Hráči tento týždeň“
+function divTab(){const b=document.querySelector('#lgTabs [data-t="d"]'),j=SOC.dv&&SOC.dv.j;if(b&&j&&j.div)b.textContent=j.divs>1?"Divízia":"Hráči"}
+setInterval(divTab,5000);
+// 🎁 pozvi kamaráta: odkaz nesie tvoje anonymné verejné id (r=) -> +100 míľ, kamarát dostane uvítaciu kartičku
+async function inviteShare(){ev("invite_tap");
+  const text="✈️ Hrám Čo to letí? – mávam lietadlám nad Slovenskom a zbieram kartičky. Cez môj odkaz dostaneš uvítaciu kartičku 🎁",url=appLink();
+  try{if(navigator.share){await navigator.share({text,url});return}}catch(er){if(er.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(text+" "+url);toast("📋 Odkaz skopírovaný","Pošli ho kamarátom")}catch(er){prompt("Skopíruj:",text+" "+url)}}
+{const b=$("goInvite");if(b){b.onclick=inviteShare;const upd=()=>{b.hidden=KID()};upd();HOOKS.view.push(upd)}}
+// po vzácnom úlovku raz za 7 dní ponúkni pozvanie
+HOOKS.caught.push(a=>{try{if(!a||!["r","e","l"].includes(typeTier(a.type))||KID()||Date.now()-LS.get("ctl_inviteNudge",0)<7*864e5)return;
+  LS.set("ctl_inviteNudge",Date.now());setTimeout(()=>toast("🎁 Pochváľ sa kamarátom","Hangár → Pozvi kamaráta · +100 míľ za každého, kto príde","#ffcf4f"),9000)}catch(e){}});
