@@ -178,7 +178,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v165";
+const VERSION = "v166";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -554,6 +554,14 @@ export class Sky extends DurableObject {
     try { const j = await this.adsb("point/48.7/19.5/160"); if (!j) return; list = (j.ac || j.aircraft || []).filter(a => !(a.dbFlags & 13) && !/^7[567]00$/.test(a.squawk || "") && !(a.emergency && a.emergency !== "none") && a.flight && typeof a.alt_baro === "number" && a.alt_baro > 12000 && a.gs > 250 && a.lat > 47.8 && a.lat < 49.5 && a.lon > 17 && a.lon < 22.4); } catch (e) { return; }
     this.legendAlert(list, d, now);
     if (!list.length) return;
+    // 🎯 kým hrá málo ľudí, zlaté lietadlo vyber blízko niekoho, kto dnes mával s GPS (inak by ho nikto nevidel)
+    const few = Number(this.env.GOLD_NEAR_MAX || 20);
+    const spots = this.sql.exec("SELECT la, lo FROM idday WHERE day=? AND la IS NOT NULL", d).toArray();
+    if (spots.length && spots.length < few) {
+      const sp = spots[Math.floor(Math.random() * spots.length)];
+      const near = list.filter(x => x.lat != null && x.lon != null && distKm(sp.la, sp.lo, x.lat, x.lon) <= 40);
+      if (near.length) list = near;
+    }
     const a = list[Math.floor(Math.random() * list.length)];
     this.sql.exec("INSERT INTO golden(day, seq, hex, call, type, t) VALUES(?, ?, ?, ?, ?, ?)", d, n + 1, cleanHex(a.hex), String(a.flight).trim().slice(0, 8), String(a.t || "").slice(0, 6), now);
   }
@@ -567,11 +575,31 @@ export class Sky extends DurableObject {
   moment(d) {
     let m = this.row("SELECT * FROM moments WHERE day=?", d);
     if (!m) {
-      const base = Date.parse(d + "T09:00:00Z"), start = base + Math.floor(Math.random() * 600) * 60e3;
+      // 👆 kým je málo odberateľov, moment čaká na vzácne lietadlo (pickGolden); záloha večer 17:00–18:00 UTC
+      const few = this.momentFew(), base = Date.parse(d + "T09:00:00Z"), start = base + (few ? 480 + Math.floor(Math.random() * 60) : Math.floor(Math.random() * 600)) * 60e3;
       this.sql.exec("INSERT OR IGNORE INTO moments(day, start) VALUES(?, ?)", d, start);
       m = this.row("SELECT * FROM moments WHERE day=?", d);
     }
     return m;
+  }
+  momentFew() {
+    const few = Number(this.env.MOMENT_FEW || 20);
+    return few > 0 && (this.row("SELECT COUNT(*) AS n FROM subs WHERE moment=1") || {}).n < few;
+  }
+  momentSend(d, start, title, text) {
+    this.sql.exec("UPDATE moments SET sent=1, start=? WHERE day=?", start, d);
+    for (const s of this.sql.exec("SELECT id FROM subs WHERE moment=1").toArray())
+      this.notify(s.id, title, text, "./#moment", true, start + MOMENT_MS);
+  }
+  async momentRare(d, now) {
+    const m = this.moment(d), h = new Date(now).getUTCHours();
+    if (m.sent || h < 6 || now >= m.start - 5 * 60e3 || !this.momentFew()) return;
+    let list = [];
+    try { const j = await this.adsb("point/48.7/19.5/160"); if (!j) return; list = (j.ac || j.aircraft || []).filter(a => !(a.dbFlags & 13) && a.lat > 47.8 && a.lat < 49.5 && a.lon > 17 && a.lon < 22.4 && typeof a.alt_baro === "number" && a.alt_baro > 1000); } catch (e) { return; }
+    const a = list.find(x => { const t = tierOf(x.t); return t === "r" || t === "e" || t === "l"; });
+    if (!a) return;
+    const nm = TYPES_SRV[String(a.t || "")] || String(a.t || "vzácne lietadlo");
+    this.momentSend(d, now, "👆 Pozri hore. Teraz.", "Nad Slovenskom letí " + nm + ". Máš 3 minúty.");
   }
   async adsb(path) {
     const snapshot = await this.snapshot();
@@ -1251,12 +1279,10 @@ export class Sky extends DurableObject {
     // 1) spoločný moment
     const m = this.moment(d);
     if (!m.sent && now >= m.start && now < m.start + MOMENT_MS) {
-      this.sql.exec("UPDATE moments SET sent=1 WHERE day=?", d);
-      for (const s of this.sql.exec("SELECT id FROM subs WHERE moment=1").toArray())
-        this.notify(s.id, "👆 Pozri hore. Teraz.", "Celé Slovensko sa práve pozerá na oblohu. Máš 3 minúty.", "./#moment", true, m.start + MOMENT_MS);
+      this.momentSend(d, m.start, "👆 Pozri hore. Teraz.", "Celé Slovensko sa práve pozerá na oblohu. Máš 3 minúty.");
     } else if (!m.sent && now >= m.start + MOMENT_MS) this.sql.exec("UPDATE moments SET sent=1 WHERE day=?", d);
     // 2) zlaté lietadlo dňa
-    if (Math.floor(now / 60e3) % 5 === 0) await this.pickGolden(d, now);
+    if (Math.floor(now / 60e3) % 5 === 0) { await this.pickGolden(d, now); await this.momentRare(d, now); }
     // 3) sledované lety
     this.sql.exec("DELETE FROM tracks WHERE t < ?", now - 36 * 3600e3);
     const css = this.sql.exec("SELECT cs, MIN(chk) AS c FROM tracks WHERE notified=0 GROUP BY cs ORDER BY c LIMIT 25").toArray().map(r => r.cs);

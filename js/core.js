@@ -359,7 +359,10 @@ const SOURCES=[
 const MYPROXY=DEFAULT_PROXY;
 // odkazy na zdieľanie idú cez server -> pekný náhľad v Messengeri/WhatsAppe, potom presmerujú do appky
 // r= kto zdieľal (anonymné verejné id) -> meriame, ako sa appka šíri
-const shareUrl=(kind,data,q="")=>DEFAULT_PROXY+"/s/"+kind+"/"+data+(q?"?"+q:"");
+function shareUrl(kind,data,q=""){
+  try{const p=typeof PID!=="undefined"?PID:"";if(/^[A-Za-z0-9]{16}$/.test(p)&&!(typeof KID==="function"&&KID())&&!/(^|&)r=/.test(q))q=(q?q+"&":"")+"r="+p}catch(e){}
+  return DEFAULT_PROXY+"/s/"+kind+"/"+data+(q?"?"+q:"");
+}
 const appLink=()=>shareUrl("x","");
 const APP_HOST="slovakiana.github.io/cotoleti-app",TAGS=" #čotoletí #lietadlo #slovensko";
 function planeLink(a){

@@ -1240,11 +1240,15 @@ $("showcase")&&($("showcase").onclick=e=>{const b=e.target.closest("[data-sk]");
     $("cdM").classList.add("on");
     $("showPick").onclick=ev=>{const p=ev.target.closest("[data-pk]");if(!p)return;COL.show=showList();COL.showManual=true;if(COL.show.length<showSlots()&&!COL.show.includes(p.dataset.pk))COL.show.push(p.dataset.pk);LS.set("ctl_col",COL);$("cdM").classList.remove("on");renderShow();haptic(10);toast("📌 Vo vitríne","Ukáž ju kamarátom v Hangári")}}});
 /* ✈ míle: druhá mena bez platenia – z denných bodov (prvých 60 b naplno, potom 25 %) */
+// 🌅 prvé dni hráča: koľký deň hrá (1 = deň inštalácie) a typy, ktoré videl za 7 dní, no kartičku nemá (najvzácnejšie prvé)
+function playDay(){const f=LS.get("ctl_first",0);if(!f)return 1;const a=Date.parse(SKD.format(new Date(f))),b=Date.parse(dayKey());return isNaN(a)||isNaN(b)?1:Math.round((b-a)/864e5)+1}
+function seenMissing(){const L=LS.get("ctl_seenT",{}),now=Date.now(),R={c:0,u:1,r:2,e:3,l:4};
+  return Object.keys(L).filter(k=>now-L[k]<7*864e5&&!(COL.types[k]&&COL.types[k].n)&&!TROPHY.has(k)).sort((a,b)=>(R[typeTier(b)]|0)-(R[typeTier(a)]|0)||L[b]-L[a])}
 function mileSync(){
   COL.mi=COL.mi|0;if(COL.ptsSeen==null){COL.ptsSeen=COL.pts;COL.mi=Math.min(300,Math.round(COL.pts/10))}
   const d=COL.pts-COL.ptsSeen;if(d<=0){COL.ptsSeen=COL.pts;return}
   const day=dayKey();if(COL.miDay!==day){COL.miDay=day;COL.miToday=0}
-  const full=Math.max(0,Math.min(d,60-COL.miToday)),gain=full+Math.floor((d-full)*.25);
+  const full=Math.max(0,Math.min(d,60-COL.miToday)),gain=(full+Math.floor((d-full)*.25))*(playDay()===2?2:1);
   COL.mi+=gain;COL.miToday+=d;COL.ptsSeen=COL.pts;LS.set("ctl_col",COL);
 }
 const SHOP=[
@@ -1357,6 +1361,7 @@ function wantedToday(){
   if(!S.pos)return null;
   const w=wantedPick();if(w)LS.set("ctl_wantedK",dayKey()+w);return w}
 function wantedPick(){const kk=typeof krajOf==="function"?krajOf(S.pos):"XX",pool=CATALOG.map(c=>c[0]).filter(k=>!TROPHY.has(k)&&["c","u"].includes(typeTier(k))).sort();
+  if(playDay()===3){const sm=seenMissing().find(k=>pool.includes(k));if(sm)return sm} // 3. deň: hľadaná je typ, ktorý už nad tebou letel
   const order=pool.slice().sort((a,b)=>hash(dayKey()+kk+a)-hash(dayKey()+kk+b));return order.find(k=>!(COL.types[k]&&COL.types[k].n))||null}
 function wantedHTML(){const k=wantedToday();if(!k)return "";const got=LS.get("ctl_wanted","")===dayKey()+k;
   return `<div class="wanted" style="grid-column:1/-1" data-lk="${esc(k)}" role="button"><div class="wT">🎯 HĽADANÁ DNES</div><div class="wN">${esc(catGuess(k).name)}</div><div class="lookSub">${got?"✅ Máš ju! +50 míľ":"Zamávaj jej dnes a dostaneš +50 míľ ✈ a odznak"}</div></div>`}

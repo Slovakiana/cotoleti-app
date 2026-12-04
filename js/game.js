@@ -404,6 +404,8 @@ function tomorrowReasons(){
   out.push(["🔥","Druhý deň v rade – začne sa tvoja séria"]);
   const today=dayKey(),miss=new Set((S.list||[]).filter(a=>a.type&&!(COL.types[a.type]&&COL.types[a.type].n)).map(a=>a.type));
   if(miss.size)out.push(["🃏",`Dnes nad tebou letelo ${miss.size} ${pl(miss.size,"lietadlo","lietadlá","lietadiel")}, ktoré ešte nemáš v zbierke`]);
+  try{const sm=seenMissing()[0];if(sm&&["r","e","l"].includes(typeTier(sm)))out.unshift(["💎",`Nad tebou letel(a) ${catGuess(sm).name} – zajtra máš ďalšiu šancu`])}catch(e){}
+  out.unshift(["✈️","Zajtra sú všetky míle dvojnásobné"]);
   try{const q=typeof tomorrowIds==="function"&&DAILY_POOL.find(x=>x.id===tomorrowIds()[0]);if(q)out.push([q.i,"Zajtrajšia výzva: "+q.n])}catch(e){}
   return out.slice(0,4);
 }
@@ -412,9 +414,13 @@ function tomorrowShow(){
   if(!first||SKD.format(new Date(first))!==dayKey()||!COL.n||LS.get("ctl_tomorrowSeen","")===dayKey()||S.view!=="now"){$("tomorrowCard")?.remove();return}
   let c=$("tomorrowCard");
   if(!c){c=document.createElement("section");c.id="tomorrowCard";c.className="card glass tomorrowCard";c.setAttribute("aria-labelledby","tomorrowT");document.querySelector("#v-now .chips")?.after(c)}
-  c.innerHTML=`<button type="button" class="fbClose" data-tomorrow-x aria-label="Zavrieť">×</button><h2 id="tomorrowT">🌅 Zajtra ťa čaká</h2><ul>${tomorrowReasons().map(([i,t])=>`<li><span aria-hidden="true">${i}</span> ${gameEsc(t)}</li>`).join("")}</ul>`;
+  c.innerHTML=`<button type="button" class="fbClose" data-tomorrow-x aria-label="Zavrieť">×</button><h2 id="tomorrowT">🌅 Zajtra ťa čaká</h2><ul>${tomorrowReasons().map(([i,t])=>`<li><span aria-hidden="true">${i}</span> ${gameEsc(t)}</li>`).join("")}</ul>`+(typeof PUSH!=="undefined"&&!PUSH.on&&!KID()?`<button type="button" class="btn" data-tomorrow-push>🔔 Pripomeň mi zajtra</button>`:"");
 }
-document.addEventListener("click",e=>{if(e.target.closest("[data-tomorrow-x]")){LS.set("ctl_tomorrowSeen",dayKey());$("tomorrowCard")?.remove()}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-tomorrow-x]")){LS.set("ctl_tomorrowSeen",dayKey());$("tomorrowCard")?.remove()}
+  if(e.target.closest("[data-tomorrow-push]")){LS.set("ctl_tomorrowSeen",dayKey());$("tomorrowCard")?.remove();pushAccept()}});
+// 2. deň: privítanie späť s dvojnásobnými míľami
+setTimeout(()=>{try{if(playDay()!==2||LS.get("ctl_day2","")===dayKey()||!COL.n)return;LS.set("ctl_day2",dayKey());const sm=seenMissing()[0];
+  toast("👋 Vitaj späť!","Dnes máš všetky míle dvojnásobné"+(sm?" · hľadaj "+catGuess(sm).name:""),"#ffcf4f")}catch(e){}},4000);
 HOOKS.caught.push(()=>setTimeout(tomorrowShow,6000));HOOKS.view.push(v=>{if(v==="now")setTimeout(tomorrowShow,400)});setTimeout(tomorrowShow,5000);
 
 /* ---------- 9 Moje lietadlá (v162): zbierka konkrétnych lietadiel – každé má vlastnú registráciu ---------- */
