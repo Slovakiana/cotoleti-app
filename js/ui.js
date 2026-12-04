@@ -453,7 +453,7 @@ function renderHeroStatic(a){
   if(!a){heroEmpty();HOOKS.heroStatic.forEach(f=>{try{f(null)}catch(e){softFail("hook",e)}});return}
   ["h-st3","h-dir"].forEach(id=>$(id).style.display="");$("b-wave").disabled=false;$("b-wave").style.opacity=1;
   const stale=skyStale()&&!a.santa,m=S.meta.get(a.hex)||{},r=rarity(a),rt=routeOf(a),al=airlineOf(a)||(m.route&&m.route.airline&&m.route.airline.name)||"";
-  $("h-lbl").textContent=S.pick&&S.pick===a.hex?"Vybrané lietadlo":t("now");
+  {const lbl=$("h-lbl");if(lbl)lbl.textContent=S.pick&&S.pick===a.hex?"Vybrané lietadlo":t("now")}
   $("h-rar").style.display=r==="c"&&!isMil(a)?"none":"";$("h-rar").textContent=(isMil(a)?"VOJENSKÉ · ":"")+RAR[r].n.toUpperCase();$("h-rar").style.color=RAR[r].col;
   $("h-call").textContent=rt&&!stale?"→ "+citySk(rt.destination.municipality||rt.destination.name):(al||titleOf(a));
   $("h-type").textContent=[rt&&al?al:"",typeof typeShown==="function"?typeShown(a,m):typeName(a,m),rt||al?(a.priv?"":titleOf(a)):""].filter(Boolean).join(" · ");
@@ -1000,7 +1000,7 @@ openFriends();addEventListener("hashchange",openFriends);
 // PM-02: anonymný lievik – každý krok raz za zariadenie, server ráta len súčty za deň (žiadne ID, žiadna poloha)
 const EV_OK=new Set(["open","onboard","gps_ok","gps_deny","manual","wave1","catch1","catch5","day2","day7","install","push_ok","share","ref_join","verified"]);
 function ev(step){
-  try{if(!EV_OK.has(step))return;const done=LS.get("ctl_ev",{});if(done[step])return;done[step]=1;LS.set("ctl_ev",done);
+  try{if(ROBOT||!EV_OK.has(step))return;const done=LS.get("ctl_ev",{});if(done[step])return;done[step]=1;LS.set("ctl_ev",done);
     fetch(DEFAULT_PROXY+"/api/ev",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({step}),keepalive:true}).catch(()=>{})}catch(e){}
 }
 function betaStep(step){if(step==="verified")ev("verified")}
@@ -1009,7 +1009,7 @@ function betaStep(step){if(step==="verified")ev("verified")}
 const USE_OK=new Set(["active","v_now","v_journal","v_col","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare"]);
 function useMark(k){
   try{
-    if(!USE_OK.has(k))return;
+    if(ROBOT||!USE_OK.has(k))return;
     const td=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Bratislava"}),u=LS.get("ctl_use",{});
     if(u.d!==td){u.d=td;u.s={}}
     if(u.s[k])return;
@@ -1195,6 +1195,34 @@ async function xferClaim(){
   }
 }
 $("b-transfer").onclick=()=>{if(kidPinOk("prenos zbierky"))xferMake()};
+/* 💾 záloha zbierky do súboru (funguje aj bez servera) – rovnaké kľúče ako prenos medzi mobilmi */
+function backupSave(){
+  if(!lsFlush()){toast("Zbierka sa zatiaľ neuložila","Uvoľni miesto a skús znova.");return}
+  const data={};for(const key of Object.keys(XKEYS)){const v=localStorage.getItem(key);if(v!==null)data[key]=v}
+  const blob=new Blob([JSON.stringify({app:"cotoleti",v:1,t:Date.now(),data:JSON.stringify(data)})],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="cotoleti-zbierka-"+dayKey()+".json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  LS.set("ctl_backupT",Date.now());toast("💾 Záloha stiahnutá","Súbor si nechaj v mobile alebo pošli sebe na e-mail.");
+}
+async function backupLoad(file){
+  if(!file||transferBusy||!storageCurrent())return;
+  try{
+    if(file.size>2e6)throw Error("big");
+    const j=JSON.parse(await file.text());
+    if(!j||j.app!=="cotoleti"||typeof j.data!=="string")throw Error("bad");
+    const entries=transferEntries(j.data),col=JSON.parse(entries.get("ctl_col")||"null");
+    const n=col?Object.values(col.types||{}).filter(v=>v&&v.n>0).length:0;
+    if(!confirm("Obnovím zbierku zo zálohy ("+n+" "+pl(n,"kartička","kartičky","kartičiek")+"). Súčasná zbierka v tomto mobile sa nahradí. Pokračovať?"))return;
+    transferBusy=true;
+    await withCollectionStorage(()=>{
+      if(!lsFlush())throw Error("storage_changed");
+      storageBatch(new Map(Object.keys(XKEYS).map(key=>[key,entries.get(key)??null])));
+      LSP.clear();LS.set=()=>{};location.reload();
+    });
+  }catch(e){transferBusy=false;toast("Zálohu sa nepodarilo obnoviť","Vyber súbor cotoleti-zbierka-….json zo zálohy.")}
+}
+$("b-backup").onclick=()=>{if(kidPinOk("záloha zbierky"))backupSave()};
+$("backupFile").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f&&kidPinOk("obnova zbierky"))backupLoad(f)};
 $("b-claim").onclick=()=>{if(kidPinOk("prenos zbierky"))xferClaim()};
 $("xClose").onclick=()=>$("xM").classList.remove("on");
 xferStatus();

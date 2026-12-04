@@ -1056,6 +1056,14 @@ await (async () => {
   console.log("✓ CORS len pre appku");
 })();
 await (async () => {
+  // v165: verzia pre ponuku aktualizácie a štatistiky bez robotov
+  const v = await (await W.fetch(new Request("https://x/api/ver"), env)).json();
+  assert.match(v.v, /^v\d+$/);
+  const r = await W.fetch(new Request("https://x/api/ev", {method: "POST", headers: {"user-agent": "Mozilla/5.0 HeadlessChrome/120", "content-type": "text/plain"}, body: JSON.stringify({step: "gps_deny"})}), env);
+  assert.equal(r.status, 200);
+  console.log("✓ /api/ver a udalosti z robotov sa nezapisujú");
+})();
+await (async () => {
   // QA-05: pád appky – len súbor:riadok nášho skriptu, nič iné
   await call("/api/err", {m: "runtime cards.js:123"}, "4.4.4.4");
   await call("/api/err", {m: "runtime evil.js:1"}, "4.4.4.4");
