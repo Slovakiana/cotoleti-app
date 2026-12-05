@@ -325,7 +325,18 @@ $("repM").addEventListener("click",async e=>{
 });
 $("lgTabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   LG=b.dataset.t;[...$("lgTabs").children].forEach(x=>x.classList.toggle("on",x===b));renderLeague();haptic(6)};
-$("goLeague").onclick=()=>$("compPulseGo").click();
+// 🏅 v169: Liga z Hangára sa otvára v okne (ako Atlas), nie zrolovaním na koniec stránky
+const leagueDialog=$("leagueDialog"),leagueHome=document.createComment("krajeCard");
+function openLeague(tab="d"){
+  const k=$("krajeCard");if(!k||!leagueDialog)return $("compPulseGo").click();
+  if(!leagueHome.parentNode)k.before(leagueHome);
+  $("leagueSlot").append(k);k.style.display="";
+  LG=tab;[...$("lgTabs").children].forEach(x=>x.classList.toggle("on",x.dataset.t===tab));renderLeague();
+  if(!leagueDialog.open)leagueDialog.showModal();
+}
+$("goLeague").onclick=()=>openLeague("d");
+$("leagueClose").onclick=()=>leagueDialog.close();
+leagueDialog.addEventListener("close",()=>{const k=$("krajeCard");if(k&&leagueHome.parentNode)leagueHome.replaceWith(k)});
 $("compPulseGo").onclick=()=>{openCollectionSection("community");LG="d";[...$("lgTabs").children].forEach(x=>x.classList.toggle("on",x.dataset.t==="d"));$("krajeCard").style.display="";renderLeague();$("krajeCard").scrollIntoView({behavior:typeof RM==="function"&&RM()?"auto":"smooth",block:"start"});haptic(6)};
 $("lgSub").onclick=e=>{const b=e.target.closest("button[data-sub]");if(!b||!LG_SUB_LABEL[LG]||LG_SUB[LG]===+b.dataset.sub)return;LG_SUB[LG]=+b.dataset.sub;renderLeague();haptic(6)};
 // 👥 rebríček tímov patrí ku karte Tím (nie medzi záložky ligy)

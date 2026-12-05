@@ -603,12 +603,12 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 .atlas-entry small{display:block;margin-top:2px;color:var(--c-gold-soft);font-size:.85em}
 .atlas-entry[hidden],#atlasOpportunity[hidden],#atlasMine[hidden]{display:none}
 #atlasOpportunity{color:var(--p-bce2dc);margin:6px 0;font-size:13px}
-#atlasRankDialog,#scoreHelp{width:min(94vw,500px);max-height:88dvh;box-sizing:border-box;padding:16px;border:1px solid var(--p-6a5f39);border-radius:20px;background:var(--c-surface-2);color:var(--c-white)}
-#atlasRankDialog::backdrop,#scoreHelp::backdrop{background:#040d1bbd}
+#atlasRankDialog,#scoreHelp,#leagueDialog{width:min(94vw,500px);max-height:88dvh;box-sizing:border-box;padding:16px;border:1px solid var(--p-6a5f39);border-radius:20px;background:var(--c-surface-2);color:var(--c-white)}
+#atlasRankDialog::backdrop,#scoreHelp::backdrop,#leagueDialog::backdrop{background:#040d1bbd}
 .atlasExplain{margin:4px 0 12px;font-size:calc(14px*var(--fs,1));line-height:1.45;color:var(--mut)}.atlasExplain .linkBtn{display:inline;margin:0 0 0 4px}
 #atlasScope{margin:0 0 12px}.compRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.compRow .compWide{grid-column:1/-1}.compRow .atlas-entry{margin:0}.lgSub{margin:10px 0 0}.lgSub[hidden]{display:none}.lgRules .linkBtn{margin:8px 0 0;text-align:left}
 .scoreHelp{margin:12px 0}.scoreHelp dt{font-weight:800;margin-top:12px}.scoreHelp dd{margin:4px 0 0;line-height:1.45;color:var(--mut)}
-#atlasRankDialog h2,#atlasRankDialog h3{margin:0 0 8px}
+#atlasRankDialog h2,#atlasRankDialog h3,#leagueDialog h2{margin:0 0 8px}
 .atlas-rank-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .atlas-rank-head button{min-height:44px}
 .atlas-rank-list{list-style:none;padding:0;margin:0 0 16px}
@@ -1071,3 +1071,5 @@ body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,b
 .regRecent li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}
 .regRecent small{grid-column:2;color:var(--mut);font-size:calc(12px*var(--fs,1))}
 
+
+#leagueDialog{overflow:auto}#leagueSlot #krajeCard{margin:8px 0 0;box-shadow:none}
