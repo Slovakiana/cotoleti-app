@@ -58,7 +58,10 @@ function renderAccountSettings() {
   $("accountSettingsStatus").textContent = LS.get("ctl_account_pause", false) ?
     "Po vymazaní lokálnej zbierky je automatická záloha pozastavená." : accountConflict ?
     "Záloha sa zmenila v inom prehliadači. Pokrok na tomto zariadení ostáva uložený." :
-    linked ? "Prihlásenie je nastavené." : "Načítaj si zbierku aj v inom prehliadači.";
+    linked ? "Prihlásenie je nastavené." : "Stačí e-mail, žiadne heslo. Za zabezpečenie +50 míľ.";
+  const warn = accountRollout === "public" && !linked && !child && accountCards() >= 3;
+  $("b-gear")?.classList.toggle("dot", warn);
+  $("accountSettings").classList.toggle("warn", warn);
 }
 
 function openAccountDialog(mode) {
@@ -71,7 +74,7 @@ function openAccountDialog(mode) {
   $("accountCodeRow").hidden = true;
   $("accountForm").reset();
   $("accountContinue").textContent = "Poslať kód";
-  $("accountMessage").textContent = "";
+  $("accountMessage").textContent = mode === "link" ? "Stačí e-mail, žiadne heslo. Pošleme ti kód a zbierka sa potom zálohuje sama. Za zabezpečenie dostaneš +50 míľ." : "";
   $("accountTitle").textContent = {
     choose: "Máš už zbierku?", login: "Prihlásiť sa k zbierke",
     link: LS.get("ctl_account_guest", false) ? "Vytvoriť účet a uložiť zbierku" : "Zabezpečiť zbierku"
@@ -87,12 +90,25 @@ async function accountBeforeWave() {
   return new Promise(resolve => { accountChoiceResolve = resolve; });
 }
 
+// 🔒 ponuka e-mailovej zálohy: po 3. kartičke, po 10. kartičke a po prvej vzácnej (každá raz)
+function accountCards() { return Object.values(COL.types || {}).filter(v => v && v.n > 0).length; }
+function accountHasRare() {
+  return typeof typeTier === "function" && Object.entries(COL.types || {}).some(([k, v]) => v && v.n > 0 && ["r", "e", "l"].includes(typeTier(k)));
+}
+function accountAskDue() {
+  if (accountRollout !== "public" || KID() || LS.get("ctl_account_rev", 0)) return 0;
+  const done = Number(LS.get("ctl_account_offer", 0)) | 0, n = accountCards();
+  return ((n >= 3 ? 1 : 0) | (n >= 10 ? 2 : 0) | (accountHasRare() ? 4 : 0)) & ~done;
+}
 function accountAfterWave() {
-  if (accountRollout !== "public" || !COL.n || KID() || LS.get("ctl_account_rev", 0) ||
-      LS.get("ctl_account_offer", false)) return;
-  LS.set("ctl_account_offer", true);
-  if (!accountDialog.open && !document.querySelector(".modal.on, dialog[open]")) openAccountDialog("link");
-  else toast("Zabezpeč si zbierku", "Prihlásenie nájdeš v Nastavenia → Profil.");
+  const due = accountAskDue();
+  renderAccountSettings();
+  if (!due) return;
+  LS.set("ctl_account_offer", (Number(LS.get("ctl_account_offer", 0)) | 0) | due | (due & 2 ? 1 : 0));
+  setTimeout(() => {
+    if (!accountDialog.open && !document.querySelector(".modal.on, dialog[open]")) openAccountDialog("link");
+    else toast("🔒 Zabezpeč si zbierku", "Stačí e-mail, žiadne heslo · +50 míľ. Nájdeš to v ⚙️ → Účet.");
+  }, 2500);
 }
 
 function readAccountBackup() {
@@ -215,7 +231,8 @@ $("accountForm").onsubmit = async event => {
       if (!data.restored) LS.set("ctl_account_digest", digest);
       accountDialog.close();
       renderAccountSettings();
-      toast("Zbierka je zabezpečená", "Odteraz sa k nej môžeš prihlásiť e-mailom.");
+      if (!COL.accBonus) { COL.accBonus = 1; COL.mi = (COL.mi | 0) + 50; LS.set("ctl_col", COL); }
+      toast("🔒 Zbierka je zabezpečená", "+50 míľ ✈ – odteraz sa k nej prihlásiš e-mailom aj v inom mobile.", "#ffcf4f");
     } else {
       await restoreAccount(data);
     }

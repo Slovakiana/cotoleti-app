@@ -432,6 +432,7 @@ function safariKeepHint(){
 // 💾 hráč v prehliadači (mimo iPhonu) s 10+ kartičkami: raz za 5 dní pripomeň zálohu, kým si ju 14 dní nestiahne
 function backupHint(){
   if(isIOS()||standalone()||inApp||(typeof KID==="function"&&KID()))return;
+  if(typeof accountRollout!=="undefined"&&accountRollout!=="off")return; // e-mailová záloha (v167) má prednosť pred súborom
   const n=Object.values(COL.types||{}).filter(v=>v&&v.n>0).length;if(n<10)return;
   if(Date.now()-(LS.get("ctl_backupT",0)|0)<14*86400e3||Date.now()-(LS.get("ctl_backupHint",0)|0)<5*86400e3)return;
   LS.set("ctl_backupHint",Date.now());
