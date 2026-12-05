@@ -14,11 +14,11 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sky"] }],
   "triggers": { "crons": ["* * * * *"] },
   // Zdroje radaru. airplanes.live dáva prístup len prispievateľom (vypnutý), adsb.fi odmieta servery Cloudflare
-  // (403, do rozpočtu sa nepočíta, server to skúsi raz za hodinu). adsb.lol s kľúčom: poskytovateľ zastavil kľúč
+  // (403) – od v168 vypnutý (nie je v zásadách súkromia). adsb.lol s kľúčom: poskytovateľ zastavil kľúč
   // 30. 11. po ~1000 požiadavkách (429) → limit 950/deň výslovne (keep_vars inak drží staré 1800 z v147). Záloha: verejný adsb.lol bez kľúča (~450/deň).
   // Premenné z nástenky Cloudflare ostávajú.
   "keep_vars": true,
-  "vars": { "AIRPLANES_LIVE_ENABLED": "0", "ADSB_FI_ENABLED": "1", "ADSB_LOL_PUBLIC_ENABLED": "1", "ADSB_LOL_DAILY_LIMIT": "950" },
+  "vars": { "AIRPLANES_LIVE_ENABLED": "0", "ADSB_FI_ENABLED": "0", "ADSB_LOL_PUBLIC_ENABLED": "1", "ADSB_LOL_DAILY_LIMIT": "950" },
   // náhľady pre iné vetvy (napr. Dependabot): bez databázy a bez časovača, produkcia sa nemení
   "previews": {}
 }
