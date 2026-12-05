@@ -411,6 +411,8 @@ def collection_regressions(browser, errors):
             return writeBeforeTransfer.call(this,key,value);
           };
         }""")
+        # v167: riadok s kódmi je skrytý (nahradil ho e-mail), ostáva pre deti a rozpracovaný prenos
+        page.evaluate("() => { $('xferRow').hidden = false }")
         page.locator("#b-claim").click()
         page.wait_for_function("() => $('xferStatus').textContent.includes('nedala uložiť')")
         assert stage_calls == ["prepare"]
