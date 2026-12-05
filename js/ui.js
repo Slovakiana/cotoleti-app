@@ -920,6 +920,48 @@ function openCollectionSection(id){
   section.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"});
 }
 $("streakChip").onclick=()=>openCollectionSection("dailyBox");
+/* 🚚 sťahovanie appky na cotoleti.app (v167): stará adresa (GitHub Pages, workers.dev) ponúkne presun.
+   Zbierka sa prenesie jednorazovým kódom na pozadí (hráč žiadny kód nevidí). Na iPhone najprv e-mailová záloha,
+   lebo appka na ploche má vlastné úložisko – v nej sa hráč prihlási e-mailom. */
+const MOVE_FROM=["slovakiana.github.io","cotoleti-app.radovan-kudela.workers.dev"],MOVE_TO="https://cotoleti.app/";
+const moveIOS=()=>/iPhone|iPod|iPad/.test(UA)||isIPad;
+const moveLinked=()=>!!LS.get("ctl_account_rev",0);
+const moveEmail=()=>!LS.get("ctl_kid",false)&&typeof accountRollout!=="undefined"&&accountRollout==="public"&&typeof openAccountDialog==="function";
+async function moveCheck(force){
+  if(!MOVE_FROM.includes(location.hostname)||(!force&&LS.get("ctl_moveLater",0)>Date.now()))return;
+  const m=$("moveM");if(!m||m.classList.contains("on")||document.querySelector(".modal.on, dialog[open]"))return;
+  const ok=await new Promise(res=>{const im=new Image();im.onload=()=>res(im.naturalWidth>0);im.onerror=()=>res(false);im.src=MOVE_TO+"icons/icon-192.png?m="+Date.now()});
+  if(!ok)return;
+  const moved=LS.get("ctl_moved",0),ios=moveIOS(),needMail=ios&&COL.n&&moveEmail()&&!moveLinked();
+  $("moveTxt").textContent=moved?"Tvoja zbierka už je na novej adrese. Otvor ju a pridaj si ju na plochu namiesto tejto."+(ios?" V appke na ploche sa prihlás e-mailom: ⚙️ → Účet → Mám účet.":"")
+    :!COL.n?"Otvor appku na novej adrese a pridaj si ju na plochu namiesto tejto."
+    :needMail?`Najprv si zbierku (${nf(COL.n)} ${pl(COL.n,"stretnutie","stretnutia","stretnutí")}) zabezpeč e-mailom. Potom novú adresu otvor v Safari, pridaj na plochu a prihlás sa: ⚙️ → Účet → Mám účet.`
+    :`Tvoju zbierku (${nf(COL.n)} ${pl(COL.n,"stretnutie","stretnutia","stretnutí")}) prenesieme jedným ťuknutím. Potom si novú adresu pridaj na plochu namiesto tejto.`+(ios&&moveLinked()?" V appke na ploche sa prihlás e-mailom: ⚙️ → Účet → Mám účet.":"");
+  $("moveGo").textContent=moved||!COL.n?"🚚 Otvoriť cotoleti.app":needMail?"🔒 Zabezpečiť zbierku e-mailom":"🚚 Presťahovať sa aj so zbierkou";
+  $("moveGo").disabled=false;
+  m.classList.add("on");
+}
+async function moveNow(){
+  const m=$("moveM");
+  if(LS.get("ctl_moved",0)||!COL.n){location.href=MOVE_TO;return}
+  if(moveIOS()&&moveEmail()&&!moveLinked()){m.classList.remove("on");openAccountDialog("link");
+    const d=$("accountDialog");d&&d.addEventListener("close",()=>setTimeout(()=>moveCheck(true),600),{once:true});return}
+  $("moveGo").disabled=true;
+  try{
+    if(!lsFlush())throw Error("storage");
+    const data={};for(const key of Object.keys(XKEYS)){const v=localStorage.getItem(key);if(v!==null)data[key]=v}
+    const r=await apiPost("/api/xfer",{data:JSON.stringify(data)}),j=await r.json();
+    if(!r.ok||!j.code)throw Error("code");
+    LS.set("ctl_moved",Date.now());lsFlush();
+    location.href=MOVE_TO+"#presun="+j.code;
+  }catch(e){$("moveGo").disabled=false;toast("Presun sa nepodaril","Skontroluj pripojenie a skús znova o chvíľu.")}
+}
+$("moveGo").onclick=moveNow;
+$("moveLater").onclick=()=>{LS.set("ctl_moveLater",Date.now()+864e5);$("moveM").classList.remove("on")};
+// nová adresa: prevezmi zbierku z odkazu #presun=KÓD
+{const mv=/^#presun=([A-Z0-9]{8})$/.exec(location.hash);if(mv){history.replaceState(null,"",location.pathname);LS.set("ctl_onb",1);setTimeout(()=>xferClaim(mv[1]),1200)}}
+setTimeout(moveCheck,4000);
+
 async function boot(){
   SKY.cv=$("sky");SKY.c=SKY.cv.getContext("2d");skySize();addEventListener("resize",()=>skySize());skyWatchLayout();skyFrame();
   paintSky();
@@ -1099,7 +1141,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&WAKE.want
 const XKEYS={ctl_col:"object",ctl_collectorHunt:"string",ctl_nick:"string",ctl_daily:"object",ctl_log:"object",
   ctl_waveN:"number",ctl_gstreak:"number",ctl_team:"object",ctl_track:"object",ctl_season:"object",
   ctl_streakp:"boolean",ctl_kid:"boolean",ctl_kpin:"string",ctl_adopt:"string",ctl_seen:"object",
-  ctl_seenT:"object",ctl_watchT:"object",ctl_wrSeen:"string",ctl_waved:"object"};
+  ctl_seenT:"object",ctl_watchT:"object",ctl_wrSeen:"string",ctl_waved:"object",
+  ctl_account_rev:"number",ctl_account_guest:"boolean"};
 const TRANSFER_STAGE="ctl_transfer_pending";
 let transferBusy=false;
 async function xferMake(){
@@ -1146,16 +1189,19 @@ function xferStatus(message=""){
   $("b-claim").textContent=pending?"Dokončiť prenos":"Mám kód";
   $("xferStatus").textContent=message||(pending?"Prenos je rozpracovaný. Dá sa dokončiť aj po obnovení stránky.":"");
   $("xferStatus").hidden=!$("xferStatus").textContent;
+  // kódy na prenos nahradil e-mail (v167); riadok sa ukáže deťom (nemajú e-mail) a pri rozpracovanom prenose
+  $("xferRow").hidden=!pending&&!message&&!LS.get("ctl_kid",!LS.get("ctl_onb",0));
 }
-async function xferClaim(){
+async function xferClaim(given){
   if(transferBusy||!storageCurrent())return;
   transferBusy=true;$("b-claim").disabled=true;
   let stage=LS.get(TRANSFER_STAGE,null);
   try{
     if(!stage){
-      const code=(prompt("Zadaj 8-miestny kód z druhého mobilu:")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+      const code=(typeof given==="string"?given:prompt("Zadaj 8-miestny kód z druhého mobilu:")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
       if(code.length!==8)return;
-      if(!confirm("Prenesiem sem zbierku z druhého mobilu. Súčasná zbierka v tomto profile sa nahradí. Pokračovať?"))return;
+      // pri sťahovaní na novú adresu sa netreba pýtať, ak je tu ešte prázdna zbierka
+      if((typeof given!=="string"||COL.n>0)&&!confirm(typeof given==="string"?"Prenesiem sem tvoju zbierku zo starej adresy appky. Súčasná zbierka na tejto adrese sa nahradí. Pokračovať?":"Prenesiem sem zbierku z druhého mobilu. Súčasná zbierka v tomto profile sa nahradí. Pokračovať?"))return;
       const claim=crypto.randomUUID();
       const info=await requestTransfer("/api/xprepare",{code,claim});
       if(!info.id||!info.ticket||typeof info.data!=="string")throw Error("transfer_data");
@@ -1234,7 +1280,9 @@ function installGuide(){
   $("instM").classList.add("on");
 }
 $("instClose").onclick=()=>$("instM").classList.remove("on");
-$("instCopy").onclick=()=>{$("instM").classList.remove("on");xferMake()};
+$("instCopy").onclick=()=>{$("instM").classList.remove("on");
+  if(KID()||typeof openAccountDialog!=="function"||typeof accountRollout==="undefined"||accountRollout==="off")return xferMake();
+  if(LS.get("ctl_account_rev",0))toast("🔒 Zbierka je už zabezpečená","V appke na ploche sa prihlás: ⚙️ → Účet → Mám účet.");else openAccountDialog("link")};
 // modálne okná: zatvorenie klávesom Esc a návrat zamerania
 const ACTIVE_OVERLAYS=".modal.on,[data-overlay].on,#onb.active";
 const FOCUSABLE='button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),video[controls],[tabindex]:not([tabindex="-1"])';
