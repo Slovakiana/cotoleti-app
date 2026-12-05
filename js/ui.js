@@ -928,12 +928,14 @@ const moveIOS=()=>/iPhone|iPod|iPad/.test(UA)||isIPad;
 const moveLinked=()=>!!LS.get("ctl_account_rev",0);
 const moveEmail=()=>!LS.get("ctl_kid",false)&&typeof accountRollout!=="undefined"&&accountRollout==="public"&&typeof openAccountDialog==="function";
 async function moveCheck(force){
-  if(!MOVE_FROM.includes(location.hostname)||(!force&&LS.get("ctl_moveLater",0)>Date.now()))return;
+  const moved=LS.get("ctl_moved",0);
+  if(!MOVE_FROM.includes(location.hostname)||(!force&&!moved&&LS.get("ctl_moveLater",0)>Date.now()))return;
   const m=$("moveM");if(!m||m.classList.contains("on")||document.querySelector(".modal.on, dialog[open]"))return;
   const ok=await new Promise(res=>{const im=new Image();im.onload=()=>res(im.naturalWidth>0);im.onerror=()=>res(false);im.src=MOVE_TO+"icons/icon-192.png?m="+Date.now()});
   if(!ok)return;
-  const moved=LS.get("ctl_moved",0),ios=moveIOS(),needMail=ios&&COL.n&&moveEmail()&&!moveLinked();
-  $("moveTxt").textContent=moved?"Tvoja zbierka už je na novej adrese. Otvor ju a pridaj si ju na plochu namiesto tejto."+(ios?" V appke na ploche sa prihlás e-mailom: ⚙️ → Účet → Mám účet.":"")
+  const ios=moveIOS(),needMail=ios&&COL.n&&moveEmail()&&!moveLinked();
+  $("moveT").textContent=moved?"Táto ikona je stará":"Appka sa presťahovala";$("moveLater").hidden=!!moved;
+  $("moveTxt").innerHTML=moved?"Tvoja zbierka už je na <b>cotoleti.app</b>.<br>1. Ťukni na tlačidlo nižšie"+(ios?" a adresu otvor v <b>Safari</b>":"")+".<br>2. Pridaj si appku na plochu.<br>3. Túto starú ikonu na ploche podrž a zmaž."+(ios?"<br>V novej appke sa prihlás: ⚙️ → Účet → Mám účet.":"")
     :!COL.n?"Otvor appku na novej adrese a pridaj si ju na plochu namiesto tejto."
     :needMail?`Najprv si zbierku (${nf(COL.n)} ${pl(COL.n,"stretnutie","stretnutia","stretnutí")}) zabezpeč e-mailom. Potom novú adresu otvor v Safari, pridaj na plochu a prihlás sa: ⚙️ → Účet → Mám účet.`
     :`Tvoju zbierku (${nf(COL.n)} ${pl(COL.n,"stretnutie","stretnutia","stretnutí")}) prenesieme jedným ťuknutím. Potom si novú adresu pridaj na plochu namiesto tejto.`+(ios&&moveLinked()?" V appke na ploche sa prihlás e-mailom: ⚙️ → Účet → Mám účet.":"");
@@ -959,7 +961,7 @@ async function moveNow(){
 $("moveGo").onclick=moveNow;
 $("moveLater").onclick=()=>{LS.set("ctl_moveLater",Date.now()+864e5);$("moveM").classList.remove("on")};
 // nová adresa: prevezmi zbierku z odkazu #presun=KÓD
-{const mv=/^#presun=([A-Z0-9]{8})$/.exec(location.hash);if(mv){history.replaceState(null,"",location.pathname);LS.set("ctl_onb",1);setTimeout(()=>xferClaim(mv[1]),1200)}}
+{const mv=/^#presun=([A-Z0-9]{8})$/.exec(location.hash);if(mv){history.replaceState(null,"",location.pathname);LS.set("ctl_onb",1);try{localStorage.setItem("ctl_moveIn","1")}catch(e){}setTimeout(()=>xferClaim(mv[1]),1200)}}
 setTimeout(moveCheck,4000);
 
 async function boot(){
@@ -1273,13 +1275,19 @@ $("b-claim").onclick=()=>{if(kidPinOk("prenos zbierky"))xferClaim()};
 $("xClose").onclick=()=>$("xM").classList.remove("on");
 xferStatus();
 /* návod na pridanie na plochu */
-function installGuide(){
+function installGuide(moved){
   const ios=/iPhone|iPod/.test(UA)||isIPad,crios=/CriOS/.test(UA);
-  $("instSteps").innerHTML=ios?`<li>Ťukni na <b>Zdieľať</b> ${crios?"(⬆️ hore vpravo)":"(⬆️ dole v strede, v novom iOS pod ⋯)"}</li><li>Posuň nižšie a vyber <b>Pridať na plochu</b></li><li>Ťukni <b>Pridať</b>. Potom otvor appku z plochy a v Nastaveniach → <b>Prenos zbierky</b> zadaj kód, ak chceš zachovať body.</li>`
+  // v169: po presťahovaní pripomeň, že starú ikonu treba zmazať (web ju vymeniť nevie)
+  $("instOld").hidden=!moved;
+  $("instFine").hidden=!ios;$("instCopy").hidden=!ios; // vlastné úložisko appky na ploche má len iPhone
+  $("instSteps").innerHTML=ios?`<li>Ťukni na <b>Zdieľať</b> ${crios?"(⬆️ hore vpravo)":"(⬆️ dole v strede, v novom iOS pod ⋯)"}</li><li>Posuň nižšie a vyber <b>Pridať na plochu</b></li><li>Ťukni <b>Pridať</b>. Potom otvor appku z plochy a prihlás sa: ⚙️ → <b>Účet</b> → <b>Mám účet</b>.</li>${crios?"<li>Ak ti chýba Pridať na plochu, otvor cotoleti.app v <b>Safari</b>.</li>":""}`
     :`<li>Ťukni na <b>⋮</b> vpravo hore</li><li>Vyber <b>Pridať na plochu</b> alebo <b>Inštalovať aplikáciu</b></li>`;
   $("instM").classList.add("on");
 }
 $("instClose").onclick=()=>$("instM").classList.remove("on");
+// nová adresa po presťahovaní: hneď ponúkni ikonu na plochu
+try{if(localStorage.getItem("ctl_moveIn")){localStorage.removeItem("ctl_moveIn");
+  if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone))setTimeout(()=>installGuide(true),2500)}}catch(e){}
 $("instCopy").onclick=()=>{$("instM").classList.remove("on");
   if(KID()||typeof openAccountDialog!=="function"||typeof accountRollout==="undefined"||accountRollout==="off")return xferMake();
   if(LS.get("ctl_account_rev",0))toast("🔒 Zbierka je už zabezpečená","V appke na ploche sa prihlás: ⚙️ → Účet → Mám účet.");else openAccountDialog("link")};
