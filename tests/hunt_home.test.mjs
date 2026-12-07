@@ -4,11 +4,15 @@ import vm from "node:vm";
 const s=readFileSync(new URL("../js/cards.js",import.meta.url),"utf8");
 const a=s.indexOf("function collectorHuntLiveModel()"),b=s.indexOf("function renderCollectorHuntHome()",a);
 assert.ok(a>0&&b>a);
-const c={S:{list:[],loaded:true},navigator:{onLine:true},SOC:{waved:{}},dayKey:()=>"today",collectorHuntModel:()=>({k:"A388",name:"Airbus A380",tier:"Vzácna",done:false})};
+const c={S:{list:[],loaded:true},navigator:{onLine:true},SOC:{waved:{}},dayKey:()=>"today",waveEl:a=>a.el>=10||(a.el>=5&&a.dist!=null&&a.dist<=10e3),collectorHuntModel:()=>({k:"A388",name:"Airbus A380",tier:"Vzácna",done:false})};
 const fn=vm.runInNewContext(s.slice(a,b)+";collectorHuntLiveModel",c);
 assert.equal(fn().kind,"waiting");
 c.S.list=[{type:"A388",hex:"a1b2c3",el:20},{type:"A388",hex:"d1e2f3",el:5}];
 assert.equal(fn().kind,"near");assert.equal(fn().hex,"a1b2c3");
+// v170: blízke lietadlo (do 10 km) stačí od 5°
+c.S.list=[{type:"A388",hex:"d1e2f3",el:6,dist:4000}];assert.equal(fn().kind,"near");
+c.S.list=[{type:"A388",hex:"d1e2f3",el:6,dist:30000}];assert.equal(fn().kind,"waiting");
+c.S.list=[{type:"A388",hex:"a1b2c3",el:20},{type:"A388",hex:"d1e2f3",el:5}];
 c.S.lastKnown=true;assert.equal(fn().kind,"waiting");c.S.lastKnown=false;
 c.S.manual=true;assert.equal(fn().kind,"waiting");c.S.manual=false;
 c.SOC.waved.todaya1b2c3="👋";assert.equal(fn().kind,"waiting");

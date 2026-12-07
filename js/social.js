@@ -354,7 +354,7 @@ function waveInfo(a){
   const p=planeWaves(a.hex),mine=SOC.waved[dayKey()+a.hex];
   $("waveN").style.display=p.total?"":"none";if($("waveN").textContent!==nf(p.total)){$("waveN").textContent=nf(p.total);$("waveN").classList.remove("bump");void $("waveN").offsetWidth;$("waveN").classList.add("bump")}
   // stav tlačidla: po mávnutí je jasné, že je hotovo
-  const again=mine&&(!COL.hex[a.hex]||(a.type&&missingTypeCatch(a.hex)))&&(a.el??0)>=10;$("b-wave").classList.toggle("waved",!!mine&&!again);$("waveLbl").textContent=again?"👋 Mávni – teraz do zbierky":mine?"✓ Zamávané":a&&a.el!=null&&a.el<10&&!COL.hex[a.hex]?"👋 Mávni · nízko "+Math.max(0,Math.round(a.el))+"°":waveMood(a);
+  const again=mine&&(!COL.hex[a.hex]||(a.type&&missingTypeCatch(a.hex)))&&waveEl(a);$("b-wave").classList.toggle("waved",!!mine&&!again);$("waveLbl").textContent=again?"👋 Mávni – teraz do zbierky":mine?"✓ Zamávané":a&&a.el!=null&&a.el<10&&!COL.hex[a.hex]?"👋 Mávni · nízko "+Math.max(0,Math.round(a.el))+"°":waveMood(a);
   $("waveHint").style.display=mine||(LS.get("ctl_waveN",0)|0)>=3?"none":"";
   const em=Object.entries(p.emoji||{}).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([e,n])=>e+" "+n).join("  ");
   const fr=SOC.data&&SOC.data.friends&&SOC.data.friends[a.hex];
@@ -369,7 +369,7 @@ HOOKS.heroStatic.push(a=>{waveInfo(a);cardHint(a)});
 // 📉 nízke lietadlo: zapamätaj si ho a ozvi sa, keď vystúpi nad 10°
 HOOKS.live.push(()=>{const w=SOC.lowWatch;if(!w)return;if(Date.now()-w.t>20*60e3){SOC.lowWatch=null;return}
   const p=S.list&&S.list.find(x=>x.hex===w.hex);if(!p)return;
-  if(p.el>=10&&!COL.hex[p.hex]){SOC.lowWatch=null;S.pick=p.hex;try{tick(true)}catch(e){}toast("📈 "+(p.call||titleOf(p))+" je teraz "+Math.round(p.el)+"° nad tebou","Zamávaj – teraz už pôjde do zbierky 👋");haptic([40,40,40])}});
+  if(waveEl(p)&&!COL.hex[p.hex]){SOC.lowWatch=null;S.pick=p.hex;try{tick(true)}catch(e){}toast("📈 "+(p.call||titleOf(p))+" je teraz "+Math.round(p.el)+"° nad tebou","Zamávaj – teraz už pôjde do zbierky 👋");haptic([40,40,40])}});
 // kam lietadlo doletí v najbližších 20 minútach (podľa kurzu a rýchlosti) → prvé veľké mesto pod ním
 // 🌙☁️ hlavné tlačidlo podľa podmienok: v noci svetlám, pri zamračenej oblohe tomu, čo počuješ (mávnutie platí rovnako)
 function waveMood(a){const c=typeof weatherHere==="function"&&weatherHere()?.current,dark=typeof SPACE!=="undefined"?SPACE.sunAlt()<-6:c&&!c.is_day;
@@ -537,7 +537,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
   LASTWAVE={hex:a.hex,...j};
   reportFirstWave(j);
   // server overil (≥ 8°), hoci mobil ukazuje menej ako 10° → kartička aj tak patrí hráčovi
-  if(j.ver&&a.el!=null&&a.el<10){a={...a,el:10}}
+  if(j.ver&&a.el!=null&&!waveEl(a)){a={...a,el:10}}
   credit();
   // 🏅 liga hneď po mávnutí: obnov rebríčky a pochváľ posun v divízii
   if(!j.dup){const old=SOC.dv&&SOC.dv.j&&SOC.dv.j.rank;SOC.dv=SOC.frw=null;if(j.ver)SOC.atl=null;

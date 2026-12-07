@@ -569,7 +569,7 @@ function collectorHuntLiveModel(){
   if(!m.k)return {kind:"empty",title:"Vyber si vysnívanú kartičku",detail:"V Atlase otvor Chýbajú a vyber typ, ktorý chceš stretnúť.",k:""};
   if(m.done)return {kind:"done",title:"🏆 Získané: "+m.name,detail:"Tvoja trofej už je v zbierke. Pozri si ju alebo vyber nový cieľ.",k:m.k};
   const list=S.loaded&&!S.lastKnown&&!S.failN&&navigator.onLine&&!S.manual&&Array.isArray(S.list)?S.list:[];
-  const close=list.filter(a=>a.type===m.k&&!a.emg&&!a.santa&&a.el>=10&&!SOC.waved[dayKey()+a.hex]).sort((a,b)=>(b.el||0)-(a.el||0))[0];
+  const close=list.filter(a=>a.type===m.k&&!a.emg&&!a.santa&&waveEl(a)&&!SOC.waved[dayKey()+a.hex]).sort((a,b)=>(b.el||0)-(a.el||0))[0];
   if(close)return {kind:"near",title:"🚨 Tvoj cieľ je na oblohe!",detail:m.name+" · "+Math.round(close.el)+"° nad obzorom. Otvor lietadlo a zamávaj.",k:m.k,hex:close.hex};
   return {kind:"waiting",title:"🔭 Hľadáš: "+m.name,detail:m.tier+" · sleduj oblohu a zapni upozornenie na tento typ.",k:m.k};
 }
@@ -655,7 +655,7 @@ function collectionNextSet(){
     if(!missing.length||missing.length===set.t.length)continue;
     const got=set.t.length-missing.length;
     if(!goal||missing.length<goal.remaining||(missing.length===goal.remaining&&got>goal.got))
-      goal={set,got,remaining:missing.length,next:missing.find(k=>S.loaded&&!S.lastKnown&&S.list.some(a=>a.type===k&&a.el>=10&&!a.emg))||missing[0]};
+      goal={set,got,remaining:missing.length,next:missing.find(k=>S.loaded&&!S.lastKnown&&S.list.some(a=>a.type===k&&waveEl(a)&&!a.emg))||missing[0]};
   }
   return goal;
 }
@@ -1348,7 +1348,7 @@ $("cardBig").addEventListener("click",e=>{const w=e.target.closest("[data-watch]
   if(L.includes(k))L=L.filter(x=>x!==k);else{L=[...L,k].slice(-10);toast("🔔 Dám ti vedieť","Keď "+catGuess(k).name+" poletí nad tebou a appka bude otvorená"+(typeof PUSH!=="undefined"&&PUSH.on?"":" (zapni aj upozornenia)"))}
   LS.set("ctl_watchT",L);w.textContent=L.includes(k)?"🔔 Upozorním ťa – zrušiť":"🔔 Upozorni ma, keď poletí nado mnou";w.className="btn "+(L.includes(k)?"sec":"pri");haptic(8)});
 HOOKS.live.push(()=>{if(!S.list||!S.loaded||S.failN||skyStale()||!navigator.onLine)return;const now=Date.now(),L=LS.get("ctl_seenT",{});let ch=false;
-  for(const a of S.list){if(!a.type||a.el==null||a.el<10)continue;if(!L[a.type]||now-L[a.type]>60e3){L[a.type]=now;ch=true}
+  for(const a of S.list){if(!a.type||!waveEl(a))continue;if(!L[a.type]||now-L[a.type]>60e3){L[a.type]=now;ch=true}
     if(typeWatched(a.type)&&!(COL.types[a.type]&&COL.types[a.type].n)&&!(SOC.watchHit||{})[a.hex]){SOC.watchHit=SOC.watchHit||{};SOC.watchHit[a.hex]=1;S.pick=a.hex;try{tick(true)}catch(e){}
       toast("🔔 "+catGuess(a.type).name+" je nad tebou!","Zamávaj – kartička ti chýba 👋","#ffcf4f");haptic([60,40,60,40,200]);
       try{if(document.hidden&&Notification.permission==="granted")new Notification("🔔 "+catGuess(a.type).name+" je nad tebou!",{body:"Zamávaj – kartička ti chýba",tag:"watch"})}catch(e){}}}

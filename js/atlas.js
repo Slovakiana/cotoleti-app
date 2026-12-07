@@ -151,7 +151,7 @@ function openNationalAtlas() {
 function renderAtlasOpportunity(plane) {
   const type = plane && planeType(plane);
   const eligible = type && !plane.ground && !plane.emg && !plane.santa && !S.manual &&
-    plane.el >= 10 && S.pos && krajOf(S.pos) !== "XX" && !skyStale();
+    waveEl(plane) && S.pos && krajOf(S.pos) !== "XX" && !skyStale();
   const hint = $("atlasOpportunity");
   hint.hidden = !eligible || !!COL.types[type]?.ver;
   hint.textContent = hint.hidden ? "" : "Možný nový typ do Atlasu · body po overení";
