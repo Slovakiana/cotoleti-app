@@ -244,6 +244,10 @@ const typeName=(a,m)=>a.desc||TYPES[a.type]||(m&&m.ac&&m.ac.manufacturer&&m.ac.t
 const titleOf=a=>a.call||a.reg||String(a.hex).toUpperCase();
 
 /* ============ geometria ============ */
+// 👋 kedy sa dá mávnuť (v170): od 10° nad obzorom; blízke lietadlo do 10 km už od 5° (štarty a pristátia pri letisku).
+// Server overuje s rezervou na oneskorenie dát (8°, blízko 3° do 12 km).
+const WAVE_EL=10,WAVE_NEAR_EL=5,WAVE_NEAR_M=10e3;
+function waveEl(a){return !!a&&a.el!=null&&(a.el>=WAVE_EL||(a.el>=WAVE_NEAR_EL&&a.dist!=null&&a.dist<=WAVE_NEAR_M))}
 function distBear(lat1,lon1,lat2,lon2){
   const p1=rad(lat1),p2=rad(lat2),dl=rad(lon2-lon1),dp=p2-p1;
   const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
@@ -702,7 +706,7 @@ const UNKNOWN_TYPE_WAVE="Mávnutie uložené · typ lietadla sa nepodarilo urči
 const missingTypeCatch=hex=>COL.cx?.[hex]?.ty==="?";
 function tryCatch(a){
   const upgrading=!!(a.type&&missingTypeCatch(a.hex));
-  if(a.el==null||a.el<10||(COL.hex[a.hex]&&!upgrading))return false;
+  if(!waveEl(a)||(COL.hex[a.hex]&&!upgrading))return false;
   const r=rarity(a),ty=a.type||"?",newType=!(COL.types[ty]&&COL.types[ty].n)&&ty!=="?",pts=RAR[r].p*(newType?2:1);
   const at=upgrading?COL.cx[a.hex].t:Date.now();
   if(upgrading){

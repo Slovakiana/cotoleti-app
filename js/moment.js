@@ -14,7 +14,7 @@ const MOMENT_WAVE_EL=10,MOMENT_SOON_S=300;
 function momentState(a,o={}){
   if(o.waved)return "ulovene";
   if(!a)return o.soon!=null&&o.soon<=MOMENT_SOON_S?"blizi":"ticho";
-  if(!o.stale&&!o.manual&&!a.emg&&(a.el??-1)>=MOMENT_WAVE_EL)return "nad";
+  if(!o.stale&&!o.manual&&!a.emg&&(typeof waveEl==="function"?waveEl(a):(a.el??-1)>=MOMENT_WAVE_EL))return "nad";
   return "blizi";
 }
 // stupne nad obzorom → slová, ktorým rozumie aj dieťa
@@ -104,12 +104,12 @@ function momentFeedback(){
     warmHot=diff<15;
   }
 }
-// ⏳ lietadlo nízko nad obzorom: povedz to ešte pred mávnutím (do zbierky a Atlasu sa ráta od 10°)
+// ⏳ lietadlo nízko nad obzorom: povedz to ešte pred mávnutím (do zbierky a Atlasu sa ráta od 10°, blízko od 5°)
 function lowHintText(a,soon){
-  if(!a||a.el==null||a.el>=MOMENT_WAVE_EL||a.el<0||a.emg||a.santa)return "";
+  if(!a||a.el==null||(typeof waveEl==="function"?waveEl(a):a.el>=MOMENT_WAVE_EL)||a.el<0||a.emg||a.santa)return "";
   const deg=(Math.floor(a.el*10)/10).toFixed(1).replace(".",",");
   const wait=soon&&soon.t>20&&soon.t<1200&&soon.el!=null&&soon.el>=MOMENT_WAVE_EL?" Vystúpi asi o "+Math.max(1,Math.round(soon.t/60))+" min.":"";
-  return "⏳ Ešte nízko ("+deg+"°). Do zbierky a Atlasu sa ráta od "+MOMENT_WAVE_EL+"°."+wait;
+  return "⏳ Ešte nízko ("+deg+"°). Do zbierky a Atlasu sa ráta od "+MOMENT_WAVE_EL+"°, blízke lietadlo do 10 km od 5°."+wait;
 }
 function lowHintRender(){
   const el=$("lowHint");if(!el)return;

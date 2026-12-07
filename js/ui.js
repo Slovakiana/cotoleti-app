@@ -278,7 +278,7 @@ function skyFrame(){
       for(const t of isT?[-75,-50,-25]:trail?[-36,-24,-12]:[]){const q=skyAt(a,t);if(q&&q.el>-2)P.push(skyUnit(q.az,q.el))}
       for(let t=30;t<=fw;t+=30){const q=skyAt(a,t);if(!q||q.el<-1)break;F.push(skyUnit(q.az,q.el))}
       s.P=P;s.F=F;s.du=u;s.dv=v}
-    const isTop=a.hex===topHex,isGold=a.hex===gold,low=a.el<10,r=rarity(a),col=isGold?"#ffcf4f":RAR[r].col;
+    const isTop=a.hex===topHex,isGold=a.hex===gold,low=!waveEl(a),r=rarity(a),col=isGold?"#ffcf4f":RAR[r].col;
     const isNew=!!(a.type&&!a.santa&&typeof COL!=="undefined"&&!(COL.types[a.type]&&COL.types[a.type].n));
     const waved=!!SOC.waved[today+a.hex];
     // ✈ vstup do zóny mávania (nad 10°): farebná vlna od lietadla
@@ -583,7 +583,7 @@ function firstWaveNext(a){
   if(S.failN)return ["Dáta o letoch sú dočasne nedostupné.", "Obnoviť radar", ()=>fetchPlanes(true)];
   if(!S.loaded)return ["Načítavam živú oblohu…"];
   if(S.manual)return ["Prezeráš oblohu nad vybraným mestom. Mávnutie bez GPS sa neoverí.", "Použiť GPS", ()=>$("placeGps").click()];
-  if(!a||a.emg||a.santa||a.el==null||a.el<10){
+  if(!a||a.emg||a.santa||!waveEl(a)){
     const message="Zatiaľ tu nie je lietadlo vhodné na mávnutie.";
     return [S.farRaw?.length?message+" Siluety okolo radaru ukazujú, čo sa blíži.":message];
   }
@@ -636,7 +636,7 @@ function tick(fresh){
   renderHeroLive(best);
   renderRadarHeader(best);
   renderFirstWaveGuide(best);
-  if(fresh||now%5000<1000){const up=S.list.filter(a=>a.el>0),hi=up.filter(a=>a.el>=10).length,lab=skyStale()?"Radar oblohy: posledná známa poloha lietadiel":up.length?`Radar oblohy: ${up.length} ${pl(up.length,"lietadlo","lietadlá","lietadiel")} nad obzorom, ${hi} z nich vyššie ako 10 stupňov${best&&best.el!=null?`. ${S.pick===best.hex?"Vybrané":"Najvyššie"}: ${titleOf(best)}, ${RAR[rarity(best)].n.toLowerCase()}, na ${dirL(best.bear)}, ${Math.round(best.el)} stupňov nad obzorom${best.trk!=null?", letí na "+dirL(best.trk):""}${best.el>=10?", dá sa mu zamávať":""}`:""}. Ťuknutím na lietadlo v radare ho vyberieš.`:"Radar oblohy: nad tebou je teraz prázdno";if($("sky").getAttribute("aria-label")!==lab)$("sky").setAttribute("aria-label",lab)}
+  if(fresh||now%5000<1000){const up=S.list.filter(a=>a.el>0),hi=up.filter(waveEl).length,lab=skyStale()?"Radar oblohy: posledná známa poloha lietadiel":up.length?`Radar oblohy: ${up.length} ${pl(up.length,"lietadlo","lietadlá","lietadiel")} nad obzorom, ${hi} z nich vyššie ako 10 stupňov${best&&best.el!=null?`. ${S.pick===best.hex?"Vybrané":"Najvyššie"}: ${titleOf(best)}, ${RAR[rarity(best)].n.toLowerCase()}, na ${dirL(best.bear)}, ${Math.round(best.el)} stupňov nad obzorom${best.trk!=null?", letí na "+dirL(best.trk):""}${best.el>=10?", dá sa mu zamávať":""}`:""}. Ťuknutím na lietadlo v radare ho vyberieš.`:"Radar oblohy: nad tebou je teraz prázdno";if($("sky").getAttribute("aria-label")!==lab)$("sky").setAttribute("aria-label",lab)}
   HOOKS.live.forEach(f=>{try{f(best,fresh)}catch(e){softFail("radar",e)}});
   if(HOOKS.list)HOOKS.list.forEach(f=>{try{f(S.list)}catch(e){softFail("radar",e)}});
   if(fresh||now%3000<1000)renderList(S.list);
@@ -1518,7 +1518,7 @@ function seenLog(list){
   const d=dayKey(),L=LS.get("ctl_seen",{});let ch=false;
   const t=L[d]||(L[d]={n:0,h:{},best:null,bestR:0});
   const RO={c:0,u:1,r:2,l:3};
-  for(const a of list){if(a.el==null||a.el<10||a.santa||t.h[a.hex])continue;
+  for(const a of list){if(!waveEl(a)||a.santa||t.h[a.hex])continue;
     if(t.n<400){t.h[a.hex]=COL.hex[a.hex]?2:1}t.n++;ch=true;
     const r=rarity(a);if(RO[r]>=t.bestR&&!a.priv){t.bestR=RO[r];t.best=titleOf(a)}}
   if(!ch)return;
