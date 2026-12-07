@@ -89,6 +89,11 @@ const citySk=n=>n?(CITY_SK[n]||n):"";
 // trasa z adsbdb podľa volacieho znaku býva zastaraná – ak lietadlo ďaleko od cieľa letí opačným smerom, radšej ju neukáž
 const routeOf=a=>{if(a.priv)return null;const m=S.meta.get(a.hex),r=m&&m.route;if(!(r&&r.origin&&r.destination))return null;const d=r.destination;
   if(a.trk!=null&&a.lat!=null&&d.latitude!=null&&d.longitude!=null){const x=distBear(a.lat,a.lon,+d.latitude,+d.longitude);if(x.d>150e3&&Math.abs(((a.trk-x.b)%360+540)%360-180)>100)return null}
+  // v170: let s medzipristátím (SIA26 Singapur → Frankfurt → New York): databáza pozná len ďalší úsek.
+  // Ak lietadlo ďaleko od „odletu“ letí práve k nemu, je to jeho cieľ a pôvod nepoznáme.
+  const o=r.origin;
+  if(a.trk!=null&&a.lat!=null&&o.latitude!=null&&o.longitude!=null){const y=distBear(a.lat,a.lon,+o.latitude,+o.longitude);
+    if(y.d>150e3&&Math.abs(((a.trk-y.b)%360+540)%360-180)<60)return {...r,destination:o,origin:{iata_code:"?",icao_code:"",name:"predošlé letisko",municipality:"",country_iso_name:""},leg:1}}
   return r};
 
 /* ============ farba oblohy podľa slnka ============ */
@@ -651,7 +656,7 @@ function announce(a,metaArrived){
   const m=S.meta.get(a.hex);
   if(m&&m.loading)return; // počkaj na trasu
   if(S.announced.has(a.hex))return;S.announced.add(a.hex);
-  const d=m&&m.route&&m.route.destination,al=airlineOf(a);
+  const d=(routeOf(a)||{}).destination,al=airlineOf(a);
   let s=(S.vych?"Nad tebu ľeci ":"Nad tebou letí ")+typeName(a,m).replace(/-/g," ");
   if(al)s+=", "+al;
   if(d)s+=", smer "+(d.municipality||d.name);
@@ -701,7 +706,7 @@ async function enableCompass(){
 /* ============ zdieľanie ============ */
 async function share(){
   const a=S.top;if(!a){toast("Nič na zdieľanie","Počkaj, kým niečo preletí");return}
-  const m=S.meta.get(a.hex)||{},rt=m.route,W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const m=S.meta.get(a.hex)||{},rt=routeOf(a),W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
   try{await document.fonts.ready}catch(e){}
   const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#0d1430");g.addColorStop(.55,"#1b2a6b");g.addColorStop(1,"#5a1f6b");x.fillStyle=g;x.fillRect(0,0,W,H);
   const rg=x.createRadialGradient(W*.8,H*.2,0,W*.8,H*.2,700);rg.addColorStop(0,"rgba(109,255,199,.35)");rg.addColorStop(1,"rgba(109,255,199,0)");x.fillStyle=rg;x.fillRect(0,0,W,H);
