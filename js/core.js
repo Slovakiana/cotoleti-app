@@ -255,6 +255,17 @@ function distBear(lat1,lon1,lat2,lon2){
   const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
   return {d,b:(deg(Math.atan2(y,x))+360)%360};
 }
+// sedí trasa (odkiaľ → kam) s polohou lietadla? (v172) Databázy trás majú staré priradenia čísel letov
+// (napr. Wizz Air používa to isté číslo na viac trás). Lietadlo musí byť v páse okolo spojnice letísk
+// a medzi nimi. Voľné hranice, lebo skutočné trasy obchádzajú uzavretý vzdušný priestor.
+function routeFit(lat,lon,o,d){
+  if(lat==null||lon==null||!o||!d||o.latitude==null||d.latitude==null)return true;
+  const ol=+o.latitude,oo=+o.longitude,L=distBear(ol,oo,+d.latitude,+d.longitude),p=distBear(ol,oo,lat,lon);
+  if(!(L.d>0))return true;
+  const dt=rad(p.b-L.b),xt=Math.asin(Math.sin(p.d/R)*Math.sin(dt))*R;
+  const at=Math.acos(Math.max(-1,Math.min(1,Math.cos(p.d/R)/Math.cos(xt/R))))*R*(Math.cos(dt)<0?-1:1);
+  return Math.abs(xt)<=Math.max(300e3,.35*L.d)&&at>=-150e3&&at<=L.d+150e3;
+}
 const elev=(d,alt,my)=>deg(Math.atan2(alt-(my||0)-d*d/(2*R*4/3),Math.max(d,1)));
 const DIRS=["S","SV","V","JV","J","JZ","Z","SZ"],DIRL=["sever","severovýchod","východ","juhovýchod","juh","juhozápad","západ","severozápad"];
 const dirS=b=>DIRS[Math.round(((b%360)+360)%360/45)%8],dirL=b=>DIRL[Math.round(((b%360)+360)%360/45)%8];

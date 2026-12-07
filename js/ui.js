@@ -94,6 +94,7 @@ const routeOf=a=>{if(a.priv)return null;const m=S.meta.get(a.hex),r=m&&m.route;i
   const o=r.origin;
   if(a.trk!=null&&a.lat!=null&&o.latitude!=null&&o.longitude!=null){const y=distBear(a.lat,a.lon,+o.latitude,+o.longitude);
     if(y.d>150e3&&Math.abs(((a.trk-y.b)%360+540)%360-180)<60)return {...r,destination:o,origin:{iata_code:"?",icao_code:"",name:"predošlé letisko",municipality:"",country_iso_name:""},leg:1}}
+  if(!routeFit(a.lat,a.lon,o,d))return null;
   return r};
 
 /* ============ farba oblohy podľa slnka ============ */
