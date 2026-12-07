@@ -86,7 +86,7 @@ function drawPlane(c,x,y,a,night,now,isTop){
     c.shadowColor=col;c.shadowBlur=16;c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();c.arc(x,y,isTop?26:21,0,7);c.stroke();c.shadowBlur=0;
     c.font="20px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("✈️",x,y+1);c.textBaseline="alphabetic";
   }
-  const m=S.meta.get(a.hex),rt=m&&m.route;
+  const m=S.meta.get(a.hex),rt=routeOf(a);
   const l3=[a.alt!=null?nf(a.alt)+" m":"",nf(a.dist/1000,1)+" km",rt&&rt.destination?"→ "+(rt.destination.municipality||rt.destination.iata_code||""):""].filter(Boolean).join(" · ");
   drawLabel(c,x,y+(isTop?32:27),[titleOf(a),typeName(a,m),l3],col);
 }

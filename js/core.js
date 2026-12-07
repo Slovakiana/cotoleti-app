@@ -542,7 +542,7 @@ function quip(a,m){
   if(a.sq==="7700")return "Hlási núdzovú situáciu. Držme palce posádke. 🙏";
   if(isMil(a))return V?"Vojenski let.":"Vojenský let. Lieta tu kvôli bezpečnosti nás všetkých.";
   if(isHeli(a))return pick(["Vrtuľník. Buď záchranka, alebo niekto veľmi bohatý. 🚁","Helikoptéra. Ak je žltá, niekomu práve pomáhajú. ❤️"]);
-  const al=airlineOf(a),rt=m&&m.route,d=rt&&rt.destination,o=rt&&rt.origin,dc=d&&d.country_iso_name,oc=o&&o.country_iso_name,city=(d&&(d.municipality||d.name)||"");
+  const al=airlineOf(a),rt=a&&!a.priv&&typeof routeOf==="function"?routeOf(a):m&&m.route,d=rt&&rt.destination,o=rt&&rt.origin,dc=d&&d.country_iso_name,oc=o&&o.country_iso_name,city=(d&&(d.municipality||d.name)||"");
   if(dc==="SK")return pick(V?["Ľeci domu. Mamka už vari. 🍲","Ľeci na Slovensko. Vitajce doma!"]:["Letí domov na Slovensko. Mama už varí. 🍲","Návrat domov. Bryndzové halušky už čakajú. 🧀"]);
   if(dc){
     if(dc==="GB")return pick(["Do Londýna. Dážď a čaj s mliekom v cene letenky.","Do Británie. Jazdia vľavo, pozor na to."]);
@@ -607,7 +607,7 @@ const ACH=[
   {id:"iss",i:"🛰️",n:"ISS na vlastné oči",h:"Keď je tma a ISS preletí nad tebou, maj otvorenú appku",c:()=>false},
   {id:"shazam",i:"👂",n:"Čo to hučí?",h:"Ťukni na 👂 Čo to hučí?, keď počuješ lietadlo",c:()=>false},
   {id:"video",i:"🎬",n:"Režisér oblohy",h:"Natoč video v AR kamere alebo 🎬 pri kartičke",c:()=>false},
-  {id:"home",i:"🏠",n:"Domov na Slovensko",h:"Zamávaj lietadlu, ktoré letí na Slovensko",c:e=>{const m=e&&S.meta.get(e.hex);return !!(m&&m.route&&m.route.destination&&m.route.destination.country_iso_name==="SK")}},
+  {id:"home",i:"🏠",n:"Domov na Slovensko",h:"Zamávaj lietadlu, ktoré letí na Slovensko",c:e=>{const d=e&&!e.priv&&e.hex&&typeof routeOf==="function"?(routeOf(e)||{}).destination:null;return !!(d&&d.country_iso_name==="SK")}},
 ];
 const LEVELS=["Nováčik","Zvedavec","Mávač lietadlám","Pozorovateľ z okna","Spotter z balkóna","Zberateľ kondenzačiek","Expert od plota","Kapitán z gauča","Navigátor z lavičky","Pán oblohy","Strážca trate","Legenda z Ivanky","Šerif letových ciest","Majster radaru","Nebeský šaman","Veliteľ oblakov","Tatranský orol","Duch stratosféry","Admirál oblohy","Legenda Slovenska"];
 LEVELS.push("Strážca Dunaja","Vietor z Tatier","Pilot Váhu","Navigátor Hrona","Pán Kriváňa","Duch Gerlachu","Hviezdny pútnik","Kapitán Slovenska","Veterán vzduchu","Šampión oblohy","Majster mávania","Orol Malej Fatry","Sokol Slovenského raja","Kráľ Pienin","Dráčik Vysokých Tatier","Patrón letísk","Hviezda Ivanky","Admirál Barca","Kozmický spotter","Mýtus oblohy","Nebeský veľmajster","Oko Karpát","Vládca prúdových vetrov","Hrdina oblohy","Večná legenda","Hviezda letiska","Kniha rekordov","Živá legenda","Obloha sama","Absolútny spotter");
