@@ -653,6 +653,13 @@ await t("štatistiky len s kľúčom", async () => {
   assert.equal(r90.platforms.find(u => u.key === "ios").n, 1);
   assert.equal(r90.versions.find(u => u.key === "144").n, 1);
   assert.ok(!r90.usage.some(u => u.key.includes("<")));
+  // v173: živý prehľad – len s kľúčom a bez ID či prezývok
+  assert.equal((await call("/api/live", {key: "zlý"})).s, 401);
+  const lv = await (await W.fetch(new Request("https://x/api/live", {method: "POST", headers: {"x-admin-key": "tajne"}, body: "{}"}), env)).json();
+  assert.ok(lv.now && lv.today && Array.isArray(lv.feed) && lv.buckets.length === 18, JSON.stringify(lv).slice(0, 300));
+  const lvDump = JSON.stringify(lv);
+  assert.ok(ids.every(id => !lvDump.includes(id)) && nicks.every(n => !n || !lvDump.includes('"' + n + '"')), "živý prehľad je anonymný");
+  assert.ok(lv.feed.every(f => !("lat" in f) && !("id" in f) && !("hex" in f)));
   sky.archiveDays(Date.now());
   assert.ok(db.prepare("SELECT COUNT(*) AS c FROM daily").get().c >= 30, "denný archív");
   assert.equal((await call("/api/export")).s, 404); // export celej databázy je zrušený

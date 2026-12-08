@@ -178,7 +178,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v173";
+const VERSION = "v174";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -881,6 +881,24 @@ export class Sky extends DurableObject {
     for (const r of this.sql.exec("SELECT step, n FROM funnel WHERE day=?", day).toArray()) row["ev_" + r.step.replace(":", "_")] = r.n;
     for (const r of this.sql.exec("SELECT k, n FROM sig WHERE day=?", day).toArray()) row["sig_" + r.k.replace(/[^a-z0-9_]/gi, "_")] = r.n;
     return row;
+  }
+  // v173: živý prehľad pre /admin – len súhrny a posledné mávnutia bez ID, prezývok a polôh (kraj áno)
+  liveReport(now = Date.now()) {
+    const c = (q, ...p) => (this.row(q, ...p) || {c: 0}).c || 0;
+    const today = this.day(now), s0 = this.dayStart(today);
+    let n5 = 0, n15 = 0, n60 = 0;
+    for (const v of (this.seenBy || new Map()).values()) { const a = now - v.t; if (a <= 300e3) n5++; if (a <= 900e3) n15++; if (a <= 3600e3) n60++; }
+    const dr = this.dayRow(today, now);
+    const lastNew = (this.row("SELECT MAX(t) AS t FROM ids") || {}).t || null;
+    const since = now - 3 * 3600e3, buckets = Array.from({length: 18}, (_, i) => ({t: since + i * 600e3, waves: 0}));
+    for (const r of this.sql.exec("SELECT t FROM wavelog WHERE t >= ?", since).toArray()) { const i = Math.floor((r.t - since) / 600e3); if (buckets[i]) buckets[i].waves++; }
+    const feed = this.sql.exec("SELECT w.t AS t, w.type AS type, w.ok AS ok, w.why AS why, (SELECT k FROM idday WHERE day=? AND id=w.id) AS k FROM wavewhy w WHERE w.t >= ? ORDER BY w.t DESC LIMIT 20", today, s0)
+      .toArray().map(r => ({t: r.t, type: r.type || "", tier: r.type ? tierOf(r.type) : "", ok: r.ok ? 1 : 0, why: r.ok ? "" : String(r.why || ""), k: r.k && r.k !== "XX" ? r.k : ""}));
+    const sn = this.lastRadarSnapshot();
+    return {generated: new Date(now).toISOString(), now: {n5, n15, n60},
+      today: {active: dr.active, newPlayers: dr.newPlayers, waves: dr.waves, wavers: dr.wavers, checks: dr.waveChecks, verified: dr.waveVerified, newCards: dr.newCards, pushNew: dr.pushNew, errors: dr.errors},
+      lastNew, users: c("SELECT COUNT(*) AS c FROM ids"), buckets, feed,
+      radar: {ageSec: sn ? Math.max(0, Math.floor((now - sn.t) / 1000)) : null, provider: sn?.provider || null, planes: sn?.m?.size ?? null}};
   }
   // raz za hodinu: včerajšok a chýbajúce dni (max 35) do archívu, archív 400 dní
   archiveDays(now = Date.now()) {
@@ -1598,7 +1616,7 @@ export class Sky extends DurableObject {
       return json({id, tok: await this.tokE(id, result.ep), pid: pd, fk: await this.fk(pd),
         epoch: Number(this.getMeta("player_reset_epoch") || 0)});
     }
-    const OPEN = ["/api/sky", "/api/msg", "/api/admin", "/api/stats"]; // /api/stats overuje ADMIN_KEY samostatne
+    const OPEN = ["/api/sky", "/api/msg", "/api/admin", "/api/stats", "/api/live"]; // /api/stats overuje ADMIN_KEY samostatne
     if (req.method === "POST" && p !== "/cron" && !OPEN.includes(p)) {
       if (!this.rate("post:" + iph, 1500, 60e3)) { this.bump("429:post"); return json({error: "rate"}, 429); }
       const b = await body();
@@ -1678,6 +1696,10 @@ export class Sky extends DurableObject {
       { const g = this.adminGate(u, req, B && B.key, iph); if (g) return g; }
       const range = [7, 30, 90, 365].includes(Number(B && B.range)) ? Number(B.range) : 30;
       return json({...this.adminReport(now, range), mission: this.weeklyMission(now), missionGoal: Number(this.getMeta("mission_goal") || 0)});
+    }
+    if (p === "/api/live") {
+      { const g = this.adminGate(u, req, B && B.key, iph); if (g) return g; }
+      return json(this.liveReport(now));
     }
     if (p === "/api/year") {
       // 🇸🇰 súhrn roka – spoločný pre všetkých, cache 10 min
@@ -2384,13 +2406,20 @@ nav.tabs{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:6
 .chart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}.chart h3{margin:2px 0 8px}.chart svg{width:100%;display:block}
 .hbar{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;font-size:13px;margin:3px 0}.hbar i{display:block;height:10px;border-radius:5px;background:var(--acc)}.hbar span{color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
 .ins{list-style:none;background:#1c2a24;border:1px solid #6dffc744;border-radius:14px;padding:10px 14px;margin:0 0 10px}.ins li{margin:5px 0}.ins li.warn{color:#ffd9a8}.note{color:var(--mut);font-size:13px}
-#statsStatus:empty,#o:empty{display:none}details.raw summary{cursor:pointer;color:var(--mut);padding:10px 0}
+#statsStatus:empty,#o:empty{display:none}
+.live{background:linear-gradient(180deg,#1b2547,#151c33);border:1px solid #6dffc744;border-radius:16px;padding:12px;margin:12px 0}.live h2{margin:0 0 8px;display:flex;align-items:center;gap:8px}.live h2 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:auto}
+.dot{width:10px;height:10px;border-radius:50%;background:#ff4f6d;display:inline-block;animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.25}}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}.big .kpi b{font-size:30px}
+.feed{list-style:none;padding:0;margin:4px 0}.feed li{display:grid;grid-template-columns:46px 1fr auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.feed li span{color:var(--mut);font-variant-numeric:tabular-nums}.feed li em{font-style:normal;color:var(--mut);font-size:12px}.feed li.ok b{color:var(--acc)}.feed li.rare b{color:var(--gold)}details.raw summary{cursor:pointer;color:var(--mut);padding:10px 0}
 </style></head>
 <body><h1>✈️ Čo to letí? – štatistiky a správa</h1>
 <div class="bar"><input id="k" type="password" placeholder="ADMIN_KEY" autocomplete="current-password"><button id="s" style="width:auto">📊 Načítať</button></div>
 <div class="row"><div class="seg" id="range" role="group" aria-label="Obdobie"><button data-r="7">7 dní</button><button data-r="30" aria-pressed="true">30 dní</button><button data-r="90">90 dní</button><button data-r="365">rok</button></div>
 <button id="csv" class="ghost" disabled>⬇️ Stiahnuť CSV</button><button id="csvShare" class="ghost" disabled>📤 Poslať CSV</button></div>
 <p id="statsStatus" role="status">Zadaj kľúč a načítaj štatistiky.</p>
+<section id="live" class="live" hidden aria-label="Naživo"><h2><i class="dot" aria-hidden="true"></i>Naživo <small id="liveAt"></small></h2>
+<div class="big" id="liveNow"></div><div class="kpis" id="liveKpis"></div><div id="liveChart"></div>
+<h3>Posledné mávnutia dnes</h3><ul class="feed" id="liveFeed"></ul><p class="note">Obnovuje sa každých 20 sekúnd, kým je stránka otvorená. Bez mien a ID hráčov, len kraj.</p></section>
 <section id="stats" hidden aria-label="Štatistiky">
 <nav class="tabs"><a href="#t-sum">Prehľad</a><a href="#t-players">Hráči</a><a href="#t-behav">Správanie</a><a href="#t-content">Obsah</a><a href="#t-feat">Funkcie</a><a href="#t-tech">Technika</a><a href="#t-days">Po dňoch</a><a href="#t-admin">Nastavenia</a></nav>
 <p class="note" id="gen"></p>
@@ -2489,6 +2518,29 @@ const csvFile=()=>new File([csvText(REP)],"cotoleti-statistiky-"+REP.today+"-"+R
 $("csv").onclick=()=>{if(!REP)return;const f=csvFile(),a=el("a",{href:URL.createObjectURL(f),download:f.name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
 $("csvShare").onclick=async()=>{if(!REP)return;const f=csvFile();try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:f.name});else $("csv").click()}catch(e){}};
 document.querySelectorAll("#range button").forEach(b=>b.onclick=()=>{RANGE=+b.dataset.r;document.querySelectorAll("#range button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));if(REP)$("s").click()});
+const TIER={l:"⭐ legendárna",e:"✨ epická",r:"💎 vzácna"};
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?"práve teraz":m<60?"pred "+m+" min":m<1440?"pred "+Math.round(m/60)+" h":"pred "+Math.round(m/1440)+" d"};
+const hm=t=>new Date(t).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"});
+let LIVE_T=null;
+function renderLive(j){
+ const n=j.now,d=j.today,k=(l,v,h)=>el("div",{cls:"kpi"},el("span",{text:l}),el("b",{text:nf(v)}),h?el("small",{text:h}):"");
+ $("liveAt").textContent="aktualizované "+hm(j.generated);
+ $("liveNow").replaceChildren(k("Práve hrá",n.n5,"radar za 5 min"),k("Za 15 min",n.n15,""),k("Za hodinu",n.n60,""));
+ const ver=d.checks?Math.round((d.verified||0)/d.checks*100)+" % overených":"";
+ $("liveKpis").replaceChildren(k("Dnes aktívni",d.active,"z "+nf(j.users)+" hráčov"),k("Dnes noví",d.newPlayers,j.lastNew?"posledný "+ago(j.lastNew):""),k("Mávnutia dnes",d.waves,(d.wavers||0)+" mávajúcich"),
+  k("Overenia dnes",d.checks,ver),k("Nové kartičky dnes",d.newCards,""),k("Radar",j.radar.ageSec==null?"–":j.radar.ageSec+" s",(j.radar.planes==null?"":nf(j.radar.planes)+" lietadiel · ")+(j.radar.provider||"")),
+  k("Nové upozornenia dnes",d.pushNew,""),k("Chyby dnes",d.errors||0,""));
+ $("liveChart").replaceChildren(colChart("👋 Mávnutia za posledné 3 hodiny (po 10 min)",j.buckets,"waves","#ffcf4f",r=>hm(r.t)));
+ const f=$("liveFeed");
+ if(!j.feed.length)f.replaceChildren(el("li",null,el("span",{text:""}),el("b",{text:"Dnes zatiaľ nikto nemával."}),el("em",{text:""})));
+ else f.replaceChildren(...j.feed.map(r=>el("li",{cls:(r.ok?"ok":"")+(TIER[r.tier]?" rare":"")},el("span",{text:hm(r.t)}),
+  el("div",null,el("b",{text:(r.ok?"✅ ":"❌ ")+(r.type||"neznámy typ")+(TIER[r.tier]?" · "+TIER[r.tier]:"")}),r.ok?"":el("div",null,el("em",{text:r.why}))),el("em",{text:r.k||""}))));
+ $("live").hidden=false}
+async function loadLive(){
+ if(!$("k").value||document.hidden)return;
+ try{const r=await fetch("/api/live",{method:"POST",headers:H(),body:JSON.stringify({key:$("k").value})});if(!r.ok){if(r.status===401||r.status===429){clearInterval(LIVE_T);LIVE_T=null}return}renderLive(await r.json())}catch(e){}}
+function startLive(){loadLive();if(!LIVE_T)LIVE_T=setInterval(loadLive,20000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&LIVE_T)loadLive()});
 $("s").onclick=async()=>{
  const status=$("statsStatus");
  status.textContent="Načítavam…";
@@ -2499,7 +2551,7 @@ $("s").onclick=async()=>{
  const j=await r.json();
  if(r.status===401){$("stats").hidden=true;status.textContent=j.configured===false?"⚠️ Produkčný server nevidí ADMIN_KEY. Skontroluj, či je Secret aktívny v nasadení Workeru (nie iba uložený v Settings).":j.keyReceived===false?"⚠️ Server nedostal zadaný kľúč. Skontroluj pripojenie a aktuálne nasadenie.":"⚠️ Server ADMIN_KEY vidí, ale zadaná hodnota sa nezhoduje. Zadaj hodnotu Secret presne tak, ako bola uložená, bez ďalších medzier.";return}
  if(!r.ok){status.textContent="Server odpovedal chybou "+r.status+": "+(j.error||"neznáma");return}
- render(j);status.textContent="";
+ render(j);status.textContent="";startLive();
  }catch(e){status.textContent="Spojenie so serverom zlyhalo. Skús obnoviť stránku."}};
 $("f").onclick=async()=>{o.textContent="…";const r=await fetch("/api/admin",{method:"POST",headers:H(),body:JSON.stringify({flags:{santaPush:$("sp").value==="1",sunWave:$("sw").value==="1",social:$("so").value,hideMil:$("hm").value==="1"}})});o.textContent=JSON.stringify(await r.json(),null,1)};
 const A=async x=>{const r=await fetch("/api/admin",{method:"POST",headers:H(),body:JSON.stringify({...x,key:$("k").value})});return r.json()};
