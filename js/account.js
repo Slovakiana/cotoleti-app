@@ -262,3 +262,17 @@ document.addEventListener("DOMContentLoaded", () => {
   addEventListener("online", () => refreshAccountStatus().then(() => saveAccountBackup()));
 }, {once: true});
 
+
+// v173: hráč s 25+ kartičkami bez zálohy – raz za týždeň nenápadný pruh v Hangári
+function backupNudgeDue() {
+  if (accountRollout === "off" || !LS.get("ctl_onb", 0) || KID() || LS.get("ctl_account_rev", 0)) return false;
+  return accountCards() >= 25 && Date.now() - LS.get("ctl_backupNudge", 0) > 7 * 86400e3;
+}
+function renderBackupNudge() {
+  const el = $("backupNudge"); if (!el) return;
+  const due = backupNudgeDue(); el.hidden = !due;
+  if (due) { const n = accountCards(); $("backupNudgeN").textContent = n + " " + pl(n, "kartičku", "kartičky", "kartičiek"); }
+}
+$("backupNudgeGo").onclick = () => { LS.set("ctl_backupNudge", Date.now()); $("backupNudge").hidden = true; openAccountDialog("link"); };
+$("backupNudgeX").onclick = () => { LS.set("ctl_backupNudge", Date.now()); $("backupNudge").hidden = true; };
+HOOKS.view.push(v => { if (v === "col") renderBackupNudge(); });

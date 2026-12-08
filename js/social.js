@@ -432,7 +432,12 @@ async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
   if(SOC.inflight)return;
   if(typeof clearAtlasAward==="function")clearAtlasAward();
   if(!a.santa&&!a.emg)betaStep("wave");
-  const observation={time:Date.now(),pos:posR(),gps:!S.manual&&!!S.gpsValid&&Date.now()-gpsSampleTime<=120e3};
+  if(!a.santa&&!gpsFresh()){
+    showFirstWaveResult("Čakám na GPS…");
+    if(!await gpsWaitFresh(6000)){showFirstWaveResult("GPS ešte nemá tvoju polohu. Skontroluj, či máš zapnutú polohu, a zamávaj znova o pár sekúnd.");return}
+    if(SOC.inflight)return;
+  }
+  const observation={time:Date.now(),pos:posR(),gps:gpsFresh()};
   SOC.inflight=a.hex;SOC.waveHex=a.hex;
   renderHeroLive(a);
   $("waveResultCard").hidden=true;

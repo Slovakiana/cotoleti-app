@@ -517,7 +517,9 @@ await t("anonymný lievik zapisuje len povolené kroky (bez ID) a diagnostika le
   assert.deepEqual(db.prepare("PRAGMA table_info(funnel)").all().map(r => r.name), ["day", "step", "n"]);
   await call("/api/err", {m: "TypeError x at https://a.b/c.js"});
   await call("/api/err", {m: "wave fail 503/busy"});
-  assert.deepEqual(db.prepare("SELECT msg FROM errs ORDER BY msg").all().map(r => r.msg), ["runtime", "wave"]);
+  await call("/api/err", {m: "runtime ui.js:12", v: "173"});
+  await call("/api/err", {m: "runtime ui.js:12", v: "<b>"});
+  assert.deepEqual(db.prepare("SELECT msg FROM errs ORDER BY msg").all().map(r => r.msg), ["runtime", "runtime:ui.js:12", "runtime:ui.js:12 · v173", "wave"]);
 });
 await t("vážne nahlásenie skryje meno hneď, admin ho vie vrátiť", async () => {
   await call("/api/team", {id: C, tok: hc.tok, action: "create", name: "Janka Novakova"}, "9.9.9.9");
@@ -724,8 +726,16 @@ await t("poloha zamknutá na deň (bez teleportu)", async () => {
   const n0 = db.prepare("SELECT n FROM idday WHERE id=?").get(D).n;
   plane.lat = 48.7; plane.lon = 21.2; plane.hex = "cc0001";
   await call("/api/wave", {id: D, tok: hd.tok, hex: "cc0001", lat: 48.72, lon: 21.25}, "4.4.4.4");
-  plane.lat = 48.2; plane.lon = 17.2; plane.hex = "aabbcc";
   assert.equal(db.prepare("SELECT n FROM idday WHERE id=?").get(D).n, n0);
+  assert.ok(Math.abs(db.prepare("SELECT pla FROM idday WHERE id=?").get(D).pla - 48.15) < 1e-6, "teleport neposunie poslednú polohu");
+  // v173: na cestách – o hodinu neskôr 100 km ďalej (vlak) sa ráta, mesto ostáva z rána
+  db.prepare("UPDATE idday SET pt=? WHERE id=?").run(Date.now() - 3600e3, D);
+  plane.lat = 48.31; plane.lon = 18.09; plane.hex = "cc0002";
+  await call("/api/wave", {id: D, tok: hd.tok, hex: "cc0002", lat: 48.3, lon: 18.1}, "4.4.4.4");
+  const trip = db.prepare("SELECT n, town, pla FROM idday WHERE id=?").get(D);
+  assert.ok(Math.abs(trip.pla - 48.3) < 1e-6, "cesta vlakom sa ráta: " + JSON.stringify(trip));
+  assert.equal(trip.town, "Bratislava", "mesto ostáva z prvého mávnutia");
+  plane.lat = 48.2; plane.lon = 17.2; plane.hex = "aabbcc";
 });
 await t("náhľad odkazu s ošetreným textom", async () => {
   const p = Buffer.from(JSON.stringify({n: "<script>x", p: 120, c: 9})).toString("base64url");
@@ -776,7 +786,7 @@ await (async () => {
 await (async () => {
   const mc = (await call("/api/mycards", {id: C, tok: hc.tok}, "9.9.9.9")).j; assert.ok(mc.cards.length >= 1 && mc.cards[0][0] === "A21N", JSON.stringify(mc));
   plane.hex = "abc123"; const r = (await call("/api/wave", {id: C, tok: hc.tok, hex: "abc123", lat: 48.15, lon: 17.11, gps: false}, "9.9.9.9")).j;
-  assert.equal(r.ver, 0); assert.equal(r.why, "poloha bola vybraná ručne, nie z GPS", JSON.stringify(r));
+  assert.equal(r.ver, 0); assert.equal(r.why, "poloha nebola z čerstvej GPS", JSON.stringify(r));
   plane.hex = "abc124"; const r2 = (await call("/api/wave", {id: C, tok: hc.tok, hex: "abc124", lat: 48.15, lon: 17.11, gps: true}, "9.9.9.9")).j;
   assert.equal(r2.ver, 1, JSON.stringify(r2)); assert.equal(r2.why, "");
   console.log("✓ overenie: dôvod neoverenia aj úspešné overenie, zoznam overených kartičiek");

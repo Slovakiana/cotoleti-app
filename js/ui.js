@@ -776,6 +776,15 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){gpsHiddenAt=Date.now();return}
   if(watchId!=null&&!S.manual&&gpsHiddenAt&&Date.now()-gpsHiddenAt>120e3)startGps();
 });
+// v173: pred mávnutím počkaj chvíľu na čerstvú GPS (iPhone po návrate z pozadia ju chvíľu nemá)
+function gpsFresh(){return !S.manual&&!!S.gpsValid&&Date.now()-gpsSampleTime<=120e3}
+async function gpsWaitFresh(ms){
+  if(S.manual||gpsFresh())return gpsFresh();
+  if(watchId==null)startGps();
+  const end=Date.now()+ms;
+  while(Date.now()<end&&!gpsFresh()&&!S.manual)await new Promise(r=>setTimeout(r,250));
+  return gpsFresh();
+}
 function gotPos(p,first){
   ev("gps_ok");
   betaStep("gps");
