@@ -6,7 +6,8 @@ const DEFAULT_PROXY="https://cotoleti-app.radovan-kudela.workers.dev";
 // 🤖 prehliadač ovládaný programom (kontroly kvality, testy) – nič neposiela do štatistík ani hlásení chýb
 const ROBOT=!!navigator.webdriver||/HeadlessChrome|Lighthouse|sitespeed|PTST/i.test(navigator.userAgent||"");
 // anonymné hlásenie chyby (len krátky kód), z robotov nič
-function errBeacon(m){if(ROBOT)return;try{navigator.sendBeacon&&navigator.sendBeacon(DEFAULT_PROXY+"/api/err",JSON.stringify({m}))}catch(e){}}
+function errBeacon(m){if(ROBOT)return;try{const v=(document.querySelector('script[src*="core.js"]')?.getAttribute("src")||"").match(/v=(\d{3})/)?.[1]||"";
+  navigator.sendBeacon&&navigator.sendBeacon(DEFAULT_PROXY+"/api/err",JSON.stringify({m,v}))}catch(e){}}
 // QA-05: prvý pád appky v relácii nahlás anonymne (len súbor a riadok nášho skriptu)
 {let sent=false;const rep=(file,line)=>{if(sent)return;const m=String(file||"").match(/\/js\/([a-z]{2,12})\.js/);if(!m)return;sent=true;
   errBeacon("runtime "+m[1]+".js:"+(line|0))};

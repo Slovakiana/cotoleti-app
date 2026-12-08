@@ -1073,3 +1073,6 @@ body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,b
 
 
 #leagueDialog{overflow:auto}#leagueSlot #krajeCard{margin:8px 0 0;box-shadow:none}
+/* v173: pripomienka zálohy pre veľké zbierky v Hangári */
+.backupNudge{border:1px solid var(--c-warn);border-radius:16px;padding:12px 14px;margin:0 0 12px}.backupNudge p{margin:0 0 10px}
+.backupNudge>div{display:flex;gap:12px;align-items:center}.backupNudge .linkBtn{margin:0}.backupNudge[hidden]{display:none}

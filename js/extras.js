@@ -472,7 +472,8 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
     }
   }
   // 🔄 ponuka novej verzie: keď je nová verzia pripravená (alebo ju server už má dlhšie ako 10 min), ukáž pásik
-  let swReg=null,hiddenAt=0,verAsk=0;
+  let swReg=null,hiddenAt=0,verAsk=0,forceUpd=false;
+  const forceReload=()=>{if(canReloadApp())withCollectionStorage(()=>{if(pending&&lsFlush()){pending=false;location.reload()}}).catch(()=>{});else updShow()};
   const APP_VER=+((document.querySelector('script[src*="core.js"]')?.getAttribute("src")||"").match(/v=(\d+)/)?.[1]||0);
   const updShow=()=>{if(!ROBOT)$("updBar").hidden=false};
   async function verCheck(){
@@ -481,6 +482,8 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
       const j=await (await fetch(DEFAULT_PROXY+"/api/ver",{cache:"no-store"})).json(),sv=+String(j.v||"").replace(/\D/g,"");
       if(!(sv>APP_VER)){LS.set("ctl_verSeen",null);return}
       swReg&&swReg.update().catch(()=>{});
+      // v173: o 3+ verzie pozadu – pásik hneď a appka sa obnoví, len čo je nová verzia pripravená
+      if(sv-APP_VER>=3){forceUpd=true;updShow();if(pending)forceReload();return}
       const seen=LS.get("ctl_verSeen",null);
       if(!seen||seen.v!==sv){LS.set("ctl_verSeen",{v:sv,t:Date.now()});return}
       if(Date.now()-seen.t>10*60e3)updShow();
@@ -493,13 +496,13 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
     await withCollectionStorage(()=>{if(lsFlush())location.reload()});
     $("updBar").disabled=false;
   };
-  setTimeout(verCheck,8000);
+  setTimeout(verCheck,3000);
   navigator.serviceWorker.register("sw.js").then(reg=>{swReg=reg;
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})});
     setInterval(()=>{if(!document.hidden)reg.update().catch(()=>{})},30*60e3);
   }).catch(()=>{});
   navigator.serviceWorker.addEventListener("controllerchange",()=>{
-    if(hadController){pending=true;reloadWhenIdle().catch(()=>{})}
+    if(hadController){pending=true;if(forceUpd)forceReload();else reloadWhenIdle().catch(()=>{})}
   });
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){hiddenAt=Date.now();reloadWhenIdle().catch(()=>{});return}

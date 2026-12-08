@@ -178,7 +178,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v172";
+const VERSION = "v173";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -290,7 +290,7 @@ export class Sky extends DurableObject {
       CREATE INDEX IF NOT EXISTS tracks_t ON tracks(t);
       DROP INDEX IF EXISTS waves_day;
       DROP INDEX IF EXISTS friends_a;`);
-    for (const q of ["ALTER TABLE ids ADD COLUMN ep INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN ls TEXT", "ALTER TABLE idday ADD COLUMN la REAL", "ALTER TABLE idday ADD COLUMN lo REAL",
+    for (const q of ["ALTER TABLE ids ADD COLUMN ep INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN ls TEXT", "ALTER TABLE idday ADD COLUMN la REAL", "ALTER TABLE idday ADD COLUMN lo REAL", "ALTER TABLE idday ADD COLUMN pla REAL", "ALTER TABLE idday ADD COLUMN plo REAL", "ALTER TABLE idday ADD COLUMN pt INTEGER",
       "ALTER TABLE wavelog ADD COLUMN lg INTEGER DEFAULT 0", "ALTER TABLE tmembers ADD COLUMN jt INTEGER DEFAULT 0", "ALTER TABLE nicks ADD COLUMN lc TEXT", "ALTER TABLE nicks ADD COLUMN edited INTEGER NOT NULL DEFAULT 0", "ALTER TABLE teams ADD COLUMN lc TEXT",
       "ALTER TABLE tmembers ADD COLUMN lc TEXT", "ALTER TABLE mails ADD COLUMN lc TEXT", "ALTER TABLE ids ADD COLUMN kid INTEGER DEFAULT 0", "ALTER TABLE reports ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN ok INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN pid TEXT", "CREATE INDEX IF NOT EXISTS ids_pid ON ids(pid)"]) { try { this.sql.exec(q); } catch (e) {} }
     try { this.sql.exec("CREATE INDEX IF NOT EXISTS nicks_lc ON nicks(lc); CREATE INDEX IF NOT EXISTS teams_lc ON teams(lc); CREATE INDEX IF NOT EXISTS tmem_lc ON tmembers(lc); CREATE INDEX IF NOT EXISTS mails_lc ON mails(lc); CREATE INDEX IF NOT EXISTS wavelog_lg ON wavelog(day, lg); CREATE INDEX IF NOT EXISTS tracks_nc ON tracks(notified, chk)"); } catch (e) {}
@@ -454,7 +454,7 @@ export class Sky extends DurableObject {
             if (!kid && this.row("SELECT 1 AS x FROM subs WHERE id=?", w.id)) this.notify(w.id, "🏛️ Si Starosta oblohy!", w.town + " – najaktívnejší spotter mesiaca (" + w.n + " 👋)", "./", true);
           }
           this.sql.exec("DELETE FROM mayorm WHERE m < ?", d.slice(0, 7)); this.sql.exec("DELETE FROM meta WHERE k LIKE 'la:%' AND k < ?", "la:" + d); this.sql.exec("DELETE FROM wavewhy WHERE t < ?", now - 7 * 86400e3); }
-        if (this.getMeta("rlDay") !== d) { this.setMeta("rlDay", d); this.sql.exec("DELETE FROM rl"); this.sql.exec("DELETE FROM idday WHERE day < ?", old); }
+        if (this.getMeta("rlDay") !== d) { this.setMeta("rlDay", d); this.sql.exec("DELETE FROM rl"); this.sql.exec("DELETE FROM idday WHERE day < ?", old); this.sql.exec("UPDATE idday SET pla=NULL, plo=NULL, pt=NULL WHERE day < ? AND pt IS NOT NULL", d); }
         this.sql.exec("DELETE FROM funnel WHERE day < ?", new Date(now - 60 * 86400e3).toISOString().slice(0, 10));
         this.sql.exec("DELETE FROM errs WHERE day < ?", new Date(now - 14 * 86400e3).toISOString().slice(0, 10));
         this.sql.exec("DELETE FROM subs WHERE t < ?", now - 90 * 86400e3);
@@ -1008,9 +1008,12 @@ export class Sky extends DurableObject {
     try { await this.snapshot(true); } catch (e) { this.bump("snap_fail"); }
   }
   async refreshRadarSnapshot(previous) {
+    let same = false;
     for (const i of this.radarOrder()) {
       const feed = await this.radarFeed(i, RADAR_REGION);
-      if (!feed || (previous && feed.at <= previous.t)) continue;
+      if (!feed) continue;
+      // zdroj odpovedal, len ešte nemá novšie dáta – to nie je výpadok (v173)
+      if (previous && feed.at <= previous.t) { same = true; continue; }
       // Veľká prázdna snímka po plnej oblohe môže byť výpadok pokrytia.
       if (!feed.ac.length && previous?.m.size > 10 && Date.now() - previous.t < RADAR_PREVIEW_AGE) continue;
       const ac = feed.ac.slice(0, 2000).map(a => {
@@ -1026,7 +1029,7 @@ export class Sky extends DurableObject {
       return this._radarSnap = {t: saved.t, f: saved.f, provider: saved.provider, m: new Map(ac.map(a => [cleanHex(a.hex), a]))};
     }
     this._radarSnapRetryAt = Date.now() + 5e3;
-    this.bump("snap_fail");
+    this.bump(same ? "snap_same" : "snap_fail");
     return previous;
   }
   async fillPlaneType(plane, hex) {
@@ -1536,7 +1539,7 @@ export class Sky extends DurableObject {
       return json({ok: true});
     }
     if (p === "/api/err" && req.method === "POST") {
-      const message = (await body()).m;
+      const eb = await body(), message = eb.m, ev = String(eb.v || "");
       if (typeof message !== "string" || !message || !this.rate("err:" + iph, 20, 3600e3)) return json({ok: true});
       let kind = "runtime";
       if (/^hello\b/i.test(message)) kind = "hello";
@@ -1548,6 +1551,8 @@ export class Sky extends DurableObject {
       // tichá chyba v dôležitej ceste: len známa oblasť a voliteľne náš skript + riadok
       const sf = message.match(/^soft (radar|save|catch|wave|sync|hook)(?: ([a-z]{2,12})\.js:(\d{1,5}))?$/);
       if (sf) kind = "soft:" + sf[1] + (sf[2] && APP_SCRIPTS.has(sf[2]) ? " " + sf[2] + ".js:" + sf[3] : "");
+      // v173: verzia appky pri chybe (verzie pred v173 ju neposielajú) – vidno, či chyba patrí starej verzii
+      if (/^\d{3}$/.test(ev)) kind += " · v" + ev;
       this.sql.exec("INSERT INTO errs(day, msg, n) VALUES(?, ?, 1) ON CONFLICT(day, msg) DO UPDATE SET n = n + 1", d, kind);
       return json({ok: true});
     }
@@ -1738,12 +1743,20 @@ export class Sky extends DurableObject {
       let fair = country === "SK" && !ipFar(la, lo) && !DC_ASN.has(asn);
       if (country === "SK" && DC_ASN.has(asn)) this.bump("vpn");
       // jedno mesto a kraj na účet a deň (nedá sa „cestovať“ po rebríčkoch)
-      let dd = this.row("SELECT town, k, n, la, lo FROM idday WHERE day=? AND id=?", d, id);
+      let dd = this.row("SELECT town, k, n, la, lo, pla, plo, pt FROM idday WHERE day=? AND id=?", d, id);
       if (b.gps !== true) fair = false;
       if (!dd && fair) { dd = {town: townOf(la, lo), k: krajOf(la, lo), n: 0, la, lo}; this.sql.exec("INSERT INTO idday(day, id, town, k, n, la, lo) VALUES(?, ?, ?, ?, 0, ?, ?)", d, id, dd.town, dd.k, la, lo); }
       // poloha je na deň zamknutá: ďalšie mávnutia sa rátajú len do 30 km od prvého (žiadne „teleportovanie“)
-      const near = dd && dd.la != null ? distKm(la, lo, dd.la, dd.lo) <= (Number(this.env.CHEAT_NEAR_KM) || 30) : true;
+      // v173: hráč na cestách (auto, vlak) – ďalej od štartu sa ráta, ak od posledného mávnutia prešiel reálnou rýchlosťou (do 250 km/h)
+      // mesto a kraj ostávajú z prvého mávnutia dňa, skok bez presunu je stále „teleport“
+      const nearKm = Number(this.env.CHEAT_NEAR_KM) || 30;
+      const nearStart = dd && dd.la != null ? distKm(la, lo, dd.la, dd.lo) <= nearKm : true;
+      const nearTrip = !nearStart && fair && dd && dd.pt && dd.pla != null && now > dd.pt
+        && distKm(la, lo, dd.pla, dd.plo) <= 5 + (now - dd.pt) / 3600e3 * 250;
+      const near = nearStart || !!nearTrip;
       if (dd && !near) this.bump("teleport");
+      if (nearTrip) this.bump("trip");
+      if (dd && near && fair) this.sql.exec("UPDATE idday SET pla=?, plo=?, pt=? WHERE day=? AND id=?", la, lo, now, d, id);
       // do líg sa ráta max 25 mávnutí na účet a 60 na sieť za deň a len overené lietadlo
       // ochrana ligy pred skriptami: účet mladší ako 10 min sa ráta len pri lietadle, ktoré appka naozaj ukazovala
       const acc = this.row("SELECT t FROM ids WHERE id=?", id), sb = this.seenBy && this.seenBy.get(id);
@@ -1773,7 +1786,7 @@ export class Sky extends DurableObject {
       const tier = tierOf(ty), shiny = vp.found && elOk ? (await this.shinyOf(hex, d, tier)) : false;
       let seq = 0, firstK = false, firstT = false, ed = null, atlasPoints = 0;
       // prečo úlovok nie je overený (appka to ukáže hráčovi)
-      const why = !fresh ? "" : !vp.found ? (vp.known ? "lietadlo sme v dátach o letoch nenašli" : "dáta o letoch boli dočasne nedostupné") : !elOk ? "nízko nad obzorom (" + (Math.floor(sel * 10) / 10).toFixed(1).replace(".", ",") + "°)" : b.gps !== true ? "poloha bola vybraná ručne, nie z GPS" : !fair ? "si mimo Slovenska alebo máš zapnutú VPN" : !near ? "viac ako 30 km od miesta, kde si dnes začal(a)" : "";
+      const why = !fresh ? "" : !vp.found ? (vp.known ? "lietadlo sme v dátach o letoch nenašli" : "dáta o letoch boli dočasne nedostupné") : !elOk ? "nízko nad obzorom (" + (Math.floor(sel * 10) / 10).toFixed(1).replace(".", ",") + "°)" : b.gps !== true ? "poloha nebola z čerstvej GPS" : !fair ? "si mimo Slovenska alebo máš zapnutú VPN" : !near ? "viac ako 30 km od miesta, kde si dnes začal(a)" : "";
       if (fresh && vp.found && elOk) this.sql.exec("INSERT INTO catches(id, hex, t, type, reg, el, ok, shiny) VALUES(?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id, hex) DO UPDATE SET type=excluded.type, ok=MAX(catches.ok, excluded.ok) WHERE catches.type='' AND excluded.type<>''", id, hex, now, ty, vp.reg || "", sel, cok ? 1 : 0, shiny ? 1 : 0);
       if (cok && ty) {
         const had = this.row("SELECT seq FROM typeseq WHERE type=? AND id=?", ty, id);
