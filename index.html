@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=174">
-<link rel="stylesheet" href="lib/app.css?v=174">
-<link rel="stylesheet" href="lib/journal.css?v=174">
-<link rel="stylesheet" href="lib/experience.css?v=174">
-<link rel="stylesheet" href="lib/brand.css?v=174">
+<link rel="stylesheet" href="lib/tokens.css?v=175">
+<link rel="stylesheet" href="lib/app.css?v=175">
+<link rel="stylesheet" href="lib/journal.css?v=175">
+<link rel="stylesheet" href="lib/experience.css?v=175">
+<link rel="stylesheet" href="lib/brand.css?v=175">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -141,7 +141,7 @@
   <button class="linkBtn" type="button" id="locCity">Radšej vyberiem mesto</button>
 </div></div>
 <header id="top">
-  <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><div class="logo" id="logo">Čo to letí?</div></div>
+  <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><div class="logo" id="logo">Čo to letí?</div><button class="betaTag" id="betaTag" type="button" aria-label="Testovacia verzia – viac informácií">beta</button></div>
   <div class="hdR"><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span id="status">Štartujem…</span></button></div>
 </header>
 <div class="modal" id="postcardM" role="dialog" aria-modal="true" aria-label="Pohľadnica z cieľa"><div class="mcard postcard">
@@ -273,7 +273,7 @@
       <div class="links" id="h-links"></div>
     </div>
   </details>
-  <footer>Dáta: <a href="rules.html#zdroje">ADSB.lol (ODbL 1.0), Open‑Meteo a ďalšie zdroje</a>.<br>Orientačné údaje – nie na navigáciu. <a href="#" id="f-privacy">Súkromie</a> · <a href="rules.html">Pravidlá hry</a></footer>
+  <footer>Dáta: <a href="rules.html#zdroje">ADSB.lol (ODbL 1.0), Open‑Meteo a ďalšie zdroje</a>.<br>Orientačné údaje – nie na navigáciu. <a href="#" id="f-privacy">Súkromie</a> · <a href="rules.html">Pravidlá hry</a><br>🧪 <a href="#" id="f-beta">Testovacia verzia – napíš mi, čo nefunguje</a></footer>
 </main>
 
 <dialog id="nearSheet" class="logSheet" aria-labelledby="nearSheetTitle">
@@ -611,6 +611,13 @@
   <p><a href="privacy.html">Súkromie a práva hráča</a> · <a href="rules.html">Pravidlá hry</a> · <a href="rules.html#nahlasenie">Nahlásenie obsahu</a> · <a href="rules.html#zdroje">Zdroje a licencie</a></p>
   <button class="ghost" id="privClose" style="flex:1">Zavrieť</button></div>
 </div></div>
+<div class="modal" id="betaM" role="dialog" aria-modal="true" aria-label="Testovacia verzia"><div class="mcard">
+  <div class="lbl"><span>🧪 Testovacia verzia</span></div>
+  <div class="lookSub" style="margin-top:12px;line-height:1.55;color:var(--txt)">
+  <p>Čo to letí? je zatiaľ v testovaní. Občas sa niečo pokazí alebo zmení, napríklad bodovanie či pravidlá. Tvoja zbierka ostáva tvoja.</p>
+  <p>Našiel si chybu alebo máš nápad? Napíš mi. Každá správa pomôže, aby bola hra lepšia. 🙏</p></div>
+  <div class="acts" style="margin-top:14px"><button class="btn pri" id="betaContact" type="button">✉️ Kontakt na autora</button><button class="ghost" id="betaClose" type="button">Zavrieť</button></div>
+</div></div>
 <div class="modal" id="instM" role="dialog" aria-modal="true" aria-label="Pridať na plochu"><div class="mcard">
   <div class="lbl"><span>📲 Pridaj si appku na plochu</span></div>
   <div class="lookSub" style="margin-top:10px">Na ploche funguje ako skutočná appka: upozornenia, rýchly štart a celá obrazovka.</div>
@@ -745,32 +752,32 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=174"></script>
-<script src="js/ui.js?v=174"></script>
-<script src="js/ar.js?v=174"></script>
-<script src="js/space.js?v=174"></script>
-<script src="js/weather.js?v=174"></script>
-<script src="js/extras.js?v=174"></script>
-<script src="js/account.js?v=174"></script>
-<script src="js/social.js?v=174"></script>
-<script src="js/atlas.js?v=174"></script>
-<script src="js/wrapped.js?v=174"></script>
-<script src="js/push.js?v=174"></script>
-<script src="js/track.js?v=174"></script>
-<script src="js/towns.js?v=174"></script>
-<script src="js/catalog.js?v=174"></script>
-<script src="js/cards.js?v=174"></script>
-<script src="js/journal.js?v=174"></script>
-<script src="js/mail.js?v=174"></script>
-<script src="js/golden.js?v=174"></script>
-<script src="js/teams.js?v=174"></script>
-<script src="js/duel.js?v=174"></script>
-<script src="js/sound.js?v=174"></script>
-<script src="js/santa.js?v=174"></script>
-<script src="js/brand.js?v=174"></script>
-<script src="js/moment.js?v=174"></script>
-<script src="js/game.js?v=174"></script>
-<script src="js/avgeek.js?v=174"></script>
-<script src="js/main.js?v=174"></script>
+<script src="js/core.js?v=175"></script>
+<script src="js/ui.js?v=175"></script>
+<script src="js/ar.js?v=175"></script>
+<script src="js/space.js?v=175"></script>
+<script src="js/weather.js?v=175"></script>
+<script src="js/extras.js?v=175"></script>
+<script src="js/account.js?v=175"></script>
+<script src="js/social.js?v=175"></script>
+<script src="js/atlas.js?v=175"></script>
+<script src="js/wrapped.js?v=175"></script>
+<script src="js/push.js?v=175"></script>
+<script src="js/track.js?v=175"></script>
+<script src="js/towns.js?v=175"></script>
+<script src="js/catalog.js?v=175"></script>
+<script src="js/cards.js?v=175"></script>
+<script src="js/journal.js?v=175"></script>
+<script src="js/mail.js?v=175"></script>
+<script src="js/golden.js?v=175"></script>
+<script src="js/teams.js?v=175"></script>
+<script src="js/duel.js?v=175"></script>
+<script src="js/sound.js?v=175"></script>
+<script src="js/santa.js?v=175"></script>
+<script src="js/brand.js?v=175"></script>
+<script src="js/moment.js?v=175"></script>
+<script src="js/game.js?v=175"></script>
+<script src="js/avgeek.js?v=175"></script>
+<script src="js/main.js?v=175"></script>
 </body>
 </html>

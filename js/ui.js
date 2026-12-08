@@ -1026,6 +1026,10 @@ const openPriv=e=>{
   $("privM").classList.add("on");
 };
 $("b-privacy").onclick=openPriv;$("f-privacy").onclick=openPriv;$("onb-privacy").onclick=openPriv;$("privClose").onclick=()=>$("privM").classList.remove("on");
+// 🧪 testovacia verzia: nenápadný štítok v hlavičke a odkaz v pätičke (v175); kontakt je v okne Súkromie
+const openBeta=e=>{if(e){e.preventDefault();$("betaM").returnFocus=e.currentTarget}$("betaM").classList.add("on")};
+$("betaTag").onclick=openBeta;$("f-beta").onclick=openBeta;$("betaClose").onclick=()=>$("betaM").classList.remove("on");
+$("betaContact").onclick=()=>{$("betaM").classList.remove("on");openPriv()};
 let forgetArm=0;
 $("b-forget").onclick=async()=>{
   if(Date.now()-forgetArm>4000){forgetArm=Date.now();$("b-forget").textContent="Naozaj? Ťukni znova";return}
