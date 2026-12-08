@@ -755,6 +755,9 @@ await t("proxy: cudzí web a cesty zakázané", async () => {
   assert.equal(await pr("https://api.adsb.lol/v2/point/48/17/25", "https://evil.com"), 403);
   assert.equal(await pr("https://api.adsb.lol/admin"), 403);
   assert.equal(await pr("https://evil.com/v2/x"), 403);
+  // v175: adresa s www presmeruje na hlavnú
+  const ww = await W.fetch(new Request("https://www.cotoleti.app/?r=abc"), env);
+  assert.equal(ww.status, 301); assert.equal(ww.headers.get("location"), "https://cotoleti.app/?r=abc");
 });
 console.log(`\n${ok} testov OK`);
 await (async () => {

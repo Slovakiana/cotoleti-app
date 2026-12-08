@@ -2673,6 +2673,8 @@ export default {
   async route(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, {headers: CORS});
     const url = new URL(req.url);
+    // v175: www.cotoleti.app → cotoleti.app (jedna adresa appky, odkazy s „www“ z Facebooku fungujú)
+    if (url.hostname === "www.cotoleti.app") return Response.redirect("https://cotoleti.app" + url.pathname + url.search, 301);
     if (url.pathname === "/api/ver") return json({v: VERSION}, 200, {"Cache-Control": "public, max-age=60"});
     if ((url.pathname === "/api/ev" || url.pathname === "/api/err") && ROBOT_UA.test(req.headers.get("user-agent") || "")) return json({ok: true});
     if (url.pathname.startsWith("/api/")) {
