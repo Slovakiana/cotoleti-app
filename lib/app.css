@@ -1049,10 +1049,11 @@ body:has(#fabWave.on) #hero .waveFeedback.show,body.ui2[data-moment="nad"] #hero
 body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,body.newbie #todayRow,body.newbie .hangarTabs,body.newbie #achBox,body.newbie .collectionOverview,body.newbie #compRow,body.newbie #streakChip{display:none}
 .newbieHint{margin:0 0 12px;padding:10px 14px;border-radius:16px;background:var(--z-raised);border:1px solid var(--gline);color:var(--mut);font-size:calc(13px*var(--fs,1))}
 /* 🌅 Zajtra ťa čaká */
-.tomorrowCard{position:relative;margin-top:12px}
-.tomorrowCard h2{margin:0 0 8px;font:800 calc(18px*var(--fs,1))/1.3 var(--disp)}
-.tomorrowCard ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.tomorrowCard li{display:flex;gap:10px;font-size:calc(14px*var(--fs,1));line-height:1.35}
+.tomorrowCard{position:relative;margin:8px 0;padding:12px 14px}
+body.ui2 #hero>.tomorrowCard{order:5}
+.tomorrowCard h2{margin:0 40px 8px 0;font:800 calc(18px*var(--fs,1))/1.3 var(--disp)}
+.tomorrowCard p{margin:0;font-size:calc(14px*var(--fs,1));line-height:1.45;color:var(--c-text-2)}
+.tomorrowCard [data-tomorrow-radar]{min-height:44px;margin-top:12px}
 .tomorrowCard .fbClose{position:absolute;top:10px;right:12px}
 /* Hangár: 5 záložiek sa zmestí aj na 320 px */
 .hangarTabs button{padding:0 10px}

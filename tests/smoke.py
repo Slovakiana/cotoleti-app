@@ -4,6 +4,7 @@
 import json, subprocess, sys, time, os
 from playwright.sync_api import sync_playwright
 from league_dialog import league_dialog_regression
+from return_card import return_card_regression
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -1399,6 +1400,7 @@ def main():
             kid_onboarding_regressions(b)
             collection_regressions(b, errs)
             league_dialog_regression(b, stub, errs)
+            return_card_regression(b, stub, errs)
             background_regressions(b, errs)
             b.close()
     finally:
