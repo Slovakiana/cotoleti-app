@@ -67,6 +67,11 @@ jobs:
           python-version: "3.12"
       - name: Playwright WebKit
         run: pip install playwright==1.63.0 && python -m playwright install --with-deps webkit
+      - name: Kľúčová cesta hráča vo WebKite
+        env:
+          BROWSER: webkit
+          PLAYER_JOURNEY_ONLY: "1"
+        run: python tests/smoke.py
       - name: Dymový test v WebKite
         env:
           BROWSER: webkit

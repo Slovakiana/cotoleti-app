@@ -416,9 +416,11 @@ function farTease(s){
   toast(FAR_TEASE[SKY.teaseN],why+". Mávnuť sa dá, až keď vletí do kruhu a vystúpi nad 10°.");
 }
 function renderRadarHeader(a){
-  const stale=skyStale(),state=!S.pos?"waiting":stale?"stale":S.loaded&&!S.failN&&S.rawT>0?"live":"waiting";
+  const stale=skyStale();
+  const state=!navigator.onLine?"offline":!S.pos?(S.gpsErr?.code===1?"location-denied":"location"):stale?"stale":S.failN?"error":S.loaded&&S.rawT>0?"live":"waiting";
+  const labels={offline:"Bez internetu","location-denied":"Poloha vypnutá",location:"Čaká na polohu",stale:"Posledné známe dáta",error:"Živé dáta nedostupné",live:S.manual?"Naživo · režim mesta":"Naživo",waiting:"Načítavam lety"};
   const badge=$("radarState");
-  const label=!S.pos?"Čaká na polohu":stale?"Posledná poloha":state==="live"?"Naživo":S.failN?"Nedostupné":"Načítavam";
+  const label=labels[state];
   if(badge.dataset.state!==state)badge.dataset.state=state;
   if(badge.textContent!==label)badge.textContent=label;
   const caption=$("radarSelection"),name=a?titleOf(a):"";
@@ -598,7 +600,7 @@ function firstWaveTarget(list){
 }
 function selectFirstWaveTarget(){
   // Od prekreslenia sa obloha mohla zmeniť. Over aktuálny cieľ znova.
-  if(firstWaveComplete()||!S.pos||S.manual||!S.loaded||S.failN||skyStale()||!navigator.onLine||SOC.inflight)return;
+  if(!S.pos||S.manual||!S.loaded||S.failN||skyStale()||!navigator.onLine||SOC.inflight)return;
   const target=firstWaveTarget(S.list);
   if(!target){renderFirstWaveGuide(S.top);return}
   skySelect(target.hex,false);
@@ -606,16 +608,19 @@ function selectFirstWaveTarget(){
 }
 
 function firstWaveNext(a,intro=!firstWaveComplete()){
-  if(!S.pos)return ["Povoľ polohu alebo vyber mesto, aby sa ti zobrazil radar.", "Vybrať polohu", ()=>$("statusPill").click()];
-  if(!navigator.onLine)return ["Si bez internetu. Po pripojení obnov radar."];
+  if(!navigator.onLine)return ["Živý radar potrebuje internet. Uložené kartičky nájdeš v Hangári."];
+  if(!S.pos){
+    if(S.gpsErr?.code===1)return ["Aj bez povolenia polohy si môžeš pozrieť lety nad vybraným mestom.", "Vybrať mesto", ()=>$("statusPill").click()];
+    return ["Použi svoju polohu alebo vyber mesto, aby sa zobrazil radar.", "Vybrať miesto", ()=>$("statusPill").click()];
+  }
   if(skyStale())return ["Zobrazuje sa posledná známa obloha. Na mávnutie treba živé údaje.", "Obnoviť radar", ()=>fetchPlanes(true)];
   if(S.failN)return ["Dáta o letoch sú dočasne nedostupné.", "Obnoviť radar", ()=>fetchPlanes(true)];
   if(S.manual)return ["Radar funguje aj nad vybraným mestom. Na overenie mávnutia treba GPS.", "Použiť GPS", ()=>$("placeGps").click()];
   if(!S.loaded)return ["Načítavam živú oblohu…"];
   if(a?.santa)return []; // Santa má vlastný návod a pravidlá.
   if(!firstWaveEligible(a)){
-    if(intro&&firstWaveTarget(S.list))return [a&&!a.emg&&a.el!=null&&a.el>=0?"Toto lietadlo je ešte nízko. Inému už môžeš zamávať.":"Na radare je vhodné lietadlo na mávnutie.", "Vybrať vhodné lietadlo", selectFirstWaveTarget];
-    if(intro&&a&&!a.emg&&a.el!=null&&a.el>=0&&!waveEl(a))return ["Toto lietadlo je ešte nízko. Počkaj, kým bude vyššie, alebo vyber iné na radare."];
+    if(firstWaveTarget(S.list))return [a&&!a.emg&&a.el!=null&&a.el>=0?"Toto lietadlo je ešte nízko. Inému už môžeš zamávať.":"Na radare je vhodné lietadlo na mávnutie.", "Vybrať vhodné lietadlo", selectFirstWaveTarget];
+    if(a&&!a.emg&&a.el!=null&&a.el>=0&&!waveEl(a))return ["Toto lietadlo je ešte nízko. Počkaj, kým bude vyššie, alebo vyber iné na radare."];
     const message="Zatiaľ tu nie je lietadlo vhodné na mávnutie.";
     return [S.farRaw?.length?message+" Siluety okolo radaru ukazujú, čo sa blíži.":message];
   }
@@ -625,8 +630,7 @@ function firstWaveNext(a,intro=!firstWaveComplete()){
 function renderFirstWaveGuide(a){
   const hint=$("firstWaveHint"),button=$("firstWaveAction");
   const intro=!firstWaveComplete();
-  const needsAction=S.manual||skyStale()||S.failN||!S.pos||!navigator.onLine;
-  const [text,label,action]=!intro&&a&&!needsAction&&S.loaded?[]:firstWaveNext(a,intro);
+  const [text,label,action]=firstWaveNext(a,intro);
   const hasPrimary=!!label&&(S.manual||skyStale()||S.failN);
   $("b-wave").hidden=hasPrimary;
   $("b-ar").hidden=hasPrimary;
@@ -640,6 +644,10 @@ function renderFirstWaveGuide(a){
   button.dataset.primary=String(hasPrimary);
   $("waveHint").hidden=!!text;
 }
+
+for(const event of ["online","offline"])window.addEventListener(event,()=>{
+  renderRadarHeader(S.top);renderFirstWaveGuide(S.top);
+});
 
 function showFirstWaveResult(text, verified=false){
   if(verified)markFirstWaveVerified();
@@ -838,7 +846,7 @@ function posErr(e){
   S.gpsErr={code:e.code,t:Date.now()};
   if(S.raw.length&&e.code!==1)return;
   $("posBtns").style.display="flex";
-  if(!S.raw.length)$("h-type").textContent="Bez polohy to nepôjde 🙈";
+  if(!S.raw.length)$("h-type").textContent="Vyber miesto pre živý radar";
   if(e.code===1&&!S.raw.length){heroCities();$("err").innerHTML=gpsHelpHTML();setStatus("Chýba poloha",false);$("b-man").className="solid";$("b-pos").className="ghost";return}
   err(e.code===1?"Poloha je zablokovaná – návod je nižšie."
     :e.code===3?"Poloha sa ešte hľadá – si vnútri? Skúšam znova, alebo vyber mesto.":"Polohu sa nepodarilo zistiť. Skontroluj, či máš zapnutú polohu v mobile.");
@@ -926,11 +934,10 @@ const CITIES=[["Bratislava",48.1486,17.1077],["Košice",48.7164,21.2611],["Preš
 function showCities(onb){
   const box=onb&&$("onb").style.display!=="none"?$("cities"):null;
   if(!box){heroCities();return}
-  if(box){box.innerHTML=CITIES.map(c=>`<button data-c="${c[0]}">${c[0]}</button>`).join("");box.classList.add("on");return}
-  // mimo onboardingu: jednoduchý výber cez toast-modal
-  setView("col");$("settings").open=true;$("mlat").focus();
+  box.innerHTML=CITIES.map(c=>`<button type="button" data-c="${c[0]}">${c[0]}</button>`).join("");
+  box.classList.add("on");$("noGps").setAttribute("aria-expanded","true");box.querySelector("button")?.focus({preventScroll:true});
 }
-$("cities").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=CITIES.find(x=>x[0]===b.dataset.c);if(!c)return;closeOnb();setManual(c[1],c[2],c[0])};
+$("cities").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=CITIES.find(x=>x[0]===b.dataset.c);if(!c)return;closeOnb();ev("onboard");setManual(c[1],c[2],c[0])};
 $("noGps").onclick=()=>showCities(true);
 // 🎁 uvítací darček pre toho, kto prišiel cez pozvánku kamaráta: bežná kartička 🤝 (celá bude jeho, keď jej typu zamává)
 function welcomeGift(){if(!LS.get("ctl_ref","")||LS.get("ctl_welcome",0)||(typeof KID==="function"&&KID()))return;LS.set("ctl_welcome",1);
@@ -953,7 +960,8 @@ async function gpsPermission(){try{if(navigator.permissions){const p=await Promi
 async function locStart(){
   if(S.pos){startGps();fetchPlanes(true);return}
   const st=await gpsPermission();
-  if(st==="granted"||st==="denied"){startGps();return} // povolená = netreba vysvetľovať, zamietnutá = startGps ukáže mestá a návod
+  if(st==="granted"){startGps();return}
+  if(st==="denied"){posErr({code:1});return}
   $("locM").returnFocus=$("statusPill");$("locM").classList.add("on");
 }
 $("go").onclick=()=>{closeOnb();ev("onboard");LS.set("ctl_manual",false);locStart()};
@@ -1107,7 +1115,7 @@ function ev(step){
 function betaStep(step){if(step==="verified")ev("verified")}
 // Anonymné počítadlá používania: každá funkcia najviac raz za zariadenie a deň; server ukladá len denné súčty
 // (bez ID hráča, IP adresy a polohy). Denný „active“ nesie aj typ zariadenia, spôsob spustenia a verziu appky.
-const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare"]);
+const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare"]);
 function useMark(k){
   try{
     if(ROBOT||!USE_OK.has(k))return;
@@ -1126,6 +1134,21 @@ function useMark(k){
   }catch(e){}
 }
 HOOKS.view.push(v=>useMark("v_"+v));
+if(typeof IntersectionObserver==="function"){
+  const shortcuts=$("compRow"), io=new IntersectionObserver(entries=>{
+    if(S.view==="col"&&!document.hidden&&entries.some(e=>e.isIntersecting&&e.intersectionRatio>=0.5))useMark("competition_seen");
+  },{threshold:0.5});
+  io.observe(shortcuts);
+}
+// Raz za viditeľný radarový stav a deň; nepárujeme to s polohou, letom ani hráčom.
+let radarUseDate="",radarUseReady=false,radarUseEligible=false;
+HOOKS.live.push(()=>{
+  if(ROBOT||document.hidden||S.view!=="now"||!LS.get("ctl_onb",0)||!navigator.onLine||!S.pos||!S.loaded||!S.rawT||S.failN||skyStale())return;
+  const today=dayKey();
+  if(today!==radarUseDate){radarUseDate=today;radarUseReady=radarUseEligible=false}
+  if(!radarUseReady){radarUseReady=true;useMark("radar_ready")}
+  if(!radarUseEligible&&gpsFresh()&&S.list.some(firstWaveEligible)){radarUseEligible=true;useMark("radar_eligible")}
+});
 // návrat na 2. a 7. deň od prvého otvorenia
 {const f=LS.get("ctl_first",0)||Date.now();if(!LS.get("ctl_first",0))LS.set("ctl_first",f);const days=Math.floor((Date.now()-f)/86400e3);if(days>=1)setTimeout(()=>ev("day2"),3000);if(days>=6)setTimeout(()=>ev("day7"),3500)}
 const betaFirstDay="";

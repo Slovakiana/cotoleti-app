@@ -378,25 +378,6 @@ async function soonArm(){
 {const sub=document.querySelector("#hero .sub");if(sub&&!$("b-soon")){const b=document.createElement("button");b.type="button";b.id="b-soon";b.className="soonBtn";b.hidden=true;b.onclick=soonArm;(($("ritualLine")||sub)).after(b)}}
 for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>soonRender());
 
-/* ---------- 8 Prvý deň: jednoduchšia appka a dôvod vrátiť sa zajtra (štatistiky 30. 11.: 65 % hráčov prišlo len raz) ---------- */
-const NEWBIE_CARDS=3;
-function ownedTypeCount(){return Object.entries(COL.types||{}).filter(([k,v])=>k!=="?"&&v&&v.n).length}
-// kým hráč nemá 3 kartičky, appka ukáže len radar, Mávni a zbierku (Denník, výzvy a ligy sa odomknú potom)
-// automatické testy (Playwright) dostanú celú appku, aby mohli preklikať všetky časti
-function newbieOn(){return !navigator.webdriver&&ownedTypeCount()<NEWBIE_CARDS}
-let newbieWas=null;
-function newbieApply(){
-  const on=newbieOn();document.body.classList.toggle("newbie",on);
-  let hint=$("newbieHint");
-  if(on){
-    if(!hint){hint=document.createElement("p");hint.id="newbieHint";hint.className="newbieHint";document.querySelector("#v-col .collectionLayout")?.before(hint)}
-    const n=ownedTypeCount();hint.textContent=`🔓 Denník, denné výzvy, ligy a odznaky sa odomknú po ${NEWBIE_CARDS} kartičkách (máš ${n}/${NEWBIE_CARDS}).`;
-  }
-  if(newbieWas===true&&!on)setTimeout(()=>toast("🔓 Odomkol(a) si celú appku!","Pribudol Denník, denné výzvy, ligy a odznaky"),2500);
-  newbieWas=on;
-}
-newbieApply();HOOKS.caught.push(()=>setTimeout(newbieApply,300));HOOKS.view.push(()=>newbieApply());
-
 // Jeden existujúci panel: prvý deň vysvetlí dôvod vrátiť sa, druhý deň vedie k radaru.
 function returnCardDay(day,caught){
   return day===1&&caught?1:day===2?2:0;

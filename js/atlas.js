@@ -3,7 +3,7 @@
 const atlasRankDialog = $("atlasRankDialog");
 let nationalAtlas, atlasRankRequest, atlasRankRetry = 0, atlasAward, atlasCardType = "";
 // rozsah v okne Atlasu: celé Slovensko (predvolené) alebo môj kraj
-let atlasScope = "sk", atlasRegion = null;
+let atlasScope = "sk", atlasRegion = null, atlasFromHangar = false;
 const atlasPoints = n => nf(n) + " " + pl(n, "atlasový bod", "atlasové body", "atlasových bodov");
 const atlasTypes = n => nf(n) + " " + pl(n, "typ", "typy", "typov");
 
@@ -58,10 +58,7 @@ function renderAtlasScope() {
 
 function renderAtlasRank() {
   const national = nationalAtlas?.data?.me;
-  $("atlasCollectionPlace").textContent = national
-    ? atlasRankLabel(national) + " · " + atlasTypes(national.n) + " · " + atlasPoints(national.sc)
-    : "Rebríček zberateľov typov";
-  $("goAtlasPlace").textContent = national ? atlasRankLabel(national) : "Moje miesto";
+  $("goAtlasPlace").textContent = national ? nf(national.rank) + ". miesto" : "Zberatelia typov";
   renderAtlasScope();
   const regional = atlasScope === "region";
   const board = regional ? atlasRegion?.data : nationalAtlas?.data, mine = board?.me;
@@ -79,6 +76,7 @@ function renderAtlasRank() {
   renderAtlasRows("atlasNearby", board.nearby || []);
   renderAtlasRows("atlasRest", top.slice(3));
   useMark("national_atlas");
+  if(atlasFromHangar)useMark("atlas_loaded");
 }
 
 function refreshAtlasRank(force = false) {
@@ -99,7 +97,10 @@ function refreshAtlasRank(force = false) {
     return data;
   }).catch(() => {
     atlasRankRetry = Date.now() + 30000;
-    if (atlasRankDialog.open) $("atlasRankStatus").textContent = nationalAtlas ? "Zobrazuje sa posledné uložené poradie. Obnovenie zlyhalo." : "Poradie sa teraz nepodarilo obnoviť.";
+    if (atlasRankDialog.open && atlasScope === "sk") {
+      $("atlasRankStatus").textContent = nationalAtlas ? "Zobrazuje sa posledné uložené poradie. Obnovenie zlyhalo." : "Poradie sa teraz nepodarilo obnoviť.";
+      $("atlasRankRetry").hidden = false;
+    }
     return null;
   }).finally(() => { atlasRankRequest = null; });
   return atlasRankRequest;
@@ -122,7 +123,10 @@ function refreshAtlasRegion() {
     if (atlasScope === "region") $("atlasRankStatus").textContent = data.top.length ? "" : "V tvojom kraji ešte nikto nemá overený typ.";
     renderAtlasRank();
   }).catch(() => {
-    if (atlasScope === "region") $("atlasRankStatus").textContent = "Poradie v kraji sa teraz nepodarilo načítať.";
+    if (atlasRankDialog.open && atlasScope === "region") {
+      $("atlasRankStatus").textContent = "Poradie v kraji sa teraz nepodarilo načítať.";
+      $("atlasRankRetry").hidden = false;
+    }
   });
 }
 
@@ -130,15 +134,17 @@ $("atlasScope").onclick = event => {
   const button = event.target.closest("button[data-scope]");
   if (!button || button.dataset.scope === atlasScope) return;
   atlasScope = button.dataset.scope;
+  $("atlasRankRetry").hidden = true;
   $("atlasRankStatus").textContent = "";
   if (atlasScope === "region") refreshAtlasRegion();
   renderAtlasRank();
   haptic(6);
 };
 
-function openNationalAtlas() {
+function openNationalAtlas(fromHangar = false) {
   if ($("cardM").classList.contains("on")) closeModal($("cardM"));
-  if (!atlasRankDialog.open) atlasRankDialog.showModal();
+  if (!atlasRankDialog.open) { atlasFromHangar = fromHangar === true; atlasRankDialog.showModal(); }
+  $("atlasRankRetry").hidden = true;
   $("atlasRankStatus").textContent = nationalAtlas ? "" : "Načítavam poradie…";
   renderAtlasRank();
   if (!navigator.onLine) {
@@ -146,7 +152,8 @@ function openNationalAtlas() {
     return;
   }
   const owner = SOC.authVerified ? SOC.cid : "";
-  if (nationalAtlas?.owner !== owner || Date.now() - nationalAtlas.time >= 120000) refreshAtlasRank(true);
+  if (atlasScope === "region") refreshAtlasRegion();
+  else if (nationalAtlas?.owner !== owner || Date.now() - nationalAtlas.time >= 120000) refreshAtlasRank(true);
 }
 
 function renderAtlasOpportunity(plane) {
@@ -191,7 +198,16 @@ function showAtlasAward(result) {
   });
 }
 
-for (const id of ["goAtlas", "atlasCollection", "atlasWaveResult", "atlasCardResult"]) $(id).onclick = openNationalAtlas;
+$("goAtlas").onclick = () => { useMark("atlas_open"); openNationalAtlas(true); };
+for (const id of ["atlasWaveResult", "atlasCardResult"]) $(id).onclick = openNationalAtlas;
+$("atlasRankRetry").onclick = () => {
+  $("atlasRankRetry").hidden = true;
+  $("atlasRankStatus").textContent = "Načítavam poradie…";
+  $("atlasRankStatus").focus({preventScroll:true});
+  if(atlasScope === "region") refreshAtlasRegion();
+  else refreshAtlasRank(true);
+};
 $("atlasRankClose").onclick = () => atlasRankDialog.close();
 atlasRankDialog.addEventListener("keydown", event => { if (event.key === "Escape") event.stopPropagation(); });
-HOOKS.view.push(view => { if (view === "now" || view === "col") refreshAtlasRank(); });
+// Prvý radar nečaká na národné poradie; prednačítaj až v Hangári.
+HOOKS.view.push(view => { if (view === "col") refreshAtlasRank(); });
