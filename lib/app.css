@@ -990,7 +990,11 @@ body.ui2[data-moment="ticho"] #hero>.waveDock:not(:has(>.tomorrowCard,>.firstWav
 body.ui2 #hero .waveDock>.acts:not(:has(>button:not([hidden]))){display:none}
 /* Na nízkom telefóne musí mať dok vnútri karty priestor zastaviť nad navigáciou. */
 @media(max-width:420px) and (max-height:740px){
-  body.ui2[data-moment="nad"] #stage{max-height:max(248px,calc(100vh - 322px));max-height:max(248px,calc(100dvh - 322px))}
+  body.ui2[data-moment="nad"] #stage{
+    --wave-room:clamp(322px,calc(322px * var(--fs,1)),400px);
+    max-height:max(248px,calc(100vh - var(--wave-room)));
+    max-height:max(248px,calc(100dvh - var(--wave-room)))
+  }
 }
 
 /* denné výzvy sú v „Cieľ dňa“ – čip by ich duplikoval */

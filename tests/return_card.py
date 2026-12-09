@@ -1,10 +1,10 @@
 """Prvé mávnutie a návrat sa na úzkom displeji neprekrývajú."""
 
 def return_card_regression(browser, stub, errors, base="http://localhost:8799"):
-    for width, height in [(320, 690), (390, 844)]:
+    for width, height, big in [(320, 690, False), (390, 844, False), (320, 690, True), (390, 844, True)]:
         ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=True, has_touch=True,
                                   geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"])
-        ctx.add_init_script("localStorage.setItem('ctl_onb','1')")
+        ctx.add_init_script("localStorage.setItem('ctl_onb','1');localStorage.setItem('ctl_big','" + ("true" if big else "false") + "')")
         ctx.route("**/*", stub)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append("PAGEERROR návrat " + str(e)))
@@ -43,7 +43,7 @@ def return_card_regression(browser, stub, errors, base="http://localhost:8799"):
                 const n=document.querySelector("nav").getBoundingClientRect();
                 const at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
                 return r.height<=80&&r.bottom<=n.top&&card.contains(at)&&document.documentElement.scrollWidth===innerWidth;
-            }"""), f"Príliš veľký panel alebo prekrytie na {width}px"
+            }"""), f"Príliš veľký panel alebo prekrytie na {width}px (väčšie písmo: {big})"
             page.evaluate("""() => {
                 S.pos=null;$("b-wave").disabled=true;
                 $("b-wave").addEventListener("click",()=>window.automaticWave=true);
@@ -58,6 +58,6 @@ def return_card_regression(browser, stub, errors, base="http://localhost:8799"):
             assert card.count() == 0
             page.evaluate("returnTestDay(2,1)")
             assert card.count() == 0
-            print(f"✓ návod a dnešný bonus sú bez prekrytia pri {width}px; radar, zatvorenie a platnosť karty")
+            print(f"✓ návod a dnešný bonus sú bez prekrytia pri {width}px (väčšie písmo: {big}); radar, zatvorenie a platnosť karty")
         finally:
             ctx.close()
