@@ -7,7 +7,7 @@ def journal_journey_regression(browser, stub, errors):
     for width in (320, 390):
         ctx = browser.new_context(viewport={"width": width, "height": 844}, is_mobile=True,
                                   has_touch=True, reduced_motion="reduce", service_workers="block")
-        ctx.route("**/*", stub)
+        ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
         map_fails = [True]
 
         def map_asset(route):
@@ -60,7 +60,16 @@ def journal_journey_regression(browser, stub, errors):
             pg.wait_for_function("() => document.activeElement?.dataset.log?.startsWith('j001:r:')")
             pg.locator('[data-open-trip]').first.click()
             pg.locator("#logTripSheet [data-trip-share]").click()
-            pg.locator("#logShareSheet img").wait_for(state="visible")
+            try:
+                pg.locator("#logShareSheet img").wait_for(state="visible", timeout=8000)
+                pg.wait_for_function("() => document.querySelector('#logShareSheet img').naturalWidth > 0", timeout=8000)
+            except Exception:
+                print(pg.evaluate("""() => {
+                  const d=document.getElementById('logShareSheet'), img=d?.querySelector('img');
+                  return {open:d?.open, status:d?.querySelector('[role=status]')?.textContent,
+                    hasSource:!!img?.getAttribute('src'), width:img?.naturalWidth, hidden:img?.hidden};
+                }"""),errors)
+                raise
             assert "Bez polohy" in pg.locator("#logShareSheet").inner_text()
             assert "Košice" not in pg.locator("#logShareSheet img").get_attribute("alt")
             assert pg.locator("#logShareSheet [data-log-save-file]").is_visible()
