@@ -176,6 +176,7 @@ def home_regressions(browser, errors):
         page.locator("#mailList button").first.click()
         page.wait_for_function("() => COL.ach.mail")
         assert received["mail"] == [original]
+        page.locator("#more > summary").click()
         page.locator("#b-share").focus()
         page.evaluate("""() => {
             Object.defineProperty(navigator,"canShare",{configurable:true,value:()=>false});
