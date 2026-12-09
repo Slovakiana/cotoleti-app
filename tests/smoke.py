@@ -5,6 +5,7 @@ import json, subprocess, sys, time, os
 from playwright.sync_api import sync_playwright
 from league_dialog import league_dialog_regression
 from return_card import return_card_regression
+from player_journey import player_journey_regression
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -163,7 +164,7 @@ def home_regressions(browser, errors):
         page.locator("#arClose").click()
         assert page.evaluate("stopped.includes(2) && AR.stream === null")
 
-        page.locator("#more summary").click()
+        page.locator("#skyTools summary").click()
         page.locator("#b-shazam").click()
         assert "podľa radaru" in page.locator("#shzRes").inner_text().lower()
         assert page.evaluate("cameraRequests.length") == 3
@@ -279,6 +280,7 @@ def collection_regressions(browser, errors):
         page.locator('nav [data-v="col"]').click()
         page.wait_for_function("() => S.view === 'col'")
 
+        page.locator('#albumModes summary').click()
         page.locator('[data-htab="spec"]').click()
         page.locator('[data-m="sets"]').click()
         summary = page.locator(".setRow[data-set-id] > summary").first
@@ -607,6 +609,12 @@ def main():
     try:
         with sync_playwright() as p:
             b = getattr(p, os.environ.get("BROWSER", "chromium")).launch()  # QA-02: v CI aj WebKit (jadro Safari na iPhone)
+            if os.environ.get("PLAYER_JOURNEY_ONLY") == "1":
+                player_journey_regression(b, stub, errs)
+                league_dialog_regression(b, stub, errs)
+                return_card_regression(b, stub, errs)
+                assert not errs, errs
+                return
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                                 geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"])
             ctx.route("**/*", stub)
@@ -623,7 +631,7 @@ def main():
                 const before = {...S};
                 try {
                     S.pos = null;
-                    if (firstWaveNext(live)[1] !== "Vybrať polohu") throw Error("Chýba voľba polohy");
+                    if (firstWaveNext(live)[1] !== "Vybrať miesto") throw Error("Chýba voľba polohy");
                     Object.assign(S, {pos: {lat: 48.15, lon: 17.11}, loaded: true, lastKnown: false, failN: 0, list: []});
                     // v159: okruh radaru je pevný (46 km), prázdna obloha už neponúka „Hľadať ďalej“
                     if (firstWaveNext(null)[1] !== undefined) throw Error("Prázdna obloha nemá ponúkať väčší okruh");
@@ -1329,11 +1337,8 @@ def main():
             atlas_page.on("pageerror", lambda e: errs.append("PAGEERROR Atlas SR " + str(e)))
             atlas_page.add_init_script("localStorage.setItem('ctl_onb','1')")
             atlas_page.goto("http://localhost:8799/index.html")
-            atlas_page.wait_for_function("() => $('atlasCollectionPlace').textContent.includes('24. miesto')")
-            # Atlas Slovenska má jeden vchod: Hangár → Kartičky
             atlas_page.evaluate("() => setView('col')")
-            assert "40 atlasových bodov" in atlas_page.locator("#atlasCollectionPlace").inner_text()
-            atlas_page.locator("#atlasCollection").click()
+            atlas_page.locator("#goAtlas").click()
             atlas_page.locator("#atlasRankDialog").wait_for(state="visible")
             assert "24." in atlas_page.locator("#atlasNearby").inner_text()
             assert "Vetronár" in atlas_page.locator("#atlasPodium").inner_text()
@@ -1347,7 +1352,7 @@ def main():
             atlas_page.evaluate("() => reportFirstWave({ver:1,atlasPoints:8,type:'A320'})")
             atlas_page.wait_for_function("() => $('atlasWaveText').textContent.includes('24. → 22.')")
             atlas_page.evaluate("() => setView('col')")
-            atlas_page.locator("#atlasCollection").click()
+            atlas_page.locator("#goAtlas").click()
             assert "22." in atlas_page.locator("#atlasMineText").inner_text()
             atlas_ctx.close()
             print("✓ Atlas SR z Lovu aj Zbierky, najbližší súper a okamžitý posun po overenom type")
@@ -1359,7 +1364,7 @@ def main():
             brand_page.goto("http://localhost:8799/index.html")
             brand_page.locator("#onbTitle").wait_for(state="visible")
             assert brand_page.locator("#onbTitle").inner_text() == "Pozri hore."
-            assert brand_page.locator("#go").inner_text() == "Otvoriť radar"
+            assert brand_page.locator("#go").inner_text() == "Použiť moju polohu"
             brand_page.evaluate("localStorage.setItem('ctl_onb','1')")
             brand_page.reload()
             brand_page.evaluate("""() => {
@@ -1369,6 +1374,7 @@ def main():
                 COL.n=1;
                 setView("col");
             }""")
+            brand_page.locator("#profileProgress > summary").click()
             assert brand_page.locator("#spotterIdentityName").inner_text() == "Vetronár"
             assert brand_page.locator("#spotterTypes").inner_text() == "1"
             brand_page.locator("#spotterOpen").click()
@@ -1393,12 +1399,14 @@ def main():
             assert "Vetronár" not in export["text"] and "Pozri hore." in export["text"]
             brand_page.evaluate("""() => { LS.set("ctl_kid",true); kidApply(); }""")
             assert brand_page.locator("#spotterOpen").is_hidden()
+            brand_page.locator("#profileProgress > summary").click()
             assert brand_page.locator("#spotterIdentityName").inner_text() == "Môj profil"
             brand_ctx.close()
             print("✓ značka pri vstupe, profilová kartička, predvolené súkromie, PNG a detský režim")
             home_regressions(b, errs)
             kid_onboarding_regressions(b)
             collection_regressions(b, errs)
+            player_journey_regression(b, stub, errs)
             league_dialog_regression(b, stub, errs)
             return_card_regression(b, stub, errs)
             background_regressions(b, errs)

@@ -239,7 +239,11 @@ function leagueStatus(text,retry){
   if(retry){const button=document.createElement("button");button.type="button";button.id="lgRetry";button.className="ghost";button.textContent="Skúsiť znova";button.onclick=retry;list.append(button)}
 }
 function leagueReady(){
-  if(leagueDialog.open&&!leagueCounted){leagueCounted=true;if(typeof useMark==="function")useMark("league")}
+  if(leagueDialog.open&&!leagueCounted){
+    leagueCounted=true;
+    useMark("league");
+    if(leagueFromHangar)useMark("league_loaded");
+  }
 }
 function leagueCardVisibility(){
   const k=$("krajeCard"),D=SOC.data;
@@ -349,15 +353,15 @@ function setLeagueTab(tab){
 $("lgTabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;setLeagueTab(b.dataset.t);haptic(6)};
 // Inline League can be quiet during a small beta, but the explicit entry always shows the card.
 const leagueDialog=$("leagueDialog"),leagueHome=document.createComment("krajeCard");
-let leagueCounted=false;
-function openLeague(tab="d"){
+let leagueCounted=false,leagueFromHangar=false;
+function openLeague(tab="d",fromHangar=false){
   const k=$("krajeCard");
   if(!leagueHome.parentNode)k.before(leagueHome);
   $("leagueSlot").append(k);leagueCardVisibility();
-  if(!leagueDialog.open){leagueCounted=false;leagueDialog.showModal()}
+  if(!leagueDialog.open){leagueCounted=false;leagueFromHangar=fromHangar;leagueDialog.showModal()}
   setLeagueTab(tab);
 }
-$("goLeague").onclick=()=>openLeague("d");
+$("goLeague").onclick=()=>{useMark("league_open");openLeague(KID()?"k":"d",true)};
 $("leagueClose").onclick=()=>leagueDialog.close();
 leagueDialog.addEventListener("close",()=>{if(leagueDialog.open)return;const k=$("krajeCard");if(k&&leagueHome.parentNode){leagueHome.replaceWith(k);leagueCardVisibility()}});
 $("compPulseGo").onclick=()=>{openLeague("d");haptic(6)};

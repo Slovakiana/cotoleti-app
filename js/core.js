@@ -2,7 +2,8 @@
 // Safari 15.0–15.3 (staršie iPhony) nepozná Object.hasOwn – náhrada (nález ESLint, kontrola kompatibility)
 if(!Object.hasOwn)Object.hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 // adresa servera appky – jediné miesto, ktoré treba zmeniť pri vlastnej doméne
-const DEFAULT_PROXY="https://cotoleti-app.radovan-kudela.workers.dev";
+const IS_WORKER_PREVIEW=location.hostname.endsWith("-cotoleti-app.radovan-kudela.workers.dev");
+const DEFAULT_PROXY=IS_WORKER_PREVIEW?location.origin:"https://cotoleti-app.radovan-kudela.workers.dev";
 // 🤖 prehliadač ovládaný programom (kontroly kvality, testy) – nič neposiela do štatistík ani hlásení chýb
 const ROBOT=!!navigator.webdriver||/HeadlessChrome|Lighthouse|sitespeed|PTST/i.test(navigator.userAgent||"");
 // anonymné hlásenie chyby (len krátky kód), z robotov nič
@@ -375,7 +376,7 @@ const SOURCES=[
 const MYPROXY=DEFAULT_PROXY;
 // odkazy na zdieľanie idú cez server -> pekný náhľad v Messengeri/WhatsAppe, potom presmerujú do appky
 // r= kto zdieľal (anonymné verejné id) -> meriame, ako sa appka šíri
-const SHARE_BASE="https://cotoleti.app"; // pekné odkazy na novej adrese (v167); API ostáva na workers.dev
+const SHARE_BASE=IS_WORKER_PREVIEW?location.origin:"https://cotoleti.app"; // pekné odkazy na novej adrese (v167); API ostáva na workers.dev
 function shareUrl(kind,data,q=""){
   try{const p=typeof PID!=="undefined"?PID:"";if(/^[A-Za-z0-9]{16}$/.test(p)&&!(typeof KID==="function"&&KID())&&!/(^|&)r=/.test(q))q=(q?q+"&":"")+"r="+p}catch(e){}
   return SHARE_BASE+"/s/"+kind+"/"+data+(q?"?"+q:"");

@@ -790,7 +790,7 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 .ritualLine{margin:6px 0 0;display:grid;gap:4px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
 .ritualLine[hidden]{display:none}
 body.ui2 #hero>.ritualLine{order:3}
-body.fewPlayers #compPulse,body.fewPlayers #community #krajeCard,body.fewPlayers #hero>#atlasQuick,body.fewPlayers #atlasCollection{display:none}
+body.fewPlayers #compPulse,body.fewPlayers #community #krajeCard,body.fewPlayers #hero>#atlasQuick{display:none}
 body.kidWeek #top #streakChip{display:none}
 #goldChip.goldOn{border-color:var(--c-gold);background:rgba(255,207,79,.16);color:var(--c-gold-soft);font-weight:800}
 .soonBtn{margin:10px 0 0;min-height:48px;padding:10px 16px;border-radius:99px;background:var(--c-action);color:var(--c-on-action);font-weight:800;font-size:calc(15px*var(--fs,1));border:0}
@@ -1031,7 +1031,7 @@ body:has(#fabWave.on) #hero .waveFeedback.show{bottom:calc(var(--bot,0px) + 168p
 body.ui2:not([data-moment="ticho"]) #hero .waveFeedback.show{bottom:calc(var(--bot,0px) + 96px + var(--wave-dock-h,128px))}
 /* Hangár (audit v152): nastavenia len pod ozubeným kolieskom, album a rebríček len v Kartičkách, kompaktný profil */
 #v-col #settings:not([open]){display:none}
-#v-col[data-htab="spec"] #atlasCollection,#v-col[data-htab="spec"] #skyAlbum{display:none}
+#v-col[data-htab="spec"] #skyAlbum{display:none}
 #v-col #c-seen{display:none}
 .st3b.st2{grid-template-columns:repeat(2,1fr)}
 .st3b .mileBtn{margin:0;width:auto}
@@ -1058,9 +1058,6 @@ body.ui2:not([data-moment="ticho"]) #hero .waveFeedback.show{bottom:calc(var(--b
 .locCard .btn{width:100%}
 .locCard .linkBtn{margin-top:10px}
 
-/* prvý deň (menej ako 3 kartičky): len radar, Mávni a zbierka */
-body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,body.newbie #todayRow,body.newbie .hangarTabs,body.newbie #achBox,body.newbie .collectionOverview,body.newbie #compRow,body.newbie #streakChip{display:none}
-.newbieHint{margin:0 0 12px;padding:10px 14px;border-radius:16px;background:var(--z-raised);border:1px solid var(--gline);color:var(--mut);font-size:calc(13px*var(--fs,1))}
 /* 🌅 Zajtra ťa čaká */
 /* Návrat je krátky riadok pri akcii, nie ďalšia vysoká karta. */
 .tomorrowCard{display:flex;align-items:center;gap:4px;justify-content:space-between;margin:4px 0 0;padding:0 2px;color:var(--c-text-2)}
@@ -1094,3 +1091,36 @@ body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,b
 /* v175: štítok testovacej verzie pri logu */
 .betaTag{pointer-events:auto;margin-left:6px;padding:2px 7px;border-radius:99px;border:1px solid var(--c-warn);color:var(--c-warn);font-size:calc(11px*var(--fs,1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:transparent;line-height:1.4;flex:none}
 #top .brandLockup{align-items:center}
+
+/* Cesta hráča: pokojný album, stále ciele a dostupné sekundárne ovládanie. */
+.journeyAlbumHead{margin:0 0 8px}
+.journeyAlbumHead h2{margin:0;font:800 calc(20px * var(--fs,1))/1.2 var(--body);color:var(--c-text)}
+#compRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+#compRow .atlas-entry{min-height:44px;min-width:0;padding:7px 8px}
+#compRow .atlas-entry span{min-width:0;overflow-wrap:anywhere}
+#compRow .atlas-entry strong{font-size:calc(13px * var(--fs,1))}
+#compRow .atlas-entry small{font-size:calc(11px * var(--fs,1));line-height:1.25}
+.hangarTabs{display:flex;flex-wrap:wrap;justify-content:flex-start;border-radius:12px}
+.hangarTabs button{flex:1 0 auto;min-width:44px}
+.journeyEmpty{grid-column:1/-1;background:var(--z-raised);border-radius:12px;padding:12px;color:var(--c-text)}
+.journeyEmpty strong,.journeyEmpty span{display:block}
+.journeyEmpty span{margin:4px 0 8px;color:var(--mut)}
+.journeyEmpty button,.journeyTools button,#skyTools summary,#hangarEvents summary{min-height:44px}
+.journeyTools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px;margin-bottom:8px}
+#skyTools{margin:12px}
+#hangarEvents .todayRow{display:flex;flex-wrap:wrap}
+#friendsBox #goInvite{margin:6px 0 10px;width:100%}
+#v-col .spotterIdentity{margin:6px 0 10px}
+#v-journal .logFeed{margin-bottom:12px}
+#v-journal .journalFold summary{min-height:44px}
+#v-now,#v-col,#v-journal{scroll-margin-bottom:calc(var(--bot,0px) + 72px)}
+
+.journeyAlbumModes{margin:0 0 8px}
+.journeyAlbumModes > summary.collectionRow{min-height:44px;padding-inline:8px}
+.journeyAlbumModes > .hangarTabs{margin-bottom:8px}
+#v-col .hangarCol #atlasSection{padding:10px}
+#v-col .hangarCol .atlasTop{margin-bottom:1px}
+#v-col .hangarCol .atlasTop > .xp:first-child{margin:4px 0}
+.journeyAlbumSort{grid-column:1/-1}
+#v-col #c-types .hSort{flex-wrap:wrap}
+@media (max-width:360px){body[data-view="col"] #betaTag,body[data-view="journal"] #betaTag{display:none}}
