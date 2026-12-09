@@ -183,15 +183,17 @@
     <div id="guess"><div class="gOpts" id="gOpts"></div><button class="gSkip" id="gSkip">Neviem, ukáž cieľ</button></div>
     <p id="lowHint" class="lowHint" role="status" hidden></p>
 
-    <p class="firstWaveHint" id="firstWaveHint" hidden></p>
-    <div class="acts">
-      <button class="btn pri" id="b-wave" disabled><span id="waveLbl">👋 Mávni</span> <span class="n" id="waveN" style="display:none">0</span></button>
-      <button class="btn sec" id="b-ar">🔭 Nájdi</button>
-      <button class="btn sec" id="b-reactions" type="button" aria-controls="wavePick" aria-expanded="false" disabled>Reakcie</button>
+    <div class="waveDock" id="waveDock">
+      <p class="firstWaveHint" id="firstWaveHint" hidden></p>
+      <div class="acts">
+        <button class="btn pri" id="b-wave" disabled><span id="waveLbl">👋 Mávni</span> <span class="n" id="waveN" style="display:none">0</span></button>
+        <button class="btn sec" id="b-ar">🔭 Nájdi</button>
+        <button class="btn sec" id="b-reactions" type="button" aria-controls="wavePick" aria-expanded="false" disabled>Reakcie</button>
+      </div>
+      <div class="wavePick" id="wavePick" role="group" aria-label="Reakcie na lietadlo"><button aria-label="Zamávať">👋</button><button aria-label="Srdce">❤️</button><button aria-label="Slovensko">🇸🇰</button><button aria-label="Oheň">🔥</button><button aria-label="Smiech">😂</button><button aria-label="Pozdrav">🫡</button><button data-mail="1" aria-label="Poslať pozdrav lietadlom">✉️</button></div>
+      <button class="ghost firstWaveAction" id="firstWaveAction" type="button" hidden></button>
     </div>
     <p id="atlasOpportunity" hidden></p>
-    <div class="wavePick" id="wavePick" role="group" aria-label="Reakcie na lietadlo"><button aria-label="Zamávať">👋</button><button aria-label="Srdce">❤️</button><button aria-label="Slovensko">🇸🇰</button><button aria-label="Oheň">🔥</button><button aria-label="Smiech">😂</button><button aria-label="Pozdrav">🫡</button><button data-mail="1" aria-label="Poslať pozdrav lietadlom">✉️</button></div>
-    <button class="ghost firstWaveAction" id="firstWaveAction" type="button" hidden></button>
     <div class="waveFeedback">
     <div class="msg" id="firstWaveResult" role="status"></div>
     <button type="button" class="atlas-entry" id="atlasWaveResult" hidden><span id="atlasWaveText"></span><span aria-hidden="true">›</span></button>

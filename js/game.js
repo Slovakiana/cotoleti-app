@@ -135,7 +135,7 @@ function gestureStop(){
   document.body.classList.remove("gestureOn");
   const b=$("b-gesture");if(b)b.textContent="📱 Zamávaj mobilom";
 }
-{const acts=document.querySelector("#hero .acts");if(acts&&!$("b-gesture")){const b=document.createElement("button");b.type="button";b.id="b-gesture";b.className="gestureBtn";b.textContent="📱 Zamávaj mobilom";b.onclick=gestureArm;acts.after(b)}}
+{const acts=$("waveDock");if(acts&&!$("b-gesture")){const b=document.createElement("button");b.type="button";b.id="b-gesture";b.className="gestureBtn";b.textContent="📱 Zamávaj mobilom";b.onclick=gestureArm;acts.after(b)}}
 
 /* ---------- 3b Hádaj typ pred odhalením ---------- */
 function cardGuessOptions(k){
@@ -415,16 +415,18 @@ function tomorrowShow(){
   if(!day||!LS.get("ctl_onb",0)||!LS.get("ctl_first",0)||LS.get("ctl_tomorrowSeen","")===today||S.view!=="now"){$("tomorrowCard")?.remove();return}
   let c=$("tomorrowCard");
   if(!c){
-    const anchor=document.querySelector("#hero .acts");if(!anchor)return;
-    c=document.createElement("section");c.id="tomorrowCard";c.className="card glass tomorrowCard";c.setAttribute("aria-labelledby","tomorrowT");anchor.after(c);
+    const dock=$("waveDock");if(!dock)return;
+    c=document.createElement("section");c.id="tomorrowCard";c.className="tomorrowCard";c.setAttribute("aria-labelledby","tomorrowT");dock.append(c);
   }
   if(c.dataset.day===String(day))return;
   c.dataset.day=String(day);
-  c.innerHTML='<button type="button" class="fbClose" data-tomorrow-x aria-label="Zavrieť tip na návrat">×</button>'+
-    (day===1?'<h2 id="tomorrowT">🌅 Zajtra: dvojnásobné míle</h2><p>Vráť sa zajtra na Oblohu a zamávaj ďalšiemu lietadlu. Za body získané počas druhého dňa dostaneš dvojnásobok míľ.</p>'
-      :'<h2 id="tomorrowT">👋 Vitaj späť! Dnes získavaš 2× míle</h2><p>Pozri sa, čo je nad tebou, a zamávaj. Míle z dnes získaných bodov sa zdvojnásobia automaticky.</p><button type="button" class="btn pri" data-tomorrow-radar>Späť na radar</button>');
+  c.innerHTML=(day===1?
+    '<h2 id="tomorrowT">Zajtra: 2× míle za získané body</h2>':
+    '<h2 id="tomorrowT">Dnes: 2× míle za získané body</h2><button type="button" class="linkBtn" data-tomorrow-radar>Späť na radar</button>')+
+    '<button type="button" class="linkBtn" data-tomorrow-x aria-label="Zavrieť tip na návrat">×</button>';
   c.querySelector("[data-tomorrow-x]").onclick=()=>{
-    LS.set("ctl_tomorrowSeen",dayKey());c.remove();$("top")?.querySelector("button")?.focus({preventScroll:true});
+    LS.set("ctl_tomorrowSeen",dayKey());c.remove();
+    const wave=$("b-wave");(wave&&!wave.disabled&&wave.getClientRects().length?wave:$("statusPill"))?.focus({preventScroll:true});
   };
   const radar=c.querySelector("[data-tomorrow-radar]");if(radar)radar.onclick=returnToRadar;
 }
