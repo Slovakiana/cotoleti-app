@@ -78,6 +78,7 @@ function renderAtlasRank() {
   renderAtlasRows("atlasPodium", top.slice(0, 3));
   renderAtlasRows("atlasNearby", board.nearby || []);
   renderAtlasRows("atlasRest", top.slice(3));
+  useMark("national_atlas");
 }
 
 function refreshAtlasRank(force = false) {

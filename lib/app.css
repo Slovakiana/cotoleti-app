@@ -644,6 +644,7 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 .cardAircraft dd{margin:4px 0 0;font-weight:700}
 .cardDetails>summary{cursor:pointer;min-height:44px;padding:12px 0;text-align:center}
 .firstWaveHint{margin:8px 0 0;font-size:calc(13px*var(--fs,1));line-height:1.4;color:var(--mut2)}
+.firstWaveHint[data-intro="true"]{margin:8px 0;padding:8px 10px;border-inline-start:3px solid var(--c-action);background:var(--z-surface);border-radius:8px;color:var(--c-text)}
 .firstWaveAction{min-height:44px;margin-top:4px}
 .weeklyMission h2{font-size:calc(18px*var(--fs,1));margin:0 0 6px}
 .weeklyMission .compPulseDetail{margin:6px 0 0}
@@ -789,7 +790,7 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 .ritualLine{margin:6px 0 0;display:grid;gap:4px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
 .ritualLine[hidden]{display:none}
 body.ui2 #hero>.ritualLine{order:3}
-body.fewPlayers #compPulse,body.fewPlayers #krajeCard,body.fewPlayers #hero>#atlasQuick,body.fewPlayers #atlasCollection{display:none}
+body.fewPlayers #compPulse,body.fewPlayers #community #krajeCard,body.fewPlayers #hero>#atlasQuick,body.fewPlayers #atlasCollection{display:none}
 body.kidWeek #top #streakChip{display:none}
 #goldChip.goldOn{border-color:var(--c-gold);background:rgba(255,207,79,.16);color:var(--c-gold-soft);font-weight:800}
 .soonBtn{margin:10px 0 0;min-height:48px;padding:10px 16px;border-radius:99px;background:var(--c-action);color:var(--c-on-action);font-weight:800;font-size:calc(15px*var(--fs,1));border:0}

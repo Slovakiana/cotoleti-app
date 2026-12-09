@@ -604,7 +604,7 @@ try{for(const [o,nw] of Object.entries(T_ALIAS)){const v=COL.types&&COL.types[o]
 try{if(!COL.v7){const tg=new Set(Object.values(T_ALIAS)),cnt={};for(const c of Object.values(COL.cx||{})){const ty=T_ALIAS[c&&c.ty]||(c&&c.ty);if(ty)cnt[ty]=(cnt[ty]||0)+1}
   for(const ty of tg){const v=COL.types&&COL.types[ty];if(v&&cnt[ty]&&v.n>cnt[ty])v.n=cnt[ty]}COL.v7=1;LS.set("ctl_col",COL)}}catch(e){}
 // iná karta/okno zmenilo zbierku -> načítaj, nech sa navzájom neprepisujú
-addEventListener("storage",e=>{if(e.key==="ctl_col"&&e.newValue){try{const v=JSON.parse(e.newValue);for(const k of ["hex","types","pts","ach","n","om","cx","albums","mi","ed","lvlB","lvlFloor","lvlSeen"])if(k in v)COL[k]=v[k];if(S.view==="col"&&typeof renderCol==="function")renderCol();if(S.view==="journal"&&typeof renderJournal==="function")renderJournal()}catch(x){}}});
+addEventListener("storage",e=>{if(e.key==="ctl_col"&&e.newValue){try{const v=JSON.parse(e.newValue);for(const k of ["hex","types","pts","ach","n","om","cx","albums","mi","ed","lvlB","lvlFloor","lvlSeen","firstVerified"])if(k in v)COL[k]=v[k];if(S.view==="col"&&typeof renderCol==="function")renderCol();if(S.view==="journal"&&typeof renderJournal==="function")renderJournal()}catch(x){}}});
 const ACH=[
   {id:"first",i:"🐣",n:"Prvé stretnutie",h:"Zamávaj prvému lietadlu (aspoň 10° nad obzorom)",c:()=>COL.n>=1,pr:()=>[COL.n,1]},
   {id:"ten",i:"🔟",n:"Desiatka",h:"Zamávaj 10 lietadlám",c:()=>COL.n>=10,pr:()=>[COL.n,10]},

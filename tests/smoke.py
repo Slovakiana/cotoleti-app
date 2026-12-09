@@ -3,6 +3,7 @@
 # a zlyhá pri akejkoľvek chybe JavaScriptu. Spúšťa sa v GitHub Actions pri každom pushi.
 import json, subprocess, sys, time, os
 from playwright.sync_api import sync_playwright
+from league_dialog import league_dialog_regression
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -615,12 +616,14 @@ def main():
             pg.goto("http://localhost:8799/index.html")
             pg.wait_for_timeout(2500)
             pg.evaluate("""() => {
-                const live = {el: 30};
+                const live = {hex: "f10001", el: 30};
+                const low = {hex: "f10002", el: 7, dist: 11000};
+                const near = {hex: "f10003", el: 5, dist: 10000};
                 const before = {...S};
                 try {
                     S.pos = null;
                     if (firstWaveNext(live)[1] !== "Vybrať polohu") throw Error("Chýba voľba polohy");
-                    Object.assign(S, {pos: {lat: 48.15, lon: 17.11}, loaded: true, lastKnown: false, failN: 0});
+                    Object.assign(S, {pos: {lat: 48.15, lon: 17.11}, loaded: true, lastKnown: false, failN: 0, list: []});
                     // v159: okruh radaru je pevný (46 km), prázdna obloha už neponúka „Hľadať ďalej“
                     if (firstWaveNext(null)[1] !== undefined) throw Error("Prázdna obloha nemá ponúkať väčší okruh");
                     S.farRaw = [{hex: "far001"}];
@@ -630,11 +633,20 @@ def main():
                     if (firstWaveNext(live)[1] !== "Použiť GPS") throw Error("Chýba prechod na GPS");
                     S.manual = false;
                     if (!firstWaveNext(live)[0].includes("Mávni")) throw Error("Chýba pokyn na mávnutie");
+                    if (!firstWaveNext(low)[0].includes("ešte nízko")) throw Error("Chýba vysvetlenie nízkej výšky");
+                    if (firstWaveTarget([low, {...live, emg: true}, {...live, fade: .9}, {...live, santa: true}, near]) !== near)
+                        throw Error("Blízke vhodné lietadlo sa má uprednostniť pred nízkymi, núdzovými a starými cieľmi");
+                    S.list = [low, near];
+                    if (firstWaveNext(low)[1] !== "Vybrať vhodné lietadlo") throw Error("Chýba skratka na vhodný let");
+                    renderFirstWaveGuide(low);
+                    if ($("firstWaveAction").hidden || $("firstWaveHint").dataset.intro !== "true")
+                        throw Error("Prvé mávnutie nemá viditeľný návod");
+                    S.list = [];
                     reportFirstWave({ver: 0, why: "nízko nad obzorom"});
                     if (!$("firstWaveResult").textContent.includes("nízko nad obzorom")) throw Error("Chýba dôvod");
                     S.top = live;
                     reportFirstWave({ver: 1});
-                    if (!$("firstWaveHint").hidden || !$("firstWaveResult").textContent.includes("overené")) throw Error("Chýba potvrdenie");
+                    if (!COL.firstVerified || !$("firstWaveHint").hidden || !$("firstWaveResult").textContent.includes("overené")) throw Error("Chýba zapamätané potvrdenie");
                     renderFirstWaveGuide(null);
                     if ($("firstWaveHint").hidden || !$("firstWaveHint").textContent.includes("Zatiaľ tu nie je"))
                         throw Error("Po úlovku chýba správa o prázdnej oblohe");
@@ -1386,6 +1398,7 @@ def main():
             home_regressions(b, errs)
             kid_onboarding_regressions(b)
             collection_regressions(b, errs)
+            league_dialog_regression(b, stub, errs)
             background_regressions(b, errs)
             b.close()
     finally:

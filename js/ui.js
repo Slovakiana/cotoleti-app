@@ -574,33 +574,60 @@ function renderCol(){
 }
 
 /* ============ hlavná slučka ============ */
-const firstWaveGuide = !Object.values(COL.types).some(card=>card.ver);
-let firstWaveVerified = false;
+function firstWaveComplete(){
+  return !!COL.firstVerified||Object.values(COL.types).some(card=>card.ver);
+}
 
-function firstWaveNext(a){
+function markFirstWaveVerified(){
+  if(!COL.firstVerified){COL.firstVerified=1;LS.set("ctl_col",COL)}
+}
+
+function firstWaveEligible(a){return !!a&&!a.emg&&!a.santa&&!(a.fade<1)&&waveEl(a)}
+
+function firstWaveTarget(list){
+  // Ak je na výber, ponúkni najprv stroj, ktorému dnes hráč ešte nemával.
+  const candidates=list.filter(firstWaveEligible);
+  const day=dayKey();
+  return candidates.find(a=>!SOC.waved[day+a.hex])||candidates[0]||null;
+}
+function selectFirstWaveTarget(){
+  // Od prekreslenia sa obloha mohla zmeniť. Over aktuálny cieľ znova.
+  if(firstWaveComplete()||!S.pos||S.manual||!S.loaded||S.failN||skyStale()||!navigator.onLine||SOC.inflight)return;
+  const target=firstWaveTarget(S.list);
+  if(!target){renderFirstWaveGuide(S.top);return}
+  skySelect(target.hex,false);
+  if(!$("b-wave").disabled)$("b-wave").focus({preventScroll:true});
+}
+
+function firstWaveNext(a,intro=!firstWaveComplete()){
   if(!S.pos)return ["Povoľ polohu alebo vyber mesto, aby sa ti zobrazil radar.", "Vybrať polohu", ()=>$("statusPill").click()];
   if(!navigator.onLine)return ["Si bez internetu. Po pripojení obnov radar."];
   if(skyStale())return ["Zobrazuje sa posledná známa obloha. Na mávnutie treba živé údaje.", "Obnoviť radar", ()=>fetchPlanes(true)];
   if(S.failN)return ["Dáta o letoch sú dočasne nedostupné.", "Obnoviť radar", ()=>fetchPlanes(true)];
+  if(S.manual)return ["Radar funguje aj nad vybraným mestom. Na overenie mávnutia treba GPS.", "Použiť GPS", ()=>$("placeGps").click()];
   if(!S.loaded)return ["Načítavam živú oblohu…"];
-  if(S.manual)return ["Prezeráš oblohu nad vybraným mestom. Mávnutie bez GPS sa neoverí.", "Použiť GPS", ()=>$("placeGps").click()];
-  if(!a||a.emg||a.santa||!waveEl(a)){
+  if(a?.santa)return []; // Santa má vlastný návod a pravidlá.
+  if(!firstWaveEligible(a)){
+    if(intro&&firstWaveTarget(S.list))return [a&&!a.emg&&a.el!=null&&a.el>=0?"Toto lietadlo je ešte nízko. Inému už môžeš zamávať.":"Na radare je vhodné lietadlo na mávnutie.", "Vybrať vhodné lietadlo", selectFirstWaveTarget];
+    if(intro&&a&&!a.emg&&a.el!=null&&a.el>=0&&!waveEl(a))return ["Toto lietadlo je ešte nízko. Počkaj, kým bude vyššie, alebo vyber iné na radare."];
     const message="Zatiaľ tu nie je lietadlo vhodné na mávnutie.";
     return [S.farRaw?.length?message+" Siluety okolo radaru ukazujú, čo sa blíži.":message];
   }
-  return ["Ťukni na „Mávni“. Počkaj, kým server overí stretnutie."];
+  return intro?["Toto lietadlo je vhodné na prvé mávnutie. Ťukni na „Mávni“ a počkaj na overenie."]:[];
 }
 
 function renderFirstWaveGuide(a){
   const hint=$("firstWaveHint"),button=$("firstWaveAction");
+  const intro=!firstWaveComplete();
   const needsAction=S.manual||skyStale()||S.failN||!S.pos||!navigator.onLine;
-  const [text,label,action]=(!firstWaveGuide||firstWaveVerified)&&a&&!needsAction&&S.loaded?[]:firstWaveNext(a);
+  const [text,label,action]=!intro&&a&&!needsAction&&S.loaded?[]:firstWaveNext(a,intro);
   const hasPrimary=!!label&&(S.manual||skyStale()||S.failN);
   $("b-wave").hidden=hasPrimary;
   $("b-ar").hidden=hasPrimary;
   $("b-reactions").hidden=hasPrimary||!a;
   if(hint.textContent!==(text||""))hint.textContent=text||"";
   hint.hidden=!text;
+  if(hint.dataset.intro!==String(intro))hint.dataset.intro=String(intro);
   if(button.textContent!==(label||"")){button.textContent=label||"";button.onclick=action||null}
   const existingLocationChoice=!S.pos&&($("heroCities")||$("posBtns").style.display==="flex");
   button.hidden=!label||!!existingLocationChoice;
@@ -609,7 +636,7 @@ function renderFirstWaveGuide(a){
 }
 
 function showFirstWaveResult(text, verified=false){
-  if(verified)firstWaveVerified=true;
+  if(verified)markFirstWaveVerified();
   $("firstWaveResult").textContent=text;
   if(verified)renderFirstWaveGuide(S.top);
 }
@@ -630,6 +657,11 @@ function tick(fresh){
   if(S.pick){best=S.list.find(a=>a.hex===S.pick)||null;if(!best)S.pick=null}
   if(!best){best=S.list.find(a=>a.el!=null&&!(a.fade<1))||S.list.find(a=>!(a.fade<1))||null;
     if(best&&S.top){const cur=S.list.find(a=>a.hex===S.top.hex);if(cur&&cur.el!=null&&best.el-cur.el<2)best=cur}}
+  // Pri prvom mávnutí nenechaj hysteréziu držať nevyhovujúci hlavný let.
+  // Ručný výber, špeciálne prelety a pravidlá samotného mávnutia nemeníme.
+  if(!S.pick&&!best?.santa&&!firstWaveComplete()&&S.pos&&!S.manual&&S.loaded&&!S.failN&&!skyStale()&&navigator.onLine&&!SOC.inflight&&!firstWaveEligible(best)){
+    best=firstWaveTarget(S.list)||best;
+  }
   const changed=(best&&best.hex)!==(S.top&&S.top.hex);
   S.top=best;
   if(changed&&typeof setWavePicker==="function")setWavePicker(false);
@@ -1069,7 +1101,7 @@ function ev(step){
 function betaStep(step){if(step==="verified")ev("verified")}
 // Anonymné počítadlá používania: každá funkcia najviac raz za zariadenie a deň; server ukladá len denné súčty
 // (bez ID hráča, IP adresy a polohy). Denný „active“ nesie aj typ zariadenia, spôsob spustenia a verziu appky.
-const USE_OK=new Set(["active","v_now","v_journal","v_col","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare"]);
+const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare"]);
 function useMark(k){
   try{
     if(ROBOT||!USE_OK.has(k))return;
