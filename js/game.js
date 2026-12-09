@@ -135,7 +135,7 @@ function gestureStop(){
   document.body.classList.remove("gestureOn");
   const b=$("b-gesture");if(b)b.textContent="📱 Zamávaj mobilom";
 }
-{const acts=document.querySelector("#hero .acts");if(acts&&!$("b-gesture")){const b=document.createElement("button");b.type="button";b.id="b-gesture";b.className="gestureBtn";b.textContent="📱 Zamávaj mobilom";b.onclick=gestureArm;acts.after(b)}}
+{const acts=$("waveDock");if(acts&&!$("b-gesture")){const b=document.createElement("button");b.type="button";b.id="b-gesture";b.className="gestureBtn";b.textContent="📱 Zamávaj mobilom";b.onclick=gestureArm;acts.after(b)}}
 
 /* ---------- 3b Hádaj typ pred odhalením ---------- */
 function cardGuessOptions(k){
@@ -397,31 +397,43 @@ function newbieApply(){
 }
 newbieApply();HOOKS.caught.push(()=>setTimeout(newbieApply,300));HOOKS.view.push(()=>newbieApply());
 
-// „Zajtra ťa čaká…“ – v prvý deň po prvej kartičke krátka karta s dôvodmi prísť zajtra
-function tomorrowReasons(){
-  const out=[],now=new Date(),m=now.getMonth()+1,d=now.getDate();
-  if(m===12&&d<24)out.push(["🕯️",`Ďalšie okienko adventného kalendára (${d+1}. 12.)`]);
-  out.push(["🔥","Druhý deň v rade – začne sa tvoja séria"]);
-  const today=dayKey(),miss=new Set((S.list||[]).filter(a=>a.type&&!(COL.types[a.type]&&COL.types[a.type].n)).map(a=>a.type));
-  if(miss.size)out.push(["🃏",`Dnes nad tebou letelo ${miss.size} ${pl(miss.size,"lietadlo","lietadlá","lietadiel")}, ktoré ešte nemáš v zbierke`]);
-  try{const sm=seenMissing()[0];if(sm&&["r","e","l"].includes(typeTier(sm)))out.unshift(["💎",`Nad tebou letel(a) ${catGuess(sm).name} – zajtra máš ďalšiu šancu`])}catch(e){}
-  out.unshift(["✈️","Zajtra sú všetky míle dvojnásobné"]);
-  try{const q=typeof tomorrowIds==="function"&&DAILY_POOL.find(x=>x.id===tomorrowIds()[0]);if(q)out.push([q.i,"Zajtrajšia výzva: "+q.n])}catch(e){}
-  return out.slice(0,4);
+// Jeden existujúci panel: prvý deň vysvetlí dôvod vrátiť sa, druhý deň vedie k radaru.
+function returnCardDay(day,caught){
+  return day===1&&caught?1:day===2?2:0;
+}
+function returnToRadar(){
+  // Nežiada polohu ani nespúšťa mávnutie: len privedie hráča k existujúcemu ovládaniu.
+  const wave=$("b-wave"),stage=$("stage"),ready=wave&&!wave.disabled&&!wave.hidden;
+  const target=ready?wave:stage;
+  if(!target)return;
+  if(target===stage)stage.tabIndex=-1;
+  target.scrollIntoView({block:"center",behavior:RM()?"auto":"smooth"});
+  target.focus({preventScroll:true});
 }
 function tomorrowShow(){
-  const first=LS.get("ctl_first",0);
-  if(!first||SKD.format(new Date(first))!==dayKey()||!COL.n||LS.get("ctl_tomorrowSeen","")===dayKey()||S.view!=="now"){$("tomorrowCard")?.remove();return}
+  const today=dayKey(),day=returnCardDay(playDay(),COL.n);
+  if(!day||!LS.get("ctl_onb",0)||!LS.get("ctl_first",0)||LS.get("ctl_tomorrowSeen","")===today||S.view!=="now"){$("tomorrowCard")?.remove();return}
   let c=$("tomorrowCard");
-  if(!c){c=document.createElement("section");c.id="tomorrowCard";c.className="card glass tomorrowCard";c.setAttribute("aria-labelledby","tomorrowT");document.querySelector("#v-now .chips")?.after(c)}
-  c.innerHTML=`<button type="button" class="fbClose" data-tomorrow-x aria-label="Zavrieť">×</button><h2 id="tomorrowT">🌅 Zajtra ťa čaká</h2><ul>${tomorrowReasons().map(([i,t])=>`<li><span aria-hidden="true">${i}</span> ${gameEsc(t)}</li>`).join("")}</ul>`+(typeof PUSH!=="undefined"&&!PUSH.on&&!KID()?`<button type="button" class="btn" data-tomorrow-push>🔔 Pripomeň mi zajtra</button>`:"");
+  if(!c){
+    const dock=$("waveDock");if(!dock)return;
+    c=document.createElement("section");c.id="tomorrowCard";c.className="tomorrowCard";c.setAttribute("aria-labelledby","tomorrowT");dock.append(c);
+  }
+  if(c.dataset.day===String(day))return;
+  c.dataset.day=String(day);
+  c.innerHTML=(day===1?
+    '<h2 id="tomorrowT">Zajtra: 2× míle za získané body</h2>':
+    '<h2 id="tomorrowT">Dnes: 2× míle za získané body</h2><button type="button" class="linkBtn" data-tomorrow-radar>Späť na radar</button>')+
+    '<button type="button" class="linkBtn" data-tomorrow-x aria-label="Zavrieť tip na návrat">×</button>';
+  c.querySelector("[data-tomorrow-x]").onclick=()=>{
+    LS.set("ctl_tomorrowSeen",dayKey());c.remove();
+    const wave=$("b-wave");(wave&&!wave.disabled&&wave.getClientRects().length?wave:$("statusPill"))?.focus({preventScroll:true});
+  };
+  const radar=c.querySelector("[data-tomorrow-radar]");if(radar)radar.onclick=returnToRadar;
 }
-document.addEventListener("click",e=>{if(e.target.closest("[data-tomorrow-x]")){LS.set("ctl_tomorrowSeen",dayKey());$("tomorrowCard")?.remove()}
-  if(e.target.closest("[data-tomorrow-push]")){LS.set("ctl_tomorrowSeen",dayKey());$("tomorrowCard")?.remove();pushAccept()}});
-// 2. deň: privítanie späť s dvojnásobnými míľami
-setTimeout(()=>{try{if(playDay()!==2||LS.get("ctl_day2","")===dayKey()||!COL.n)return;LS.set("ctl_day2",dayKey());const sm=seenMissing()[0];
-  toast("👋 Vitaj späť!","Dnes máš všetky míle dvojnásobné"+(sm?" · hľadaj "+catGuess(sm).name:""),"#ffcf4f")}catch(e){}},4000);
-HOOKS.caught.push(()=>setTimeout(tomorrowShow,6000));HOOKS.view.push(v=>{if(v==="now")setTimeout(tomorrowShow,400)});setTimeout(tomorrowShow,5000);
+HOOKS.caught.push(()=>setTimeout(tomorrowShow,2500));
+HOOKS.view.push(tomorrowShow);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tomorrowShow()});
+setTimeout(tomorrowShow,1000);
 
 /* ---------- 9 Moje lietadlá (v162): zbierka konkrétnych lietadiel – každé má vlastnú registráciu ---------- */
 // zdroj: stretnutia COL.cx (jedno na lietadlo podľa transpondéra) – typ, aerolinka, registrácia, čas

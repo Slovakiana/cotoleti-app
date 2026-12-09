@@ -574,6 +574,12 @@ function renderCol(){
 }
 
 /* ============ hlavná slučka ============ */
+// Výsledok mávnutia nech ostane nad skutočnou výškou prilepených akcií aj pri väčšom písme.
+if(typeof ResizeObserver==="function"&&$("waveDock")){
+  const dock=$("waveDock"),hero=$("hero");
+  new ResizeObserver(()=>hero.style.setProperty("--wave-dock-h",Math.ceil(dock.getBoundingClientRect().height)+"px")).observe(dock);
+}
+
 function firstWaveComplete(){
   return !!COL.firstVerified||Object.values(COL.types).some(card=>card.ver);
 }
@@ -613,7 +619,7 @@ function firstWaveNext(a,intro=!firstWaveComplete()){
     const message="Zatiaľ tu nie je lietadlo vhodné na mávnutie.";
     return [S.farRaw?.length?message+" Siluety okolo radaru ukazujú, čo sa blíži.":message];
   }
-  return intro?["Toto lietadlo je vhodné na prvé mávnutie. Ťukni na „Mávni“ a počkaj na overenie."]:[];
+  return intro?["Toto lietadlo je v dosahu. Ťukni na „Mávni“."]:[];
 }
 
 function renderFirstWaveGuide(a){
