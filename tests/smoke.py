@@ -7,6 +7,7 @@ from league_dialog import league_dialog_regression
 from return_card import return_card_regression
 from player_journey import player_journey_regression
 from journal_journey import journal_journey_regression
+from radar_journey_v180 import radar_v180_regression
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -611,6 +612,10 @@ def main():
     try:
         with sync_playwright() as p:
             b = getattr(p, os.environ.get("BROWSER", "chromium")).launch(**({"executable_path": os.environ["TEST_BROWSER_EXECUTABLE"]} if os.environ.get("TEST_BROWSER_EXECUTABLE") else {}))  # QA-02: v CI aj WebKit (jadro Safari na iPhone)
+            if os.environ.get("RADAR_V180_ONLY") == "1":
+                radar_v180_regression(b, stub, errs)
+                assert not errs, errs
+                return
             if os.environ.get("JOURNAL_JOURNEY_ONLY") == "1":
                 journal_journey_regression(b, stub, errs)
                 assert not errs, errs
@@ -618,6 +623,7 @@ def main():
             if os.environ.get("PLAYER_JOURNEY_ONLY") == "1":
                 player_journey_regression(b, stub, errs)
                 journal_journey_regression(b, stub, errs)
+                radar_v180_regression(b, stub, errs)
                 league_dialog_regression(b, stub, errs)
                 return_card_regression(b, stub, errs)
                 assert not errs, errs
@@ -635,13 +641,14 @@ def main():
                 const live = {hex: "f10001", el: 30};
                 const low = {hex: "f10002", el: 7, dist: 11000};
                 const near = {hex: "f10003", el: 5, dist: 10000};
-                const before = {...S};
+                const before = {...S}, beforeGps=gpsSampleTime;
                 try {
                     S.pos = null;
                     if (firstWaveNext(live)[1] !== "Vybrať miesto") throw Error("Chýba voľba polohy");
-                    Object.assign(S, {pos: {lat: 48.15, lon: 17.11}, loaded: true, lastKnown: false, failN: 0, list: []});
+                    Object.assign(S, {pos: {lat: 48.15, lon: 17.11}, loaded: true, rawT: Date.now(), gpsValid: true, lastKnown: false, failN: 0, list: []});
+                    gpsSampleTime=Date.now();
                     // v159: okruh radaru je pevný (46 km), prázdna obloha už neponúka „Hľadať ďalej“
-                    if (firstWaveNext(null)[1] !== undefined) throw Error("Prázdna obloha nemá ponúkať väčší okruh");
+                    if (firstWaveNext(null)[1] !== "Otvoriť Denník") throw Error("Prázdna obloha má ponúknuť užitočnú cestu bez zmeny okruhu");
                     S.farRaw = [{hex: "far001"}];
                     if (!firstWaveNext(null)[0].includes("Siluety okolo radaru")) throw Error("Chýba odkaz na lietadlá za obzorom");
                     S.farRaw = [];
@@ -667,7 +674,7 @@ def main():
                     if ($("firstWaveHint").hidden || !$("firstWaveHint").textContent.includes("Zatiaľ tu nie je"))
                         throw Error("Po úlovku chýba správa o prázdnej oblohe");
                 } finally {
-                    Object.assign(S, before);
+                    Object.assign(S, before);gpsSampleTime=beforeGps;
                 }
             }""")
             assert not pg.locator("#onbKid").is_checked()
@@ -1423,6 +1430,7 @@ def main():
             collection_regressions(b, errs)
             player_journey_regression(b, stub, errs)
             journal_journey_regression(b, stub, errs)
+            radar_v180_regression(b, stub, errs)
             league_dialog_regression(b, stub, errs)
             return_card_regression(b, stub, errs)
             background_regressions(b, errs)

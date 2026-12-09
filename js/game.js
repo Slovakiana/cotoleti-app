@@ -353,9 +353,9 @@ kidWeekApply();setInterval(kidWeekApply,60000);
 
 /* ---------- „Upozorni ma“: lietadlo, ktoré appka predpovedá nad hráčom (stav Ticho) ---------- */
 function soonPlane(){
-  if(!S.pos||!S.list||typeof approach!=="function")return null;
+  if(!S.pos||!S.list||typeof approach!=="function"||!navigator.onLine||S.failN||(typeof skyStale==="function"&&skyStale()))return null;
   let best=null;
-  for(const a of S.list){const p=approach(a);if(p&&p.t>90&&p.t<1500&&p.el!=null&&p.el>12&&(!best||p.t<best.p.t))best={a,p}}
+  for(const a of S.list){if(a.priv||a.mil||a.emg||a.santa||a.fade<1)continue;const p=approach(a);if(p&&p.t>90&&p.t<1500&&p.el!=null&&p.el>12&&(!best||p.t<best.p.t))best={a,p}}
   return best;
 }
 function soonRender(){

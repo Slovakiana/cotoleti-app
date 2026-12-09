@@ -302,8 +302,8 @@ function enrich(now){
     if(a.ground)continue;
     const age=now-(a.positionAt||S.rawT),valid=planeValidMs(a);
     let dt,fade=1,frozen=false;
-    if(age<=valid)dt=Math.max(0,age/1000);
-    else if(S.lastKnown){dt=0;frozen=true} // posledná známa obloha – lietadlo ostane tam, kde ho naposledy videli
+    if(S.lastKnown||(typeof navigator!=="undefined"&&!navigator.onLine)){dt=0;frozen=true}
+    else if(age<=valid)dt=Math.max(0,age/1000); // posledná známa obloha – lietadlo ostane tam, kde ho naposledy videli
     else if(age<=valid+RADAR_FADE){dt=valid/1000;fade=Math.max(0,1-(age-valid)/RADAR_FADE)}
     else continue;
     let {lat,lon,alt,trk}=deadReckon(a,dt);
@@ -719,9 +719,9 @@ function collectionAlbums(){
 }
 const UNKNOWN_TYPE_WAVE="Mávnutie uložené · typ lietadla sa nepodarilo určiť.";
 const missingTypeCatch=hex=>COL.cx?.[hex]?.ty==="?";
-function tryCatch(a){
+function tryCatch(a,serverVerified=false){
   const upgrading=!!(a.type&&missingTypeCatch(a.hex));
-  if(!waveEl(a)||(COL.hex[a.hex]&&!upgrading))return false;
+  if((!serverVerified&&!waveEl(a))||(COL.hex[a.hex]&&!upgrading))return false;
   const r=rarity(a),ty=a.type||"?",newType=!(COL.types[ty]&&COL.types[ty].n)&&ty!=="?",pts=RAR[r].p*(newType?2:1);
   const at=upgrading?COL.cx[a.hex].t:Date.now();
   if(upgrading){
@@ -734,7 +734,7 @@ function tryCatch(a){
   const v=COL.types[ty];v.r=typeTier(ty);
   // 🧾 pamäť úlovku: kde, kto, kam – pre albumy (aerolinky, krajiny, OM-) a „Prvá: nad Petržalkou“
   try{const rt=catchRoute(a);COL.cx=COL.cx||{};
-    const c=upgrading?{...COL.cx[a.hex],ty}:{t:at,ty,...catchAirline(a,rt),call:a.priv?"":String(a.call||"").slice(0,10),...journalRouteFields(rt),reg:a.priv?"":(a.reg||""),town:S.pos&&typeof townOf==="function"?townOf(S.pos):"",alt:a.alt!=null?Math.round(a.alt):null,el:Math.round(a.el),spd:a.spd!=null?Math.round(a.spd):null,mil:a.mil?1:0};
+    const c=upgrading?{...COL.cx[a.hex],ty}:{t:at,ty,...catchAirline(a,rt),call:a.priv?"":String(a.call||"").slice(0,10),...journalRouteFields(rt),reg:a.priv?"":(a.reg||""),town:S.pos&&typeof townOf==="function"?townOf(S.pos):"",alt:a.alt!=null?Math.round(a.alt):null,el:Number.isFinite(a.el)?Math.round(a.el):null,spd:a.spd!=null?Math.round(a.spd):null,mil:a.mil?1:0};
     const discoveries=rememberAlbumCatch(c,collectionAlbums(),!upgrading);
     if(typeof WB!=="undefined"&&WB)WB.albums=discoveries;
     COL.cx[a.hex]=c;if(!v.fp)v.fp=c;
