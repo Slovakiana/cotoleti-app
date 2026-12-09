@@ -1059,7 +1059,7 @@ setInterval(()=>{if(!document.hidden)nightApply()},60000);setTimeout(nightApply,
 const openFriends=()=>{if(/tim=|vyzva=/.test(location.hash))$("friendsBox").open=true};
 openFriends();addEventListener("hashchange",openFriends);
 
-/* Voliteľná produktová analytika je vypnutá. */
+/* A/B meranie je vypnuté; povolené udalosti sa ukladajú ako denné súčty. */
 // PM-02: anonymný lievik – každý krok raz za zariadenie, server ráta len súčty za deň (žiadne ID, žiadna poloha)
 const EV_OK=new Set(["open","onboard","gps_ok","gps_deny","manual","wave1","catch1","catch5","day2","day7","install","push_ok","share","ref_join","verified"]);
 function ev(step){
