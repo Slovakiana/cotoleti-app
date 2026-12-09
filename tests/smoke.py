@@ -1399,7 +1399,6 @@ def main():
             assert "Vetronár" not in export["text"] and "Pozri hore." in export["text"]
             brand_page.evaluate("""() => { LS.set("ctl_kid",true); kidApply(); }""")
             assert brand_page.locator("#spotterOpen").is_hidden()
-            brand_page.locator("#profileProgress > summary").click()
             assert brand_page.locator("#spotterIdentityName").inner_text() == "Môj profil"
             brand_ctx.close()
             print("✓ značka pri vstupe, profilová kartička, predvolené súkromie, PNG a detský režim")
