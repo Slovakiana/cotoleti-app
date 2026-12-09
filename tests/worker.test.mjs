@@ -624,6 +624,48 @@ await t("neúspešný cron sa odlíši od posledného úspechu a scheduled odmie
   await assert.rejects(work,/cron HTTP 503/);
 });
 
+await t("dashboard: aktivácia má rovnaký menovateľ a ráta len overené mávnutia do 24 h", () => {
+  const now=Date.parse("2030-12-09T12:00:00Z"), H=3600000;
+  const ids = [["dash-verified",48],["dash-offline",50],["dash-at24",52],["dash-too-new",10],["dash-too-old",169]];
+  const ins=db.prepare("INSERT INTO ids(id,t,iph) VALUES(?,?,?)");
+  const check=db.prepare("INSERT INTO wavewhy(id,t,ok) VALUES(?,?,?)");
+  db.exec("SAVEPOINT dashboard_activation");
+  try{
+    for(const [id,h] of ids) ins.run(id,now-h*H,"");
+    check.run("dash-verified",now-47*H,1);
+    check.run("dash-verified",now-46*H,1);
+    check.run("dash-offline",now-49*H,0);
+    check.run("dash-at24",now-28*H,1);
+    check.run("dash-too-new",now-9*H,1);
+    check.run("dash-too-old",now-167*H,1);
+    assert.deepEqual(sky.adminReport(now,7).metrics.activation24,{completed:1,eligible:3,percent:33.3});
+  }finally{db.exec("ROLLBACK TO dashboard_activation; RELEASE dashboard_activation")}
+});
+await t("dashboard: neúplné a expirované okná návratnosti sa nerátajú; deň pri zmene času sedí", () => {
+  const now=Date.parse("2030-04-04T10:00:00Z");
+  const ins=db.prepare("INSERT INTO ids(id,t,iph) VALUES(?,?,?)");
+  const seen=db.prepare("INSERT INTO seen(day,id) VALUES(?,?)");
+  const reg=(id,date)=>ins.run(id,Date.parse(date),"");
+  db.exec("SAVEPOINT dashboard_retention");
+  try{
+    // 31. marca 2030 prechádza Bratislava na letný čas: deň má 23 h.
+    assert.equal(sky.dayStart("2030-04-01")-sky.dayStart("2030-03-31"),23*3600000);
+    reg("dash-late", "2030-03-31T21:59:59Z");
+    reg("dash-midnight", "2030-03-31T22:00:00Z");
+    reg("dash-yesterday", "2030-04-03T08:00:00Z");
+    reg("dash-old", "2030-03-01T10:00:00Z");
+    seen.run("2030-04-01","dash-late");
+    seen.run("2030-04-04","dash-yesterday"); // dnes ešte nie je uzavretý
+    assert.equal(sky.dayRow("2030-03-31",now).newPlayers,1);
+    assert.equal(sky.dayRow("2030-04-01",now).newPlayers,1);
+    const j=sky.adminReport(now,7), c=j.cohorts[0];
+    assert.deepEqual([c.size,c.d1Returned,c.d1Eligible,c.d1],[3,1,2,50]);
+    assert.deepEqual([c.d2_7Eligible,c.d2_7],[0,null]);
+    assert.equal(j.days[0].d1Back,null);
+    assert.deepEqual(j.metrics.returnNextDay,{completed:1,eligible:2,percent:50});
+  }finally{db.exec("ROLLBACK TO dashboard_retention; RELEASE dashboard_retention")}
+});
+
 await t("štatistiky len s kľúčom", async () => {
   assert.equal((await call("/api/stats")).s, 401);
   assert.equal((await call("/api/stats?key=tajne")).s, 401); // kľúč v adrese už neplatí
