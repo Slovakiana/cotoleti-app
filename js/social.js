@@ -110,7 +110,7 @@ async function socPoll(){
       const gk=dayKey()+SOC.data.goldMine;if(SOC.data.goldMine&&LS.get("ctl_goldWon","")!==gk&&typeof goldenWon==="function")goldenWon(null)}
     else if(r.status===429||r.status>=500)SOC.back=Math.min(8,(SOC.back||1)*2);
   }catch(e){SOC.back=Math.min(8,(SOC.back||1)*2)}
-  finally{SOC.busy=false}
+  finally{SOC.busy=false;if(!SOC.data&&leagueDialog.open&&LG!=="d"&&LG!=="f")renderLeague()}
 }
 function planeWaves(hex){
   const d=SOC.data&&SOC.data.planes&&SOC.data.planes[hex],l=SOC.local[hex];
@@ -180,8 +180,7 @@ function socRender(){
   if(D){
     const a=D.active||0,w=D.wavesToday||0;
     $("liveLine").innerHTML=(a?`🟢 ${nf(a)} ${ludia(a)} na Slovensku práve ${a===1?"pozerá":a<5?"pozerajú":"pozerá"} hore`:"🟢 Práve sa nikto nepozerá hore")+(w?` · 👋 ${nf(w)} dnes`:"");
-    const kr=(D.kraje||[]).filter(x=>x.n>0);
-    $("krajeCard").style.display=kr.length||D.allTime?"":"none";
+    leagueCardVisibility();
     const rec=D.record;
     $("recBox").innerHTML=rec&&rec.n?`<div class="recBar"><i style="width:${Math.min(100,w/rec.n*100)}%"></i></div><div class="recLine">${w>rec.n?"🏆 <b>NOVÝ NÁRODNÝ REKORD!</b>":"🏆 Denný rekord: "+nf(rec.n)+" ("+new Date(rec.day).toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})+") · do rekordu chýba "+nf(Math.max(0,rec.n-w+1))+" 👋"}</div><div class="recLine">Spolu sme už zamávali ${nf(D.allTime||0)}× 🇸🇰</div>`:(D.allTime?`<div class="recLine">Spolu sme už zamávali ${nf(D.allTime)}× 🇸🇰</div>`:"");
     if(rec&&rec.n&&w>rec.n&&LS.get("ctl_recCel","")!==dayKey()){LS.set("ctl_recCel",dayKey());toast("🇸🇰 NOVÝ NÁRODNÝ REKORD!","Dnes sme zamávali už "+nf(w)+"× – viac ako kedykoľvek predtým","#ffcf4f");confetti(90)}
@@ -226,20 +225,38 @@ function leagueData(key,tab,path,payload,state,save,lifetime,valid){
   const result=state();
   if(result?.retry>Date.now()){
     if(!result.j){
-      $("kraje").innerHTML='<p class="lookSub" role="status">Rebríček sa nepodarilo načítať.</p><button class="ghost" type="button" id="lgRetry">Skúsiť znova</button>';
-      $("lgRetry").onclick=()=>{save({...result,retry:0});renderLeague()};
+      leagueStatus("Rebríček sa nepodarilo načítať.",()=>{save({...result,retry:0});renderLeague()});
       return null;
     }
     $("lgNote").textContent="Posledné uložené poradie. Obnovenie zlyhalo.";
   }
-  if(!result?.j)$("kraje").innerHTML='<p class="lookSub" role="status">Načítavam…</p>';
+  if(!result?.j)leagueStatus("Načítavam poradie…");
   return result?.j||null;
 }
+function leagueStatus(text,retry){
+  const p=document.createElement("p");p.className="lookSub";p.setAttribute("role","status");p.textContent=text;
+  const list=$("kraje");list.replaceChildren(p);
+  if(retry){const button=document.createElement("button");button.type="button";button.id="lgRetry";button.className="ghost";button.textContent="Skúsiť znova";button.onclick=retry;list.append(button)}
+}
+function leagueReady(){
+  if(leagueDialog.open&&!leagueCounted){leagueCounted=true;if(typeof useMark==="function")useMark("league")}
+}
+function leagueCardVisibility(){
+  const k=$("krajeCard"),D=SOC.data;
+  k.style.display=$("leagueSlot").contains(k)||(D&&((D.kraje||[]).some(x=>x.n>0)||D.allTime))?"":"none";
+}
+function loadLeagueSky(){if(SOC.api&&navigator.onLine&&!SOC.data&&LG!=="d"&&LG!=="f")socPoll();renderLeague()}
 function renderLeague(){
-  const D=SOC.data;if(!D)return;let note="";
+  const D=SOC.data;let note="";
   const L=lgEff(),sub=$("lgSub");
   if(sub){sub.hidden=!LG_SUB_LABEL[LG];if(!sub.hidden)sub.querySelectorAll("button[data-sub]").forEach(b=>{const on=+b.dataset.sub===LG_SUB[LG];b.textContent=LG_SUB_LABEL[LG][+b.dataset.sub];b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))})}
   if($("lgNote"))$("lgNote").innerHTML="";if($("recBox"))$("recBox").style.display=L==="k"?"":"none";if($("lgHead"))$("lgHead").textContent=LG_HEAD[L]||LG_HEAD.k;if($("lgRules"))$("lgRules").textContent=LG_RULES[L]||LG_RULES.k;
+  if(!SOC.api){leagueStatus("Liga nie je v tomto režime dostupná.");return}
+  if(!D&&LG!=="d"&&LG!=="f"){
+    if(SOC.busy)leagueStatus("Načítavam poradie…");
+    else leagueStatus(navigator.onLine?"Rebríček sa nepodarilo načítať.":"Na zobrazenie rebríčka sa pripoj na internet.",loadLeagueSky);
+    return;
+  }
   const bar=(name,n,max,me,i,rep,position)=>`<div class="kr${me?" me":""}"><div class="nm">${i===0?"👑 ":""}${esc(String(name).split(" · ")[0])}${rep?`<button class="rep" data-rep="${esc(String(name).split(" · ")[0])}" aria-label="Nahlásiť nevhodný názov">🚩</button>`:""}${String(name).includes(" · ")?"<small>"+esc(String(name).split(" · ").slice(1).join(" · "))+"</small>":""}</div><div class="bar"><i style="width:${max?n/max*100:0}%"></i></div><div class="v">${nf(n,n%1?1:0)}</div></div>`;
   let rows=[];
   if(L==="k"||L==="w"){const me=krajOf(S.pos),all=((LG==="w"?D.krajeWeek:D.kraje)||[]).filter(x=>x.n>0&&x.k!=="XX");rows=all.slice(0,8).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2],x.n,x.k===me]);
@@ -248,7 +265,7 @@ function renderLeague(){
     const j=leagueData("division","d","/api/division",{},()=>SOC.dv,value=>SOC.dv=value,120e3,
       data=>data&&Object.hasOwn(data,"div"));
     if(!j)return;
-    if(!j.div){$("kraje").innerHTML=`<div class="lookSub" style="padding:8px 0">Tento týždeň ešte nemáš overené mávnutie. Zamávaj a zaradíme ťa do divízie s hráčmi, ktorí mávajú podobne ako ty 👋</div>`;return}
+    if(!j.div){$("kraje").innerHTML=`<div class="lookSub" style="padding:8px 0">Tento týždeň ešte nemáš overené mávnutie. Zamávaj a zaradíme ťa do divízie s hráčmi, ktorí mávajú podobne ako ty 👋</div>`;leagueReady();return}
     {const me=(j.rows||[]).findIndex(r=>r.me),up=me>0?j.rows[me-1].w-j.rows[me].w+1:0;
     note=`🏅 ${j.divs>1?`Divízia ${j.div} z ${j.divs} (1 = najlepšia)`:"Hráči tento týždeň"} · si <b>${j.rank}.</b> z ${j.of}${up?` · na ${j.rank-1}. miesto ti chýba ${up} 👋`:j.rank===1?" · vedieš 👑":""}${lgDelta("d",j.rank)}`}
     rows=(j.rows||[]).map(r=>[r.n,r.w,r.me,!r.me&&r.n!=="Spotter"]);
@@ -257,7 +274,7 @@ function renderLeague(){
     const j=leagueData("friends","f","/api/friends",{},()=>SOC.frw,value=>SOC.frw=value,120e3,
       data=>Array.isArray(data?.friends));
     if(!j)return;
-    if(!(j.friends||[]).length){$("kraje").innerHTML='<div class="lookSub" style="padding:8px 0">Zatiaľ nemáš kamarátov. Pošli niekomu výzvu – keď ju otvorí, budete súperiť každý týždeň 👯</div><button class="btn sec" id="lgInvite" style="width:100%;margin-top:6px">⚔️ Pozvi kamaráta</button>';$("lgInvite").onclick=()=>typeof sendDuel==="function"&&sendDuel();return}
+    if(!(j.friends||[]).length){$("kraje").innerHTML='<div class="lookSub" style="padding:8px 0">Zatiaľ nemáš kamarátov. Pošli niekomu výzvu – keď ju otvorí, budete súperiť každý týždeň 👯</div><button class="btn sec" id="lgInvite" style="width:100%;margin-top:6px">⚔️ Pozvi kamaráta</button>';$("lgInvite").onclick=()=>typeof sendDuel==="function"&&sendDuel();leagueReady();return}
     const FS=LS.get("ctl_famScore",{}),wkS=weekBounds().from;
     rows=[...j.friends.map(f=>[f.n+(FS[f.n]&&FS[f.n].wk===wkS?` · ⚔️ ${FS[f.n].w}:${FS[f.n].l}`:""),f.w|0,false,false]),["Ty",j.me|0,true]].sort((a,b)=>b[1]-a[1]);
     {const i=rows.findIndex(r=>r[2]),dl=Math.round((Date.parse(weekBounds().to)-Date.parse(dayKey()))/WEEK_DAY),end=dl===1?"týždeň končí dnes o polnoci":"týždeň končí o "+(dl-1)+" "+pl(dl-1,"deň","dni","dní");
@@ -268,6 +285,7 @@ function renderLeague(){
   const max=Math.max(1,...rows.map(r=>r[1]));
   if($("lgNote"))$("lgNote").insertAdjacentHTML("beforeend",($("lgNote").textContent&&note?" · ":"")+note);
   $("kraje").innerHTML=rows.length?rows.map((r,i)=>bar(r[0],r[1],max,r[2],i,r[3],r[4])).join(""):`<div class="lookSub" style="padding:8px 0">${LG==="f"?"Tento týždeň ešte nikto z vás nemával. Začni ty 👋":LG==="t"?"Tento týždeň zatiaľ žiadny tím nemával. Založ si tím v Hangári 👥":LG==="o"||LG==="w"?"Tento týždeň ešte nikto nemával. Začni ty 👋":LG==="p"?"Kraj sa ukáže, keď v ňom dnes mávajú aspoň 3 hráči. Pozvi kamarátov z kraja 👯":"Dnes ešte nikto nemával. Začni ty 👋"}</div>`;
+  leagueReady();
 }
 // 🏡 Adoptuj obec: fandi jednej obci (napr. rodnej) a sleduj, koľko sa v nej máva
 // ✋ skryté meno: hráč sa dozvie, prečo a môže požiadať o ľudskú kontrolu
@@ -323,21 +341,26 @@ $("repM").addEventListener("click",async e=>{
   }catch(e){toast("Nahlásenie sa nepodarilo","Skús znova alebo použi kontakt v pravidlách hry.")}
 
 });
-$("lgTabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;
-  LG=b.dataset.t;[...$("lgTabs").children].forEach(x=>x.classList.toggle("on",x===b));renderLeague();haptic(6)};
-// 🏅 v169: Liga z Hangára sa otvára v okne (ako Atlas), nie zrolovaním na koniec stránky
+function setLeagueTab(tab){
+  LG=tab;
+  for(const button of $("lgTabs").children){const on=button.dataset.t===tab;button.classList.toggle("on",on);button.setAttribute("aria-pressed",String(on))}
+  loadLeagueSky();
+}
+$("lgTabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;setLeagueTab(b.dataset.t);haptic(6)};
+// Inline League can be quiet during a small beta, but the explicit entry always shows the card.
 const leagueDialog=$("leagueDialog"),leagueHome=document.createComment("krajeCard");
+let leagueCounted=false;
 function openLeague(tab="d"){
-  const k=$("krajeCard");if(!k||!leagueDialog)return $("compPulseGo").click();
+  const k=$("krajeCard");
   if(!leagueHome.parentNode)k.before(leagueHome);
-  $("leagueSlot").append(k);k.style.display="";
-  LG=tab;[...$("lgTabs").children].forEach(x=>x.classList.toggle("on",x.dataset.t===tab));renderLeague();
-  if(!leagueDialog.open)leagueDialog.showModal();
+  $("leagueSlot").append(k);leagueCardVisibility();
+  if(!leagueDialog.open){leagueCounted=false;leagueDialog.showModal()}
+  setLeagueTab(tab);
 }
 $("goLeague").onclick=()=>openLeague("d");
 $("leagueClose").onclick=()=>leagueDialog.close();
-leagueDialog.addEventListener("close",()=>{const k=$("krajeCard");if(k&&leagueHome.parentNode)leagueHome.replaceWith(k)});
-$("compPulseGo").onclick=()=>{openCollectionSection("community");LG="d";[...$("lgTabs").children].forEach(x=>x.classList.toggle("on",x.dataset.t==="d"));$("krajeCard").style.display="";renderLeague();$("krajeCard").scrollIntoView({behavior:typeof RM==="function"&&RM()?"auto":"smooth",block:"start"});haptic(6)};
+leagueDialog.addEventListener("close",()=>{if(leagueDialog.open)return;const k=$("krajeCard");if(k&&leagueHome.parentNode){leagueHome.replaceWith(k);leagueCardVisibility()}});
+$("compPulseGo").onclick=()=>{openLeague("d");haptic(6)};
 $("lgSub").onclick=e=>{const b=e.target.closest("button[data-sub]");if(!b||!LG_SUB_LABEL[LG]||LG_SUB[LG]===+b.dataset.sub)return;LG_SUB[LG]=+b.dataset.sub;renderLeague();haptic(6)};
 // 👥 rebríček tímov patrí ku karte Tím (nie medzi záložky ligy)
 function renderTeamsTop(){
@@ -732,6 +755,7 @@ async function flushWq(){
           if(j.ver){
             if(typeof showAtlasAward==="function")showAtlasAward(j);
             betaStep("verified");
+            markFirstWaveVerified();
             if(card&&verifiedType===type){card.ver=1;if(j.seq&&!card.seq)card.seq=j.seq}
           }
           if(card&&j.shiny&&!card.shiny){

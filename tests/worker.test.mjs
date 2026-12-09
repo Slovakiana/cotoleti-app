@@ -624,6 +624,19 @@ await t("neúspešný cron sa odlíši od posledného úspechu a scheduled odmie
   await assert.rejects(work,/cron HTTP 503/);
 });
 
+await t("dashboard: súvisiace výškové dôvody sa zoskupia bez straty počtov", () => {
+  const now=Date.parse("2030-12-09T12:00:00Z");
+  const add=db.prepare("INSERT INTO wavewhy(id,t,ok,why) VALUES(?,?,?,?)");
+  db.exec("SAVEPOINT dashboard_reasons");
+  try{
+    add.run("dash-reason",now-1000,0,"nízko nad obzorom (0°)");
+    add.run("dash-reason",now-1000,0,"nízko nad obzorom (7,2°)");
+    add.run("dash-reason",now-1000,0,"poloha nebola z čerstvej GPS");
+    const j=sky.adminReport(now,7);
+    assert.deepEqual(j.reasonGroups,[{why:"Nízko nad obzorom",n:2},{why:"poloha nebola z čerstvej GPS",n:1}]);
+    assert.equal(j.reasons.length,3);
+  }finally{db.exec("ROLLBACK TO dashboard_reasons; RELEASE dashboard_reasons")}
+});
 await t("dashboard: aktivácia má rovnaký menovateľ a ráta len overené mávnutia do 24 h", () => {
   const now=Date.parse("2030-12-09T12:00:00Z"), H=3600000;
   const ids = [["dash-verified",48],["dash-offline",50],["dash-at24",52],["dash-too-new",10],["dash-too-old",169]];
@@ -688,10 +701,14 @@ await t("štatistiky len s kľúčom", async () => {
   // počítadlá používania: denný súčet, platforma a verzia bez ID
   await call("/api/ev", {step: "u:active", p: "ios", m: "pwa", v: "144"}, "7.7.7.7");
   await call("/api/ev", {step: "u:ar"}, "7.7.7.7");
+  await call("/api/ev", {step: "u:league"}, "7.7.7.7");
+  await call("/api/ev", {step: "u:national_atlas"}, "7.7.7.7");
   await call("/api/ev", {step: "u:<script>"}, "7.7.7.7");
   const r90 = await (await W.fetch(new Request("https://x/api/stats", {method: "POST", headers: {"x-admin-key": "tajne"}, body: JSON.stringify({range: 90})}), env)).json();
   assert.equal(r90.days.length, 90);
   assert.equal(r90.usage.find(u => u.key === "ar").n, 1);
+  assert.equal(r90.usage.find(u => u.key === "league").n, 1);
+  assert.equal(r90.usage.find(u => u.key === "national_atlas").n, 1);
   assert.equal(r90.platforms.find(u => u.key === "ios").n, 1);
   assert.equal(r90.versions.find(u => u.key === "144").n, 1);
   assert.ok(!r90.usage.some(u => u.key.includes("<")));
