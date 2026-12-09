@@ -111,43 +111,25 @@
 .logRows li+li .logRow{border-top:1px solid var(--gline)}
 .logRow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:76px;padding:10px 12px;border:0;background:transparent;color:var(--c-text);text-align:left;font:inherit}
 .logRow:active{background:rgba(255,255,255,.06)}
-.logRow.pend .logMain{opacity:.65}
-.logRow.flash{animation:logFlash 1.6s var(--ease-out)}
-@keyframes logFlash{0%,40%{background:var(--z-raised);outline:2px solid var(--c-action)}100%{outline-color:transparent}}
 .logThumb{position:relative;display:block;width:72px;height:54px;border-radius:12px;overflow:hidden;background:var(--c-surface-3);padding:2px}
 .logThumb.u{background:var(--mat-u)}.logThumb.r{background:var(--mat-r)}.logThumb.e{background:var(--mat-e)}.logThumb.l{background:var(--mat-l)}
 .logThumb img{display:block;width:100%;height:100%;object-fit:cover;border-radius:8px}
-.logRar{position:absolute;left:2px;right:2px;bottom:2px;padding:1px 4px;border-radius:0 0 8px 8px;background:rgba(5,8,15,.7);line-height:1}
-.logRar .pips{font-size:calc(10px*var(--fs,1))}
 .logMain{min-width:0}
 .logMain b{display:block;font-size:calc(16px*var(--fs,1));font-weight:800;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logMain>span{display:block;margin-top:2px;font-size:calc(13px*var(--fs,1));color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.logTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-.logTag{font-style:normal;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.08);font-size:calc(11px*var(--fs,1));font-weight:700;color:var(--c-text);white-space:nowrap}
-.logTag.new{background:var(--c-action);color:var(--c-on-action)}
-.logTag.again{background:rgba(109,255,199,.16);color:var(--c-action)}
 .logSide{display:grid;justify-items:end;gap:3px;font-size:calc(13px*var(--fs,1))}
 .logTime{font-weight:800;font-size:calc(15px*var(--fs,1));font-variant-numeric:tabular-nums}
 .logSide em{font-style:normal;font-size:calc(11px*var(--fs,1));color:var(--c-target)}
 .logUnfold{display:block;width:100%;min-height:48px;margin-top:8px;border-radius:16px;border:1px dashed var(--gline);background:transparent;color:var(--c-text);font-weight:700;font-size:calc(14px*var(--fs,1))}
-.logTicket{margin:0 0 10px;border-radius:16px;overflow:hidden;background:var(--z-surface);border:1px solid var(--gline)}
-.logTicket.printing{animation:logPrint var(--dur-3) var(--ease-sheet)}
-@keyframes logPrint{from{transform:translateY(-24px);opacity:0;clip-path:inset(0 0 100% 0)}to{transform:none;opacity:1;clip-path:inset(0)}}
 .logFan{display:block;width:100%;height:150px;background:var(--z-ground)}
 .logBase{fill:var(--c-surface-3);stroke:none}
 .logArc{fill:none;stroke:var(--c-action);stroke-width:.8;stroke-linecap:round}
 .logDest{fill:var(--c-action)}.logHome{fill:var(--c-white)}
-.logTicketGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0;padding:10px 12px}
-.logTicketGrid dt{font-size:calc(10px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
-.logTicketGrid dd{margin:2px 0 0;font-weight:800;font-size:calc(13px*var(--fs,1))}
-.logShare{width:100%;min-height:48px;border:0;border-top:1px solid var(--gline);background:none;color:var(--c-action);font-weight:800;font-size:calc(14px*var(--fs,1))}
-.logMore{height:1px}
 .logMonth{margin:0 0 10px;border:1px solid var(--gline);border-radius:16px;background:var(--z-surface)}
 .logMonth>summary{min-height:56px;display:flex;align-items:center;gap:8px;padding:8px 14px;font-weight:800;cursor:pointer}
 .logMonth>summary small{font-weight:600;color:var(--mut);margin-left:auto}
 .logMonth[open]{padding:0 8px 8px}
 .logEmpty{display:grid;gap:14px;padding:16px;border:1px solid var(--gline);border-radius:16px;background:var(--z-surface)}
-.logEmptyLive{margin:0;font-size:calc(16px*var(--fs,1));line-height:1.45}
 .logSample{display:grid;gap:6px;opacity:.7}
 .logSample .logRow{border:1px dashed var(--gline);border-radius:12px}
 .logSampleTag{font-size:calc(11px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
@@ -174,4 +156,45 @@ dialog.logSheet[open]{animation:logSheetIn var(--dur-2) var(--ease-sheet)}
 .airlineSection .journalBrandGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:8px;padding:4px 0 0}
 .airlineSection .journalAirHead{padding-inline:0}
 
-@media(prefers-reduced-motion:reduce){.logLive::before,.logTicket.printing,dialog.logSheet[open],.logRow.flash{animation:none}}
+@media(prefers-reduced-motion:reduce){dialog.logSheet[open]{animation:none}}
+
+/* Denník v179: jeden prúd, samostatné objavy a postupne odhaľované detaily */
+.logTools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.logTool,.logTripLink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 13px;border:1px solid var(--gline);border-radius:12px;background:var(--glass);color:var(--c-text);font:inherit;font-weight:700;text-decoration:none}
+.logTool[aria-expanded="true"]{border-color:var(--c-good)}
+.logFilters:not([hidden]){display:flex;flex-wrap:wrap;overflow:visible;margin:0 0 14px;padding:8px;border:1px solid var(--gline);border-radius:16px}
+.logFilters button,.logFilters select{min-height:44px;white-space:normal;max-width:100%}
+.logFilters .logSel{max-width:100%;min-width:0}
+.logFilters :is(button,select):focus-visible,.logTool:focus-visible,.logTripLink:focus-visible,#v-journal :is(summary,.logRow):focus-visible,.logSheet :is(button,summary,a):focus-visible{outline:2px solid var(--c-good);outline-offset:-3px}
+#v-journal :is(button,summary),.logSheet :is(button,summary,a){scroll-margin-block:16px 100px}
+#v-journal .logFeed{overflow-wrap:anywhere}
+.logTrip{contain-intrinsic-size:auto 370px}
+.logTripHead{grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere}
+.logTripLink{margin:8px 0 0;font-size:calc(13px*var(--fs,1));border-color:transparent;gap:8px}
+.logNoMatches{border:1px solid var(--gline);border-radius:16px;padding:14px;margin:0 0 10px}
+.logNoMatches p{margin:0 0 8px}
+.logFeed>[data-reset-log]{margin:0 0 12px}
+#v-journal .logRow{grid-template-columns:52px minmax(0,1fr) auto;gap:9px;min-height:67px}
+#v-journal .logThumb{width:52px;height:40px}
+#v-journal .logMain b,#v-journal .logMain>span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#v-journal .logSide{white-space:normal;min-width:0}
+#v-journal .logUnfold,#v-journal .logMonth summary,#v-journal .logObs summary{min-height:44px}
+.logMonth summary{overflow-wrap:anywhere}
+.logEmpty h2{margin:0 0 8px;font-size:calc(20px*var(--fs,1));line-height:1.22}
+.logEmpty p{margin:0 0 14px;color:var(--c-text)}
+.logEmpty .logGo{margin:0 0 14px;min-height:44px}
+.logSampleTag{display:block;color:var(--c-text);padding-block:3px}
+.logDetailCard h2{margin:4px 0 8px;overflow-wrap:anywhere}
+.logOverline,.logRecordNote,.logShareNote,.logShareStatus{color:var(--c-text);font-size:calc(13px*var(--fs,1))}
+.logRecordNote{padding:5px 12px;margin:0}
+.logDetailRoute{margin:0 0 12px}
+.logReturn{border-inline-start:3px solid var(--c-good);padding:8px 10px;margin:0 0 12px;background:var(--glass)}
+.logDetailCard .logGrid3{margin:0 0 12px;overflow-wrap:anywhere}
+.logSheet .logSheetActs>*{min-height:44px}
+.logSheet .logPassRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.logSheet .logRecords button{min-height:44px}
+.logSharePreviewImage{display:block;max-width:min(100%,36vh);height:auto;margin:8px auto;border-radius:12px}
+.logShareSheet [data-log-save-file]{text-decoration:none;text-align:center}
+@media(max-width:350px){.logTripHead{grid-template-columns:minmax(0,1fr)}.logTripHead small{grid-column:auto}
+  #v-journal .logRow{grid-template-columns:40px minmax(0,1fr) auto}#v-journal .logThumb{width:40px;height:32px}
+  .logDetailCard .logGrid3{grid-template-columns:repeat(2,minmax(0,1fr))}}

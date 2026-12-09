@@ -12,6 +12,7 @@ function waveBatchEnd(){
   if(!batch)return;
   if(typeof lvlWatch==="function")lvlWatch(batch);
   journalWaveReward(batch.albums);
+  journalWaveLink(batch.logKey);
   const caught=batch.caught;
   const special=batch.special;
   if(caught&&caught.type!=="?"){
@@ -1115,14 +1116,22 @@ function ev(step){
 function betaStep(step){if(step==="verified")ev("verified")}
 // Anonymné počítadlá používania: každá funkcia najviac raz za zariadenie a deň; server ukladá len denné súčty
 // (bez ID hráča, IP adresy a polohy). Denný „active“ nesie aj typ zariadenia, spôsob spustenia a verziu appky.
-const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare"]);
-function useMark(k){
+const JOURNAL_USE_KEYS=["journal_first_empty","journal_first_filled","journal_history_seen","journal_list_entry","journal_pass_seen","journal_pass_open","journal_preview_ready","journal_map_failed"];
+const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare",...JOURNAL_USE_KEYS]);
+const usageDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Bratislava",year:"numeric",month:"2-digit",day:"2-digit"});
+function useMark(k,after="",unless=[]){
   try{
     if(ROBOT||!USE_OK.has(k))return;
-    const td=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Bratislava"}),u=LS.get("ctl_use",{});
-    if(u.d!==td){u.d=td;u.s={}}
-    if(u.s[k])return;
-    u.s[k]=1;LS.set("ctl_use",u);
+    const td=usageDate.format(new Date()),last=LS.get("ctl_use",null);
+    const u=last?.d===td&&last.s&&typeof last.s==="object"&&!Array.isArray(last.s)?last:{d:td,s:{}};
+    if(u.s[k]||(after&&!u.s[after])||unless.some(other=>u.s[other]))return;
+    u.s[k]=1;
+    LS.set("ctl_use",u);
+    // Ak úložisko nie je dostupné, nevzniknú opakované alebo nezlučiteľné súčty Denníka.
+    if(JOURNAL_USE_KEYS.includes(k)){
+      const saved=LS.get("ctl_use",null);
+      if(saved?.d!==td||!saved.s?.[k])return;
+    }
     const b={step:"u:"+k};
     if(k==="active"){
       const ua=navigator.userAgent||"";
@@ -1133,6 +1142,18 @@ function useMark(k){
     fetch(DEFAULT_PROXY+"/api/ev",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(b),keepalive:true}).catch(()=>{});
   }catch(e){}
 }
+// Dvojice sa viažu iba miestne v rovnaký kalendárny deň; na server ide iba meno udalosti.
+const journalUseVisible=()=>S.view==="journal"&&!document.hidden;
+function journalUseView(hasHistory){
+  if(!journalUseVisible()||typeof hasHistory!=="boolean")return;
+  useMark(hasHistory?"journal_first_filled":"journal_first_empty","",["journal_first_empty","journal_first_filled"]);
+  if(hasHistory)useMark("journal_history_seen");
+}
+function journalUseEntryFromList(){if(journalUseVisible())useMark("journal_list_entry","journal_history_seen")}
+function journalUsePassSeen(){if(journalUseVisible())useMark("journal_pass_seen")}
+function journalUsePassFromShortcut(){if(journalUseVisible())useMark("journal_pass_open","journal_pass_seen")}
+function journalUsePreviewReady(){if(journalUseVisible())useMark("journal_preview_ready")}
+function journalUseMapFailure(){if(journalUseVisible())useMark("journal_map_failed")}
 HOOKS.view.push(v=>useMark("v_"+v));
 if(typeof IntersectionObserver==="function"){
   const shortcuts=$("compRow"), io=new IntersectionObserver(entries=>{

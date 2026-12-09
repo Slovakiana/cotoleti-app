@@ -1,10 +1,10 @@
 // Kontrola, že verzie skriptov v index.html sedia s verziou cache v sw.js (inak by ľudia mali starú appku).
 import {readFileSync} from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8"), sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-const vs = [...html.matchAll(/<script src="js\/[\w]+\.js\?v=(\d+)"/g)].map(m => m[1]);
+const vs = [...html.matchAll(/<script src="js\/[\w-]+\.js\?v=(\d+)"/g)].map(m => m[1]);
 const swv = (sw.match(/const V="cotoleti-v(\d+)"/) || [])[1];
-const files = [...html.matchAll(/<script src="(js\/[\w]+\.js)\?v=/g)].map(m => m[1]);
-const styles = [...html.matchAll(/<link rel="stylesheet" href="(lib\/[\w]+\.css)\?v=(\d+)"/g)];
+const files = [...html.matchAll(/<script src="(js\/[\w-]+\.js)\?v=/g)].map(m => m[1]);
+const styles = [...html.matchAll(/<link rel="stylesheet" href="(lib\/[\w-]+\.css)\?v=(\d+)"/g)];
 for(const [,path,version] of styles){
   if(version!==swv||!sw.includes('"'+path+'"')){
     console.error("Neaktuálny alebo offline nedostupný štýl:",path,version);
