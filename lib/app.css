@@ -1124,3 +1124,90 @@ body.ui2:not([data-moment="ticho"]) #hero .waveFeedback.show{bottom:calc(var(--b
 .journeyAlbumSort{grid-column:1/-1}
 #v-col #c-types .hSort{flex-wrap:wrap}
 @media (max-width:360px){body[data-view="col"] #betaTag,body[data-view="journal"] #betaTag{display:none}}
+
+/* Obloha: primárne mávnutie má vlastný riadok aj pri dlhom texte.
+   Poradie je zhodné s HTML a čítačkou, bez pomocného rozlievania do šírky. */
+body.ui2 #hero .waveDock>.acts{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+body.ui2 #hero .waveDock>.acts>button{
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  padding:6px 8px;
+  min-height:44px;
+  border-radius:12px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.2;
+}
+body.ui2 #hero .waveDock>.acts>#b-wave{
+  grid-column:1/-1;
+  order:0;
+  min-height:48px;
+}
+body.ui2 #hero .waveDock>.acts>#b-ar{order:1}
+body.ui2 #hero .waveDock>.acts>#b-reactions{
+  order:2;
+  font-size:calc(14px*var(--fs,1));
+  border:1px solid var(--gline);
+  background:var(--z-raised);
+  color:var(--c-text);
+}
+body.ui2 #hero .waveDock>.acts>#b-reactions::after{content:none}
+body.ui2 #hero .waveDock>.acts>#b-reactions[hidden]{display:none}
+body.ui2 #hero .waveDock>.acts:has(#b-reactions[hidden])>#b-ar{grid-column:1/-1}
+body.ui2 #hero .waveFeedback:has(#waveOpenLog:not([hidden])) #waveOpenLog{
+  border-color:var(--c-action);
+  color:var(--c-action);
+}
+body.ui2 #hero .waveFeedback button{min-height:44px}
+#radarListBtn{
+  min-width:44px;
+  max-width:min(48%,180px);
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.18;
+  padding:4px 8px;
+}
+.radarCaption #radarSelection{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#nearSheet #list .row{min-height:44px}
+#nearSheet #list .row:focus-visible,
+#radarListBtn:focus-visible,
+#hero .waveDock button:focus-visible{
+  outline:2px solid var(--c-action);
+  outline-offset:-2px;
+}
+#onb .cta,#onb .linkBtn,
+#placeM button,#locM button,.posBtns button{
+  min-height:44px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#onb #noGps{
+  width:100%;
+  max-width:360px;
+  border:1px solid var(--gline);
+  border-radius:12px;
+}
+#onb .onbStory,#onb .onbArtwork{min-width:0}
+#onb .onbStory p{overflow-wrap:anywhere}
+@media(max-width:420px) and (max-height:740px){
+  body.ui2[data-moment="nad"] #stage,
+  body.ui2[data-moment="blizi"] #stage{
+    --wave-room:clamp(380px,calc(380px * var(--fs,1)),480px);
+    max-height:max(228px,calc(100vh - var(--wave-room)));
+    max-height:max(228px,calc(100dvh - var(--wave-room)));
+  }
+}
+.radarStatusLine{min-width:0;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px}
+.radarStatusLine .radarState{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#radarFreshness{color:var(--c-text-2);background:var(--c-surface-1);border-radius:8px;padding:4px 6px;font-size:calc(11px*var(--fs,1));overflow-wrap:anywhere}
+#radarFreshness[hidden]{display:none}
+#statusPill{min-height:44px}
+#radarPlaceLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}

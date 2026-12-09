@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=179">
-<link rel="stylesheet" href="lib/app.css?v=179">
-<link rel="stylesheet" href="lib/journal.css?v=179">
-<link rel="stylesheet" href="lib/experience.css?v=179">
-<link rel="stylesheet" href="lib/brand.css?v=179">
+<link rel="stylesheet" href="lib/tokens.css?v=180">
+<link rel="stylesheet" href="lib/app.css?v=180">
+<link rel="stylesheet" href="lib/journal.css?v=180">
+<link rel="stylesheet" href="lib/experience.css?v=180">
+<link rel="stylesheet" href="lib/brand.css?v=180">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -91,7 +91,7 @@
     <div class="onbStory">
       <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><strong>Čo to letí?</strong></div>
       <h1 id="onbTitle" tabindex="-1">Pozri hore.</h1>
-      <p>Zamávaj skutočnému lietadlu a pridaj jeho kartičku do svojej zbierky.</p>
+      <p>Zamávaj skutočnému lietadlu a získaj jeho kartičku.</p>
     </div>
     <div class="onbArtwork" aria-hidden="true">
       <div class="onbSample" id="onbCard"></div>
@@ -102,7 +102,7 @@
   <button class="linkBtn" id="noGps" type="button" aria-controls="cities" aria-expanded="false">Vybrať mesto</button>
   <button class="linkBtn" type="button" id="accountOnboarding" hidden>Mám účet</button>
   <div class="cities" id="cities"></div>
-  <div class="fine">S polohou môžeš overiť mávnutie. Pri výbere mesta radar funguje aj bez nej, ale kartičku neoverí. <a href="#" id="onb-privacy">Súkromie</a></div>
+  <div class="fine">Na mávnutie potrebuješ GPS. Lety môžeš sledovať aj nad vybraným mestom. <a href="#" id="onb-privacy">Súkromie</a></div>
   <label class="fine kidLbl"><input type="checkbox" id="onbKid"> <span><b>🧒 Detský režim</b><br>Zapni ho pre hráča mladšieho ako 16 rokov. Obmedzí spoločenské funkcie.</span></label>
 </div>
 
@@ -142,7 +142,7 @@
 </div></div>
 <header id="top">
   <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><div class="logo" id="logo">Čo to letí?</div><button class="betaTag" id="betaTag" type="button" aria-label="Testovacia verzia – viac informácií">beta</button></div>
-  <div class="hdR"><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span id="status">Štartujem…</span></button></div>
+  <div class="hdR"><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span id="radarPlaceLabel" aria-hidden="true">Miesto</span><span id="status" class="sr-only">Štartujem…</span></button></div>
 </header>
 <div class="modal" id="postcardM" role="dialog" aria-modal="true" aria-label="Pohľadnica z cieľa"><div class="mcard postcard">
   <div id="postcardBody"></div>
@@ -157,7 +157,7 @@
   <div class="lbl"><span id="placeT">📍 Odkiaľ sa pozeráš?</span></div>
   <button class="btn pri" id="placeGps" style="width:100%;margin:6px 0 12px">📍 Moja poloha (GPS)</button>
   <div class="lookSub" style="margin-bottom:8px">alebo vyber mesto:</div>
-  <div class="fine" style="margin:4px 0 8px;opacity:.85">⚠️ Pri ručne vybranom meste sa kartičky neoverujú – na overenie treba 📍 GPS.</div>
+  <div class="fine" style="margin:4px 0 8px;opacity:.85">Lety uvidíš aj bez GPS. Na mávnutie použi svoju polohu.</div>
   <div class="cities on" id="placeCities"></div>
   <div class="acts" style="margin-top:14px"><button class="btn sec" id="placeClose">Zavrieť</button></div>
 </div></div>
@@ -166,12 +166,12 @@
 <main id="v-now" class="view on">
   <div class="huntLayout">
   <section id="stage" aria-labelledby="radarTitle">
-    <canvas id="sky" role="img" aria-label="Obloha nad tebou"></canvas>
-    <button id="momentBar"></button>
     <div class="stageTxt">
       <h2 id="radarTitle">Radar oblohy</h2>
-      <span id="radarState" class="radarState" data-state="waiting">Čaká na polohu</span>
+      <div class="radarStatusLine"><span id="radarState" class="radarState" role="status" aria-atomic="true" data-state="waiting">Čaká na polohu</span><span id="radarFreshness" hidden></span></div>
     </div>
+    <canvas id="sky" role="img" aria-label="Radar čaká na polohu"></canvas>
+    <button id="momentBar" type="button"></button>
     <div class="radarCaption"><span id="radarSelection">Ťukni na lietadlo</span><span id="radarWaveZone"><i></i> Mávanie od 10° · blízko od 5°</span></div>
   </section>
 
@@ -186,8 +186,8 @@
     <div class="waveDock" id="waveDock">
       <p class="firstWaveHint" id="firstWaveHint" hidden></p>
       <div class="acts">
-        <button class="btn pri" id="b-wave" disabled><span id="waveLbl">👋 Mávni</span> <span class="n" id="waveN" style="display:none">0</span></button>
-        <button class="btn sec" id="b-ar">🔭 Nájdi</button>
+        <button class="btn pri" id="b-wave" type="button" disabled><span id="waveLbl">👋 Mávni</span> <span class="n" id="waveN" style="display:none">0</span></button>
+        <button class="btn sec" id="b-ar" type="button">Nájdi kamerou</button>
         <button class="btn sec" id="b-reactions" type="button" aria-controls="wavePick" aria-expanded="false" disabled>Reakcie</button>
       </div>
       <div class="wavePick" id="wavePick" role="group" aria-label="Reakcie na lietadlo"><button aria-label="Zamávať">👋</button><button aria-label="Srdce">❤️</button><button aria-label="Slovensko">🇸🇰</button><button aria-label="Oheň">🔥</button><button aria-label="Smiech">😂</button><button aria-label="Pozdrav">🫡</button><button data-mail="1" aria-label="Poslať pozdrav lietadlom">✉️</button></div>
@@ -196,14 +196,14 @@
     <p id="atlasOpportunity" hidden></p>
     <div class="waveFeedback">
     <div class="msg" id="firstWaveResult" role="status"></div>
+    <button class="ghost firstWaveAction" id="waveOpenLog" type="button" hidden>Otvoriť stretnutie</button>
     <button type="button" class="atlas-entry" id="atlasWaveResult" hidden><span id="atlasWaveText"></span><span aria-hidden="true">›</span></button>
 
     <button class="ghost firstWaveAction" id="waveResultCard" type="button" hidden>Pozrieť kartičku</button>
-    <button class="ghost firstWaveAction" id="waveOpenLog" type="button" hidden>Otvoriť stretnutie</button>
     <button class="ghost firstWaveAction" id="waveJournalResult" type="button" hidden></button>
     </div>
     <div class="cardHint" id="cardHint"></div>
-      <div class="waveHint" id="waveHint">Ďalší pozdrav vyber cez Reakcie alebo podrž tlačidlo Mávni.</div>
+      <div class="waveHint" id="waveHint">Ďalší pozdrav vyber cez Reakcie.</div>
     <div class="waveInfo" id="waveInfo"></div>
     <div class="quip" id="h-quip"></div>
     <div class="dir" id="h-dir">
@@ -777,34 +777,34 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=179"></script>
-<script src="js/ui.js?v=179"></script>
-<script src="js/ar.js?v=179"></script>
-<script src="js/space.js?v=179"></script>
-<script src="js/weather.js?v=179"></script>
-<script src="js/extras.js?v=179"></script>
-<script src="js/account.js?v=179"></script>
-<script src="js/social.js?v=179"></script>
-<script src="js/atlas.js?v=179"></script>
-<script src="js/wrapped.js?v=179"></script>
-<script src="js/push.js?v=179"></script>
-<script src="js/track.js?v=179"></script>
-<script src="js/towns.js?v=179"></script>
-<script src="js/catalog.js?v=179"></script>
-<script src="js/cards.js?v=179"></script>
-<script src="js/journal-model.js?v=179"></script>
-<script src="js/journal-share.js?v=179"></script>
-<script src="js/journal.js?v=179"></script>
-<script src="js/mail.js?v=179"></script>
-<script src="js/golden.js?v=179"></script>
-<script src="js/teams.js?v=179"></script>
-<script src="js/duel.js?v=179"></script>
-<script src="js/sound.js?v=179"></script>
-<script src="js/santa.js?v=179"></script>
-<script src="js/brand.js?v=179"></script>
-<script src="js/moment.js?v=179"></script>
-<script src="js/game.js?v=179"></script>
-<script src="js/avgeek.js?v=179"></script>
-<script src="js/main.js?v=179"></script>
+<script src="js/core.js?v=180"></script>
+<script src="js/ui.js?v=180"></script>
+<script src="js/ar.js?v=180"></script>
+<script src="js/space.js?v=180"></script>
+<script src="js/weather.js?v=180"></script>
+<script src="js/extras.js?v=180"></script>
+<script src="js/account.js?v=180"></script>
+<script src="js/social.js?v=180"></script>
+<script src="js/atlas.js?v=180"></script>
+<script src="js/wrapped.js?v=180"></script>
+<script src="js/push.js?v=180"></script>
+<script src="js/track.js?v=180"></script>
+<script src="js/towns.js?v=180"></script>
+<script src="js/catalog.js?v=180"></script>
+<script src="js/cards.js?v=180"></script>
+<script src="js/journal-model.js?v=180"></script>
+<script src="js/journal-share.js?v=180"></script>
+<script src="js/journal.js?v=180"></script>
+<script src="js/mail.js?v=180"></script>
+<script src="js/golden.js?v=180"></script>
+<script src="js/teams.js?v=180"></script>
+<script src="js/duel.js?v=180"></script>
+<script src="js/sound.js?v=180"></script>
+<script src="js/santa.js?v=180"></script>
+<script src="js/brand.js?v=180"></script>
+<script src="js/moment.js?v=180"></script>
+<script src="js/game.js?v=180"></script>
+<script src="js/avgeek.js?v=180"></script>
+<script src="js/main.js?v=180"></script>
 </body>
 </html>

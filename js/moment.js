@@ -23,7 +23,7 @@ function elevWords(el){
   return el>=75?"priamo nad hlavou":el>=50?"vysoko nad hlavou":el>=30?"do polovice oblohy":el>=15?"nízko na oblohe":"tesne nad obzorom";
 }
 function momentSoon(){
-  if(!S.pos||!S.list||!S.list.length||typeof approach!=="function")return null;
+  if(!S.pos||!S.list||!S.list.length||typeof approach!=="function"||radarViewState(null).feed!=="live")return null;
   let best=null;
   for(const a of S.list){const p=approach(a);if(p&&p.t>0&&p.t<1200&&p.el!=null&&p.el>MOMENT_WAVE_EL&&(best==null||p.t<best))best=p.t}
   return best;
@@ -41,7 +41,7 @@ if(UI2){
   document.body.classList.add("ui2");
   const z=$("radarWaveZone");if(z)z.lastChild.textContent=" Zóna mávania";
   // reakcie: malé tlačidlo vedľa Mávni (podržanie Mávni funguje ďalej, toto je cesta pre klávesnicu a čítačku)
-  const r=$("b-reactions");if(r){r.textContent="😊";r.setAttribute("aria-label","Vybrať reakciu")}
+  const r=$("b-reactions");if(r){r.textContent="Reakcie";r.setAttribute("aria-label","Vybrať reakciu")}
   for(const k of ["live","heroStatic","caught"])if(HOOKS[k])HOOKS[k].push(()=>momentApply());
   setInterval(()=>{if(!document.hidden)momentApply()},5000);
   momentApply();
@@ -97,7 +97,7 @@ function momentFeedback(){
     const stage=$("stage");if(stage&&!RM()){stage.classList.remove("zonePulse");void stage.offsetWidth;stage.classList.add("zonePulse")}
   }
   momentPrev=st;
-  if(a&&S.heading!=null&&(st==="nad"||st==="blizi")&&$("h-lookSub")){
+  if(a&&radarViewState(a).feed==="live"&&S.heading!=null&&(st==="nad"||st==="blizi")&&$("h-lookSub")){
     const diff=Math.abs(((a.bear-S.heading)%360+540)%360-180);
     $("h-lookSub").textContent=warmWord(diff);
     if(diff<15&&!warmHot)haptic(20);
@@ -113,8 +113,8 @@ function lowHintText(a,soon){
 }
 function lowHintRender(){
   const el=$("lowHint");if(!el)return;
-  const a=S.top,stale=typeof skyStale==="function"&&skyStale();
-  const txt=!a||stale||S.manual?"":lowHintText(a,typeof approach==="function"&&S.pos?approach(a):null);
+  const a=S.top,view=radarViewState(a);
+  const txt=!a||view.feed!=="live"||S.manual||!$("firstWaveHint").hidden?"":lowHintText(a,typeof approach==="function"&&S.pos?approach(a):null);
   if(el.textContent!==txt)el.textContent=txt;el.hidden=!txt;
 }
 for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>lowHintRender());
