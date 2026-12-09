@@ -469,6 +469,7 @@ async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
   renderHeroLive(a);
   $("waveResultCard").hidden=true;
   journalWaveReward();
+  journalWaveLink();
   showFirstWaveResult("Spracúvam mávnutie…");
   try{
     return await withCollectionStorage(async()=>{
@@ -522,8 +523,8 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     const known=!!COL.hex[a.hex]&&!missingTypeCatch(a.hex);
     if(!COL.hex[a.hex]||missingTypeCatch(a.hex)){if((a.el??0)>=10)tryCatch(a);else{WB.low=a.el??0;SOC.lowWatch={hex:a.hex,t:Date.now()}}}
     // Denník: reakcia k stretnutiu a opätovné stretnutie s tým istým strojom v iný deň
-    if(COL.cx?.[a.hex]&&!COL.cx[a.hex].rx)COL.cx[a.hex].rx=e;
-    if(known&&(a.el??0)>=10&&typeof journalRemeet==="function")journalRemeet(a);
+    if(!known&&COL.cx?.[a.hex]&&!COL.cx[a.hex].rx)COL.cx[a.hex].rx=e;
+    if(known&&(a.el??0)>=10&&typeof journalRemeet==="function")journalRemeet(a,e);
     // mávnutie odhalí cieľ aj bez tipu (tipovačka je dobrovoľná)
     if($("guess").classList.contains("on")&&$("guess").dataset.hex===a.hex&&typeof guessDone==="function")guessDone(a.hex);
     if(typeof streakTouch==="function")streakTouch();

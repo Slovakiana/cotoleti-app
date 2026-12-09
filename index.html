@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=178">
-<link rel="stylesheet" href="lib/app.css?v=178">
-<link rel="stylesheet" href="lib/journal.css?v=178">
-<link rel="stylesheet" href="lib/experience.css?v=178">
-<link rel="stylesheet" href="lib/brand.css?v=178">
+<link rel="stylesheet" href="lib/tokens.css?v=179">
+<link rel="stylesheet" href="lib/app.css?v=179">
+<link rel="stylesheet" href="lib/journal.css?v=179">
+<link rel="stylesheet" href="lib/experience.css?v=179">
+<link rel="stylesheet" href="lib/brand.css?v=179">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -199,6 +199,7 @@
     <button type="button" class="atlas-entry" id="atlasWaveResult" hidden><span id="atlasWaveText"></span><span aria-hidden="true">›</span></button>
 
     <button class="ghost firstWaveAction" id="waveResultCard" type="button" hidden>Pozrieť kartičku</button>
+    <button class="ghost firstWaveAction" id="waveOpenLog" type="button" hidden>Otvoriť stretnutie</button>
     <button class="ghost firstWaveAction" id="waveJournalResult" type="button" hidden></button>
     </div>
     <div class="cardHint" id="cardHint"></div>
@@ -297,20 +298,25 @@
 
 <main id="v-journal" class="view">
   <div class="pageHead logHead"><h1>Denník</h1><span id="logCount" class="logCount mono"></span></div>
+  <div class="logTools">
+    <button class="logTool" id="logFilterToggle" type="button" aria-expanded="false" aria-controls="logFilters" hidden>Filtrovať</button>
+    <button class="logTool" id="logDiscover" type="button" aria-haspopup="dialog" aria-controls="passSheet">Pas a objavy</button>
+  </div>
   <div id="logFilters" class="logFilters" role="group" aria-label="Filtre denníka" hidden></div>
+  <p id="logAnnouncement" class="sr-only" role="status" aria-atomic="true"></p>
   <div id="logFeed" class="logFeed" aria-label="Stretnutia, najnovšie prvé"></div>
-  <section id="logPass" class="logPass" aria-label="Pas spottera"></section>
   <details class="logObs journalFold"><summary>Pozorovania radaru bez mávnutia</summary>
     <ul id="journalRecent" class="journalRecent"></ul>
     <p id="journalRecentEmpty" class="lookSub" hidden>Keď si pozrieš živú oblohu, nájdeš tu nedávne zaznamenané lietadlá.</p>
   </details>
-  <button class="collectionRow" id="b-wrapped-journal" type="button" aria-haspopup="dialog" aria-controls="wrap"><span>Môj týždeň na oblohe</span><small id="weekJournalNew" class="rowStatus" hidden></small></button>
 </main>
 
 <dialog id="passSheet" class="logSheet" aria-labelledby="passSheetTitle">
   <div class="logSheetIn">
     <span class="logGrip" aria-hidden="true"></span>
-    <h2 id="passSheetTitle">Letecký pas</h2>
+    <h2 id="passSheetTitle" tabindex="-1">Pas a objavy</h2>
+    <section id="logPass" class="logPass" aria-label="Pas spottera"></section>
+    <button class="collectionRow" id="b-wrapped-journal" type="button" aria-haspopup="dialog" aria-controls="wrap"><span>Môj týždeň na oblohe</span><small id="weekJournalNew" class="rowStatus" hidden></small></button>
     <div id="journalAlbum"></div>
     <section class="journalPostcards" id="journalPostcards" hidden></section>
     <div class="logSheetActs"><button class="btn sec" type="button" data-sheet-close>Zavrieť</button></div>
@@ -321,6 +327,10 @@
     <span class="logGrip" aria-hidden="true"></span>
     <div id="logSheetBody"></div>
   </div>
+</dialog>
+
+<dialog id="logTripSheet" class="logSheet" aria-labelledby="logTripTitle">
+  <div class="logSheetIn"><div id="logTripSheetBody"></div></div>
 </dialog>
 
 <dialog id="journalDetail" aria-labelledby="journalDetailTitle">
@@ -767,32 +777,34 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=178"></script>
-<script src="js/ui.js?v=178"></script>
-<script src="js/ar.js?v=178"></script>
-<script src="js/space.js?v=178"></script>
-<script src="js/weather.js?v=178"></script>
-<script src="js/extras.js?v=178"></script>
-<script src="js/account.js?v=178"></script>
-<script src="js/social.js?v=178"></script>
-<script src="js/atlas.js?v=178"></script>
-<script src="js/wrapped.js?v=178"></script>
-<script src="js/push.js?v=178"></script>
-<script src="js/track.js?v=178"></script>
-<script src="js/towns.js?v=178"></script>
-<script src="js/catalog.js?v=178"></script>
-<script src="js/cards.js?v=178"></script>
-<script src="js/journal.js?v=178"></script>
-<script src="js/mail.js?v=178"></script>
-<script src="js/golden.js?v=178"></script>
-<script src="js/teams.js?v=178"></script>
-<script src="js/duel.js?v=178"></script>
-<script src="js/sound.js?v=178"></script>
-<script src="js/santa.js?v=178"></script>
-<script src="js/brand.js?v=178"></script>
-<script src="js/moment.js?v=178"></script>
-<script src="js/game.js?v=178"></script>
-<script src="js/avgeek.js?v=178"></script>
-<script src="js/main.js?v=178"></script>
+<script src="js/core.js?v=179"></script>
+<script src="js/ui.js?v=179"></script>
+<script src="js/ar.js?v=179"></script>
+<script src="js/space.js?v=179"></script>
+<script src="js/weather.js?v=179"></script>
+<script src="js/extras.js?v=179"></script>
+<script src="js/account.js?v=179"></script>
+<script src="js/social.js?v=179"></script>
+<script src="js/atlas.js?v=179"></script>
+<script src="js/wrapped.js?v=179"></script>
+<script src="js/push.js?v=179"></script>
+<script src="js/track.js?v=179"></script>
+<script src="js/towns.js?v=179"></script>
+<script src="js/catalog.js?v=179"></script>
+<script src="js/cards.js?v=179"></script>
+<script src="js/journal-model.js?v=179"></script>
+<script src="js/journal-share.js?v=179"></script>
+<script src="js/journal.js?v=179"></script>
+<script src="js/mail.js?v=179"></script>
+<script src="js/golden.js?v=179"></script>
+<script src="js/teams.js?v=179"></script>
+<script src="js/duel.js?v=179"></script>
+<script src="js/sound.js?v=179"></script>
+<script src="js/santa.js?v=179"></script>
+<script src="js/brand.js?v=179"></script>
+<script src="js/moment.js?v=179"></script>
+<script src="js/game.js?v=179"></script>
+<script src="js/avgeek.js?v=179"></script>
+<script src="js/main.js?v=179"></script>
 </body>
 </html>

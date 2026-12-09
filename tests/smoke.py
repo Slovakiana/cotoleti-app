@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 from league_dialog import league_dialog_regression
 from return_card import return_card_regression
 from player_journey import player_journey_regression
+from journal_journey import journal_journey_regression
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -609,9 +610,14 @@ def main():
     errs = []
     try:
         with sync_playwright() as p:
-            b = getattr(p, os.environ.get("BROWSER", "chromium")).launch()  # QA-02: v CI aj WebKit (jadro Safari na iPhone)
+            b = getattr(p, os.environ.get("BROWSER", "chromium")).launch(**({"executable_path": os.environ["TEST_BROWSER_EXECUTABLE"]} if os.environ.get("TEST_BROWSER_EXECUTABLE") else {}))  # QA-02: v CI aj WebKit (jadro Safari na iPhone)
+            if os.environ.get("JOURNAL_JOURNEY_ONLY") == "1":
+                journal_journey_regression(b, stub, errs)
+                assert not errs, errs
+                return
             if os.environ.get("PLAYER_JOURNEY_ONLY") == "1":
                 player_journey_regression(b, stub, errs)
+                journal_journey_regression(b, stub, errs)
                 league_dialog_regression(b, stub, errs)
                 return_card_regression(b, stub, errs)
                 assert not errs, errs
@@ -852,6 +858,7 @@ def main():
                         throw Error("V Denníku chýba zaznamenané pozorovanie");
                     if(box("journalRecent").right>document.documentElement.clientWidth)
                         throw Error("Pozorovania presahujú displej");
+                    $("logDiscover").click();
                     $("b-wrapped-journal").click();
                     if(!$("wrap").classList.contains("on"))throw Error("Týždeň sa z Denníka neotvoril");
                     $("wclose").click();
@@ -995,6 +1002,14 @@ def main():
                 if (COL.types.B738.n!==2 || !$("firstWaveResult").textContent.includes("2 z 5")
                     || $("cardM").classList.contains("on"))
                     throw Error("Ďalší stroj nepridal postup alebo znovu otvoril odhalenie");
+                if ($("waveOpenLog").hidden) throw Error("Po mávnutí chýba odkaz na stretnutie");
+                $("waveOpenLog").click();
+                if (S.view!=="journal"||!$("logSheet").open||
+                    document.activeElement?.id!=="logSheetTitle"||
+                    !document.querySelector('[data-log="4ca124:0"]'))
+                    throw Error("Odkaz po mávnutí neotvoril uložené stretnutie");
+                $("logSheet").close();
+                setView("now");
                 S.top = second;
                 await doWave("👋");
                 if (COL.types.B738.n!==2 || !$("firstWaveResult").textContent.includes("Dnes už zamávané"))
@@ -1407,6 +1422,7 @@ def main():
             kid_onboarding_regressions(b)
             collection_regressions(b, errs)
             player_journey_regression(b, stub, errs)
+            journal_journey_regression(b, stub, errs)
             league_dialog_regression(b, stub, errs)
             return_card_regression(b, stub, errs)
             background_regressions(b, errs)

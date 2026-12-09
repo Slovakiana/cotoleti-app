@@ -672,15 +672,17 @@ function catchRoute(a){
   return route;
 }
 function journalRouteFields(route){
+  const dst=route?.destination,la=dst?.latitude,lo=dst?.longitude;
+  const coord=v=>(typeof v==="number"||typeof v==="string"&&v.trim()!=="")?Number(v):NaN;
+  const lat=coord(la),lon=coord(lo);
   return {
-    dest:citySk(route?.destination.municipality||route?.destination.name),
-    ap:route?.destination.iata_code||"",
-    dc:route?.destination.country_iso_name||route?.destination.iso_country||"",
-    oc:route?.origin.country_iso_name||route?.origin.iso_country||"",
-    // Denník: letisko odletu a približná poloha cieľa (0,1°) pre trasu, rekord vzdialenosti a vejár ciest
-    oa:route?.origin.iata_code||"",
-    ...(Number.isFinite(+route?.destination.latitude)&&Number.isFinite(+route?.destination.longitude)&&route?.destination.latitude!==""?
-      {dlat:Math.round(route.destination.latitude*10)/10,dlon:Math.round(route.destination.longitude*10)/10}:{})
+    dest:citySk(dst?.municipality||dst?.name),
+    ap:dst?.iata_code||"",
+    dc:dst?.country_iso_name||dst?.iso_country||"",
+    oc:route?.origin?.country_iso_name||route?.origin?.iso_country||"",
+    oa:route?.origin?.iata_code||"",
+    ...(Number.isFinite(lat)&&Math.abs(lat)<=90&&Number.isFinite(lon)&&Math.abs(lon)<=180?
+      {dlat:Math.round(lat*10)/10,dlon:Math.round(lon*10)/10}:{})
   };
 }
 async function completeJournalCatch(a,collection,t){
@@ -697,8 +699,8 @@ async function completeJournalCatch(a,collection,t){
   }
   const added=rememberAlbumCatch(item,collectionAlbums(),true);
   LS.set("ctl_col",COL);
+  if(S.view==="journal"&&!$("logSheet")?.open)renderJournal();
   if(!added.length)return;
-  if(S.view==="journal")renderJournal();
   if(typeof WB!=="undefined"&&WB?.hex===a.hex)WB.albums=[...(WB.albums||[]),...added];
   else if(S.view==="now"&&typeof SOC!=="undefined"&&SOC.waveHex===a.hex)journalWaveReward(added,true);
 }
@@ -736,6 +738,7 @@ function tryCatch(a){
     const discoveries=rememberAlbumCatch(c,collectionAlbums(),!upgrading);
     if(typeof WB!=="undefined"&&WB)WB.albums=discoveries;
     COL.cx[a.hex]=c;if(!v.fp)v.fp=c;
+    if(typeof WB!=="undefined"&&WB?.hex===a.hex)WB.logKey=a.hex+":0";
     if(!upgrading&&!a.priv&&a.call&&!rt)completeJournalCatch(a,COL,at).catch(()=>{});
     // 🧹 pamäť: veľmi stará história úlovkov (> 20 000) sa skráti, zbierka a kartičky ostávajú
     {const ks=Object.keys(COL.hex);if(ks.length>20000){const old=Date.now()-365*864e5;for(const k of ks)if(COL.hex[k]<old){delete COL.hex[k];if(COL.cx)delete COL.cx[k]}}}
