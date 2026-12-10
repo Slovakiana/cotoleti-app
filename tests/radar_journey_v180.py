@@ -171,7 +171,7 @@ def radar_v180_regression(browser, stub, errors):
             page.wait_for_function("() => $('b-wave').getBoundingClientRect().height>0")
             warning = " ".join(page.locator(sel).inner_text().casefold() for sel in
                               ("#firstWaveHint", "#waveLbl", "#cardHint"))
-            assert "nízko" not in warning and "počkaj" not in warning, warning
+            assert "dá sa zamávať" in warning and "počkaj" not in warning, warning
             canvas_label = page.locator("#sky").get_attribute("aria-label").casefold()
             assert "vyššie ako 10" not in canvas_label, canvas_label
             _fit_actions(page)
@@ -201,7 +201,7 @@ def radar_v180_regression(browser, stub, errors):
 
             page.evaluate(SET_RADAR, "near")
             # Rovnaký smer aj akcia sú v toku stránky; testujeme zásah, nie iba rozmer.
-            page.locator("#compass").scroll_into_view_if_needed()
+            page.locator("#compass").evaluate("(el) => el.scrollIntoView({block: 'center'})")
             assert page.locator("#compass").evaluate("""e => {
               const r=e.getBoundingClientRect();
               return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
