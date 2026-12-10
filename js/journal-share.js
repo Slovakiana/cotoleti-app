@@ -67,7 +67,7 @@ const JournalShare=(()=>{
     </div>`;
     document.body.append(el);
     const get=s=>el.querySelector(s);
-    sheet={el,img:get("img"),title:get("h2"),scope:get("[data-log-share-scope]"),status:get('[role="status"]'),
+    sheet={el,img:get("img"),title:get("h2"),scope:get("[data-log-share-scope]"),note:get("#logShareSheetNote"),status:get('[role="status"]'),
       share:get("[data-log-share-file]"),save:get("[data-log-save-file]"),close:get("[data-log-share-close]")};
     sheet.img.style.cssText="display:block;width:100%;height:auto;max-height:36vh;object-fit:contain";
     // Global img/button styles must not override elements hidden during generation.
@@ -114,7 +114,7 @@ const JournalShare=(()=>{
     sheet.status.textContent="";
     try{
       // Volanie je priamo v kliknutí, bez čakania na render alebo stiahnutie.
-      await navigator.share({files:[job.file],title:"Moja výprava · Čo to letí?"});
+      await navigator.share({files:[job.file],title:job.shareTitle});
     }catch(error){
       if(active===job&&error?.name!=="AbortError"){
         sheet.status.textContent="Zdieľanie sa nepodarilo. Obrázok si môžeš uložiť.";
@@ -124,32 +124,38 @@ const JournalShare=(()=>{
     }
   }
 
-  async function preview(trip,trigger=document.activeElement,scope=""){
-    const summary=model(trip);if(!summary)return false;
+  async function previewImage(options,trigger=document.activeElement){
+    const {draw,alt,scope="",name="moja-vyprava.png",title="Náhľad výpravy",
+      note="Na obrázku budú iba kalendárne dni a počet stretnutí. Bez polohy, presných časov a údajov o lietadlách.",
+      shareTitle="Moja výprava · Čo to letí?",measure=false}=options;
     const view=sheet||createSheet();
     reset(false);
-    const job={trigger,url:null,file:null};active=job;
+    const job={trigger,url:null,file:null,shareTitle};active=job;
+    view.title.textContent=title;
+    if(view.note)view.note.textContent=note;
     if(view.scope){
       view.scope.hidden=!scope;
-      view.scope.textContent=scope?scope+": "+num.format(summary.count)+" "+summary.label+".":"";
+      view.scope.textContent=scope;
     }
     view.status.textContent="Pripravujem obrázok…";
     if(!view.el.open)view.el.showModal();
     view.title.focus({preventScroll:true});
     try{
-      const blob=await render(summary);
+      const blob=await draw();
+      if(!blob?.size||blob.type!=="image/png")throw Error("png");
       if(active!==job||!view.el.open)return false;
       job.url=URL.createObjectURL(blob);
       view.img.src=job.url;
-      view.img.alt=`Moja výprava: ${summary.day}, ${num.format(summary.count)} ${summary.label}.`;
+      view.img.alt=alt;
       if(typeof view.img.decode==="function")await view.img.decode();
       if(active!==job||!view.el.open)return false;
-      if(typeof File==="function")job.file=new File([blob],"moja-vyprava.png",{type:"image/png"});
+      if(typeof File==="function")job.file=new File([blob],name,{type:"image/png"});
+      view.save.download=name;
       view.save.href=job.url;
       toggle(view.img,true,"block");toggle(view.save,true);
       toggle(view.share,shareSupported(job.file));
       view.status.textContent="";
-      if(typeof journalUsePreviewReady==="function")journalUsePreviewReady();
+      if(measure&&typeof journalUsePreviewReady==="function")journalUsePreviewReady();
       return true;
     }catch{
       if(active===job&&view.el.open)view.status.textContent="Náhľad sa nepodarilo pripraviť. Zavri ho a skús to znova.";
@@ -157,6 +163,12 @@ const JournalShare=(()=>{
     }
   }
 
-  return Object.freeze({model,preview});
+  function preview(trip,trigger,scope){
+    const summary=model(trip);if(!summary)return false;
+    const total=num.format(summary.count)+" "+summary.label;
+    return previewImage({draw:()=>render(summary),alt:`Moja výprava: ${summary.day}, ${total}.`,
+      scope:scope?scope+": "+total+".":"",measure:true},trigger);
+  }
+  return Object.freeze({model,preview,previewImage});
 })();
 function journalSharePreview(trip,trigger,scope){return JournalShare.preview(trip,trigger,scope)}

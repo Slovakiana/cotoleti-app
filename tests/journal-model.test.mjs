@@ -62,3 +62,9 @@ const context={};
 vm.runInNewContext(readFileSync(new URL("../js/journal-model.js",import.meta.url),"utf8"),context);
 assert.equal(typeof context.JournalModel.entries,"function","model je dostupný aj z obyčajného script tagu");
 console.log("✓ Denník: model histórie, stabilné identifikátory, filtrovanie výprav, platné súradnice");
+
+assert.ok(model.matchesSearch("kosice omqa",["Košice","OM-QA001"]));
+assert.equal(model.matchesSearch("kosice praha",["Košice","Airbus A320"]),false);
+assert.ok(model.matchesSearch("a320",["Airbus A320"]));
+assert.ok(model.spansDays(Date.parse("2026-12-31T22:52Z"),Date.parse("2026-12-31T23:11Z")));
+assert.equal(model.spansDays(Date.parse("2026-10-25T00:15Z"),Date.parse("2026-10-25T01:15Z")),false);

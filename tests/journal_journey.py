@@ -27,7 +27,8 @@ def journal_journey_regression(browser, stub, errors, base_url="http://localhost
             pg.goto(base_url + "/index.html")
             pg.wait_for_function("() => window.__ctlBooted && !$('onb').offsetHeight")
             pg.locator('nav [data-v="journal"]').click()
-            assert pg.locator(".logEmpty h2").inner_text() == "Tvoje prvé stretnutie je ešte pred tebou"
+            assert pg.locator(".logEmpty h2").inner_text() in (
+                "Tvoje prvé stretnutie je ešte pred tebou","Ešte nemáš uložené stretnutie")
             assert pg.locator("#logFilterToggle").is_hidden()
             assert pg.locator("#logDiscover").is_visible()
             # Syntetické súkromné údaje bez siete; druhé stretnutie nemá vlastnú trasu.

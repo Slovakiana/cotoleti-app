@@ -111,3 +111,6 @@ assert.ok(!racing.events.some(([e])=>e==="preview ready"));
 assert.ok(racing.events.some(([e])=>e==="revoke"));
 assert.equal(racing.save.hidden,true);
 console.log("✓ Denník: súkromný obrázok, náhľad pred zdieľaním, offline uloženie, zrušenie a fokus");
+
+const across=fx.ctx.read({start:Date.parse("2026-12-31T22:52Z"),end:Date.parse("2026-12-31T23:11Z"),items:[hiddenField,hiddenField]});
+assert.match(across.day,/31\. decembra 2026.*1\. januára 2027/);

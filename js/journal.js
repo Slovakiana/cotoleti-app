@@ -148,7 +148,7 @@ const logClockF=new Intl.DateTimeFormat("sk-SK",{hour:"2-digit",minute:"2-digit"
 const logMonthF=new Intl.DateTimeFormat("sk-SK",{month:"long",year:"numeric",timeZone:"Europe/Bratislava"});
 const logMonthKey=new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",timeZone:"Europe/Bratislava"});
 const logShortF=new Intl.DateTimeFormat("sk-SK",{day:"numeric",month:"numeric",year:"numeric",timeZone:"Europe/Bratislava"});
-const logDefault=()=>({f:"all",town:"",form:"",al:"",hex:"",ty:""});
+const logDefault=()=>({f:"all",town:"",form:"",al:"",hex:"",ty:"",q:""});
 let logFilter=logDefault(),logFiltersOpen=false,logState=null,logResume=null;
 const logUI=()=>({limit:3,months:new Set(),unfolded:new Map()});
 let logPresentation=logUI(),logPriorFilter=null;
@@ -160,7 +160,10 @@ function logVisualAnchor(){
   }
   return null;
 }
-function logRememberPosition(){logResume={anchor:logVisualAnchor(),y:scrollY}}
+function logRememberPosition(){
+  if($("logSearch").value.trim()!==logFilter.q)logSearchApply();
+  logResume={anchor:logVisualAnchor(),y:scrollY};
+}
 function logPlaceAnchor(anchor,y){
   const row=anchor&&$("logFeed").querySelector(`[data-log="${CSS.escape(anchor.key)}"]`);
   if(row)scrollTo(0,scrollY+row.getBoundingClientRect().top-anchor.top);
@@ -187,6 +190,8 @@ function logMatch(e){
   if(f.al&&(!e.al||airlineBrand(e.al)!==f.al))return false;
   if(f.hex&&e.hex!==f.hex)return false;
   if(f.ty&&e.ty!==f.ty)return false;
+  if(f.q&&!JournalModel.matchesSearch(f.q,[e.ty,e.ty&&catGuess(e.ty).name,e.dest,e.ap,e.oa,e.al,e.al&&journalBrandName(airlineBrand(e.al)),
+    ...(!logKid()?[e.reg,e.call,e.town]:[])]))return false;
   return true;
 }
 const logTownXY=name=>JournalModel.townCoordinates(name,TOWNS);
@@ -251,11 +256,24 @@ function logFiltersHTML(list){
   const types=count(e=>e.ty&&e.ty!=="?"?e.ty:"").map(([v,n])=>[v,n,catGuess(v).name]);
   const forms=count(e=>e.fm).map(([v,n])=>{const x=FORMS.find(q=>q[0]===v);return [v,n,x?x[1]+" "+x[2]:v]});
   const als=count(e=>e.al?airlineBrand(e.al):"").map(([v,n])=>[v,n,journalBrandName(v)]);
-  const temp=[f.hex?`<button type="button" class="logTemp" data-lclear="hex">${esc(logHexLabel(f.hex))} ×</button>`:""].join("");
+  const temp=[f.hex&&!logKid()?`<button type="button" class="logTemp" data-lclear="hex">${esc(logHexLabel(f.hex))} ×</button>`:""].join("");
   return temp+chip("all","Všetko")+chip("rare","Vzácne")+chip("new","Nové typy")+chip("re","Stroje, ktoré sa vrátili")+sel("ty","Typ",types)+sel("town","Miesto",towns)+sel("form","Formy",forms)+sel("al","Aerolinka",als);
 }
 function logHexLabel(hex){const c=COL.cx?.[hex];return c?.reg||c?.call||hex.toUpperCase()}
-const logFiltered=()=>logFilter.f!=="all"||logFilter.town||logFilter.form||logFilter.al||logFilter.hex||logFilter.ty;
+const logFiltered=()=>logFilter.f!=="all"||logFilter.town||logFilter.form||logFilter.al||logFilter.hex||logFilter.ty||logFilter.q;
+function logRenderActive(){
+  const f=logFilter,root=$("logActive"),vals=[
+    ["f",({rare:"Vzácne",new:"Nové typy",re:"Opakované stroje"})[f.f]],
+    ["ty",f.ty&&"Typ: "+catGuess(f.ty).name],
+    ["town",f.town&&!logKid()&&"Miesto: "+f.town],
+    ["form",f.form&&"Forma: "+(FORMS.find(i=>i[0]===f.form)?.[2]||f.form)],
+    ["al",f.al&&"Aerolinka: "+journalBrandName(f.al)],
+    ["hex",f.hex&&"Stroj: "+(logKid()?catGuess(COL.cx?.[f.hex]?.ty||"?").name:logHexLabel(f.hex))],
+    ["q",f.q&&"Hľadanie: "+f.q]];
+  const chips=vals.filter(([,v])=>v).map(([k,v])=>`<button type="button" class="logTool" data-active-clear="${k}" aria-label="Odstrániť filter: ${esc(v)}">${esc(v)} <span aria-hidden="true">×</span></button>`);
+  root.hidden=!chips.length;
+  const html=chips.join("");if(root.innerHTML!==html)root.innerHTML=html;
+}
 
 /* ---------- záznam a výprava ---------- */
 function logRowHTML(e){
@@ -311,13 +329,22 @@ function renderJournal({preserve=true}={}){
   const monthKey=inFeed&&focused.closest("details.logMonth")?.dataset.month;
   const position=preserve&&S.view==="journal"?logVisualAnchor():null;
   renderRecentObservations();
+  if(logKid()&&logFilter.town)logFilter.town="";
   const all=logEntries(),list=all.filter(logMatch),filtered=!!logFiltered();
+  $("logSearchBar").hidden=!all.length;
+  const input=$("logSearch");
+  input.placeholder=logKid()?"Hľadať typ alebo cieľ":"Hľadať typ alebo let";
+  if(document.activeElement!==input&&input.value!==logFilter.q)input.value=logFilter.q;
+  logRenderActive();
   $("logCount").textContent=all.length?(filtered?list.length+" z "+all.length+" stretnutí":all.length+" "+pl(all.length,"stretnutie","stretnutia","stretnutí")):"";
   const fl=$("logFilters"),toggle=$("logFilterToggle");
   toggle.hidden=!all.length;toggle.setAttribute("aria-expanded",String(!!all.length&&logFiltersOpen));
   toggle.textContent=filtered?"Filtrovať · aktívne":"Filtrovať";
   fl.hidden=!all.length||!logFiltersOpen;
-  if(!fl.hidden)fl.innerHTML=logFiltersHTML(all);
+  if(!fl.hidden){
+    const html=logFiltersHTML(all);
+    if(fl.dataset.markup!==html){fl.innerHTML=html;fl.dataset.markup=html}
+  }
   const tools=toggle.parentElement;
   if(all.length){if(tools.nextElementSibling!==fl)fl.before(tools)}else if(feed.nextElementSibling!==tools)feed.after(tools);
   if(S.view==="journal"&&typeof journalUseView==="function")journalUseView(all.length>0);
@@ -338,7 +365,7 @@ function renderJournal({preserve=true}={}){
     if(logPresentation.months.has(d.dataset.month)){d.open=true;logOpenMonth(d)}
   }
   if(position)logPlaceAnchor(position);
-  if(inFeed&&preserve){
+  if(inFeed&&preserve&&!document.querySelector("dialog[open]")){
     const attrs={log:"data-log",openTrip:"data-open-trip",unfold:"data-unfold"};
     const selector=focusKey?`[${attrs[focusKey[0]]}="${CSS.escape(focusKey[1])}"]`:
       monthKey?`[data-month="${CSS.escape(monthKey)}"] summary`:focused.id==="logMore"?"#logMore":null;
@@ -377,8 +404,8 @@ function logReveal(key){
   const entry=logEntries().find(e=>e.key===key);
   if(!entry)return null;
   if(!logMatch(entry)){
-    const previous={...logFilter},presentation=logPresentation;
-    logFilter=logDefault();logResetPresentation();logPriorFilter={previous,presentation};
+    const resume=logVisualAnchor(),y=scrollY,previous={...logFilter},presentation=logPresentation;
+    logFilter=logDefault();logResetPresentation();logPriorFilter={previous,presentation,resume,y};
     renderJournal({preserve:false});
     $("logAnnouncement").textContent="Filter zrušený, aby sa zobrazilo stretnutie.";
   }
@@ -429,7 +456,8 @@ function openLogEntry(key,trigger,fromList=false){
   const days=Math.max(0,Math.round((e.t-(meets[0]?.t??e.t))/864e5));
   $("logSheetBody").innerHTML=`<section class="logDetailCard ${r}">
     <p class="logOverline">Stretnutie · ${esc(logShortF.format(e.t))} · ${esc(logClockF.format(e.t))}</p>
-    <h2 id="logSheetTitle" tabindex="-1">${esc(name)}</h2>
+    <div class="logDialogHead"><h2 id="logSheetTitle" tabindex="-1">${esc(name)}</h2>
+      <button type="button" class="logTool logTopClose" data-log-top-close aria-label="Zavrieť detail stretnutia">×</button></div>
     <p class="logDetailRoute">${esc(route)}</p>
     ${e.town&&!logKid()?`<p class="logPlaceNote">Miesto pozorovania: ${esc(e.town)}</p>`:""}
     ${e.nth>1?`<p class="logReturn">${e.nth}. stretnutie s týmto lietadlom${e.reg?" · "+esc(e.reg):""}${days?" · prvýkrát pred "+days+" "+pl(days,"dňom","dňami","dňami"):""}</p>`:""}
@@ -453,7 +481,8 @@ function openLogTrip(id,trigger){
   const n=trip.items.length,newT=trip.items.filter(logIsNew).length;
   const visible=logVisibleTrip(id)?.items.length??n;
   const date=logShortF.format(trip.start)+(JournalModel.spansDays(trip.start,trip.end)?" – "+logShortF.format(trip.end):"");
-  $("logTripSheetBody").innerHTML=`<h2 id="logTripTitle" tabindex="-1">Detail výpravy</h2>
+  $("logTripSheetBody").innerHTML=`<div class="logDialogHead"><h2 id="logTripTitle" tabindex="-1">Detail výpravy</h2>
+    <button type="button" class="logTool logTopClose" data-log-top-close aria-label="Zavrieť výpravu">×</button></div>
     <p>${esc(date)}${places?" · "+esc(places):""}</p>
     <p>${n} ${pl(n,"stretnutie","stretnutia","stretnutí")} · ${newT} ${pl(newT,"nový typ","nové typy","nových typov")}</p>
     ${visible!==n?`<p class="lookSub">Celá výprava: ${n} stretnutí. Filter zobrazuje ${visible} z ${n}.</p>`:""}
@@ -669,6 +698,27 @@ $("logPass").addEventListener("click",e=>{
   if(pass.dataset.pass==="al"){journalOpeners.delete($("passSheet"));$("passSheet").close();setView("col");$("airlineSection")?.scrollIntoView({block:"start"});$("airlineSection")?.querySelector("summary,button")?.focus({preventScroll:true})}
   else{journalOpeners.delete($("passSheet"));$("passSheet").close();logOpenFilters("town")}
 });
+let logSearchTimer;
+function logSearchApply(){
+  clearTimeout(logSearchTimer);
+  const q=$("logSearch").value.trim();
+  if(q===logFilter.q)return;
+  logFilter.q=q;logResetPresentation();
+  renderJournal({preserve:false});logAnnounce();
+}
+$("logSearch").addEventListener("input",e=>{
+  clearTimeout(logSearchTimer);
+  if(!e.isComposing)logSearchTimer=setTimeout(logSearchApply,150);
+});
+$("logSearch").addEventListener("compositionend",logSearchApply);
+$("logSearchBar").addEventListener("submit",e=>{e.preventDefault();logSearchApply()});
+$("logSearchClear").onclick=()=>{$("logSearch").value="";logSearchApply();$("logSearch").focus({preventScroll:true})};
+$("logActive").addEventListener("click",e=>{
+  const button=e.target.closest("[data-active-clear]");if(!button)return;
+  const k=button.dataset.activeClear;
+  logFilter[k]=logDefault()[k];logResetPresentation();renderJournal({preserve:false});logAnnounce();
+  ($("logActive").querySelector("button")||$("logFilterToggle")).focus({preventScroll:true});
+});
 $("logFilters").addEventListener("click",e=>{
   const b=e.target.closest("[data-lf],[data-lclear]");if(!b)return;
   if(b.dataset.lf)logFilter=b.dataset.lf==="all"?logDefault():{...logFilter,f:logFilter.f===b.dataset.lf?"all":b.dataset.lf};
@@ -681,8 +731,8 @@ $("logFeed").addEventListener("click",e=>{
   const row=e.target.closest("[data-log]");if(row){openLogEntry(row.dataset.log,row,true);return}
   if(e.target.closest("[data-log-go]")){setView("now");return}
   if(e.target.closest("[data-restore-log]")&&logPriorFilter){
-    const {previous,presentation}=logPriorFilter;logPriorFilter=null;logFilter=previous;logPresentation=presentation;
-    renderJournal({preserve:false});logAnnounce();$("logFilterToggle").focus();return;
+    const {previous,presentation,resume,y}=logPriorFilter;logPriorFilter=null;logFilter=previous;logPresentation=presentation;
+    renderJournal({preserve:false});logPlaceAnchor(resume,y);logAnnounce();$("logFilterToggle").focus({preventScroll:true});return;
   }
   if(e.target.closest("[data-reset-log]")){logFilter=logDefault();logResetPresentation();renderJournal({preserve:false});logAnnounce();$("logFilterToggle").focus();return}
   const tr=e.target.closest("[data-open-trip]");if(tr){openLogTrip(tr.dataset.openTrip,tr);return}
@@ -700,7 +750,7 @@ $("logFeed").addEventListener("toggle",e=>{
 },true);
 $("logSheet").addEventListener("click",e=>{
   const d=$("logSheet");
-  if(e.target===d||e.target.closest("[data-sheet-close]")){d.close();return}
+  if(e.target===d||e.target.closest("[data-sheet-close],[data-log-top-close]")){d.close();return}
   const card=e.target.closest("[data-log-card]");
   if(card){
     const type=card.dataset.logCard,opener=journalOpeners.get(d);
@@ -719,13 +769,13 @@ $("logSheet").addEventListener("click",e=>{
 });
 $("logTripSheet").addEventListener("click",e=>{
   const d=$("logTripSheet");
-  if(e.target===d||e.target.closest("[data-sheet-close]")){d.close();return}
+  if(e.target===d||e.target.closest("[data-sheet-close],[data-log-top-close]")){d.close();return}
   const share=e.target.closest("[data-trip-share]");if(share)logShareTrip(share.dataset.tripShare,share);
 });
 
 $("passSheet").addEventListener("click",e=>{
   const d=$("passSheet");
-  if(e.target===d||e.target.closest("[data-sheet-close]")){d.close();return}
+  if(e.target===d||e.target.closest("[data-sheet-close],[data-log-top-close]")){d.close();return}
   const selected=e.target.closest("[data-journal-entry],[data-journal-map],[data-journal-retry]");if(!selected)return;
   const {journalEntry,journalMap:map,journalRetry}=selected.dataset;
   if(journalEntry)openJournalEntry(journalEntry,selected,"ct");

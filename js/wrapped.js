@@ -138,10 +138,7 @@ $("wrap").addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();wrShow(WR.i+(e.key==="ArrowRight"?1:-1))}
 });
 HOOKS.view.push(v=>{if(v==="col"||v==="journal")renderWeekEntry()});
-$("wshare").onclick=async()=>{
-  const m=WR.model,button=$("wshare");if(!m||button.disabled)return;
-  button.disabled=true;
-  try{
+async function renderWeekShare(m){
     const c=document.createElement("canvas");c.width=1080;c.height=1920;
     const x=c.getContext("2d"),g=x.createLinearGradient(0,0,1080,1920);
     g.addColorStop(0,"#0b1729");g.addColorStop(.65,"#163245");g.addColorStop(1,"#211930");
@@ -159,12 +156,17 @@ $("wshare").onclick=async()=>{
     }
     x.fillStyle="#e9f7f6";x.font="650 42px Inter,sans-serif";
     m.moments.forEach((e,i)=>x.fillText(e.label,540,(m.hero?1465:1050)+i*62,870));
-    const blob=await new Promise(resolve=>c.toBlob(resolve,"image/png"));
-    if(!blob)throw Error("export");
-    if(!$("wrap").classList.contains("on")||WR.model!==m)return;
-    await shareBlob(blob,"moj-tyzden.png","Môj týždeň na oblohe "+m.period.label+" ✈️ "+appLink());
-  }catch(e){if($("wrap").classList.contains("on")&&WR.model===m)toast("Obrázok sa nepodarilo vytvoriť","Skús zdieľanie otvoriť znova")}
-  finally{button.disabled=false}
+    return new Promise(resolve=>c.toBlob(resolve,"image/png"));
+}
+$("wshare").onclick=()=>{
+  const m=WR.model,button=$("wshare");if(!m||button.disabled)return;
+  const details=[m.hero?catGuess(m.hero.ty).name:nf(m.observations)+" pozorovaní",...m.moments.map(e=>e.label)].join(". ");
+  return JournalShare.previewImage({
+    draw:()=>renderWeekShare(m),name:"moj-tyzden.png",title:"Náhľad týždňa",
+    alt:"Môj týždeň na oblohe, "+m.period.label+". "+details+".",
+    note:"Obrázok obsahuje obdobie, súhrn týždňa a prípadnú kartičku typu. Neukazuje miesto pozorovania ani trasu konkrétneho letu.",
+    shareTitle:"Môj týždeň na oblohe · Čo to letí?"
+  },button);
 };
 /* 🇸🇰 Slovensko <rok> na oblohe – spoločný súhrn (december a január) */
 function yearOf(){const d=new Date();return d.getMonth()===0?d.getFullYear()-1:d.getFullYear()}
