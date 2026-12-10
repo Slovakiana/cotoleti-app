@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=186">
-<link rel="stylesheet" href="lib/app.css?v=186">
-<link rel="stylesheet" href="lib/journal.css?v=186">
-<link rel="stylesheet" href="lib/experience.css?v=186">
-<link rel="stylesheet" href="lib/brand.css?v=186">
+<link rel="stylesheet" href="lib/tokens.css?v=187">
+<link rel="stylesheet" href="lib/app.css?v=187">
+<link rel="stylesheet" href="lib/journal.css?v=187">
+<link rel="stylesheet" href="lib/experience.css?v=187">
+<link rel="stylesheet" href="lib/brand.css?v=187">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -192,6 +192,7 @@
     </div>
       <p class="firstWaveHint" id="firstWaveHint" hidden></p>
       <button class="ghost firstWaveAction" id="firstWaveAction" type="button" hidden></button>
+      <p class="lookSub" id="radarGpsNotice" role="status"></p>
       <div class="acts">
         <button class="btn pri" id="b-wave" type="button" disabled><span id="waveLbl">👋 Mávni</span> <span class="n" id="waveN" style="display:none">0</span></button>
         <button class="btn sec" id="b-ar" type="button">Nájdi kamerou</button>
@@ -305,6 +306,7 @@
   <div class="logSheetIn">
     <span class="logGrip" aria-hidden="true"></span>
     <h2 id="nearSheetTitle">Lietadlá okolo teba</h2>
+    <p id="nearLiveCount" class="lookSub" role="status"></p>
   <section class="card glass" id="nearCard">
     <div class="lbl"><span>Ďalšie lietadlá okolo teba</span><span id="radarCnt"></span></div>
     <div id="list" style="margin-top:6px"><div class="lookSub">—</div></div>
@@ -799,34 +801,34 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=186"></script>
-<script src="js/ui.js?v=186"></script>
-<script src="js/ar.js?v=186"></script>
-<script src="js/space.js?v=186"></script>
-<script src="js/weather.js?v=186"></script>
-<script src="js/extras.js?v=186"></script>
-<script src="js/account.js?v=186"></script>
-<script src="js/social.js?v=186"></script>
-<script src="js/atlas.js?v=186"></script>
-<script src="js/wrapped.js?v=186"></script>
-<script src="js/push.js?v=186"></script>
-<script src="js/track.js?v=186"></script>
-<script src="js/towns.js?v=186"></script>
-<script src="js/catalog.js?v=186"></script>
-<script src="js/cards.js?v=186"></script>
-<script src="js/journal-model.js?v=186"></script>
-<script src="js/journal-share.js?v=186"></script>
-<script src="js/journal.js?v=186"></script>
-<script src="js/mail.js?v=186"></script>
-<script src="js/golden.js?v=186"></script>
-<script src="js/teams.js?v=186"></script>
-<script src="js/duel.js?v=186"></script>
-<script src="js/sound.js?v=186"></script>
-<script src="js/santa.js?v=186"></script>
-<script src="js/brand.js?v=186"></script>
-<script src="js/moment.js?v=186"></script>
-<script src="js/game.js?v=186"></script>
-<script src="js/avgeek.js?v=186"></script>
-<script src="js/main.js?v=186"></script>
+<script src="js/core.js?v=187"></script>
+<script src="js/ui.js?v=187"></script>
+<script src="js/ar.js?v=187"></script>
+<script src="js/space.js?v=187"></script>
+<script src="js/weather.js?v=187"></script>
+<script src="js/extras.js?v=187"></script>
+<script src="js/account.js?v=187"></script>
+<script src="js/social.js?v=187"></script>
+<script src="js/atlas.js?v=187"></script>
+<script src="js/wrapped.js?v=187"></script>
+<script src="js/push.js?v=187"></script>
+<script src="js/track.js?v=187"></script>
+<script src="js/towns.js?v=187"></script>
+<script src="js/catalog.js?v=187"></script>
+<script src="js/cards.js?v=187"></script>
+<script src="js/journal-model.js?v=187"></script>
+<script src="js/journal-share.js?v=187"></script>
+<script src="js/journal.js?v=187"></script>
+<script src="js/mail.js?v=187"></script>
+<script src="js/golden.js?v=187"></script>
+<script src="js/teams.js?v=187"></script>
+<script src="js/duel.js?v=187"></script>
+<script src="js/sound.js?v=187"></script>
+<script src="js/santa.js?v=187"></script>
+<script src="js/brand.js?v=187"></script>
+<script src="js/moment.js?v=187"></script>
+<script src="js/game.js?v=187"></script>
+<script src="js/avgeek.js?v=187"></script>
+<script src="js/main.js?v=187"></script>
 </body>
 </html>

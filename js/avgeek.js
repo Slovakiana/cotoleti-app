@@ -157,7 +157,7 @@ function radarAnnounce(a){
     ns.addEventListener("close",()=>{const opener=ns.returnFocus;ns.returnFocus=null;if(opener?.isConnected&&!opener.hidden)opener.focus({preventScroll:true});else if(!$("radarListBtn").hidden)$("radarListBtn").focus({preventScroll:true});else $("stage").focus({preventScroll:true})});
     ns.addEventListener("click",e=>{if(e.target===ns||e.target.closest("[data-sheet-close]"))ns.close()});
     const nearGuide=document.createElement("p");nearGuide.className="nearGuide";
-    nearGuide.textContent="Počet zahŕňa lietadlá nad obzorom, nie všetky uvidíš voľným okom. Poradie ostane počas prezerania rovnaké; stav lietadiel sa mení.";
+    nearGuide.textContent="Počet zahŕňa lietadlá nad obzorom, nie všetky uvidíš voľným okom. Poradie ostáva stabilné. Nové lietadlá pribudnú dole.";
     $("nearSheetTitle").after(nearGuide);
   }
 }
@@ -226,8 +226,10 @@ function hudRender(){
   $("hudData").textContent=[(a.call&&!a.priv?String(a.call).trim():""),typeCode(a),fmtAlt(a),"EL "+Math.round(a.el||0)+"°"].filter(Boolean).join(" · ");
   const msg=st==="lock"?"Zamerané":st==="aim"?"Zameriavam…":S.heading==null||skyPitch==null?"Čakám na smer zo snímača. Ak sa nezobrazí, vráť sa na radar.":"Hľadaj lietadlo podľa šípky";
   if($("hudState").textContent!==msg)$("hudState").textContent=msg;
-  const w=$("b-wave"),hw=$("hudWave");hw.setAttribute("aria-disabled",String(!w||w.disabled));
-  if(hw.textContent!==w?.textContent.trim())hw.textContent=w?.textContent.trim()||"👋 Mávni";
+  const w=$("b-wave"),hw=$("hudWave"),unavailable=!w||w.hidden||w.disabled;
+  hw.disabled=unavailable;hw.setAttribute("aria-disabled",String(unavailable));
+  const waveLabel=w?.hidden?"Mávnutie teraz nie je dostupné":$("waveLbl").textContent;
+  if(hw.textContent!==waveLabel)hw.textContent=waveLabel;
   $("hudCal").hidden=!(S.compassAcc!=null&&S.compassAcc>25);
 }
 function hudOri(e){
@@ -266,7 +268,7 @@ async function skyLockEnable(){
       <p class="hudState" id="hudState" role="status"></p><p class="hudData" id="hudData"></p><p class="hudCal" id="hudCal" hidden>Kompas je nepresný – otoč mobil do osmičky</p>
       <button type="button" class="hudWave" id="hudWave">👋 Mávni</button><button type="button" class="hudClose" id="hudClose" data-overlay-focus aria-label="Späť na radar">✕</button>`;
     document.body.append(h);
-    $("hudWave").onclick=()=>{const w=$("b-wave");if(w&&!w.disabled)w.click()};
+    $("hudWave").onclick=()=>{const w=$("b-wave");if(w&&!w.hidden&&!w.disabled)w.click()};
     $("hudClose").onclick=skyLockClose;
   }
   setInterval(()=>{if(!document.hidden&&(AVG.hud||!$("skyHud").hidden))hudRender()},100);

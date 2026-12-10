@@ -13,6 +13,7 @@ from screen_polish import screen_polish_regression
 from short_sky_window import short_sky_window_regression
 from wave_feedback import wave_feedback_regression
 from radar_canvas_ux import radar_canvas_ux_regression
+from radar_second_audit import radar_second_audit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -699,6 +700,7 @@ def main():
                 short_sky_window_regression(b, stub, errs)
                 wave_feedback_regression(b, stub, errs)
                 radar_canvas_ux_regression(b, stub, errs)
+                radar_second_audit(b, stub, errs)
                 screen_polish_regression(b, stub, errs)
                 return_card_regression(b, stub, errs)
                 assert not errs, errs
@@ -991,10 +993,8 @@ def main():
                 if (S.top!==selected) throw Error("Zmenil sa vybraný let");
             }""")
             pg.wait_for_function("() => !$('waveResultCard').hidden && !SOC.inflight", timeout=7000)
-            assert pg.locator("#cardM").is_hidden(), "Mávnutie nesmie automaticky otvoriť kartičku"
-            pg.locator("#waveFeedbackToggle").click()
-            pg.locator("#waveResultCard").click()
-            # Po dobrovoľnom odhalení môže nasledovať hádanka siluety.
+            pg.locator("#cardM.on").wait_for(state="visible")
+            # Pri prvom úlovku typu má prednosť pôvodná hádanka alebo odhalenie.
             pg.wait_for_function("() => document.querySelector('#cardBig h2') || document.querySelector('#cardBig [data-guess-skip]')", timeout=7000)
             if pg.locator("#cardBig [data-guess-skip]").count():
                 pg.click("#cardBig [data-guess-skip]")
@@ -1553,6 +1553,7 @@ def main():
             short_sky_window_regression(b, stub, errs)
             wave_feedback_regression(b, stub, errs)
             radar_canvas_ux_regression(b, stub, errs)
+            radar_second_audit(b, stub, errs)
             screen_polish_regression(b, stub, errs)
             return_card_regression(b, stub, errs)
             background_regressions(b, errs)

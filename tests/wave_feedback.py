@@ -8,10 +8,10 @@ def wave_feedback_regression(browser, stub, errors, base="http://localhost:8799"
 def _wave_feedback_mobile(browser, stub, errors, base, width, font_scale):
     ctx = browser.new_context(viewport={"width": width, "height": 844}, is_mobile=True, has_touch=True,
                               geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"],
-                              service_workers="block", reduced_motion="reduce")
+                              service_workers="block", reduced_motion="no-preference" if font_scale==1 else "reduce")
     waves, reminders = [], []
     ids = ["f0fe01", "f0fe02", "f0fe03"]
-    types = ["A320", "B738", "A388"]
+    types = ["A320", "A320", "A320"]
     ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
     ctx.add_init_script('localStorage.setItem("ctl_pushAsked","true");')
     planes = [dict(hex=h, t=t, flight="TST12"+str(i), lat=48.2, lon=17.12+i*.007,
@@ -42,13 +42,34 @@ def _wave_feedback_mobile(browser, stub, errors, base, width, font_scale):
             .observe(r,{childList:true});
         }""")
         page.evaluate('scale => document.documentElement.style.setProperty("--fs",scale)',font_scale)
-        for h in ids:
+        page.evaluate("""() => {
+          window.qaCards=0;
+          const modal=$("cardM");
+          new MutationObserver(records=>records.forEach((record,i)=>{
+            const before=record.oldValue||"",after=records[i+1]?.oldValue??modal.className;
+            if(!before.split(" ").includes("on")&&after.split(" ").includes("on"))window.qaCards++;
+          })).observe(modal,{attributes:true,attributeOldValue:true,attributeFilter:["class"]});
+        }""")
+        for i,h in enumerate(ids):
             page.locator("#radarListBtn").tap()
             page.locator(f'#nearSheet .row[data-hex="{h}"]').tap()
             page.wait_for_function("h => S.top?.hex===h && !$('nearSheet').open", arg=h)
             page.locator("#b-wave").tap()
             page.wait_for_function("() => !SOC.inflight && !$('waveResultCard').hidden")
             assert "Overené stretnutie" in page.locator("#firstWaveResult").text_content()
+            if i==0:
+                page.locator("#cardM.on").wait_for()
+                if font_scale==1:
+                    page.locator("#cardBig [data-guess-skip], #cardBig .cardBack, #cardBig .reveal").first.wait_for()
+                    skip=page.locator("#cardBig [data-guess-skip]")
+                    if skip.count():skip.tap()
+                    page.locator("#cardBig .holoWrap.reveal").wait_for()
+                else:
+                    page.locator("#cardBig .holoWrap:not(.reveal)").wait_for()
+                assert "Airbus A320" in page.locator("#cardBig h2").inner_text()
+                page.keyboard.press("Escape")
+                page.locator("#cardM.on").wait_for(state="hidden")
+            assert page.evaluate("qaCards")==1
             # v184: MutationObserver zapol position:fixed a zakryl radar. Kontroluj skutočný výsledok CSS.
             assert page.locator(".waveFeedback").evaluate("(el) => getComputedStyle(el).position") == "static"
             fb=page.locator("#waveFeedback")
@@ -68,6 +89,7 @@ def _wave_feedback_mobile(browser, stub, errors, base, width, font_scale):
             assert "Do zlatej posádky" in page.locator("#waveRewardList").text_content()
         page.wait_for_function("() => (COL.posts||[]).length === 3")
         assert waves == ids, waves
+        assert page.evaluate("qaCards")==1
         assert reminders == [], reminders
         changes=page.evaluate("qaWaveResult")
         assert sum("Overené stretnutie" in s for s in changes)==3,changes
@@ -79,10 +101,10 @@ def _wave_feedback_mobile(browser, stub, errors, base, width, font_scale):
         page.keyboard.press("Escape")
         page.locator("#cardM.on").wait_for(state="hidden")
         assert page.evaluate("document.activeElement.id")== "waveResultCard"
-        page.evaluate("() => {for(const p of COL.posts)p.at=Date.now()-1;}")
+        page.evaluate("() => {for(const p of COL.posts)p.at=Date.now()-1;LS.set('ctl_col',COL);lsFlush();}")
         page.locator('nav [data-v="journal"]').tap()
         cards=page.locator("#journalPostcards [data-postcard]")
-        assert cards.count()==3
+        page.wait_for_function("() => $('journalPostcards').querySelectorAll('[data-postcard]').length===3",timeout=4500)
         assert page.locator("#postcardM").is_hidden()
         cards.first.tap()
         assert "Nitra" in page.locator("#postcardBody").inner_text()
@@ -90,6 +112,6 @@ def _wave_feedback_mobile(browser, stub, errors, base, width, font_scale):
         assert cards.first.evaluate("(e) => e===document.activeElement")
         assert page.evaluate("COL.postN") == 3
         assert page.evaluate("Object.keys(COL.cx).length") == 3
-        print(f"✓ {width}px/{font_scale}×: tri mávnutia cez radar bez zatvárania okna, detaily len na požiadanie")
+        print(f"✓ {width}px/{font_scale}×: nová kartička raz s efektom, dve opakované bez okna")
     finally:
         ctx.close()
