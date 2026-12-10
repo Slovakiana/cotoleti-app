@@ -605,7 +605,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
   if(j.seq===1)WB&&WB.items.push(["🧭 PRVÝ NA SLOVENSKU!"]);else if(j.firstK)WB&&WB.items.push(["🧭 Prvý v kraji"]);else if(j.firstT)WB&&WB.items.push(["🧭 Prvý v meste"]);else if(j.seq&&j.seq<=100)WB&&WB.items.push(["č. "+j.seq+" na Slovensku"]);
   waveRewards(j,a);
   if(typeof j.golden==="string"&&j.golden.startsWith("no:")){const GW={gps:"poloha musí byť z GPS",league:"mávnutie sa nerátalo do ligy (nový účet alebo mimo Slovenska)",far:"lietadlo bolo ďalej ako 60 km",new:"posádka je pre hráčov, ktorí mali appku už pred vyhlásením lietadla",days:"posádka je pre hráčov, ktorí appku používajú aspoň 2 dni",active:"appku treba mať otvorenú, keď lietadlo vyhlásime"};
-    setTimeout(()=>toast("🏆 Do zlatej posádky sa to nerátalo",GW[j.golden.slice(3)]||""),4500)}
+    toast("🏆 Do zlatej posádky sa to nerátalo",GW[j.golden.slice(3)]||"")}
   if(j.plane){SOC.data=SOC.data||{planes:{}};SOC.data.planes=SOC.data.planes||{};SOC.data.planes[a.hex]=j.plane;delete SOC.local[a.hex]}
   if(S.top?.hex===a.hex)waveInfo(S.top);
   fin(j.ver?"Overené stretnutie":j.why?"Neoverené stretnutie: "+j.why:"Dnes zamávané");
@@ -811,7 +811,7 @@ async function flushWq(){
   const current=!SOC.inflight&&results.find(item=>item.hex&&item.hex===SOC.waveHex);
   if(current){
     showFirstWaveResult(current.text,current.verified);
-    if(current.special)showWaveCard(current.type,current.special,true,current.hex,current.text);
+    if(current.special)showWaveCard(current.type,current.special,false,current.hex,current.text);
   }
   const others=results.filter(item=>item!==current);
   if(others.length)toast("Výsledky odložených mávnutí",others.slice(0,3).map(item=>
@@ -863,4 +863,4 @@ async function inviteShare(){ev("invite_tap");
 {const b=$("goInvite");if(b){b.onclick=inviteShare;const upd=()=>{b.hidden=KID()};upd();HOOKS.view.push(upd)}}
 // po vzácnom úlovku raz za 7 dní ponúkni pozvanie
 HOOKS.caught.push(a=>{try{if(!a||!["r","e","l"].includes(typeTier(a.type))||KID()||Date.now()-LS.get("ctl_inviteNudge",0)<7*864e5)return;
-  LS.set("ctl_inviteNudge",Date.now());setTimeout(()=>toast("🎁 Pochváľ sa kamarátom","Hangár → Pozvi kamaráta · +100 míľ za každého, kto príde","#ffcf4f"),9000)}catch(e){}});
+  LS.set("ctl_inviteNudge",Date.now());if(WB)toast("🎁 Pochváľ sa kamarátom","Hangár → Pozvi kamaráta · +100 míľ za každého, kto príde","#ffcf4f")}catch(e){}});

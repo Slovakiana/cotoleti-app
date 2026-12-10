@@ -1105,10 +1105,15 @@ def main():
                     throw Error("Mapa sa nepriblížila na Európu");
                 const stamp=host.querySelector('button[data-journal-entry="FR"]');
                 stamp.click();
-                if (!$("journalDetail").open||$("journalDetailTitle").textContent!=="Francúzsko"||
+                if (!$("journalDetail").open||$("passSheet").open||$("journalDetailTitle").textContent!=="Francúzsko"||
                     !$("journalDetailBody").textContent.includes("WMT123"))
-                    throw Error("Pečiatka stratila detail prvého letu");
+                    throw Error("Pečiatka stratila detail prvého letu alebo nechala dve okná otvorené");
+                const detailClosed=new Promise(resolve=>$("journalDetail").addEventListener("close",resolve,{once:true}));
                 $("journalDetail").close();
+                await detailClosed;
+                if (!$("passSheet").open||document.activeElement!==stamp||
+                    !(host.querySelector(".journalMapStage svg").viewBox.baseVal.width<500))
+                    throw Error("Návrat z pečiatky stratil pas, fokus alebo priblíženie mapy");
                 $("passSheet").close();
                 // aerolinky sa zbierajú ďalej, ale album je v Hangári (Denník = chronológia)
                 setView("col");

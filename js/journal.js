@@ -9,6 +9,7 @@ const journalAssets={
 };
 let journalMode="ct",journalMap="world",journalFilter="mine",waveJournalDiscoveries=[];
 const journalOpeners=new WeakMap();
+let passportReturn=null;
 // Denník 2027: pas so 4 rekordmi, filtre a prúd stretnutí zoskupený do spotterských výprav
 
 function journalCountry(code){return /^[A-Z]{2}$/.test(code)?(journalRegions.of(code)||""):""}
@@ -468,6 +469,15 @@ function openJournalEntry(code,trigger,mode=journalMode){
     ${entry?(first.length?`<h3>Prvé stretnutie</h3>${dataRows(first)}`:""):
       "<p>Kartičku získaš, keď zamávaš letu tejto aerolinky.</p>"}
     ${count&&!isPassport?`<button type="button" class="btn sec" data-journal-log="${esc(code)}" style="width:100%;margin-top:12px">V Denníku: ${count} ${pl(count,"stretnutie","stretnutia","stretnutí")} ›</button>`:""}`;
+  // Detail krajiny nahrádza pas, namiesto druhého modálneho okna nad ním.
+  const pass=$("passSheet"),detail=$("journalDetail");
+  if(detail.open)return;
+  passportReturn=null;
+  if(isPassport&&pass.open){
+    passportReturn={opener:journalOpeners.get(pass),code};
+    journalOpeners.delete(pass);pass.close();
+  }
+  detail.querySelector(".journalClose").setAttribute("aria-label",passportReturn?"Späť do pasu":"Zavrieť");
   journalDialog("journalDetail",trigger,".journalClose");
 }
 
@@ -629,6 +639,16 @@ $("airlineAlbum")?.addEventListener("click",e=>{
 for(const id of ["logSheet","passSheet","logTripSheet","journalDetail"])$(id).addEventListener("close",e=>{
   const d=e.currentTarget;if(d.open||!journalOpeners.has(d))return;
   const opener=journalOpeners.get(d);journalOpeners.delete(d);
+  if(d.id==="journalDetail"&&passportReturn){
+    const back=passportReturn;passportReturn=null;
+    if(S.view==="journal"&&!document.hidden&&!document.querySelector("dialog[open]")&&!activeOverlay()){
+      // Existujúci obsah ostáva: mapa, priblíženie aj rozbalené pečiatky.
+      journalDialog("passSheet",back.opener);
+      const target=$("journalAlbum").querySelector('button[data-journal-entry="'+CSS.escape(back.code)+'"]');
+      (target||$("passSheetTitle")).focus({preventScroll:true});
+      return;
+    }
+  }
   if(opener?.isConnected)opener.focus({preventScroll:true});
   else if(S.view==="journal")($("logFilterToggle").hidden?$("logDiscover"):$("logFilterToggle")).focus({preventScroll:true});
 });

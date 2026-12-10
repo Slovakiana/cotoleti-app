@@ -59,6 +59,7 @@ function syncPushUI(){
     $(id).setAttribute("aria-checked",String(on));
   }
   $("momStat").textContent=PUSH.on&&PUSH.moment?"Zapnuté ✓ – dám ti vedieť":"Upozornenie, keď sa celé Slovensko pozrie hore";
+  maybeAskPush();
 }
 async function changePushPref(name){
   if(pushPrefBusy||KID())return;
