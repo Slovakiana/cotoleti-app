@@ -268,8 +268,7 @@ function logRenderActive(){
     ["town",f.town&&!logKid()&&"Miesto: "+f.town],
     ["form",f.form&&"Forma: "+(FORMS.find(i=>i[0]===f.form)?.[2]||f.form)],
     ["al",f.al&&"Aerolinka: "+journalBrandName(f.al)],
-    ["hex",f.hex&&"Stroj: "+(logKid()?catGuess(COL.cx?.[f.hex]?.ty||"?").name:logHexLabel(f.hex))],
-    ["q",f.q&&"Hľadanie: "+f.q]];
+    ["hex",f.hex&&"Stroj: "+(logKid()?catGuess(COL.cx?.[f.hex]?.ty||"?").name:logHexLabel(f.hex))]];
   const chips=vals.filter(([,v])=>v).map(([k,v])=>`<button type="button" class="logTool" data-active-clear="${k}" aria-label="Odstrániť filter: ${esc(v)}">${esc(v)} <span aria-hidden="true">×</span></button>`);
   root.hidden=!chips.length;
   const html=chips.join("");if(root.innerHTML!==html)root.innerHTML=html;
@@ -339,14 +338,16 @@ function renderJournal({preserve=true}={}){
   $("logCount").textContent=all.length?(filtered?list.length+" z "+all.length+" stretnutí":all.length+" "+pl(all.length,"stretnutie","stretnutia","stretnutí")):"";
   const fl=$("logFilters"),toggle=$("logFilterToggle");
   toggle.hidden=!all.length;toggle.setAttribute("aria-expanded",String(!!all.length&&logFiltersOpen));
-  toggle.textContent=filtered?"Filtrovať · aktívne":"Filtrovať";
+  const countFilters=Object.entries(logFilter).filter(([k,v])=>k!=="q"&&v&&v!==logDefault()[k]).length;
+  toggle.textContent=countFilters?"Filtre ("+countFilters+")":"Filtrovať";
   fl.hidden=!all.length||!logFiltersOpen;
   if(!fl.hidden){
     const html=logFiltersHTML(all);
     if(fl.dataset.markup!==html){fl.innerHTML=html;fl.dataset.markup=html}
   }
   const tools=toggle.parentElement;
-  if(all.length){if(tools.nextElementSibling!==fl)fl.before(tools)}else if(feed.nextElementSibling!==tools)feed.after(tools);
+  if(all.length){if(tools.nextElementSibling!==$("logSearchBar"))$("logSearchBar").before(tools)}
+  else if(feed.nextElementSibling!==tools)feed.after(tools);
   if(S.view==="journal"&&typeof journalUseView==="function")journalUseView(all.length>0);
   if(!all.length){logState=null;feed.innerHTML=logEmptyHTML();logResetPresentation();return}
   const complete=logTrips(all),trips=JournalModel.filterTrips(complete,logMatch),now=Date.now();
@@ -354,7 +355,7 @@ function renderJournal({preserve=true}={}){
   const months=new Map();for(const t of old){const k=logMonthKey.format(t.start);if(!months.has(k))months.set(k,[]);months.get(k).push(t)}
   logState={all,complete,recent,months,shown:0};
   feed.innerHTML=(logPriorFilter?'<button type="button" class="logTool" data-restore-log>Vrátiť pôvodné filtre</button>':"")+(trips.length?"":`<div class="logNoMatches"><p>Tomuto filtru nezodpovedá žiadne stretnutie.</p><button class="logTool" type="button" data-reset-log>Vymazať filter</button></div>`)+
-    (filtered&&trips.length?`<button class="logTool" type="button" data-reset-log>Vymazať filter</button>`:"")+
+    (filtered&&trips.length&&countFilters?`<button class="logTool" type="button" data-reset-log>Vymazať filtre</button>`:"")+
     `<div id="logRecent"></div><button id="logMore" class="logUnfold" type="button" hidden>Ďalšie výpravy</button>`+
     [...months.entries()].map(([k,ts])=>{const n=ts.reduce((sum,t)=>sum+t.items.length,0);
       return `<details class="logMonth" data-month="${k}"><summary>${esc(logMonthF.format(ts[0].start).replace(/^./,c=>c.toUpperCase()))} <small>${ts.length} ${pl(ts.length,"výprava","výpravy","výprav")} · ${n} ${pl(n,"stretnutie","stretnutia","stretnutí")}</small></summary></details>`}).join("");
