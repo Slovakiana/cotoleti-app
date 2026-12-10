@@ -8,6 +8,8 @@ from return_card import return_card_regression
 from player_journey import player_journey_regression
 from journal_journey import journal_journey_regression
 from radar_journey_v180 import radar_v180_regression
+from hangar_mobile import hangar_mobile_regression
+from screen_polish import screen_polish_regression
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -682,6 +684,8 @@ def main():
                 journal_journey_regression(b, stub, errs)
                 radar_v180_regression(b, stub, errs)
                 league_dialog_regression(b, stub, errs)
+                hangar_mobile_regression(b, stub, errs)
+                screen_polish_regression(b, stub, errs)
                 return_card_regression(b, stub, errs)
                 assert not errs, errs
                 return
@@ -1524,6 +1528,8 @@ def main():
             journal_journey_regression(b, stub, errs)
             radar_v180_regression(b, stub, errs)
             league_dialog_regression(b, stub, errs)
+            hangar_mobile_regression(b, stub, errs)
+            screen_polish_regression(b, stub, errs)
             return_card_regression(b, stub, errs)
             background_regressions(b, errs)
             b.close()

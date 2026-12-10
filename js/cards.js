@@ -248,14 +248,12 @@ const CARD_ILLUSTRATIONS={
   "GLEX:":"bizjet",
   "GL5T:":"bizjet",
   "GL7T:":"bizjet",
-  "CL60:":"bizjet",
   "CL35:":"bizjet",
   "C68A:":"bizjet",
   "C680:":"bizjet",
   "C56X:":"bizjet",
   "C25A:":"bizjet",
   "C510:":"bizjet",
-  "LJ45:":"bizjet",
   "E55P:":"bizjet",
   "E50P:":"bizjet",
   "PC24:":"bizjet",
@@ -328,7 +326,10 @@ function cardCoverForm(v){
 // Typy mimo Atlasu (napr. BE9L, P46T, E35L) dostanú maľbu najpodobnejšieho lietadla; ak typ nepoznáme vôbec, rozhodne rodina.
 const CARD_ALIAS={"E35L":"bizjet","E545":"bizjet","E550":"bizjet","E55P":"bizjet","BE40":"bizjet","PRM1":"bizjet","HA4T":"bizjet","H25B":"bizjet","H25C":"bizjet","C650":"bizjet","C750":"bizjet","C700":"bizjet","C25C":"bizjet","C525":"bizjet","C501":"bizjet","C550":"bizjet","C551":"bizjet","C560":"bizjet","FA10":"bizjet","FA20":"bizjet","FA50":"bizjet","FA8X":"bizjet","GLF4":"bizjet","GL6T":"bizjet","CL30":"bizjet","LJ31":"bizjet","LJ35":"bizjet","LJ40":"bizjet","LJ55":"bizjet","LJ70":"bizjet","LJ75":"bizjet","HDJT":"bizjet","SF50":"bizjet","G150":"bizjet","G280":"bizjet","ASTR":"bizjet","WW24":"bizjet","E135":"bizjet","E145":"bizjet","BE9L":"kingair","BE9T":"kingair","BE10":"kingair","BE30":"kingair","BE99":"kingair","BE1900":"kingair","B190":"kingair","PAY1":"kingair","PAY2":"kingair","PAY3":"kingair","PAY4":"kingair","MU2":"kingair","C425":"kingair","C441":"kingair","AC90":"kingair","AC95":"kingair","P180":"kingair","PA42":"kingair","P46T":"tbm","PA46":"tbm","TBM7":"tbm","TBM8":"tbm","TBM9":"tbm","EPIC":"tbm","KODI":"tbm","M500":"tbm","PC21":"tbm","C208":"c208","PC6T":"c208","C206":"c208","C207":"c208","C210":"c208","GA8":"c208","C150":"c172","C152":"c172","C162":"c172","C170":"c172","C172":"c172","C175":"c172","C177":"c172","C180":"c172","C182":"c172","C82R":"c172","C185":"c172","P210":"c172","SKRA":"c172","P28B":"p28a","P28R":"p28a","P28T":"p28a","P32R":"p28a","P32T":"p28a","PA32":"p28a","PA24":"p28a","PA38":"p28a","M20P":"p28a","M20T":"p28a","BE33":"p28a","BE35":"p28a","BE36":"p28a","BE23":"p28a","BE24":"p28a","SR20":"p28a","TB10":"p28a","TB20":"p28a","TB21":"p28a","AC11":"p28a","TOBA":"p28a","RV6":"p28a","RV7":"p28a","RV8":"p28a","RV9":"p28a","RV10":"p28a","DA40":"p28a","DA50":"p28a","G115":"p28a","CP10":"p28a","CP30":"p28a","MS89":"p28a","DA62":"twin","PA44":"twin","PA30":"twin","PA31":"twin","PA34":"twin","PA23":"twin","BE58":"twin","BE55":"twin","BE60":"twin","BE76":"twin","C310":"twin","C340":"twin","C414":"twin","C421":"twin","P68":"twin","AEST":"twin","EC30":"heli","EC20":"heli","AS55":"heli","AS50":"heli","B06":"heli","B407":"heli","B505":"heli","MD52":"heli","MD60":"heli","H500":"heli","A119":"heli","EN48":"heli","EN28":"heli","G2CA":"heli","BK17":"h135","EC35":"h135","EC45":"h135","H145":"h135","A109":"h135","AS65":"aw139","EC55":"aw139","EC75":"aw139","H160":"aw139","S76":"aw139","A139":"aw139","S92":"h225","AS32":"h225","EC25":"h225","NH90":"h225","B412":"uh1y","B212":"uh1y","UH1":"uh1y","H1":"uh1y","A310":"a306","A30B":"a306","A3ST":"a306","B733":"b737c","B734":"b737c","B735":"b737c","B736":"b737c","B37M":"b38m","B753":"b757","A342":"a343","A345":"a343","CRJX":"crj","CRJ1":"crj","E170":"e190","E175":"e190","E75S":"e190","E75L":"e190","AT45":"at43","AT46":"at43","AT73":"at76","DH8A":"dh8d","DH8B":"dh8d","DH8C":"dh8d","SB20":"regio","SF34":"regio","J328":"do328","F70":"f100","MD81":"f100","MD82":"f100","MD83":"f100","MD87":"f100","MD88":"f100","MD90":"f100","B712":"f100","DC93":"f100","DC95":"f100","DC10":"md11","IL78":"il76","C30J":"c130","L100":"c130","B78X":"b789","A332":"a333"};
 const CARD_FAMILY_ART={heli:"heli",rj:"bizjet",ga:"p28a",twinW:"b789"};
+// Tieto typy majú vlastné SVG profily (nejde o fotografie konkrétnych strojov).
+const BIZJET_PROFILES=new Set(["H25B","C25C","CL60","LJ45"]);
 function cardIllustration(code,form){
+  if(BIZJET_PROFILES.has(code))return code.toLowerCase();
   const own=CARD_ILLUSTRATIONS[code+":"+form]||CARD_ILLUSTRATIONS[code+":"];
   if(own)return own;
   if(typeof CAT!=="undefined"&&CAT[code])return "";
@@ -336,7 +337,10 @@ function cardIllustration(code,form){
   try{return CARD_FAMILY_ART[catGuess(code).fam]||""}catch(e){return ""}
 }
 // UX-04: v mriežke zbierky stačí náhľad 480 px (4× menej dát), plná ilustrácia len v detaile
-function cardArtURL(form,code,small){return "lib/card-art/"+(small?"sm/":"")+(cardIllustration(code,form)||(FORM_BG.has(form)?form:"classic"))+".webp"+CARD_ART_REV}
+function cardArtURL(form,code,small){
+  if(BIZJET_PROFILES.has(code))return "lib/aircraft-art/"+code.toLowerCase()+".svg"+CARD_ART_REV;
+  return "lib/card-art/"+(small?"sm/":"")+(cardIllustration(code,form)||(FORM_BG.has(form)?form:"classic"))+".webp"+CARD_ART_REV
+}
 async function cardExportSVG(k,v,opt){
   let artHref="";
   try{
@@ -605,7 +609,8 @@ function renderCards(){
   const openSets=new Set([...root.querySelectorAll("details[data-set-id][open]")].map(el=>el.dataset.setId));
   const owned=COL.types,ownedKeys=Object.keys(owned).filter(k=>k!=="?"),inCat=ownedKeys.filter(k=>inSeries(k)&&owned[k].n).length,tot=CATALOG.filter(c=>!TROPHY.has(c[0])).length;
   const shinyN=ownedKeys.filter(k=>owned[k].shiny).length,trN=ownedKeys.filter(k=>TROPHY.has(k)).length,edN=Object.keys(COL.ed||{}).length,prN=ownedKeys.filter(k=>cardPrestige(owned[k].n,k)>0).length;
-  $("c-cardsN").textContent=`${inCat}/${tot}`;
+  const ownCount=ownedKeys.filter(k=>owned[k].n).length, hasGift=ownedKeys.some(k=>!owned[k].n);
+  $("c-cardsN").textContent=`${inCat} zo ${tot}`;
   const inSet=k=>SETS.some(s=>!(COL.sets||{})[s.id]&&s.t&&s.t.includes(k)&&s.t.some(x=>owned[x]))?-1:0;
   const mine=ownedKeys.sort((x,y)=>(owned[y].first||0)-(owned[x].first||0));
   const vault=mine.filter(k=>owned[k].n&&collectorSpecial(k,owned[k])).sort((a,b)=>prestige(b,owned[b])-prestige(a,owned[a]));
@@ -616,11 +621,17 @@ function renderCards(){
   const trophies=CATALOG.map(c=>c[0]).filter(k=>TROPHY.has(k));
   let list=atlasMode==="mine"?(atlasRare?mine.filter(k=>RORD[typeTier(k)]>=2&&owned[k].n):mine):atlasMode==="miss"?missing:atlasMode==="trophy"?trophies:atlasMode==="vault"?vault:[];
   if(typeof hangarSort==="function"&&(atlasMode==="mine"||atlasMode==="miss"))list=hangarSort(list,owned);
-  const more=!atlasOpen&&list.length>6&&atlasMode!=="trophy"?list.length-6:0;if(more)list=list.slice(0,6);
+  const listCount=list.length, more=!atlasOpen&&listCount>6&&atlasMode!=="trophy";if(more)list=list.slice(0,6);
   const tab=(m,l)=>`<button class="${atlasMode===m?"on":""}" data-m="${m}" aria-pressed="${atlasMode===m}">${l}</button>`;
   $("c-types").innerHTML=`<div class="atlasTop" style="grid-column:1/-1"><div class="xp"><i style="width:${inCat/tot*100}%"></i></div>
-    <div class="lookSub"${trN||shinyN||edN||prN?"":" hidden"}>${trN?" · 🏆 "+trN+" "+pl(trN,"trofej","trofeje","trofejí"):""}${prN?" · 🏅 "+prN+" "+pl(prN,"majstrovská","majstrovské","majstrovských"):""}${shinyN?" · ✨ "+shinyN+" "+pl(shinyN,"lesklá","lesklé","lesklých"):""}${edN?" · 📅 "+edN+(edN===1?" edícia":edN<5?" edície":" edícií"):""}</div>
-    <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine","Moje ("+ownedKeys.filter(k=>owned[k].n).length+(ownedKeys.some(k=>!owned[k].n)?" + 🤝":"")+")")+tab("miss","Chýbajú ("+missing.length+")"):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div></div>`+
+    <p class="lookSub" id="atlasExtras"${trN||shinyN||edN||prN?"":" hidden"}>${[
+      trN?"🏆 "+trN+" "+pl(trN,"trofej","trofeje","trofejí"):"",
+      prN?"🏅 "+prN+" "+pl(prN,"majstrovská","majstrovské","majstrovských"):"",
+      shinyN?"✨ "+shinyN+" "+pl(shinyN,"lesklá","lesklé","lesklých"):"",
+      edN?"📅 "+edN+" "+pl(edN,"edícia","edície","edícií"):""
+    ].filter(Boolean).join(" · ")}</p>
+    ${ownCount>inCat?'<p class="lookSub atlasCountNote">Moje typy zahŕňajú aj kartičky mimo Série 1.</p>':""}
+    <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine",`Moje typy · ${ownCount}${hasGift?" + 🤝":""}`)+tab("miss",`Chýbajú v sérii · ${missing.length}`):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div></div>`+
     (atlasMode==="sets"?setsHTML():atlasMode==="ed"?edHTML():"")+
     (atlasMode==="vault"?collectorVaultHTML(ownedKeys,owned):"")+
     (atlasMode==="miss"?wantedHTML():"")+
@@ -628,7 +639,7 @@ function renderCards(){
     (atlasMode==="sets"||atlasMode==="ed"?"":list.length?list.map(k=>`${typeof hangarGroup==="function"&&(atlasMode==="mine"||atlasMode==="miss")?hangarGroup(k,owned):""}<button class="mini ${typeof hangarTile==="function"?"hBtn":""} ${owned[k]&&owned[k].shiny?"shiny":""} ${typeTier(k)} ${owned[k]?"owned":"lock"}" data-k="${esc(k)}" aria-label="${esc((CAT[k]?CAT[k].name:k)+" · "+RAR[typeTier(k)].n+(owned[k]?.shiny?" · lesklá":"")+(owned[k]?.n?" · hviezdy "+cardLvl(owned[k].n,k)+" zo 4":owned[k]?.gift?" · darovaná kópia":" · ešte nemáš"))}">${typeof hangarTile==="function"?hangarTile(k,owned[k]):cardMini(k,owned[k])}${atlasMode==="vault"?`<b class="vaultCardBadge">${esc(collectorTitle(k,owned[k]))}</b>`:""}${atlasMode==="miss"&&seenToday(k)?'<b class="seenB">👀 dnes</b>':""}</button>`).join(""):`<div class="lookSub" style="grid-column:1/-1;padding:10px 0">${atlasMode==="mine"?'<span class="journeyEmpty"><strong>Tvoja prvá kartička ešte len čaká.</strong><span>Nájdi na radare vhodné lietadlo a zamávaj mu.</span><button class="ghost" type="button" data-first-hunt>Na oblohu</button></span>' :atlasMode==="vault"?"Tvoja prvá výnimočná kartička ešte len čaká. Stretni vzácny typ alebo objav špeciálnu formu.":"Máš celú sériu! 🏆"}</div>`);
   if(list.length>1&&typeof hangarSortHTML==="function"&&(atlasMode==="mine"||atlasMode==="miss"))
     root.insertAdjacentHTML("beforeend",'<div class="journeyAlbumSort">'+hangarSortHTML()+'</div>');
-  if(more)root.insertAdjacentHTML("beforeend",`<button class="btn sec atlasAll" style="grid-column:1/-1" data-all="1">Celý atlas · ${pl(more,"ďalšia","ďalšie","ďalších")} ${more} ›</button>`);
+  if(more)root.insertAdjacentHTML("beforeend",`<button class="btn sec atlasAll" style="grid-column:1/-1" data-all="1">${atlasMode==="miss"?"Zobraziť chýbajúce typy":"Zobraziť všetky kartičky"} (${listCount}) ›</button>`);
   if(atlasMode==="mine"&&mine.some(k=>owned[k].n))root.insertAdjacentHTML("beforeend",collectorHuntHTML());
   for(const set of root.querySelectorAll("details[data-set-id]"))set.open=openSets.has(set.dataset.setId);
   const next=focusSelector&&root.querySelector(focusSelector);

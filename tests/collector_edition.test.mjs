@@ -52,6 +52,17 @@ for(const [key,asset] of illustrations){
 // forma bez vlastnej ilustrácie: ilustrácia typu (forma sa naznačí tónom); typ bez ilustrácie: pozadie formy
 assert.equal(vm.runInContext('cardArtURL("n","B738")',ctx),"lib/card-art/b738.webp?v=test");
 assert.equal(vm.runInContext('cardArtURL("n","ZZZZ")',ctx),"lib/card-art/n.webp?v=test");
+const jetProfiles=["H25B","C25C","CL60","LJ45"].map(code=>{
+  const file="lib/aircraft-art/"+code.toLowerCase()+".svg";
+  for(const form of ["","n","z"]){
+    for(const mini of [false,true]) assert.equal(vm.runInContext(`cardArtURL("${form}","${code}",${mini})`,ctx),file+"?v=test");
+  }
+  assert.ok(sw.includes('"'+file+'"'),`Profil ${code} má fungovať aj offline`);
+  const svg=readFileSync(new URL("../"+file,import.meta.url),"utf8");
+  assert.match(svg,/<svg .*viewBox=/);
+  return svg.match(/<path d="([^"]+)" fill="url\(#skin\)"/)[1];
+});
+assert.equal(new Set(jetProfiles).size,4,"štyri typy majú vlastnú siluetu, nie len inú farbu");
 const catalog=readFileSync(new URL("../js/catalog.js",import.meta.url),"utf8");
 ctx.TYPES={};
 vm.runInContext(catalog,ctx);

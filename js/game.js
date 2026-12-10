@@ -81,10 +81,19 @@ function skyAlbumRender(){
     return;
   }
   const have=list.filter(k=>COL.types[k]&&COL.types[k].n).length,done=have===list.length;
-  el.innerHTML=`<h2 class="skyAlbumTitle">🗺️ Album tvojho neba <small>${have}/${list.length}</small></h2>
-    <p class="lookSub">${done?"Celý album je tvoj – si majster svojho neba!":"Lietadlá, ktoré naozaj lietajú nad tebou. Doplň ich všetky."}</p>
-    <div class="skyAlbumBar" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${have}" aria-label="Album tvojho neba"><i style="width:${Math.round(have/list.length*100)}%"></i></div>
-    <div class="skyAlbumGrid">${list.map(k=>{const own=!!(COL.types[k]&&COL.types[k].n);return `<button type="button" class="skySlot ${own?"own":""}" data-sky-k="${gameEsc(k)}" aria-label="${gameEsc(catGuess(k).name+(own?" · máš":" · chýba"))}"><span aria-hidden="true">${own?"✓":"?"}</span>${gameEsc(catGuess(k).name)}</button>`}).join("")}</div>`;
+  const open=el.querySelector(".skyComplete")?.open;
+  const focus=el.contains(document.activeElement)?document.activeElement:null;
+  const focusKey=focus?.dataset.skyK;
+  const grid=`<div class="skyAlbumGrid">${list.map(k=>{const own=!!(COL.types[k]&&COL.types[k].n);return `<button type="button" class="skySlot ${own?"own":""}" data-sky-k="${gameEsc(k)}" aria-label="${gameEsc(catGuess(k).name+(own?" · máš":" · chýba"))}"><span aria-hidden="true">${own?"✓":"?"}</span>${gameEsc(catGuess(k).name)}</button>`}).join("")}</div>`;
+  el.innerHTML=done?`<details class="skyComplete"${open?" open":""}>
+    <summary class="skyAlbumTitle"><span>🗺️ Album tvojho neba</span><small>Hotovo ${have}/${list.length}</small></summary>${grid}</details>`:
+    `<h2 class="skyAlbumTitle"><span>🗺️ Album tvojho neba</span><small>${have}/${list.length}</small></h2>
+    <p class="lookSub">Lietadlá, ktoré naozaj lietajú nad tebou. Doplň ich všetky.</p>
+    <div class="skyAlbumBar" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${have}" aria-label="Album tvojho neba"><i style="width:${Math.round(have/list.length*100)}%"></i></div>${grid}`;
+  if(focus){
+    const target=focusKey&&(!done||open)?Array.from(el.querySelectorAll("[data-sky-k]")).find(b=>b.dataset.skyK===focusKey):null;
+    (target||el.querySelector("summary"))?.focus({preventScroll:true});
+  }
   if(done&&!COL.skyDone){COL.skyDone=Date.now();LS.set("ctl_col",COL);grantAch("skymaster");confetti(80)}
 }
 ACH.push({id:"skymaster",i:"🗺️",n:"Majster svojho neba",h:"Doplň celý Album tvojho neba",c:()=>false});

@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 
-def journal_journey_regression(browser, stub, errors):
+def journal_journey_regression(browser, stub, errors, base_url="http://localhost:8799"):
     for width in (320, 390):
         ctx = browser.new_context(viewport={"width": width, "height": 844}, is_mobile=True,
                                   has_touch=True, reduced_motion="reduce", service_workers="block")
@@ -24,7 +24,7 @@ def journal_journey_regression(browser, stub, errors):
                 for (const [k,v] of Object.entries({ctl_onb:1,ctl_manual:true,ctl_pos:{lat:48.15,lon:17.11,alt:0},ctl_pushAsked:true,ctl_data:"simple"}))
                   localStorage.setItem(k,JSON.stringify(v));
             })()""")
-            pg.goto("http://localhost:8799/index.html")
+            pg.goto(base_url + "/index.html")
             pg.wait_for_function("() => window.__ctlBooted && !$('onb').offsetHeight")
             pg.locator('nav [data-v="journal"]').click()
             assert pg.locator(".logEmpty h2").inner_text() == "Tvoje prvé stretnutie je ešte pred tebou"
@@ -38,8 +38,51 @@ def journal_journey_regression(browser, stub, errors):
               COL.types={A320:{name:"Airbus A320",first:t-864e5,n:1,ver:1}};
               renderJournal();
             }""")
+            original = pg.locator('#logFeed [data-log="j001:0"]')
+            assert "Prvý nový typ" in original.text_content()
+            pg.evaluate("""() => {
+              COL.types.A320.first-=2*864e5;
+              COL.cx.j001.dest="Praha & okolí";
+              renderJournal();
+            }""")
+            assert "Cieľ: Praha & okolí" in original.text_content()
+            assert "Cieľ: Praha & okolí" in original.get_attribute("aria-label")
+            assert original.locator("time[datetime]").count() == 1
+            pg.evaluate("""() => {
+              COL.types.A320.first=COL.cx.j001.t;
+              COL.cx.j001.dest="Londýn";
+              renderJournal();
+            }""")
+            assert pg.locator(".logRows").first.evaluate("""(row) => {
+              const style=getComputedStyle(row);
+              return style.backgroundImage==="none" && style.backgroundColor!=="rgba(0, 0, 0, 0)";
+            }""")
+            # Poslednú akciu musí byť možné odkryť a stlačiť aj pred pevnou lištou.
+            pg.evaluate("() => window.scrollTo(0, document.scrollingElement.scrollHeight)")
+            observations = pg.locator("#v-journal .logObs summary")
+            assert observations.evaluate("""(summary) => {
+              const r=summary.getBoundingClientRect(), bar=document.querySelector("nav").getBoundingClientRect();
+              return r.bottom<=bar.top && summary.contains(document.elementFromPoint((r.left+r.right)/2, (r.top+r.bottom)/2));
+            }""")
+            observations.tap()
+            assert observations.locator("..").get_attribute("open") is not None
+            observations.tap()
             pg.locator("#logDiscover").click()
             pg.locator("[data-journal-retry='world']").wait_for(state="visible")
+            pg.evaluate("document.documentElement.style.setProperty('--fs','2')")
+            high = pg.locator('#logPass button[data-rec^="hi:"]')
+            assert "1,2 km nad tebou" in high.inner_text(), high.inner_text()
+            assert high.evaluate("""(high) => {
+              const pass=high.closest(".logPass"), records=high.closest(".logRecords");
+              if(pass.scrollWidth>pass.clientWidth+1 || records.scrollWidth>records.clientWidth+1) return false;
+              return [...records.querySelectorAll("dt,dd,button")].every(e=>{
+                const r=e.getBoundingClientRect(),range=document.createRange(), p=pass.getBoundingClientRect();
+                range.selectNodeContents(e);
+                return r.left>=p.left&&r.right<=p.right&&[...range.getClientRects()]
+                  .every(t=>t.left>=r.left-1&&t.right<=r.right+1);
+              });
+            }""")
+            pg.evaluate("document.documentElement.style.removeProperty('--fs')")
             map_fails[0] = False
             pg.locator("[data-journal-retry='world']").click()
             pg.locator("#journalAlbum svg").wait_for(state="visible")
@@ -99,4 +142,4 @@ def journal_journey_regression(browser, stub, errors):
                 pg.screenshot(path=str(out / f"dennik-{width}.png"))
         finally:
             ctx.close()
-    print("✓ Denník: prvý a 300 zápisov, výpravy, priamy odkaz, filtre, mapa/retry, súkromný export, fokus a história offline na 320/390 px")
+    print("✓ Denník: prvý a 300 zápisov, ciele a výpravy, pas pri 200 % písme, priamy odkaz, filtre, mapa/retry, súkromný export a história offline na 320/390 px")

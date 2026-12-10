@@ -239,7 +239,7 @@ const logFiltered=()=>logFilter.f!=="all"||logFilter.town||logFilter.form||logFi
 function logRowHTML(e){
   const r=typeTier(e.ty),name=e.ty&&e.ty!=="?"?catGuess(e.ty).name:"Neznámy typ lietadla";
   const typeNew=logIsNew(e),reg=e.reg||"";
-  const context=e.nth>1?("Znova"+(reg?" "+reg:"")+" · "+e.nth+". stretnutie"):typeNew?"Prvý nový typ":e.dest?"Let do "+e.dest:(!logKid()&&e.town)||"";
+  const context=e.nth>1?("Znova"+(reg?" "+reg:"")+" · "+e.nth+". stretnutie"):typeNew?"Prvý nový typ":e.dest?"Cieľ: "+e.dest:(!logKid()&&e.town)||"";
   const label=[name,logClockF.format(e.t),context].filter(Boolean).join(", ");
   return `<li><button type="button" class="logRow ${r}" data-log="${esc(e.key)}" aria-label="${esc(label)}">
     <span class="logThumb ${r}"><img src="${esc(logThumb(e))}" alt="" loading="lazy" decoding="async"></span>

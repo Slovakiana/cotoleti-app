@@ -119,7 +119,10 @@ button.collectionRow {
   border-width: 0 2px 2px 0;
   transform: rotate(-45deg);
 }
-#v-col details > summary.collectionRow::after { transform: rotate(45deg); }
+/* Ponechaj jedinú grafickú šípku; details.more priraďovalo navyše znak ›. */
+#v-now details.more > summary.collectionRow::after,
+#v-col details > summary.collectionRow::after { content: ""; transform: rotate(45deg); }
+#v-now details.more[open] > summary.collectionRow::after,
 #v-col details[open] > summary.collectionRow::after { transform: rotate(225deg); }
 #v-col .collectionGroup[open] { padding-bottom: 12px; }
 #v-col #settings { margin: 14px 0 0; }
@@ -254,3 +257,47 @@ button.collectionRow {
 .adventGrid button:disabled{opacity:.35}
 @keyframes adv{50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.adventGrid button.ready{animation:none}}
+
+/* Hangár: pri zväčšení textu sa zmenší počet stĺpcov, nie dotykové ciele. */
+#atlasSection > .lbl { display:flex; flex-wrap:wrap; gap:4px 8px; }
+#atlasSection .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc((100% - 16px) / 3), calc(70px * var(--fs, 1)))), 1fr));
+}
+#c-types > *, #c-types .hBtn, #c-types .hMeta, #c-types .atTabs button { min-width:0; }
+#c-types .hMeta { flex-wrap:wrap; }
+#c-types .hName { display:block; overflow-wrap:anywhere; }
+#c-types .hMeta b, #c-types .atTabs button, #c-types .hSort button,
+#c-types .atlasAll, #c-types [data-hunt-open], #skyAlbum .skySlot { overflow-wrap:anywhere; white-space:normal; }
+#c-types .hSort button { max-width:100%; min-width:44px; }
+#c-types .atTabs button { flex:1 1 36%; }
+#c-types #atlasExtras, #c-types .atlasCountNote { margin:4px 0; overflow-wrap:anywhere; }
+#skyAlbum .skyAlbumTitle { flex-wrap:wrap; overflow-wrap:anywhere; }
+#skyAlbum .skyAlbumTitle > span { min-width:0; }
+#skyAlbum .skyAlbumGrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc((100% - 6px) / 2), calc(98px * var(--fs, 1)))), 1fr));
+}
+#skyAlbum .skyComplete > summary {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  align-content:center;
+  min-height:44px;
+  margin:0;
+  cursor:pointer;
+  list-style:none;
+  padding-inline-end:4px;
+}
+#skyAlbum .skyComplete > summary::-webkit-details-marker { display:none; }
+#skyAlbum .skyComplete > summary > small { margin-inline-start:auto; }
+#skyAlbum .skyComplete > summary::after {
+  content:"";
+  flex:none;
+  inline-size:8px;
+  block-size:8px;
+  border:solid var(--content-secondary);
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+#skyAlbum .skyComplete[open] > summary::after { transform:rotate(225deg); }
+#skyAlbum .skyComplete[open] > .skyAlbumGrid { margin-block-start:10px; }
+#skyAlbum:has(.skyComplete) { padding-block:4px; }
