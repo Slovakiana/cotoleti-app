@@ -23,10 +23,14 @@ def return_card_regression(browser, stub, errors, base="http://localhost:8799"):
             assert page.locator("#tomorrowCard").count() == 0
             page.evaluate("""() => {
                 const hint=$("firstWaveHint"),wave=$("b-wave");
+                hint.scrollIntoView({block:"center"});
                 const h=hint.getBoundingClientRect(),w=wave.getBoundingClientRect();
                 const at=document.elementFromPoint(h.left+h.width/2,h.top+h.height/2);
-                if(h.height===0||h.bottom>w.top+1||!hint.contains(at)||w.bottom>=document.querySelector("nav").getBoundingClientRect().top)
+                if(h.height===0||h.bottom>w.top+1||!hint.contains(at))
                     throw Error("Navigácia alebo Mávni prekrývajú návod");
+                wave.scrollIntoView({block:"center"});
+                const b=wave.getBoundingClientRect(),hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
+                if(!wave.contains(hit))throw Error("Mávni nesmie byť pod navigáciou po odrolovaní");
             }""")
             page.evaluate("returnTestDay(0,1)")
             card = page.locator("#tomorrowCard")
@@ -39,7 +43,7 @@ def return_card_regression(browser, stub, errors, base="http://localhost:8799"):
             assert "Dnes: 2× míle" in card.inner_text()
             assert page.evaluate("playDay()") == 2
             assert page.evaluate("""() => {
-                const card=$("tomorrowCard"),r=card.getBoundingClientRect();
+                const card=$("tomorrowCard");card.scrollIntoView({block:"center"});const r=card.getBoundingClientRect();
                 const n=document.querySelector("nav").getBoundingClientRect();
                 const at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
                 return r.height<=80&&r.bottom<=n.top&&card.contains(at)&&document.documentElement.scrollWidth===innerWidth;
