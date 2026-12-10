@@ -199,3 +199,18 @@ dialog.logSheet[open]{animation:logSheetIn var(--dur-2) var(--ease-sheet)}
 @media(max-width:350px){.logTripHead{grid-template-columns:minmax(0,1fr)}.logTripHead small{grid-column:auto}
   #v-journal .logRow{grid-template-columns:40px minmax(0,1fr) auto}#v-journal .logThumb{width:40px;height:32px}
   .logDetailCard .logGrid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v188 / chronológia, filtre a krátke dialógy */
+.logSearchBar:not([hidden]),.logActive:not([hidden]){display:flex;gap:8px;margin:0 0 10px}
+.logSearchBar input{min-width:0;flex:1;min-height:44px;background:var(--z-surface);border:1px solid var(--gline);border-radius:12px;padding:8px 12px;color:var(--c-text);font:inherit}
+.logSearchBar input::placeholder{color:var(--c-text-2)}
+.logSearchBar input::-webkit-search-cancel-button{display:none}
+.logActive{flex-wrap:wrap}
+.logActive .logTool{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:start}
+.logSearchBar :is(input,button):focus-visible,.logActive button:focus-visible{outline:2px solid var(--c-good);outline-offset:-3px}
+.logDialogHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.logDialogHead h2{flex:1;min-width:0;overflow-wrap:anywhere;margin:6px 0}
+.logTopClose{flex:none;min-width:44px;padding:4px 8px;line-height:1}
+.logPlaceNote{color:var(--c-text-2);margin:0 0 12px}
+.logShareScope{font-weight:700}
+@media (max-width:360px){.logDetailCard .logGrid3{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}}

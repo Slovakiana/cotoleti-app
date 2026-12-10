@@ -6,6 +6,15 @@
   else root.JournalModel=model;
 })(typeof globalThis==="object"?globalThis:this,function(){
   const GAP_MS=2*60*60*1000;
+  const dayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bratislava",year:"numeric",month:"2-digit",day:"2-digit"});
+  function spansDays(start,end){return Number.isFinite(start)&&Number.isFinite(end)&&Math.abs(start)<=8.64e15&&Math.abs(end)<=8.64e15&&dayKey.format(start)!==dayKey.format(end)}
+  const searchKey=s=>String(s??"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  function matchesSearch(query,fields){
+    const words=searchKey(query).split(" ").filter(Boolean);
+    if(!words.length)return true;
+    const tokens=fields.filter(Boolean).flatMap(f=>{const key=searchKey(f);return [key,key.replaceAll(" ","")]});
+    return words.every(w=>tokens.some(token=>token.includes(w)));
+  }
   const FIELDS=["t","ty","reg","town","alt","el","spd","fm","rx","mil","call","al","an","dest","ap","oa","dc","oc","dlat","dlon"];
   const validTime=t=>Number.isSafeInteger(t)&&t>0&&t<=8640000000000000;
   function ownFields(record){
@@ -69,5 +78,5 @@
     const km=distanceKm(townCoordinates(entry?.town,towns),[entry?.dlat,entry?.dlon]);
     return km===null?null:Math.round(km);
   }
-  return {GAP_MS,entries,groupTrips,filterTrips,validCoordinates,townCoordinates,distanceKm,distanceToDestination};
+  return {GAP_MS,spansDays,matchesSearch,entries,groupTrips,filterTrips,validCoordinates,townCoordinates,distanceKm,distanceToDestination};
 });

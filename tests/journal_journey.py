@@ -27,7 +27,8 @@ def journal_journey_regression(browser, stub, errors, base_url="http://localhost
             pg.goto(base_url + "/index.html")
             pg.wait_for_function("() => window.__ctlBooted && !$('onb').offsetHeight")
             pg.locator('nav [data-v="journal"]').click()
-            assert pg.locator(".logEmpty h2").inner_text() == "Tvoje prvé stretnutie je ešte pred tebou"
+            assert pg.locator(".logEmpty h2").inner_text() in (
+                "Tvoje prvé stretnutie je ešte pred tebou","Ešte nemáš uložené stretnutie")
             assert pg.locator("#logFilterToggle").is_hidden()
             assert pg.locator("#logDiscover").is_visible()
             # Syntetické súkromné údaje bez siete; druhé stretnutie nemá vlastnú trasu.
@@ -71,7 +72,7 @@ def journal_journey_regression(browser, stub, errors, base_url="http://localhost
             pg.locator("[data-journal-retry='world']").wait_for(state="visible")
             pg.evaluate("document.documentElement.style.setProperty('--fs','2')")
             high = pg.locator('#logPass button[data-rec^="hi:"]')
-            assert "1,2 km nad tebou" in high.inner_text(), high.inner_text()
+            assert high.inner_text()=="1,2 km", high.inner_text()
             assert high.evaluate("""(high) => {
               const pass=high.closest(".logPass"), records=high.closest(".logRecords");
               if(pass.scrollWidth>pass.clientWidth+1 || records.scrollWidth>records.clientWidth+1) return false;

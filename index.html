@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=187">
-<link rel="stylesheet" href="lib/app.css?v=187">
-<link rel="stylesheet" href="lib/journal.css?v=187">
-<link rel="stylesheet" href="lib/experience.css?v=187">
-<link rel="stylesheet" href="lib/brand.css?v=187">
+<link rel="stylesheet" href="lib/tokens.css?v=188">
+<link rel="stylesheet" href="lib/app.css?v=188">
+<link rel="stylesheet" href="lib/journal.css?v=188">
+<link rel="stylesheet" href="lib/experience.css?v=188">
+<link rel="stylesheet" href="lib/brand.css?v=188">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -321,11 +321,18 @@
     <button class="logTool" id="logFilterToggle" type="button" aria-expanded="false" aria-controls="logFilters" hidden>Filtrovať</button>
     <button class="logTool" id="logDiscover" type="button" aria-haspopup="dialog" aria-controls="passSheet">Pas a objavy</button>
   </div>
+  <form id="logSearchBar" class="logSearchBar" role="search" aria-label="Hľadanie v Denníku" hidden>
+    <label class="sr-only" for="logSearch">Hľadať stretnutie</label>
+    <input id="logSearch" type="search" placeholder="Hľadať typ alebo let" maxlength="64" enterkeyhint="search" autocomplete="off">
+    <button id="logSearchClear" type="button" class="logTool" aria-label="Vymazať hľadanie">×</button>
+  </form>
+  <div id="logActive" class="logActive" aria-label="Aktívne filtre" hidden></div>
   <div id="logFilters" class="logFilters" role="group" aria-label="Filtre denníka" hidden></div>
   <p id="logAnnouncement" class="sr-only" role="status" aria-atomic="true"></p>
   <div id="logFeed" class="logFeed" aria-label="Stretnutia, najnovšie prvé"></div>
   <section class="journalPostcards" id="journalPostcards" hidden></section>
-  <details class="logObs journalFold"><summary>Pozorovania radaru bez mávnutia</summary>
+  <details class="logObs journalFold"><summary>Nedávne záznamy radaru</summary>
+    <p class="lookSub">Radar ich zaznamenáva automaticky, aj keď lietadlu zamávaš.</p>
     <ul id="journalRecent" class="journalRecent"></ul>
     <p id="journalRecentEmpty" class="lookSub" hidden>Keď si pozrieš živú oblohu, nájdeš tu nedávne zaznamenané lietadlá.</p>
   </details>
@@ -334,7 +341,8 @@
 <dialog id="passSheet" class="logSheet" aria-labelledby="passSheetTitle">
   <div class="logSheetIn">
     <span class="logGrip" aria-hidden="true"></span>
-    <h2 id="passSheetTitle" tabindex="-1">Pas a objavy</h2>
+    <div class="logDialogHead"><h2 id="passSheetTitle" tabindex="-1">Pas a objavy</h2>
+      <button type="button" class="logTool logTopClose" data-log-top-close aria-label="Zavrieť Pas a objavy">×</button></div>
     <section id="logPass" class="logPass" aria-label="Pas spottera"></section>
     <button class="collectionRow" id="b-wrapped-journal" type="button" aria-haspopup="dialog" aria-controls="wrap"><span>Môj týždeň na oblohe</span><small id="weekJournalNew" class="rowStatus" hidden></small></button>
     <div id="journalAlbum"></div>
@@ -602,7 +610,7 @@
       <span id="weekPage" aria-live="polite"></span>
       <button type="button" class="ghost" id="wnext">Ďalšia</button>
     </div>
-    <button type="button" class="btn pri" id="wshare">Zdieľať môj týždeň</button>
+    <button type="button" class="btn pri" id="wshare">Náhľad na zdieľanie týždňa</button>
   </section>
 </div>
 
@@ -801,34 +809,34 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=187"></script>
-<script src="js/ui.js?v=187"></script>
-<script src="js/ar.js?v=187"></script>
-<script src="js/space.js?v=187"></script>
-<script src="js/weather.js?v=187"></script>
-<script src="js/extras.js?v=187"></script>
-<script src="js/account.js?v=187"></script>
-<script src="js/social.js?v=187"></script>
-<script src="js/atlas.js?v=187"></script>
-<script src="js/wrapped.js?v=187"></script>
-<script src="js/push.js?v=187"></script>
-<script src="js/track.js?v=187"></script>
-<script src="js/towns.js?v=187"></script>
-<script src="js/catalog.js?v=187"></script>
-<script src="js/cards.js?v=187"></script>
-<script src="js/journal-model.js?v=187"></script>
-<script src="js/journal-share.js?v=187"></script>
-<script src="js/journal.js?v=187"></script>
-<script src="js/mail.js?v=187"></script>
-<script src="js/golden.js?v=187"></script>
-<script src="js/teams.js?v=187"></script>
-<script src="js/duel.js?v=187"></script>
-<script src="js/sound.js?v=187"></script>
-<script src="js/santa.js?v=187"></script>
-<script src="js/brand.js?v=187"></script>
-<script src="js/moment.js?v=187"></script>
-<script src="js/game.js?v=187"></script>
-<script src="js/avgeek.js?v=187"></script>
-<script src="js/main.js?v=187"></script>
+<script src="js/core.js?v=188"></script>
+<script src="js/ui.js?v=188"></script>
+<script src="js/ar.js?v=188"></script>
+<script src="js/space.js?v=188"></script>
+<script src="js/weather.js?v=188"></script>
+<script src="js/extras.js?v=188"></script>
+<script src="js/account.js?v=188"></script>
+<script src="js/social.js?v=188"></script>
+<script src="js/atlas.js?v=188"></script>
+<script src="js/wrapped.js?v=188"></script>
+<script src="js/push.js?v=188"></script>
+<script src="js/track.js?v=188"></script>
+<script src="js/towns.js?v=188"></script>
+<script src="js/catalog.js?v=188"></script>
+<script src="js/cards.js?v=188"></script>
+<script src="js/journal-model.js?v=188"></script>
+<script src="js/journal-share.js?v=188"></script>
+<script src="js/journal.js?v=188"></script>
+<script src="js/mail.js?v=188"></script>
+<script src="js/golden.js?v=188"></script>
+<script src="js/teams.js?v=188"></script>
+<script src="js/duel.js?v=188"></script>
+<script src="js/sound.js?v=188"></script>
+<script src="js/santa.js?v=188"></script>
+<script src="js/brand.js?v=188"></script>
+<script src="js/moment.js?v=188"></script>
+<script src="js/game.js?v=188"></script>
+<script src="js/avgeek.js?v=188"></script>
+<script src="js/main.js?v=188"></script>
 </body>
 </html>

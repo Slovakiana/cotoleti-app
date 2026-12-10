@@ -7,6 +7,7 @@ from league_dialog import league_dialog_regression
 from return_card import return_card_regression
 from player_journey import player_journey_regression
 from journal_journey import journal_journey_regression
+from journal_v188 import journal_v188
 from radar_journey_v180 import radar_v180_regression
 from hangar_mobile import hangar_mobile_regression
 from screen_polish import screen_polish_regression
@@ -689,11 +690,13 @@ def main():
                 return
             if os.environ.get("JOURNAL_JOURNEY_ONLY") == "1":
                 journal_journey_regression(b, stub, errs)
+                journal_v188(b, stub, errs)
                 assert not errs, errs
                 return
             if os.environ.get("PLAYER_JOURNEY_ONLY") == "1":
                 player_journey_regression(b, stub, errs)
                 journal_journey_regression(b, stub, errs)
+                journal_v188(b, stub, errs)
                 radar_v180_regression(b, stub, errs)
                 league_dialog_regression(b, stub, errs)
                 hangar_mobile_regression(b, stub, errs)
@@ -882,13 +885,14 @@ def main():
                     const i=WR.i;
                     $("wnext").click();
                     if(WR.i===i||!$("wslides").children[0].hidden)throw Error("Súhrn sa nedá listovať");
-                    let exported=null;
-                    shareBlob=async(blob,name)=>{exported={blob,name};};
-                    await $("wshare").onclick();
-                    if (!exported || exported.name!=="moj-tyzden.png")throw Error("Týždeň sa nedá exportovať");
-                    const image=await createImageBitmap(exported.blob);
-                    if(image.width!==1080||image.height!==1920)throw Error("PNG nemá formát príbehu");
-                    image.close();
+                    let exported=false;
+                    shareBlob=async()=>{exported=true};
+                    if(!await $("wshare").onclick())throw Error("Týždeň nemá náhľad");
+                    const preview=$("logShareSheet"),img=preview.querySelector("img"),save=preview.querySelector("[data-log-save-file]");
+                    if(exported||!preview.open||img.hidden||save.download!=="moj-tyzden.png"||!save.href.startsWith("blob:"))
+                      throw Error("Týždeň má ukázať súkromný lokálny náhľad pred zdieľaním");
+                    if(img.naturalWidth!==1080||img.naturalHeight!==1920)throw Error("PNG nemá formát príbehu");
+                    preview.close();
                     $("wclose").click();
                 }finally{COL.cx=saved.cx;COL.types=saved.types;LOG=saved.log;S.lastKnown=saved.lastKnown;shareBlob=saved.share}
             }""")
@@ -1547,6 +1551,7 @@ def main():
             collection_regressions(b, errs)
             player_journey_regression(b, stub, errs)
             journal_journey_regression(b, stub, errs)
+            journal_v188(b, stub, errs)
             radar_v180_regression(b, stub, errs)
             league_dialog_regression(b, stub, errs)
             hangar_mobile_regression(b, stub, errs)
