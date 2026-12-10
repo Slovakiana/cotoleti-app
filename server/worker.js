@@ -143,7 +143,8 @@ const RADAR_VIEW_CODES = ["location", "gps", "city", "ready", "quiet", "stale", 
 const RADAR_RESULT_CODES = ["verified", "pending", "low", "gps", "stale", "other"];
 const RADAR_USE_STEPS = [...RADAR_VIEW_CODES.map(k => "radar_first_" + k), "radar_opportunity", "radar_attempt", "radar_attempt_after_opportunity", ...RADAR_RESULT_CODES.map(k => "radar_result_" + k)];
 const JOURNAL_USE_STEPS = ["journal_first_empty", "journal_first_filled", "journal_history_seen", "journal_list_entry", "journal_pass_seen", "journal_pass_open", "journal_preview_ready", "journal_map_failed"];
-const USE_STEPS = new Set(["active", "v_now", "v_journal", "v_col", "league", "national_atlas", "competition_seen", "league_open", "league_loaded", "atlas_open", "atlas_loaded", "radar_ready", "radar_eligible", "ar", "sound", "record", "wave", "share", "card", "track", "gift", "wrapped", "pass", "entry", "tripshare", ...JOURNAL_USE_STEPS, ...RADAR_USE_STEPS].map(k => "u:" + k));
+const HANGAR_USE_STEPS = ["hangar_first_empty", "hangar_first_owned", "hangar_album_seen", "hangar_album_detail", "hangar_feature_seen", "hangar_feature_detail", "hangar_vault_entry_seen", "hangar_vault_open", "hangar_vault_cards_seen", "hangar_vault_detail", "hangar_reveal_offer", "hangar_reveal_art", "hangar_pin_seen", "hangar_pin_saved"];
+const USE_STEPS = new Set(["active", "v_now", "v_journal", "v_col", "league", "national_atlas", "competition_seen", "league_open", "league_loaded", "atlas_open", "atlas_loaded", "radar_ready", "radar_eligible", "ar", "sound", "record", "wave", "share", "card", "track", "gift", "wrapped", "pass", "entry", "tripshare", ...JOURNAL_USE_STEPS, ...RADAR_USE_STEPS, ...HANGAR_USE_STEPS].map(k => "u:" + k));
 const EV_STEPS = new Set(["open", "onboard", "gps_ok", "gps_deny", "manual", "wave1", "catch1", "catch5", "day2", "day7", "install", "push_ok", "share", "ref_join", "verified"]);
 const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), {status: s, headers: {...CORS, "Content-Type": "application/json", "Cache-Control": "no-store", ...h}});
 const cleanHex = h => String(h || "").toLowerCase().replace(/[^0-9a-f~]/g, "").slice(0, 8);
@@ -182,7 +183,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v180";
+const VERSION = "v190";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -319,6 +320,12 @@ export class Sky extends DurableObject {
       try { this.sql.exec("ALTER TABLE queue ADD COLUMN " + column); } catch (e) {}
     }
     this.sql.exec("CREATE INDEX IF NOT EXISTS queue_due ON queue(sent, next)");
+    // Adresné väzby len na doručenie a výmaz. Staré záznamy nechávame bez vymysleného vlastníka.
+    for (const [table, column] of [["maildeliv","recipient"],["relay_waves","partner"],["msgs","source"],["queue","source"]]) {
+      try { this.sql.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`); }
+      catch (error) { if (!/duplicate column/i.test(String(error))) throw error; }
+      this.sql.exec(`CREATE INDEX IF NOT EXISTS ${table}_${column} ON ${table}(${column}) WHERE ${column} IS NOT NULL`);
+    }
     this.sql.exec("CREATE INDEX IF NOT EXISTS queue_inbox ON queue(id, qid)");
     if (!this.getMeta("push-queue-v102")) {
       const migrate = () => {
@@ -426,7 +433,7 @@ export class Sky extends DurableObject {
         const old = new Date(now - 8 * 86400e3).toISOString().slice(0, 10);
         this.sql.exec("DELETE FROM waves WHERE day < ?", old);
         this.sql.exec("DELETE FROM wavelog WHERE day < ?", old);
-        this.sql.exec("DELETE FROM relay_waves WHERE t < ? OR (other='' AND t < ?)", now - 30 * 86400e3, now - 35 * 60e3);
+        this.sql.exec("DELETE FROM relay_waves WHERE t < ? OR (other='' AND partner IS NULL AND t < ?)", now - 30 * 86400e3, now - 35 * 60e3);
         const oldestMission = this.week(now - 14 * 86400e3);
         this.sql.exec("DELETE FROM mission_waves WHERE week < ?", oldestMission);
         this.sql.exec("DELETE FROM mission_weeks WHERE week < ?", oldestMission);
@@ -520,14 +527,14 @@ export class Sky extends DurableObject {
     const start = now - 35 * 60e3;
     if (this.row("SELECT 1 AS x FROM relay_waves WHERE id=? AND hex=? AND call=? AND t>=? LIMIT 1", id, hex, call, start)) return;
     const match = this.row(`SELECT id, k, t FROM relay_waves
-      WHERE hex=? AND call=? AND type=? AND t BETWEEN ? AND ? AND k<>? AND id<>? AND other=''
+      WHERE hex=? AND call=? AND type=? AND t BETWEEN ? AND ? AND k<>? AND id<>? AND other='' AND partner IS NULL
       ORDER BY t DESC LIMIT 1`, hex, call, vp.type, start, now - 120e3, k, id);
     if (!match) {
       this.sql.exec("INSERT OR IGNORE INTO relay_waves(id, hex, call, type, k, t) VALUES(?, ?, ?, ?, ?, ?)", id, hex, call, vp.type, k, now);
       return;
     }
-    this.sql.exec("INSERT OR IGNORE INTO relay_waves(id, hex, call, type, k, t, other) VALUES(?, ?, ?, ?, ?, ?, ?)", id, hex, call, vp.type, k, now, match.k);
-    this.sql.exec("UPDATE relay_waves SET other=? WHERE id=? AND hex=? AND t=? AND other=''", k, match.id, hex, match.t);
+    this.sql.exec("INSERT OR IGNORE INTO relay_waves(id, hex, call, type, k, t, other, partner) VALUES(?, ?, ?, ?, ?, ?, ?, ?)", id, hex, call, vp.type, k, now, match.k, match.id);
+    this.sql.exec("UPDATE relay_waves SET other=?, partner=? WHERE id=? AND hex=? AND t=? AND other=''", k, id, match.id, hex, match.t);
   }
   relayCards(id, now) {
     if (!this.relayEnabled() || !id || this.isKid(id)) return [];
@@ -669,15 +676,26 @@ export class Sky extends DurableObject {
     return b64u(signed);
   }
   erasePlayerData(id, pd) {
+    this.sql.exec("DELETE FROM maildeliv WHERE recipient=?",id);
+    // Starú doručenku bez príjemcu nepriraďujeme odhadom. Odstránime len detail tam,
+    // kde vieme, že vymazávaný účet bol jedným z príjemcov (súhrn delivered nemeníme).
+    this.sql.exec("DELETE FROM maildeliv WHERE recipient IS NULL AND mid IN (SELECT mid FROM maildel WHERE id=?)",id);
     this.sql.exec("DELETE FROM maildel WHERE mid IN (SELECT mid FROM mails WHERE id=?)", id);
     this.sql.exec("DELETE FROM maildeliv WHERE mid IN (SELECT mid FROM mails WHERE id=?)", id);
+    this.sql.exec("UPDATE relay_waves SET other='', partner='' WHERE partner=?",id);
+    this.sql.exec("DELETE FROM queue WHERE source=?",id);
+    this.sql.exec("DELETE FROM msgs WHERE source=?",id);
     this.sql.exec("DELETE FROM gifts WHERE id=?", id);
     this.sql.exec("UPDATE gifts SET used='deleted' WHERE used=?", id);
     this.sql.exec("DELETE FROM duelres WHERE pid=? OR src=?", pd, id);
     this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", pd, pd);
     this.sql.exec("DELETE FROM refs WHERE pid=?", pd);
     this.sql.exec("DELETE FROM rl WHERE k LIKE ?", "%:" + id);
-    this.sql.exec("DELETE FROM meta WHERE k=? OR k LIKE ?", "sp:" + id, "la:%:" + id);
+    this.sql.exec("DELETE FROM meta WHERE k IN (?,?,?) OR k LIKE ?", "sp:" + id, "fo:" + pd, "fo:" + pd + ":wk", "la:%:" + id);
+    for(const entry of this.sql.exec("SELECT k,v FROM meta WHERE k LIKE 'fo:%' AND k NOT LIKE '%:wk'").toArray()){
+      let values; try{values=JSON.parse(entry.v)}catch{continue}
+      if(Array.isArray(values)&&values.includes(pd))this.setMeta(entry.k,JSON.stringify(values.filter(value=>value!==pd)));
+    }
     this.sql.exec("UPDATE golden SET wid=NULL, wnick='Spotter', wk=NULL, wtown='' WHERE wid=?", id);
     for (const table of PLAYER_DATA_TABLES) this.sql.exec(`DELETE FROM ${table} WHERE id=?`, id);
     this.sql.exec("UPDATE teams SET name='Tím ' || code, lc=lower('tím ' || code), owner=NULL WHERE owner=?", id);
@@ -686,7 +704,8 @@ export class Sky extends DurableObject {
     this.sql.exec("DELETE FROM xfer_receipts WHERE id=?", id);
     this.sql.exec("DELETE FROM queue WHERE id=?", id);
     this.sql.exec("DELETE FROM ids WHERE id=?", id);
-    this._div = null;
+    this._div=null;this._gameSnap=null;this._wk=null;this._year=null;this._players=null;
+    this.cstat?.clear();this.mayorC?.clear();this.seenBy?.delete(id);
   }
   unsubscribePlayer(id) {
     for (const table of ["subs", "msgs", "queue", "reminders", "tracks"]) this.sql.exec(`DELETE FROM ${table} WHERE id=?`, id);
@@ -709,7 +728,11 @@ export class Sky extends DurableObject {
   async authed(id, tok) {
     if (!id || id.length < 8 || !tok) return false;
     const r = this.row("SELECT ep FROM ids WHERE id=?", id);
-    if (r) return sameStr(await this.tokE(id, r.ep || 0), tok);
+    if (r) {
+      const expected=await this.tokE(id,r.ep||0);
+      const current=this.row("SELECT ep FROM ids WHERE id=?",id);
+      return !!current&&(current.ep||0)===(r.ep||0)&&sameStr(expected,tok);
+    }
     // platný token, ale účet chýba v tabuľke (starší alebo stratený záznam) – zaregistrovať a pustiť ďalej
     if (!Number(this.getMeta("player_reset_epoch") || 0) && id.length >= 16 && sameStr(await this.tokE(id, 0), tok) && !this.row("SELECT key FROM revoked_devices WHERE key=?", await this.revokedKey(id))) { this.sql.exec("INSERT OR IGNORE INTO ids(id, t, iph, ep) VALUES(?, ?, '', 0)", id, Date.now()); return true; }
     return false;
@@ -1047,6 +1070,20 @@ export class Sky extends DurableObject {
       {metric: "previewReady", completed: jc("preview_ready"), eligible: null, percent: null},
       {metric: "mapFailed", completed: jc("map_failed"), eligible: null, percent: null},
     ];
+    // Hangár sa na rozdiel od všeobecného 7-dňového prehľadu skladá z vybraného denného rozsahu.
+    const hangarKeys = HANGAR_USE_STEPS.map(k => "ev_u_" + k);
+    const hangarObserved = days.filter(row => hangarKeys.some(key => row[key] > 0));
+    const hangarWindow = {start: dayAgo(range - 1), end: today, days: range, firstObserved: hangarObserved.at(-1)?.day ?? null};
+    const hc = k => sum("ev_u_hangar_" + k, range);
+    const hangarUsage = [
+      journalPair("firstEmpty", hc("first_empty"), hc("first_empty") + hc("first_owned")),
+      journalPair("albumDetail", hc("album_detail"), hc("album_seen")),
+      journalPair("featureDetail", hc("feature_detail"), hc("feature_seen")),
+      journalPair("vaultOpening", hc("vault_open"), hc("vault_entry_seen")),
+      journalPair("vaultDetail", hc("vault_detail"), hc("vault_cards_seen")),
+      journalPair("premiumReveal", hc("reveal_art"), hc("reveal_offer")),
+      journalPair("pinSaved", hc("pin_saved"), hc("pin_seen")),
+    ];
     const rc = k => ev["u:radar_" + k] || 0;
     const radarFirst = RADAR_VIEW_CODES.reduce((n, k) => n + rc("first_" + k), 0);
     const radarUsage = [
@@ -1061,7 +1098,7 @@ export class Sky extends DurableObject {
     const radar = {ageSec: sn ? Math.max(0, Math.floor((now - sn.t) / 1000)) : null, provider: sn?.provider || null, intervalSec: Math.round(this.radarInterval() / 1000),
       sources: this.radarSources().map(i => { const st = this.radarStatus(i); return {name: ADSB_NAMES[i], today: st.count, limit: this.radarLimit(i), status: st.status || null}; })};
     let dbBytes = null; try { dbBytes = this.ctx.storage.sql?.databaseSize ?? null; } catch (e) {}
-    return {generated: new Date(now).toISOString(), today, range, kpi, metrics, days, cohorts, segments, hours, weekdays, regions, towns, types, planes, reasons, reasonGroups, emoji, funnel, usage, journal, radarUsage, platforms, versions, sig, errors, radar, dbBytes,
+    return {generated: new Date(now).toISOString(), today, range, kpi, metrics, days, cohorts, segments, hours, weekdays, regions, towns, types, planes, reasons, reasonGroups, emoji, funnel, usage, journal, radarUsage, hangarUsage, hangarWindow, platforms, versions, sig, errors, radar, dbBytes,
       users: kpi.users, pushSubs: kpi.pushSubs, teams: kpi.teams};
   }
   // Snímku obnovuje časovač; dotaz klienta ju obnoví len vtedy, keď časovač zaspal.
@@ -1184,6 +1221,7 @@ export class Sky extends DurableObject {
     const head = b64u(JSON.stringify({typ: "JWT", alg: "ES256"}));
     const body = b64u(JSON.stringify({aud: audience, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://cotoleti.app/"}));
     const sig = await crypto.subtle.sign({name: "ECDSA", hash: "SHA-256"}, k.priv, new TextEncoder().encode(head + "." + body));
+    if(!this.row("SELECT 1 AS x FROM subs WHERE id=? AND sub=?",id,stored.sub))return {drop:true};
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 5000);
     try {
       const response = await fetch(sub.endpoint, {method: "POST", redirect: "manual", signal: ctl.signal,
@@ -1198,11 +1236,12 @@ export class Sky extends DurableObject {
     } catch (error) { return {}; }
     finally { clearTimeout(timer); }
   }
-  notify(id, title, body, url = "./", force = false, expires = Date.now() + 15 * 60e3) {
+  notify(id, title, body, url = "./", force = false, expires = Date.now() + 15 * 60e3, source = null) {
+    if(source&&!this.row("SELECT 1 AS x FROM ids WHERE id=?",source))return false;
     if (!force && !this.rate("ntf:" + id, 4, 86400e3)) { this.bump("ntf_cap"); return false; }
     const now = Date.now();
     if (expires <= now) return false;
-    this.sql.exec("INSERT INTO queue(id, title, body, url, created, expires, next) VALUES(?, ?, ?, ?, ?, ?, ?)", id, title, body, url, now, expires, now);
+    this.sql.exec("INSERT INTO queue(id, title, body, url, created, expires, next, source) VALUES(?, ?, ?, ?, ?, ?, ?, ?)", id, title, body, url, now, expires, now,source);
     return true;
   }
   async kick() {
@@ -1236,8 +1275,8 @@ export class Sky extends DurableObject {
       await Promise.all([...grouped.entries()].map(async ([id, items]) => {
         for (const item of items) this.sql.exec("UPDATE queue SET sending=1 WHERE qid=?", item.qid);
         const latest = items.at(-1);
-        this.sql.exec("INSERT INTO msgs(id, title, body, url, t) VALUES(?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title=excluded.title, body=excluded.body, url=excluded.url, t=excluded.t WHERE excluded.t>=msgs.t",
-          id, latest.title, latest.body, latest.url, latest.created);
+        this.sql.exec("INSERT INTO msgs(id, title, body, url, t, source) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title=excluded.title, body=excluded.body, url=excluded.url, t=excluded.t, source=excluded.source WHERE excluded.t>=msgs.t",
+          id, latest.title, latest.body, latest.url, latest.created,latest.source??null);
         const ttl = Math.max(1, Math.min(900, Math.floor((Math.min(...items.map(item => item.expires)) - Date.now()) / 1000)));
         let result;
         try { result = await this.sendPush(id, ttl); } catch (error) { result = {}; }
@@ -1325,7 +1364,7 @@ export class Sky extends DurableObject {
       this.setMeta("mayor3", d);
       for (const t of this.sql.exec("SELECT DISTINCT town FROM mayorm WHERE m=? LIMIT 2000", d.slice(0, 7)).toArray()) {
         const top = this.sql.exec("SELECT m.id, m.n, x.nick FROM mayorm m LEFT JOIN nicks x ON x.id = m.id WHERE m.m=? AND m.town=? ORDER BY m.n DESC LIMIT 2", d.slice(0, 7), t.town).toArray();
-        if (top.length === 2 && this.row("SELECT 1 AS x FROM subs WHERE id=?", top[1].id)) this.notify(top[1].id, "🏛️ Do konca mesiaca 3 dni", (top[0].nick || "Spotter") + " ťa v meste " + t.town + " vedie o " + (top[0].n - top[1].n + 1) + " 👋");
+        if (top.length === 2 && this.row("SELECT 1 AS x FROM subs WHERE id=?", top[1].id)) this.notify(top[1].id, "🏛️ Do konca mesiaca 3 dni", (top[0].nick || "Spotter") + " ťa v meste " + t.town + " vedie o " + (top[0].n - top[1].n + 1) + " 👋", "./", false, undefined, top[0].id);
       }
     }
     // 👯 predbehol ťa kamarát (raz za hodinu, len s upozorneniami)
@@ -1340,7 +1379,7 @@ export class Sky extends DurableObject {
         const nw = ahead.filter(x => !was.includes(x)); this.setMeta(key, JSON.stringify(ahead));
         if (nw.length && was.length + nw.length > 0 && this.getMeta(key + ":wk") === wk0) {
           const wid = (this.row("SELECT id FROM wavelog WHERE pid=? LIMIT 1", nw[0]) || {}).id, nk = wid ? this.row("SELECT nick FROM nicks WHERE id=?", wid) : null;
-          this.notify(s2.id, "👯 " + ((nk && nk.nick) || "Kamarát") + " ťa predbehol(a)", "V lige kamarátov ti chýba " + (cnt(nw[0]) - mine + 1) + " 👋", "./");
+          this.notify(s2.id, "👯 " + ((nk && nk.nick) || "Kamarát") + " ťa predbehol(a)", "V lige kamarátov ti chýba " + (cnt(nw[0]) - mine + 1) + " 👋", "./", false, undefined, wid||null);
         }
         this.setMeta(key + ":wk", wk0);
       }
@@ -1497,6 +1536,7 @@ export class Sky extends DurableObject {
       const random = crypto.getRandomValues(new Uint32Array(1))[0];
       const code = String(random % 100_000_000).padStart(8, "0");
       const proof = await this.accountDigest("acct-code:" + challenge + ":" + code);
+      if(mode==="link"&&!this.row("SELECT 1 AS x FROM ids WHERE id=? AND COALESCE(kid,0)=0",id))return json({error:"auth"},403);
       this.sql.exec("DELETE FROM account_codes WHERE expires<=? OR (email_key=? AND mode=? AND id=?)", now, emailKey, mode, mode === "link" ? id : "");
       this.sql.exec("INSERT INTO account_codes(challenge,email_key,id,mode,proof,expires) VALUES(?,?,?,?,?,?)",
         challenge, emailKey, mode === "link" ? id : "", mode, proof, now + ACCOUNT_CODE_MS);
@@ -1591,7 +1631,7 @@ export class Sky extends DurableObject {
         const signingEpoch = epoch > 0 ? ((high & 0x000fffff) * 2 ** 32 + low + 1) : 0;
         this.sql.exec("INSERT INTO ids(id, t, iph, ep) VALUES(?, ?, '', ?)", id, now, signingEpoch);
         // pozvanie sa ráta len pri skutočne novom zariadení
-        if (!legacy && /^[A-Za-z0-9]{16}$/.test(b.r || "") && this.rate("ref:" + iph, 3, 86400e3)) this.sql.exec("INSERT INTO refs(pid, n) VALUES(?, 1) ON CONFLICT(pid) DO UPDATE SET n = n + 1", b.r);
+        if (!legacy && /^[A-Za-z0-9]{16}$/.test(b.r || "") && this.row("SELECT 1 AS x FROM ids WHERE pid=? AND COALESCE(kid,0)=0",b.r) && this.rate("ref:" + iph, 3, 86400e3)) this.sql.exec("INSERT INTO refs(pid, n) VALUES(?, 1) ON CONFLICT(pid) DO UPDATE SET n = n + 1", b.r);
       } else if (ex.ep && !sameStr(await this.tokE(id, ex.ep), b.tok || "")) {
         // účet bol prenesený na iné zariadenie – staré zariadenie už token nedostane
         return json({error: "moved"}, 401);
@@ -1602,7 +1642,9 @@ export class Sky extends DurableObject {
       const wasKid = this.isKid(id), kid = wasKid || b.kid === 1;
       if (kid && !wasKid) this.enableKidMode(id, pd);
       const saved = kid ? null : this.row("SELECT nick, edited FROM nicks WHERE id=?", id);
-      return json({tok: await this.tok(id), pid: pd, fk: await this.fk(pd), epoch,
+      const tok=await this.tok(id), fk=await this.fk(pd);
+      if(!this.row("SELECT 1 AS x FROM ids WHERE id=?",id))return json({error:"moved"},401);
+      return json({tok, pid: pd, fk, epoch,
         nickname: {name: saved?.nick || "", managed: !!saved?.edited, kid}});
     }
     if (p === "/api/ev" && req.method === "POST") {
@@ -1823,6 +1865,7 @@ export class Sky extends DurableObject {
       }
       if (vp.found && (vp.ground || vp.km > (Number(this.env.CHEAT_FAR_KM) || 130))) return json({error: "far"}, 422);
       const pdx = await this.pid(id);
+      if(!this.row("SELECT 1 AS x FROM ids WHERE id=?",id))return json({error:"auth"},401);
       // do súťaží sa ráta len poloha zo Slovenska, ktorá sedí s IP adresou, a nie z VPN/serverov
       const asn = Number(req.headers.get("x-cc-asn") || 0);
       let fair = country === "SK" && !ipFar(la, lo) && !DC_ASN.has(asn);
@@ -1869,6 +1912,7 @@ export class Sky extends DurableObject {
       const elOk = sel == null || sel >= 8 || (sel >= 3 && vp.km <= 12);
       const cok = fresh && vp.found && (sel == null ? vp.km <= 60 : elOk) && fair && near && b.gps === true;
       const tier = tierOf(ty), shiny = vp.found && elOk ? (await this.shinyOf(hex, d, tier)) : false;
+      if(!this.row("SELECT 1 AS x FROM ids WHERE id=?",id))return json({error:"auth"},401);
       let seq = 0, firstK = false, firstT = false, ed = null, atlasPoints = 0;
       // prečo úlovok nie je overený (appka to ukáže hráčovi)
       const why = !fresh ? "" : !vp.found ? (vp.known ? "lietadlo sme v dátach o letoch nenašli" : "dáta o letoch boli dočasne nedostupné") : !elOk ? "nízko nad obzorom (" + (Math.floor(sel * 10) / 10).toFixed(1).replace(".", ",") + "°)" : b.gps !== true ? "poloha nebola z čerstvej GPS" : !fair ? "si mimo Slovenska alebo máš zapnutú VPN" : !near ? "viac ako 30 km od miesta, kde si dnes začal(a)" : "";
@@ -1998,10 +2042,11 @@ export class Sky extends DurableObject {
     if (p === "/api/mydata" && req.method === "POST") {
       const b = await body(), id = cleanId(b.id), pd = await this.pid(id);
       const account = this.row("SELECT t, ls, kid FROM ids WHERE id=?", id);
+      if(!account)return json({error:"auth"},401);
       const out = {vytvorene: new Date(account.t).toISOString(), poslednaAktivita: account.ls, detskyRezim: !!account.kid};
       for (const table of PLAYER_DATA_TABLES) {
         if (table === "xfer") continue; // jednorazový prístupový kód
-        out[table] = this.sql.exec(`SELECT * FROM ${table} WHERE id=?`, id).toArray().map(({id, lc, sub, other, edited, ...row}) => row);
+        out[table] = this.sql.exec(`SELECT * FROM ${table} WHERE id=?`, id).toArray().map(({id, lc, sub, other, partner, source, edited, ...row}) => row);
       }
       const synced = this.row("SELECT backup FROM player_accounts WHERE id=?", id);
       if (synced) out.zalohaZbierky = JSON.parse(synced.backup);
@@ -2127,7 +2172,9 @@ export class Sky extends DurableObject {
       const b = await body(), me = await this.pid(cleanId(b.id)), other = String(b.pid || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
       if (other.length !== 16 || other === me) return json({error: "bad"}, 400);
       if (!(await this.fkOk(other, b.fk))) return json({error: "expired"}, 400);
-      if (this.isKid(cleanId(b.id)) || this.row("SELECT 1 AS x FROM ids WHERE pid=? AND kid=1", other)) return json({error: "kid"}, 403);
+      const target=this.row("SELECT kid FROM ids WHERE pid=?",other);
+      if(!target||!this.row("SELECT 1 AS x FROM ids WHERE id=?",cleanId(b.id)))return json({error:"gone"},404);
+      if (this.isKid(cleanId(b.id)) || target.kid) return json({error: "kid"}, 403);
       if (!this.rate("friend:" + iph, 500, 86400e3)) return json({error: "rate"}, 429);
       this.sql.exec("INSERT OR IGNORE INTO friends(a, b) VALUES(?, ?)", me, other);
       this.sql.exec("INSERT OR IGNORE INTO friends(a, b) VALUES(?, ?)", other, me);
@@ -2140,15 +2187,21 @@ export class Sky extends DurableObject {
       const proof = await this.revokedKey(id, b.tok);
       const revoked = this.row("SELECT proof FROM revoked_devices WHERE key=?", revokedKey);
       if (revoked) return sameStr(revoked.proof || "", proof) ? json({ok: true}) : json({error: "auth"}, 401);
-      if (!(await this.authed(id, b.tok))) return json({error: "auth"}, 401);
-      const pd = await this.pid(id);
+      const account=this.row("SELECT pid,ep FROM ids WHERE id=?",id);
+      if(!account)return json({error:"auth"},401);
+      const pd = account.pid||await this.pid(id);
+      const expected=await this.tokE(id,account.ep||0);
       const erase = () => {
+        const done=this.row("SELECT proof FROM revoked_devices WHERE key=?",revokedKey);
+        if(done)return sameStr(done.proof||"",proof);
+        const current=this.row("SELECT ep FROM ids WHERE id=?",id);
+        if(!current||(current.ep||0)!==(account.ep||0)||!sameStr(expected,b.tok))return false;
         this.sql.exec("INSERT OR IGNORE INTO revoked_devices(key, proof) VALUES(?, ?)", revokedKey, proof);
         this.erasePlayerData(id, pd);
+        return true;
       };
-      if (this.ctx.storage.transactionSync) this.ctx.storage.transactionSync(erase);
-      else erase();
-      return json({ok: true});
+      const erased=this.ctx.storage.transactionSync ? this.ctx.storage.transactionSync(erase) : erase();
+      return erased ? json({ok:true}) : json({error:"auth"},401);
     }
     if (p === "/api/mail" && req.method === "POST") {
       if (this.isKid(cleanId((await body()).id))) return json({error: "kid"}, 403);
@@ -2156,6 +2209,7 @@ export class Sky extends DurableObject {
       if (id.length < 8 || !hex || la == null || lo == null) return json({error: "bad"}, 400);
       if (!this.rate("mail:" + iph, 600, 86400e3)) return json({error: "limit"}, 429);
       const vp = await this.verifyPlane(hex, la, lo);
+      if(!this.row("SELECT 1 AS x FROM ids WHERE id=?",id))return json({error:"auth"},401);
       if (vp.found && (vp.ground || vp.km > (Number(this.env.CHEAT_FAR_KM) || 130))) return json({error: "far"}, 422);
       const fair = country === "SK" && !ipFar(la, lo);
       const cnt = (this.row("SELECT COUNT(*) AS c FROM mails WHERE day=? AND id=?", d, id) || {c: 0}).c;
@@ -2249,11 +2303,11 @@ export class Sky extends DurableObject {
     if (p === "/api/duelres" && req.method === "POST") {
       // ⚔️ výsledok súboja kartičiek pre vyzývateľa (v appke + upozornenie)
       const b = await body(), id = cleanId(b.id), to = String(b.to || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16), res = String(b.res || "").replace(/[^0-9:]/g, "").slice(0, 5);
-      if (!to || !res || this.isKid(id) || this.row("SELECT 1 AS x FROM ids WHERE pid=? AND kid=1", to) || !this.rate("dres:" + id, 20, 86400e3)) return json({ok: false});
+      if (!to || !res || this.isKid(id) || !this.row("SELECT 1 AS x FROM ids WHERE pid=? AND COALESCE(kid,0)=0", to) || !this.rate("dres:" + id, 20, 86400e3)) return json({ok: false});
       const nk = (this.row("SELECT nick FROM nicks WHERE id=?", id) || {}).nick || "Kamarát";
       this.sql.exec("INSERT INTO duelres(pid, t, n, res, src) VALUES(?, ?, ?, ?, ?)", to, now, nk, res, id);
       const wid = (this.row("SELECT id FROM wavelog WHERE pid=? LIMIT 1", to) || {}).id;
-      if (wid && this.row("SELECT 1 AS x FROM subs WHERE id=?", wid)) { const [a1, b1] = res.split(":").map(Number); this.notify(wid, "⚔️ " + nk + (a1 > b1 ? " ťa porazil(a) " : a1 < b1 ? " prehral(a) s tebou " : " remizoval(a) ") + res, "Súboj kartičiek – daj si odvetu!", "./"); }
+      if (wid && this.row("SELECT 1 AS x FROM subs WHERE id=?", wid)) { const [a1, b1] = res.split(":").map(Number); this.notify(wid, "⚔️ " + nk + (a1 > b1 ? " ťa porazil(a) " : a1 < b1 ? " prehral(a) s tebou " : " remizoval(a) ") + res, "Súboj kartičiek – daj si odvetu!", "./", false, undefined, id); }
       return json({ok: true});
     }
     if (p === "/api/unsub" && req.method === "POST") {
@@ -2360,8 +2414,8 @@ export class Sky extends DurableObject {
     }
     if (p === "/api/sky") {
       if (!this.rate("sky:" + iph, 2000, 60e3)) { this.bump("429:sky"); return json({error: "rate"}, 429); }
-      const okId = await this.authed(cleanId(qp("id")), qp("tok"));
-      const id = okId ? cleanId(qp("id")) : "";
+      const candidate=cleanId(qp("id")),okId=await this.authed(candidate,qp("tok"));
+      let id=okId&&this.row("SELECT 1 AS x FROM ids WHERE id=?",candidate)?candidate:"";
       const sla = num(qp("lat")), slo = num(qp("lon"));
       const k = sla != null && country === "SK" && !ipFar(sla, slo) ? krajOf(sla, slo) : "XX";
       if (id.length >= 8) { const pr = this.row("SELECT t FROM pres WHERE id=?", id); if (!pr || now - pr.t > 60e3) { this.sql.exec("INSERT INTO pres(id, t, k) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET t = excluded.t, k = excluded.k", id, now, k); this.sql.exec("INSERT OR IGNORE INTO seen(day, id) VALUES(?, ?)", d, id); this.sql.exec("UPDATE ids SET ls=? WHERE id=?", d, id); } }
@@ -2378,7 +2432,8 @@ export class Sky extends DurableObject {
       const hexes = (qp("hexes") || "").split(",").map(cleanHex).filter(Boolean).slice(0, 25);
       // čo hráč práve vidí na oblohe (pamäť pár minút) – liga verí mávnutiu nového účtu, len ak to lietadlo naozaj videl
       if (id && hexes.length) { this.seenBy = this.seenBy || new Map(); this.seenBy.set(id, {t: now, h: new Set(hexes)}); if (this.seenBy.size > 20000) this.seenBy.clear(); }
-      const myPid = id ? await this.pid(id) : "";
+      let myPid = id ? await this.pid(id) : "";
+      if(id&&!this.row("SELECT 1 AS x FROM ids WHERE id=?",id)){id="";myPid=""}
       const friendIds = myPid ? this.sql.exec("SELECT b FROM friends WHERE a=? LIMIT 50", myPid).toArray().map(r => r.b) : [];
       const planes = {}, friends = {};
       if (hexes.length) for (const r of this.sql.exec(`SELECT hex, emoji, n FROM waves WHERE day=? AND hex IN (${hexes.map(() => "?").join(",")})`, d, ...hexes).toArray()) { const pl = planes[r.hex] || (planes[r.hex] = {total: 0, emoji: {}}); pl.emoji[r.emoji] = r.n; pl.total += r.n; }
@@ -2399,7 +2454,7 @@ export class Sky extends DurableObject {
             if (m.town && myTown && m.town === myTown) continue;
             this.sql.exec("INSERT OR IGNORE INTO maildel(mid, id) VALUES(?, ?)", m.mid, id);
             this.sql.exec("UPDATE mails SET delivered = delivered + 1 WHERE mid=?", m.mid);
-            this.sql.exec("INSERT INTO maildeliv(mid, town, k, t) VALUES(?, ?, ?, ?)", m.mid, myTown, k, now);
+            this.sql.exec("INSERT INTO maildeliv(mid, town, k, t, recipient) VALUES(?, ?, ?, ?, ?)", m.mid, myTown, k, now,id);
             mailsIn.push({nick: m.nick || "Niekto", town: "", k: m.k, msg: m.msg, emoji: m.emoji, hex: m.hex});
           }
         }
@@ -2515,7 +2570,8 @@ details.controls>summary{font-size:1.1rem;font-weight:700;cursor:pointer}details
 <section class="panel" id="t-content"><h2>Obsah</h2><div id="content" class="chart-grid"></div></section>
 <section class="panel" id="t-feat"><h2>Funkcie a zariadenia</h2><p class="note">Jedno zariadenie sa ráta najviac raz za deň a funkciu, ale za týždeň môže prispieť viackrát. Niektoré počty znamenajú otvorenie či pokus, nie úspech. Liga a Atlas Slovenska sa začínajú rátať od v176 po zobrazení obsahu alebo potvrdeného prázdneho stavu. Predchádzajúce merania o nich nič nehovoria.</p><div id="feat" class="chart-grid"></div>
 <h3>Denník od v179</h3><p class="note">Súčet za 7 kalendárnych dní vrátane dneška. Počty sú dni zariadení. Pomer sa nezobrazí bez základu alebo ak je počet vyšší než základ. Vytvorenie náhľadu nie je potvrdenie odoslania.</p><div id="journalMetrics"></div>
-<h3>Obloha od v180</h3><p class="note">Prvý stav a výsledky za 7 kalendárnych dní vrátane dneška. Počítame dni zariadení, nie hráčov ani všetky pokusy. V priebehu jedného dňa môže zariadenie zaznamenať viac druhov výsledku, podiely sa preto nesčítavajú.</p><div id="radarUsage"></div></section>
+<h3>Obloha od v180</h3><p class="note">Prvý stav a výsledky za 7 kalendárnych dní vrátane dneška. Počítame dni zariadení, nie hráčov ani všetky pokusy. V priebehu jedného dňa môže zariadenie zaznamenať viac druhov výsledku, podiely sa preto nesčítavajú.</p><div id="radarUsage"></div>
+<h3>Hangár</h3><p class="note" id="hangarWindow"></p><p class="note">Podľa vybraného obdobia: dni zariadení, nie unikátni hráči ani návratnosť. Základ je viditeľná kartička, skratka alebo priamo použitý prvok. Podiel bez základu alebo pri vyššom počte než základe nezobrazujeme.</p><div id="hangarUsage"></div></section>
 <section class="panel" id="t-tech"><h2>Technika</h2><div id="tech" class="chart-grid"></div></section>
 <section class="panel" id="t-days"><h2>Po dňoch</h2><p class="note">Dnešok ešte nie je uzavretý. CSV obsahuje aj technické počítadlá.</p><div id="daysTbl"></div><details class="raw"><summary>Technické údaje (JSON)</summary><pre id="statsRaw"></pre></details></section>
 </section>
@@ -2544,7 +2600,9 @@ const L={active:"Aktívni hráči",newPlayers:"Noví hráči",returning:"Vracaj�
 const U={active:"Otvorili appku",v_now:"Otvorenie Oblohy",v_journal:"Otvorenie Denníka",v_col:"Otvorenie Hangára",league:"Zobrazená Liga",national_atlas:"Zobrazený Atlas Slovenska",competition_seen:"Viditeľné skratky Liga a Atlas",league_open:"Ťuknutie na skratku Liga",league_loaded:"Načítaná Liga zo skratky",atlas_open:"Ťuknutie na skratku Atlas",atlas_loaded:"Načítaný Atlas zo skratky",radar_ready:"Načítaný živý radar",radar_eligible:"Na radare vhodné lietadlo s GPS",ar:"Pokus o otvorenie kamery (AR)",sound:"Spustenie Počúvaj oblohu",record:"Pokus o nahrávanie hudby",wave:"Pokus o mávnutie",share:"Otvorenie zdieľania obrázka",card:"Detail kartičky",track:"Sledovanie letu",gift:"Darček",wrapped:"Týždenný súhrn",pass:"Pas / album",entry:"Záznam v denníku",tripshare:"Pokus o zdieľanie výpravy",journal_first_empty:"Denník: prvé otvorenie bez záznamov",journal_first_filled:"Denník: prvé otvorenie so záznamami",journal_history_seen:"Denník: zobrazená história",journal_list_entry:"Denník: otvorený záznam zo zoznamu",journal_pass_seen:"Denník: viditeľná skratka pasu",journal_pass_open:"Denník: pas otvorený zo skratky",journal_preview_ready:"Denník: vytvorený náhľad výpravy",journal_map_failed:"Denník: mapu sa nepodarilo načítať",ios:"iPhone / iPad",android:"Android",other:"Iné zariadenie",pwa:"Z plochy (appka)",web:"V prehliadači"};
 const J={firstEmpty:"Prvé otvorenie bez záznamov / všetky klasifikované",entryFromList:"Otvorený záznam zo zoznamu / zobrazená história",passFromShortcut:"Pas otvorený zo skratky / zobrazená skratka",previewReady:"Vytvorený náhľad výpravy",mapFailed:"Mapu sa nepodarilo načítať"};
 const R={first_location:"Prvý stav: bez použiteľnej polohy",first_gps:"Prvý stav: čaká na GPS",first_city:"Prvý stav: režim mesta",first_ready:"Prvý stav: vhodný let",first_quiet:"Prvý stav: bez vhodného letu",first_stale:"Prvý stav: posledné známe dáta",first_unavailable:"Prvý stav: radar nedostupný alebo offline",attempt_after_opportunity:"Pokus po zobrazení vhodného letu / dni s príležitosťou",opportunity:"Deň s príležitosťou zamávať",attempt:"Pokus o mávnutie",result_verified:"Overené / dni s pokusom",result_pending:"Čaká na overenie / dni s pokusom",result_low:"Príliš nízko / dni s pokusom",result_gps:"Poloha nebola k dispozícii / dni s pokusom",result_stale:"Neaktuálne dáta / dni s pokusom",result_other:"Iný výsledok / dni s pokusom"};
-const usageLabel=k=>U[k]||R[k.replace(/^radar_/,"")]||k;
+const usageLabel=k=>U[k]||R[k.replace(/^radar_/,"")]||HU[k.replace(/^hangar_/,"")]||k;
+const HG={firstEmpty:"Prvý videný stav bez vlastnej kartičky / všetky klasifikované",albumDetail:"Detail z albumu / videná vlastná kartička v albume",featureDetail:"Detail z úvodu Hangára / videná vystavená kartička",vaultOpening:"Klenotnica otvorená z hlavnej skratky / videná skratka",vaultDetail:"Detail z Klenotnice / videný klenot v mriežke",premiumReveal:"Zobrazená kartička / videná ponuka odhaliť klenot po mávnutí",pinSaved:"Uložené ručné pripnutie / videná dostupná možnosť pripnúť"};
+const HU={first_empty:"Videný prvý stav bez vlastnej kartičky",first_owned:"Videný prvý stav s vlastnou kartičkou",album_seen:"Videná vlastná kartička v albume",album_detail:"Otvorený detail z albumu",feature_seen:"Videná vystavená kartička",feature_detail:"Otvorený detail z úvodu Hangára",vault_entry_seen:"Videná hlavná skratka Klenotnice",vault_open:"Otvorená Klenotnica z hlavnej skratky",vault_cards_seen:"Videný klenot v mriežke",vault_detail:"Otvorený detail z Klenotnice",reveal_offer:"Videná ponuka odhaliť nový klenot",reveal_art:"Skutočne zobrazená kartička po odhalení",pin_seen:"Videná možnosť ručne pripnúť",pin_saved:"Uložené ručné pripnutie"};
 const F={open:"Otvorenie",onboard:"Prešiel úvodom",gps_ok:"Povolil polohu",gps_deny:"Zamietol polohu",manual:"Ručná poloha",wave1:"Prvé mávnutie",catch1:"Prvé lietadlo",catch5:"5 lietadiel",day2:"Návrat 2. deň",day7:"Návrat po týždni",install:"Pridal na plochu",push_ok:"Zapol upozornenia",share:"Zdieľal",ref_join:"Prišiel cez pozvánku",verified:"Overené mávnutie"};
 const KP=[["users","Hráči celkom","všetky herné účty"],["dau","Aktívni dnes","otvorili appku dnes"],["wau","Aktívni za 7 dní",""],["mau","Aktívni za 30 dní",""],["stickiness","Lepivosť","dnes / 30 dní (DAU/MAU)","%"],["newToday","Noví dnes",""],["new7","Noví za 7 dní",""],["new30","Noví za 30 dní",""],["wavesToday","Ligové mávnutia dnes",""],["waves7","Ligové mávnutia za 7 dní",""],["wavesAll","Ligové mávnutia celkom",""],["wavers7","Mávajúci za 7 dní","aspoň 1 mávnutie"],["wavesPerWaver7","Mávnutí na hráča","za 7 dní, len mávajúci"],["activeToWaver7","Aktívni, čo mávli","za 7 dní","%"],["verified7","Overené mávnutia","za 7 dní","%"],["collectors","Zberatelia","majú lietadlo v zbierke"],["cardOwners","Majú kartičku",""],["pushSubs","Odbery upozornení",""],["pushMoment","Odber Spoločného momentu",""],["emailAccounts","Účty so zálohou e-mailom",""],["nicknames","Hráči s prezývkou",""],["teams","Tímy",""],["teamMembers","Členovia tímov",""],["friendPairs","Dvojice kamarátov",""],["tracks","Sledované lety",""],["referrals","Prišli cez pozvánku",""],["giftsMade","Darčeky vytvorené",""],["giftsUsed","Darčeky prijaté",""],["streak7plus","Séria 7+ dní","aktívne série"]];
 const table=(cols,rows)=>{const t=el("table");const h=el("tr");cols.forEach(c=>h.append(el("th",{scope:"col",text:c[1]})));t.append(el("thead",null,h));const b=el("tbody");rows.forEach(r=>{const tr=el("tr");cols.forEach(c=>tr.append(el("td",{text:c[2]?c[2](r[c[0]],r):nf(r[c[0]])})));b.append(tr)});t.append(b);return el("div",{cls:"tbl",tabindex:"0",role:"region","aria-label":cols.map(c=>c[1]).join(", ")},t)};
@@ -2599,6 +2657,12 @@ function render(j){REP=j;
  $("radarUsage").replaceChildren(ru.some(r=>r.completed||r.eligible)
   ?table([["metric","Ukazovateľ",v=>R[v]||v],["completed","Počet"],["eligible","Základ"],["percent","Podiel",pc]],ru)
   :el("p",{cls:"note",text:"Zatiaľ bez nameraných udalostí Oblohy v180."}));
+ const hu=j.hangarUsage||[];
+ const hw=j.hangarWindow;
+ $("hangarWindow").textContent=hw?"Obdobie "+hw.start+" až "+hw.end+" · dnešok nie je uzavretý. "+(hw.firstObserved?"Prvé zaznamenané meranie v tomto období: "+hw.firstObserved+".":"V tomto období zatiaľ nie sú merania Hangára."):"";
+ $("hangarUsage").replaceChildren(hu.some(r=>r.completed||r.eligible)
+  ?table([["metric","Ukazovateľ",v=>HG[v]||v],["completed","Počet"],["eligible","Základ"],["percent","Podiel",pc]],hu)
+  :el("p",{cls:"note",text:"Zatiaľ bez nameraných udalostí Hangára."}));
  const rd=j.radar||{};
  $("tech").replaceChildren(el("div",{cls:"kpis"},el("div",{cls:"kpi"},el("span",{text:"Vek snímky radaru"}),el("b",{text:rd.ageSec==null?"–":rd.ageSec+" s"}),el("small",{text:"zdroj "+(rd.provider||"–")+", obnova "+(rd.intervalSec||"–")+" s"})),el("div",{cls:"kpi"},el("span",{text:"Veľkosť databázy"}),el("b",{text:j.dbBytes?(j.dbBytes/1048576).toFixed(1).replace(".",",")+" MB":"–"}))),
   table([["name","Zdroj ADS-B"],["today","Dotazy dnes"],["limit","Denný limit"],["status","Posledný stav"]],rd.sources||[]),
@@ -2621,6 +2685,8 @@ function csvText(j){const k=j.kpi;return "﻿"+[
  ...sect("Samostatné udalosti (7 dní)",j.funnel),...sect("Funkcie (dni zariadení, 7 dní)",j.usage.map(r=>({...r,label:usageLabel(r.key)}))),...sect("Zariadenia (7 dní)",j.platforms),...sect("Verzie (7 dní)",j.versions),
  ...sect("Denník (dni zariadení, 7 dní)",(j.journal||[]).map(r=>({...r,label:J[r.metric]||r.metric})),["metric","label","completed","eligible","percent"]),
  ...sect("Obloha (dni zariadení, 7 dní)",(j.radarUsage||[]).map(r=>({...r,label:R[r.metric]||r.metric})),["metric","label","completed","eligible","percent"]),
+ ...sect("Obdobie merania Hangára",j.hangarWindow?[j.hangarWindow]:[],["start","end","days","firstObserved"]),
+ ...sect("Hangár (dni zariadení, zvolené obdobie)",(j.hangarUsage||[]).map(r=>({...r,label:HG[r.metric]||r.metric})),["metric","label","completed","eligible","percent"]),
  ...sect("Prevádzka (14 dní)",j.sig),...sect("Chyby (14 dní)",j.errors),...sect("Radar",(j.radar&&j.radar.sources)||[])
 ].join(NL)}
 const csvFile=()=>new File([csvText(REP)],"cotoleti-statistiky-"+REP.today+"-"+REP.range+"d.csv",{type:"text/csv"});

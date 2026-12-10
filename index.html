@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=189">
-<link rel="stylesheet" href="lib/app.css?v=189">
-<link rel="stylesheet" href="lib/journal.css?v=189">
-<link rel="stylesheet" href="lib/experience.css?v=189">
-<link rel="stylesheet" href="lib/brand.css?v=189">
+<link rel="stylesheet" href="lib/tokens.css?v=190">
+<link rel="stylesheet" href="lib/app.css?v=190">
+<link rel="stylesheet" href="lib/journal.css?v=190">
+<link rel="stylesheet" href="lib/experience.css?v=190">
+<link rel="stylesheet" href="lib/brand.css?v=190">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -577,7 +577,7 @@
     <p class="lookSub" id="profStatus" role="status" hidden></p>
     <div class="setH">Nebezpečná zóna</div>
     <div class="sr"><div>🧹 Vymazať lokálnu zbierku<small>Odstráni body, kartičky a odznaky iba v tomto prehliadači. Overené kartičky sa môžu pri synchronizácii zobraziť znova. Ligové výsledky zostanú na serveri.</small></div><button class="ghost" id="b-reset">Vymazať</button></div>
-    <div class="sr"><div>🗑️ Zmazať moje údaje<small>Nezvratne odstráni údaje hráča zo servera aj tohto prehliadača. Vyžaduje internet a potvrdenie.</small></div><button class="ghost danger" id="b-forget">Zmazať</button></div>
+    <div class="sr"><div>Zmazať účet a údaje<small>Odstráni aktuálny hráčsky účet a jeho zálohu z hry; údaje profilu aj z tohto prehliadača.</small></div><button class="ghost danger" id="b-forget" type="button" aria-haspopup="dialog">Zmazať účet</button></div>
   </details>
   <footer>Čo to letí? · vyrobené na Slovensku 🇸🇰</footer>
 </main>
@@ -662,6 +662,17 @@
 <div class="modal" id="cdM" role="dialog" aria-modal="true" aria-label="Detail kartičky"><div class="mcard" id="cdBox"></div></div>
 <div class="modal" id="showcaseM" role="dialog" aria-modal="true" aria-label="Výber kartičky do vitríny"><div class="mcard" id="showcaseBox"></div></div>
 
+<dialog id="forgetDialog" class="logSheet" aria-labelledby="forgetTitle" aria-describedby="forgetScope">
+  <div class="logSheetIn">
+    <h2 id="forgetTitle">Zmazať tento účet?</h2>
+    <p>Aktuálny profil: <strong id="forgetProfile"></strong></p>
+    <p id="forgetScope">Kartičky, Denník, výsledky a e-mailová záloha zmiznú z aktívneho účtu. Ostatné rodinné profily ostanú. Iné zariadenia ani stiahnuté či zdieľané kópie tento krok nevymaže. Obmedzené technické a záložné záznamy môžu dočasne ostať. <a href="privacy.html" target="_blank" rel="noopener noreferrer">Podrobnosti o súkromí</a>.</p>
+    <label for="forgetText">Na potvrdenie napíš ZMAZAŤ</label>
+    <input id="forgetText" type="text" autocomplete="off" spellcheck="false">
+    <p id="forgetStatus" class="lookSub" role="status"></p>
+    <div class="logSheetActs"><button class="btn sec" id="forgetCancel" type="button" autofocus>Zrušiť</button><button class="btn sec" id="forgetConfirm" type="button" disabled>Trvalo zmazať účet</button></div>
+  </div>
+</dialog>
 <div class="modal" id="privM" role="dialog" aria-modal="true" aria-label="Súkromie a zdroje"><div class="mcard">
   <div class="lbl"><span>🔒 Súkromie a zdroje</span></div>
   <div class="lookSub" style="margin-top:12px;line-height:1.55;color:var(--txt)">
@@ -812,34 +823,34 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=189"></script>
-<script src="js/ui.js?v=189"></script>
-<script src="js/ar.js?v=189"></script>
-<script src="js/space.js?v=189"></script>
-<script src="js/weather.js?v=189"></script>
-<script src="js/extras.js?v=189"></script>
-<script src="js/account.js?v=189"></script>
-<script src="js/social.js?v=189"></script>
-<script src="js/atlas.js?v=189"></script>
-<script src="js/wrapped.js?v=189"></script>
-<script src="js/push.js?v=189"></script>
-<script src="js/track.js?v=189"></script>
-<script src="js/towns.js?v=189"></script>
-<script src="js/catalog.js?v=189"></script>
-<script src="js/cards.js?v=189"></script>
-<script src="js/journal-model.js?v=189"></script>
-<script src="js/journal-share.js?v=189"></script>
-<script src="js/journal.js?v=189"></script>
-<script src="js/mail.js?v=189"></script>
-<script src="js/golden.js?v=189"></script>
-<script src="js/teams.js?v=189"></script>
-<script src="js/duel.js?v=189"></script>
-<script src="js/sound.js?v=189"></script>
-<script src="js/santa.js?v=189"></script>
-<script src="js/brand.js?v=189"></script>
-<script src="js/moment.js?v=189"></script>
-<script src="js/game.js?v=189"></script>
-<script src="js/avgeek.js?v=189"></script>
-<script src="js/main.js?v=189"></script>
+<script src="js/core.js?v=190"></script>
+<script src="js/ui.js?v=190"></script>
+<script src="js/ar.js?v=190"></script>
+<script src="js/space.js?v=190"></script>
+<script src="js/weather.js?v=190"></script>
+<script src="js/extras.js?v=190"></script>
+<script src="js/account.js?v=190"></script>
+<script src="js/social.js?v=190"></script>
+<script src="js/atlas.js?v=190"></script>
+<script src="js/wrapped.js?v=190"></script>
+<script src="js/push.js?v=190"></script>
+<script src="js/track.js?v=190"></script>
+<script src="js/towns.js?v=190"></script>
+<script src="js/catalog.js?v=190"></script>
+<script src="js/cards.js?v=190"></script>
+<script src="js/journal-model.js?v=190"></script>
+<script src="js/journal-share.js?v=190"></script>
+<script src="js/journal.js?v=190"></script>
+<script src="js/mail.js?v=190"></script>
+<script src="js/golden.js?v=190"></script>
+<script src="js/teams.js?v=190"></script>
+<script src="js/duel.js?v=190"></script>
+<script src="js/sound.js?v=190"></script>
+<script src="js/santa.js?v=190"></script>
+<script src="js/brand.js?v=190"></script>
+<script src="js/moment.js?v=190"></script>
+<script src="js/game.js?v=190"></script>
+<script src="js/avgeek.js?v=190"></script>
+<script src="js/main.js?v=190"></script>
 </body>
 </html>

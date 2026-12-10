@@ -126,6 +126,7 @@ function flushCollection(value){
   if(!lsWrite("ctl_col",written))return false;
   collectionRaw=written;collectionBase=JSON.parse(written);
   if(collectionOwner===COL&&written!==value)replaceCollectionModel(merged);
+  if(collectionOwner===COL&&typeof hangarPinCommitted==="function")hangarPinCommitted(merged);
   return true;
 }
 function adoptCurrentCollection(){

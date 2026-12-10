@@ -19,9 +19,11 @@ jobs:
       - name: Verzie súborov sedia
         run: node tests/version.test.mjs
       - name: Testy servera (súťaže, bezpečnosť)
-        run: node tests/worker.test.mjs
+        run: node tests/worker.test.mjs && node tests/account-erasure.test.mjs
       - name: Anonymné meranie Denníka
         run: node tests/journal_metrics.test.mjs && node tests/radar-metrics.test.mjs && node tests/radar-wave.test.mjs
+      - name: Anonymné meranie Hangára
+        run: node tests/hangar_metrics.test.mjs
       - name: Šetrenie batérie na pozadí
         run: node tests/background.test.mjs
       - name: Prístupnosť mobilného rozhrania
