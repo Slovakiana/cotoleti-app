@@ -926,12 +926,6 @@ body.ui2 #hero{min-height:300px}
 #hero .waveHint,#hero .cardHint,#hero .waveInfo,#hero.golden .rar{display:none}
 body:not(.gestureAllowed) #b-gesture{display:none}
 #hero.golden{outline:0;border-color:var(--gline);box-shadow:var(--gshadow)}
-/* výsledok mávnutia: jeden panel zdola nad lištou */
-body.ui2 #hero .waveFeedback{display:none}
-body.ui2 #hero .waveFeedback.show{display:grid;gap:8px;position:fixed;left:12px;right:12px;bottom:calc(var(--bot,0px) + 88px);z-index:60;max-width:520px;margin:0 auto;padding:16px 16px 14px;border-radius:24px;background:var(--z-overlay);border:1px solid var(--gline);box-shadow:0 -10px 40px rgba(0,0,0,.45);animation:fbIn var(--dur-2) var(--ease-sheet)}
-@keyframes fbIn{from{transform:translateY(24px);opacity:0}}
-.fbClose{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:99px;background:transparent;color:var(--mut);font-size:calc(22px*var(--fs,1))}
-body.ui2 #hero .waveFeedback #firstWaveResult{padding-right:40px;font-size:calc(15px*var(--fs,1))}
 /* zoznam okolia v paneli */
 #nearSheet #nearCard{margin:0;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #nearSheet #nearCard .lbl{display:none}
@@ -941,7 +935,6 @@ body.ui2 #hero .waveFeedback #firstWaveResult{padding-right:40px;font-size:calc(
 /* „Dnes“ v Hangári */
 .todayRow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .todayRow .chip{min-height:44px}
-@media(prefers-reduced-motion:reduce){body.ui2 #hero .waveFeedback.show{animation:none}}
 /* smer: kompaktný riadok (šípka je na radare), bez druhého riadku a ukazovateľa */
 body.ui2 #hero .dir{display:flex;align-items:center;gap:12px;padding:6px 10px;min-height:56px}
 body.ui2 #hero .dir .compass{width:44px;height:44px;flex:none}
@@ -1002,7 +995,7 @@ body.dataSimple .radarCaption .dataSource:not([data-q="guess"]),body.dataSimple 
 #radarListBtn #radarStepTxt{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 /* kamera „Nájdi“ má prednosť: nič ju neprekryje (oznámenie ide hore, výsledok a HUD sa skryjú) */
 body:has(#ar.on) #toast{bottom:auto;top:calc(var(--top,0px) + 70px)}
-body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
+body:has(#ar.on) #skyHud{display:none}
 .updBar{position:fixed;left:50%;top:calc(var(--top,0px) + 10px);transform:translateX(-50%);z-index:94;max-width:min(92vw,380px);min-height:44px;padding:10px 16px;border-radius:99px;font-weight:700;font-size:calc(14px*var(--fs,1));color:var(--txt)}.updBar[hidden]{display:none}
 .lowHint{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:calc(14px*var(--fs,1));line-height:1.4;color:var(--mut)}.lowHint[hidden]{display:none}.fileBtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 #toast{pointer-events:none}#toast.on{pointer-events:auto}
@@ -1017,9 +1010,6 @@ body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
 .sndBand li.lead b{color:var(--c-action)}
 #b-sndRec{min-height:48px}
 #b-sndRec.on{border-color:var(--c-bad);color:var(--c-text)}
-/* tlačidlo Mávni nesmie zakryť nič: upozornenia sú hore, výsledok mávnutia nad plávajúcim aj prilepeným tlačidlom */
-body:has(#fabWave.on) #hero .waveFeedback.show{bottom:calc(var(--bot,0px) + 168px)}
-body.ui2:not([data-moment="ticho"]) #hero .waveFeedback.show{bottom:calc(var(--bot,0px) + 96px + var(--wave-dock-h,128px))}
 /* Hangár (audit v152): nastavenia len pod ozubeným kolieskom, album a rebríček len v Kartičkách, kompaktný profil */
 #v-col #settings:not([open]){display:none}
 #v-col[data-htab="spec"] #skyAlbum{display:none}
@@ -1141,11 +1131,6 @@ body.ui2 #hero .waveDock>.acts>#b-wave{
 body.ui2 #hero .waveDock>.acts>.sec{font-size:calc(14px*var(--fs,1))}
 body.ui2 #hero .waveDock>.acts>#b-reactions:disabled{opacity:.5}
 body.ui2 #hero .waveDock>.acts:has(#b-reactions[hidden])>#b-ar{grid-column:1/-1}
-body.ui2 #hero .waveFeedback:has(#waveOpenLog:not([hidden])) #waveOpenLog{
-  border-color:var(--c-action);
-  color:var(--c-action);
-}
-body.ui2 #hero .waveFeedback button{min-height:44px}
 #radarListBtn{
   min-width:44px;
   max-width:min(48%,180px);
@@ -1195,7 +1180,6 @@ body.ui2 #hero .waveFeedback button{min-height:44px}
 #radarPlaceLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
 /* v181: jednotné, čitateľné výsledky v detailoch a bezpečná výška panela */
-body.ui2 #hero .waveFeedback.show{max-height:min(55dvh,420px);overflow-y:auto;overscroll-behavior:contain}
 #waveRewardDetails,#cardGiftPanel,#achDetail,#shopStatus:not(:empty),#dailyStatus:not(:empty){padding:12px;border:1px solid var(--gline);border-radius:var(--r-chip);background:var(--c-surface-1);color:var(--c-text);overflow-wrap:anywhere;text-align:start}
 #waveRewardSummary{min-height:44px;display:list-item;padding-block:10px;cursor:pointer;font-weight:600}
 #waveRewardList{padding-inline-start:20px;margin-block:0 8px}

@@ -980,6 +980,7 @@ def main():
             }""")
             pg.wait_for_function("() => !$('waveResultCard').hidden && !SOC.inflight", timeout=7000)
             assert pg.locator("#cardM").is_hidden(), "Mávnutie nesmie automaticky otvoriť kartičku"
+            pg.locator("#waveFeedbackToggle").click()
             pg.locator("#waveResultCard").click()
             # Po dobrovoľnom odhalení môže nasledovať hádanka siluety.
             pg.wait_for_function("() => document.querySelector('#cardBig h2') || document.querySelector('#cardBig [data-guess-skip]')", timeout=7000)

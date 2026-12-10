@@ -207,10 +207,9 @@ def radar_v180_regression(browser, stub, errors):
                 page.evaluate("() => doWave('👋')")
                 page.wait_for_function("(hex) => COL.cx?.[hex]?.t && !!COL.types.A320?.ver", arg=NEAR)
                 assert page.evaluate("() => !$('waveOpenLog').hidden")
-                page.evaluate("""() => {
-                    if ($('cardM').classList.contains('on')) closeModal($('cardM'));
-                    if ($('waveOpenLog').getBoundingClientRect().height) $('waveOpenLog').click();
-                }""")
+                assert page.locator("#waveOpenLog").is_hidden()
+                page.locator("#waveFeedbackToggle").tap()
+                page.locator("#waveOpenLog").tap()
                 page.locator("#logSheet[open]").wait_for(state="visible")
                 assert "Airbus" in page.locator("#logSheetTitle").inner_text()
                 page.locator("#logSheet [data-sheet-close]").click()

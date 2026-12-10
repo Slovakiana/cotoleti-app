@@ -5,22 +5,16 @@
   --content-secondary: var(--c-text-2);
   --content-gutter: clamp(12px, 2.5vw, 28px);
   --content-width: 1160px;
-  --feedback-panel: var(--c-surface-2);
-  --feedback-line: var(--c-action-soft);
 }
 body.n-red {
   --content-panel: var(--p-25161a);
   --content-line: #62424a;
   --content-secondary: #efd1d1;
-  --feedback-panel: var(--p-25161a);
-  --feedback-line: var(--p-deaaa1);
 }
 body.n-warm {
   --content-panel: var(--p-25161a);
   --content-line: var(--p-6a5f39);
   --content-secondary: var(--p-e5d7b8);
-  --feedback-panel: var(--p-47351c);
-  --feedback-line: var(--p-e0bb83);
 }
 
 #v-col {
@@ -141,16 +135,16 @@ button.collectionRow {
 #hero .acts #b-wave { flex: 2; }
 #hero .acts #b-ar { flex: 1; }
 #hero .acts :is(#b-wave,#b-ar), #v-now .chips button { min-height: 44px; }
-.waveFeedback:has(#firstWaveResult:not(:empty)) {
-  margin-block: 8px;
-  padding: 8px 10px;
-  background: var(--feedback-panel);
-  border-inline-start: 2px solid var(--feedback-line);
-  border-radius: 8px;
-}
-.waveFeedback #firstWaveResult { margin: 0; }
-.waveFeedback .firstWaveAction:not([hidden]) { min-height: 44px; }
-.waveFeedback #atlasWaveResult { margin-bottom: 4px; }
+/* Výsledok nesmie ovládať radar: pod ním je len ručne otvárateľný riadok. */
+#waveFeedback[hidden] { display: none; }
+#waveFeedback { margin-block: 8px; }
+#waveFeedback > summary { min-height: 44px; }
+.waveFeedbackBody { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.waveFeedbackBody #firstWaveResult { margin: 0; }
+.waveFeedbackBody button:not([hidden]) { min-height: 44px; }
+.waveFeedbackBody #waveOpenLog { border-color: var(--c-action); color: var(--c-action); }
+.waveNotice:empty { margin: 0; }
+#hero .waveNotice { order: 6; overflow-wrap: anywhere; }
 
 .journalActivity {
   margin: 14px 0;

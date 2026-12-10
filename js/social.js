@@ -482,8 +482,8 @@ function waveFinalLabel(j,fallback="Dnes zamávané"){
 
 async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
   const a=S.top;if(!a)return;
-  if(S.manual&&!a.santa){showFirstWaveResult("Na mávnutie zapni GPS.");return}
-  if(!a.santa&&skyStale()){showFirstWaveResult("Na mávnutie treba živé údaje. Obnov radar.");return}
+  if(S.manual&&!a.santa){showFirstWaveResult("Na mávnutie zapni GPS.","notice");return}
+  if(!a.santa&&skyStale()){showFirstWaveResult("Na mávnutie treba živé údaje. Obnov radar.","notice");return}
   if(SOC.inflight||a.emg)return;
   if(typeof accountMayNeedChoice==="function"&&accountMayNeedChoice()&&!await accountBeforeWave())return;
   if(SOC.inflight)return;
@@ -491,12 +491,12 @@ async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
   const measureDay=!a.santa&&typeof radarUseAttempt==="function"&&(!SOC.waved[dayKey()+a.hex]||waveCanRetry(a,true))?radarUseAttempt():"";
   if(!a.santa&&!a.emg)betaStep("wave");
   if(!a.santa&&!gpsFresh()){
-    showFirstWaveResult("Čakám na GPS…");
-    if(!await gpsWaitFresh(6000)){waveMeasureOutcome("gps",measureDay);showFirstWaveResult("GPS ešte nemá tvoju polohu. Skontroluj, či máš zapnutú polohu, a zamávaj znova o pár sekúnd.");return}
+    showFirstWaveResult("Čakám na GPS…","notice");
+    if(!await gpsWaitFresh(6000)){waveMeasureOutcome("gps",measureDay);showFirstWaveResult("GPS ešte nemá tvoju polohu. Skontroluj, či máš zapnutú polohu, a zamávaj znova o pár sekúnd.","notice");return}
     if(SOC.inflight)return;
   }
   // Povolenie účtu alebo získanie GPS môže trvať dlhšie než živá snímka.
-  if(!a.santa&&skyStale()){waveMeasureOutcome("stale",measureDay);showFirstWaveResult("Na mávnutie treba živé údaje. Obnov radar.");return}
+  if(!a.santa&&skyStale()){waveMeasureOutcome("stale",measureDay);showFirstWaveResult("Na mávnutie treba živé údaje. Obnov radar.","notice");return}
   const observation={time:Date.now(),pos:posR(),gps:gpsFresh(),measureDay};
   SOC.inflight=a.hex;SOC.waveHex=a.hex;
   renderHeroLive(a);
@@ -504,12 +504,12 @@ async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
   clearWaveRewards();
   journalWaveReward();
   journalWaveLink();
-  showFirstWaveResult("Spracúvam mávnutie…");
+  showFirstWaveResult("Spracúvam mávnutie…","busy");
   try{
     return await withCollectionStorage(async()=>{
       if(!storageCurrent()||!adoptCurrentCollection()){
         if(!a.santa)waveMeasureOutcome("other",measureDay);
-        showFirstWaveResult("Zbierka čaká na uloženie. Skús zamávať znova po uložení.");
+        showFirstWaveResult("Zbierka čaká na uloženie. Skús zamávať znova po uložení.","notice");
         return;
       }
       SOC.waved=LS.get("ctl_waved",{});
@@ -525,7 +525,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
   const measure=code=>waveMeasureOutcome(code,observation.measureDay);
   setWavePicker(false);
   haptic([18,40,18]);if(!RM())flyEmoji(e,$("b-wave"));
-  if(a.santa){tryCatch(a);toast("🎅 Ho-ho-ho!","Santa ti zamával späť 👋","#ff4f6d");grantAch("santa");confetti(60);return}
+  if(a.santa){tryCatch(a);showFirstWaveResult("🎅 Santa ti zamával späť 👋","notice");grantAch("santa");confetti(60);return}
   const key=SKD.format(new Date(observation.time))+a.hex,already=!!SOC.waved[key];
   // Trasa môže doplniť záznam úlovku, aj keď spätná väzba už beží.
   if(!routeOf(a)||!a.type)await Promise.race([loadMeta(a).catch(()=>{}),new Promise(r=>setTimeout(r,1200))]);
@@ -544,7 +544,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
         if(accepted){markVerifiedWave(j);waveRewards(j,a);measure(waveMeasuredResult(j));outcome=waveFinalLabel(j,"Neoverené stretnutie")}
         else measure("other");
       }catch(x){if(!WB)waveBatchStart(a.hex);tryCatch(a);measure("other")}
-      WB.result=outcome;waveBatchEnd();
+      WB.result=outcome;WB.notice=!outcome.startsWith("Overené");waveBatchEnd();
       return}
     const upgrade=a.type&&missingTypeCatch(a.hex);
     if(upgrade)waveBatchStart(a.hex);
@@ -578,7 +578,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     if(typeof dailyEvent==="function"){dailyEvent("wave");dailyEvent("silvester");dailyEvent("miki")}
     if(typeof maybeAskPush==="function")setTimeout(maybeAskPush,8000);
   };
-  const fin=(result)=>{WB.result=result;waveBatchEnd()};
+  const fin=(result,notice=false)=>{WB.result=result;WB.notice=notice;waveBatchEnd()};
   if(!SOC.api){credit();measure(waveEl(a)?"other":"low");fin("Uložené v tomto zariadení");return}
   let r,j={},body;
   try{
@@ -591,9 +591,9 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     const queued=wqPush(body);
     credit();const cur=planeWaves(a.hex),em={...cur.emoji};em[e]=(em[e]||0)+1;SOC.local[a.hex]={total:cur.total+1,emoji:em};if(S.top?.hex===a.hex)waveInfo(S.top);
     if(queued&&navigator.onLine)scheduleWaveQueue(15000);
-    measure(queued?"pending":"other");fin(queued?"Čaká na overenie":"Uložené v tomto zariadení");return}
-  if(j.error==="far"){measure("other");showFirstWaveResult("Lietadlo je príliš ďaleko. Skús mávnuť bližšiemu.");return}
-  if(j.error==="rate"){measure("other");showFirstWaveResult("Mávnuť môžeš znova o chvíľu.");return}
+    measure(queued?"pending":"other");fin(queued?"Čaká na overenie":"Uložené v tomto zariadení",true);return}
+  if(j.error==="far"){measure("other");showFirstWaveResult("Lietadlo je príliš ďaleko. Skús mávnuť bližšiemu.","notice");return}
+  if(j.error==="rate"){measure("other");showFirstWaveResult("Mávnuť môžeš znova o chvíľu.","notice");return}
   if(!r.ok||!j.ok){
     const code=r.status+(j.error?"/"+j.error:"")+(SOC.helloErr?" h"+SOC.helloErr:"");
     errBeacon("wave fail "+code)
@@ -602,7 +602,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     const queued=(r.status===401||r.status>=500||r.status===429)&&wqPush(body);
     if(queued)scheduleWaveQueue(waveQueueDelay(r,1));
     {const cur=planeWaves(a.hex),em={...cur.emoji};em[e]=(em[e]||0)+1;SOC.local[a.hex]={total:cur.total+1,emoji:em};if(S.top?.hex===a.hex)waveInfo(S.top)}
-    LASTWAVE=null;credit();measure(queued?"pending":"other");fin(queued?"Čaká na overenie":"Uložené v tomto zariadení");return}
+    LASTWAVE=null;credit();measure(queued?"pending":"other");fin(queued?"Čaká na overenie":"Uložené v tomto zariadení",true);return}
   // server pozná typ z overených dát – kartička dostane ten istý typ, aby sedelo overenie
   a.type=normalizeType(j.type)||a.type;
   LASTWAVE={hex:a.hex,...j};
@@ -621,7 +621,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     WB.items.push(["🏆 Do zlatej posádky sa to nerátalo",GW[j.golden.slice(3)]||""])}
   if(j.plane){SOC.data=SOC.data||{planes:{}};SOC.data.planes=SOC.data.planes||{};SOC.data.planes[a.hex]=j.plane;delete SOC.local[a.hex]}
   if(S.top?.hex===a.hex)waveInfo(S.top);
-  fin(waveFinalLabel(j));
+  fin(waveFinalLabel(j),!j.ver&&!!j.why);
   setTimeout(socPoll,800);
 }
 function setWavePicker(open,focus=false){

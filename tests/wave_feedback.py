@@ -2,7 +2,11 @@
 from time import time
 
 def wave_feedback_regression(browser, stub, errors, base="http://localhost:8799"):
-    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+    for width, font_scale in [(390, 1), (320, 2)]:
+        _wave_feedback_mobile(browser, stub, errors, base, width, font_scale)
+
+def _wave_feedback_mobile(browser, stub, errors, base, width, font_scale):
+    ctx = browser.new_context(viewport={"width": width, "height": 844}, is_mobile=True, has_touch=True,
                               geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"],
                               service_workers="block", reduced_motion="reduce")
     waves, reminders = [], []
@@ -37,11 +41,28 @@ def wave_feedback_regression(browser, stub, errors, base="http://localhost:8799"
           new MutationObserver(()=>{if(r.textContent)window.qaWaveResult.push(r.textContent)})
             .observe(r,{childList:true});
         }""")
+        page.evaluate('scale => document.documentElement.style.setProperty("--fs",scale)',font_scale)
         for h in ids:
-            page.evaluate("h => skySelect(h,false)",h)
+            page.locator("#radarListBtn").tap()
+            page.locator(f'#nearSheet .row[data-hex="{h}"]').tap()
+            page.wait_for_function("h => S.top?.hex===h && !$('nearSheet').open", arg=h)
             page.locator("#b-wave").tap()
             page.wait_for_function("() => !SOC.inflight && !$('waveResultCard').hidden")
-            assert "Overené stretnutie" in page.locator("#firstWaveResult").inner_text()
+            assert "Overené stretnutie" in page.locator("#firstWaveResult").text_content()
+            # v184: MutationObserver zapol position:fixed a zakryl radar. Kontroluj skutočný výsledok CSS.
+            assert page.locator(".waveFeedback").evaluate("(el) => getComputedStyle(el).position") == "static"
+            fb=page.locator("#waveFeedback")
+            assert fb.is_visible() and fb.get_attribute("open") is None
+            assert page.locator("#waveResultCard").is_hidden()
+            assert page.locator("#firstWaveResult").is_hidden()
+            assert page.locator("#waveNotice").get_attribute("class").endswith("sr-only")
+            assert page.locator("#b-wave").inner_text().startswith("✓ Zamávané")
+            panel=fb.bounding_box()
+            button=page.locator("#b-wave").bounding_box()
+            assert panel and button and panel["y"]>=button["y"]+button["height"], (panel,button)
+            # Neskorá odmena z pasu nesmie znova vysunúť výsledok.
+            page.evaluate("() => {journalWaveReward([{which:'ct',code:'SK'}],true)}")
+            assert fb.get_attribute("open") is None
             assert page.locator("#cardM").is_hidden()
             assert page.locator("#postcardM").is_hidden()
             assert "Do zlatej posádky" in page.locator("#waveRewardList").text_content()
@@ -51,6 +72,8 @@ def wave_feedback_regression(browser, stub, errors, base="http://localhost:8799"
         changes=page.evaluate("qaWaveResult")
         assert sum("Overené stretnutie" in s for s in changes)==3,changes
         assert len(changes)==6,changes  # tri krátke priebehy + tri jediné výsledky
+        page.locator("#waveFeedbackToggle").tap()
+        assert page.locator("#firstWaveResult").is_visible()
         page.locator("#waveResultCard").tap()
         page.locator("#cardM.on").wait_for()
         page.keyboard.press("Escape")
@@ -67,6 +90,6 @@ def wave_feedback_regression(browser, stub, errors, base="http://localhost:8799"
         assert cards.first.evaluate("(e) => e===document.activeElement")
         assert page.evaluate("COL.postN") == 3
         assert page.evaluate("Object.keys(COL.cx).length") == 3
-        print("✓ 3 lietadlá: 3 záznamy, 3 jednoduché výsledky, žiadne automatické okno ani push")
+        print(f"✓ {width}px/{font_scale}×: tri mávnutia cez radar bez zatvárania okna, detaily len na požiadanie")
     finally:
         ctx.close()
