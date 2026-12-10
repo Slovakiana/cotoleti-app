@@ -4,6 +4,7 @@
 import json, subprocess, sys, time, os
 from playwright.sync_api import sync_playwright
 from league_dialog import league_dialog_regression
+from account_erasure import account_erasure_regression
 from return_card import return_card_regression
 from player_journey import player_journey_regression
 from journal_journey import journal_journey_regression
@@ -1551,6 +1552,7 @@ def main():
             home_regressions(b, errs)
             kid_onboarding_regressions(b)
             collection_regressions(b, errs)
+            account_erasure_regression(b, stub, errs)
             player_journey_regression(b, stub, errs)
             journal_journey_regression(b, stub, errs)
             journal_v188(b, stub, errs)

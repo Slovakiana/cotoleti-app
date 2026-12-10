@@ -47,13 +47,14 @@ function offerWaveJewel(batch,type){
   if(S.view!=="now"||!COL.types[type]?.n)return;
   const b=$("waveJewel");
   b.textContent=batch.jewel==="shiny"?"Nový klenot · Odhaliť lesklú kartičku":"Nový klenot · Odhaliť edíciu";
-  b.hidden=false;
-  b.onclick=()=>{
+  b.hidden=false;b.dataset.hangarUse="hangar_reveal_offer";hangarUseObserve(b.parentElement);
+  b.onclick=e=>{
     if(activeOverlay()||document.querySelector("dialog[open]"))return;
-    if(batch.jewel==="edition"&&EDS.some(e=>e[0]===batch.editionId)){openEdition(batch.editionId);return}
+    const measured=hangarUseClicked(b,"premiumReveal",e);
+    if(batch.jewel==="edition"&&EDS.some(e=>e[0]===batch.editionId)){openEdition(batch.editionId,measured);return}
     openCard(type,batch.special||"Nový klenot",batch.form,()=>{
       if(S.view==="now"&&!b.hidden){b.textContent="Pozrieť klenot";b.focus({preventScroll:true})}
-    });
+    },measured?"premiumReveal":"");
   };
 }
 function showWaveCard(type,title,reveal,status="",form,notice=false,prioritize=false){
@@ -1301,21 +1302,114 @@ $("b-privacy").onclick=openPriv;$("f-privacy").onclick=openPriv;$("onb-privacy")
 const openBeta=e=>{if(e){e.preventDefault();$("betaM").returnFocus=e.currentTarget}$("betaM").classList.add("on")};
 $("betaTag").onclick=openBeta;$("f-beta").onclick=openBeta;$("betaClose").onclick=()=>$("betaM").classList.remove("on");
 $("betaContact").onclick=()=>{$("betaM").classList.remove("on");openPriv()};
-let forgetArm=0;
-$("b-forget").onclick=async()=>{
-  if(Date.now()-forgetArm>4000){forgetArm=Date.now();$("b-forget").textContent="Naozaj? Ťukni znova";return}
-  if(!kidPinOk("zmazať údaje"))return;
-  // Bez potvrdenia servera NEZMAZAŤ lokálnu identitu, aby sa údaje nestratili len napoly.
+$("b-support-id").onclick=async()=>{
+  const b=$("b-support-id"),input=$("supportId"),status=$("supportIdStatus");
+  if(!input.hidden){input.hidden=true;input.value="";b.setAttribute("aria-expanded","false");b.textContent="Zobraziť ID";return}
+  b.disabled=true;const id=SOC.cid,profile=profState().cur;status.textContent="Overujem účet…";
   try{
-    if(typeof apiPost!=="function")throw Error("offline");
-    const r=await apiPost("/api/forget",{}),j=await r.json();
-    if(!r.ok||!j.ok)throw Error("reset");
-  }catch(e){forgetArm=0;$("b-forget").textContent="Zmazať";toast("⚠️ Zmazanie sa nepodarilo","Skontroluj internet a skús to znova. Dáta v mobile zostali zachované.");return}
-  try{const r=await navigator.serviceWorker?.getRegistration();const sub=await r?.pushManager?.getSubscription();await sub?.unsubscribe()}catch(e){}
-  try{await caches.delete("ctl-id")}catch(e){}
-  LSP.clear();LS.set=()=>{};
-  try{Object.keys(localStorage).filter(k=>(k.startsWith("ctl_")||k.startsWith("nm_"))&&!/^ctl_p[A-Z]:/.test(k)&&k!=="ctl_profs").forEach(k=>localStorage.removeItem(k))}catch(e){}
-  toast("🗑️ Údaje zmazané","Zo servera aj z tohto mobilu");setTimeout(()=>location.reload(),1500);
+    await ensureTok();
+    if(id!==SOC.cid||profile!==profState().cur||!storageCurrent()||!SOC.authVerified||!PID){status.textContent="ID sa nepodarilo overiť. Skús to po pripojení.";return}
+    input.value=PID;input.hidden=false;b.setAttribute("aria-expanded","true");b.textContent="Skryť ID";
+    status.textContent="ID môžeš označiť a skopírovať.";input.focus();input.select();
+  }finally{b.disabled=false}
+};
+const FORGET_INTENTS="ctl_forget_intents";
+let forgetBusy=false,forgetOwner=null;
+function forgetJSON(value,fallback){try{return value==null?fallback:JSON.parse(value)}catch{return fallback}}
+function forgetWrites(keys,read,id,profile,names){
+  const writes=new Map(), slots=new Set();
+  for(const slot of ["A","B","C"]){
+    if(forgetJSON(read("ctl_p"+slot+":ctl_cid"),"")===id)slots.add(slot);
+  }
+  const guardian=new Set(["ctl_kid","ctl_kpin","ctl_needPin"]);
+  const accountKeys=new Set([...PKEYS,"ctl_moveIn","ctl_moved","ctl_ref","ctl_backupNudge","ctl_backupT","ctl_edHint",
+    "ctl_first","ctl_lastDay","ctl_visits","ctl_tomorrowSeen","ctl_inviteNudge","ctl_weekNudge",
+    "ctl_pos","nm_pos","ctl_manual","ctl_lastSky","ctl_flights","ctl_skyLog","ctl_skylock","ctl_ev","ctl_use"]);
+  for(const key of keys){
+    if([STORAGE_JOURNAL,STORAGE_VERSION,FORGET_INTENTS,"ctl_profs","ctl_reset_epoch","ctl_cid","ctl_tok","ctl_tok0"].includes(key))continue;
+    const slot=/^ctl_p([A-C]):(.+)$/.exec(key), field=slot?slot[2]:key;
+    if(!guardian.has(field)&&(slot?slots.has(slot[1]):accountKeys.has(field)))writes.set(key,null);
+  }
+  const n={...names};
+  for(const slot of slots)delete n[slot];
+  const savedActive=forgetJSON(read("ctl_p"+profile+":ctl_cid"),"");
+  if(!savedActive||savedActive===id)delete n[profile];
+  writes.set("ctl_profs",JSON.stringify({cur:profile,n}));
+  // A retry can still identify its source profile if a local write fails earlier.
+  for(const key of ["ctl_tok","ctl_tok0","ctl_cid"])if(keys.includes(key))writes.set(key,null);
+  return writes;
+}
+function forgetIntents(){
+  const raw=forgetJSON(localStorage.getItem(FORGET_INTENTS),{});
+  return raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
+}
+function writeForgetIntents(intents){
+  if(Object.keys(intents).length)localStorage.setItem(FORGET_INTENTS,JSON.stringify(intents));
+  else localStorage.removeItem(FORGET_INTENTS);
+}
+async function clearForgetPushIdentity(id){
+  // The registration's push endpoint can also be used by a sibling profile.
+  // Remove only this identity, not the shared browser subscription.
+  if(typeof caches==="undefined"||!(await caches.has("ctl-id")))return;
+  const cache=await caches.open("ctl-id"), value=await cache.match("/__id");
+  if(value&&(await value.json()).cid===id&&!(await cache.delete("/__id")))throw Error("push_storage");
+}
+$("b-forget").onclick=()=>{
+  const dialog=$("forgetDialog");if(dialog.open)return;
+  const state=profState();
+  forgetOwner={id:SOC.cid,profile:state.cur};
+  $("forgetProfile").textContent=state.n[state.cur]||"Aktívny profil";
+  $("forgetText").value="";$("forgetStatus").textContent="";
+  try{if(forgetIntents()[forgetOwner.id])$("forgetStatus").textContent="Predošlý výmaz ešte nie je dokončený. Zopakuj potvrdenie v tomto profile."}catch{}
+  $("forgetConfirm").disabled=true;dialog.showModal();
+};
+$("forgetText").oninput=()=>{$("forgetConfirm").disabled=forgetBusy||$("forgetText").value.trim().toLocaleUpperCase("sk")!=="ZMAZAŤ"};
+$("forgetCancel").onclick=()=>{if(!forgetBusy)$("forgetDialog").close()};
+$("forgetDialog").addEventListener("cancel",e=>{if(forgetBusy)e.preventDefault()});
+$("forgetDialog").addEventListener("close",()=>{forgetOwner=null;$("forgetText").value=""});
+$("forgetConfirm").onclick=async()=>{
+  if(forgetBusy||$("forgetConfirm").disabled||!forgetOwner)return;
+  if(!kidPinOk("zmazať účet"))return;
+  const {id,profile}=forgetOwner,status=$("forgetStatus");
+  const current=()=>storageCurrent()&&SOC.cid===id&&LS.get("ctl_cid","")===id&&profState().cur===profile;
+  forgetBusy=true;$("forgetConfirm").disabled=true;$("forgetCancel").disabled=true;$("forgetText").disabled=true;
+  status.textContent="Mažem účet. Nezatváraj appku…";
+  let serverDone=false;
+  try{
+    if(!current()||!SOC.api)throw Error("profile");
+    serverDone=forgetIntents()[id]==="server";
+    const tok=serverDone?"":LS.get("ctl_tok0","")||LS.get("ctl_tok","")||await ensureTok();
+    if(!serverDone){
+      if(!tok||!current())throw Error("identity");
+      await withCollectionStorage(()=>{
+        if(!current())throw Error("profile_changed");
+        const intents=forgetIntents();intents[id]="pending";writeForgetIntents(intents);
+      });
+      // Reuse the same credential, including after reload and normal login saying "moved".
+      const r=await apiRequest(SOC.api+"/api/forget",{method:"POST",headers:{"Content-Type":"text/plain"},
+        cache:"no-store",body:JSON.stringify({id,tok})},12000,true);
+      if(!r.ok||!r.data?.ok)throw Error(r.status===401?"identity":"unconfirmed");
+      serverDone=true;
+    }
+    await withCollectionStorage(async()=>{
+      if(!current())throw Error("profile_changed");
+      const intents=forgetIntents();intents[id]="server";writeForgetIntents(intents);
+      await clearForgetPushIdentity(id);
+      if(!current())throw Error("profile_changed");
+      const writes=forgetWrites(Object.keys(localStorage),k=>localStorage.getItem(k),id,profile,profState().n);
+      // Announce the change to other tabs, without duplicating a potentially full collection in a rollback record.
+      storageBatch(new Map());LSP.clear();
+      writeStorageEntries(writes);
+      delete intents[id];writeForgetIntents(intents);LS.set=()=>{};SOC.moved=true;
+    });
+    status.textContent="Účet je odstránený z hry a údaje tohto profilu sú zmazané v tomto prehliadači.";
+    setTimeout(()=>location.reload(),900);
+  }catch(error){
+    status.textContent=serverDone?"Účet je odstránený zo servera. Miestne údaje sa nepodarilo dočistiť. Skús znova v tom istom profile.":
+      error.message==="identity"?"Neviem potvrdiť tento účet. Na zariadení, kde je účet aktuálne prihlásený, skús zmazanie znova.":
+      "Výmaz sa nepodarilo potvrdiť. Skontroluj internet a skús znova v tom istom profile.";
+    forgetBusy=false;$("forgetCancel").disabled=false;$("forgetText").disabled=false;$("forgetText").oninput();
+  }
 };
 
 /* ============ 🌙 nočný režim ============ */
@@ -1345,7 +1439,9 @@ const RADAR_VIEW_CODES=["location","gps","city","ready","quiet","stale","unavail
 const RADAR_OUTCOME_CODES=["verified","pending","low","gps","stale","other"];
 const RADAR_FIRST_KEYS=RADAR_VIEW_CODES.map(k=>"radar_first_"+k);
 const RADAR_USE_KEYS=[...RADAR_FIRST_KEYS,"radar_opportunity","radar_attempt","radar_attempt_after_opportunity",...RADAR_OUTCOME_CODES.map(k=>"radar_result_"+k)];
-const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare",...JOURNAL_USE_KEYS,...RADAR_USE_KEYS]);
+const HANGAR_FIRST_KEYS=["hangar_first_empty","hangar_first_owned"];
+const HANGAR_USE_KEYS=[...HANGAR_FIRST_KEYS,"hangar_album_seen","hangar_album_detail","hangar_feature_seen","hangar_feature_detail","hangar_vault_entry_seen","hangar_vault_open","hangar_vault_cards_seen","hangar_vault_detail","hangar_reveal_offer","hangar_reveal_art","hangar_pin_seen","hangar_pin_saved"];
+const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare",...JOURNAL_USE_KEYS,...RADAR_USE_KEYS,...HANGAR_USE_KEYS]);
 const usageDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Bratislava",year:"numeric",month:"2-digit",day:"2-digit"});
 function useMark(k,after="",unless=[]){
   try{
@@ -1355,8 +1451,8 @@ function useMark(k,after="",unless=[]){
     if(u.s[k]||(after&&!u.s[after])||unless.some(other=>u.s[other]))return;
     u.s[k]=1;
     LS.set("ctl_use",u);
-    // Ak úložisko nie je dostupné, nevzniknú opakované alebo nezlučiteľné súčty Denníka a Oblohy.
-    if(JOURNAL_USE_KEYS.includes(k)||RADAR_USE_KEYS.includes(k)){
+    // Pri nedostupnom úložisku neposielame párované udalosti bez lokálneho odlíšenia.
+    if(JOURNAL_USE_KEYS.includes(k)||RADAR_USE_KEYS.includes(k)||HANGAR_USE_KEYS.includes(k)){
       const saved=LS.get("ctl_use",null);
       if(saved?.d!==td||!saved.s?.[k])return;
     }
@@ -1399,6 +1495,49 @@ function radarUseOutcome(code,attemptDay){
   // Platí aj po prepnutí záložky počas požiadavky, ale nikdy nie na ďalší deň.
   if(!RADAR_OUTCOME_CODES.includes(code)||!attemptDay||attemptDay!==usageDate.format(new Date()))return;
   useMark("radar_result_"+code,"radar_attempt");
+}
+// Meno udalosti je jediné, čo odchádza. Viditeľnosť a nadväznosť ostávajú na zariadení.
+const HANGAR_USE_EXPOSURES=new Set([...HANGAR_FIRST_KEYS,"hangar_album_seen","hangar_feature_seen","hangar_vault_entry_seen","hangar_vault_cards_seen","hangar_reveal_offer","hangar_pin_seen"]);
+const HANGAR_USE_PAIRS=Object.freeze({
+  album:["hangar_album_detail","hangar_album_seen"],
+  feature:["hangar_feature_detail","hangar_feature_seen"],
+  vault:["hangar_vault_detail","hangar_vault_cards_seen"],
+  vaultShortcut:["hangar_vault_open","hangar_vault_entry_seen"],
+  premiumReveal:["hangar_reveal_art","hangar_reveal_offer"],
+  pin:["hangar_pin_saved","hangar_pin_seen"]
+});
+const hangarUseVisible=()=>S.view==="col"&&!document.hidden;
+const hangarUseContext=k=>!document.hidden&&(k==="hangar_reveal_offer"?S.view==="now":k==="hangar_pin_seen"||S.view==="col");
+function hangarUseExposure(k){
+  if(HANGAR_USE_EXPOSURES.has(k)&&hangarUseContext(k))useMark(k,"",HANGAR_FIRST_KEYS.includes(k)?HANGAR_FIRST_KEYS:[]);
+}
+function hangarUseResult(kind){
+  const pair=Object.hasOwn(HANGAR_USE_PAIRS,kind)&&HANGAR_USE_PAIRS[kind];
+  if(pair&&(kind==="pin"||hangarUseContext(pair[1])))useMark(...pair);
+}
+const hangarUseObservers=new WeakMap();
+function hangarUseObserve(root){
+  if(!root||typeof IntersectionObserver!=="function")return;
+  hangarUseObservers.get(root)?.disconnect();
+  const targets=root.querySelectorAll("[data-hangar-use]");
+  if(!targets.length)return;
+  // Len skratky a prvá viditeľná kartička, nie každý záznam veľkého albumu.
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      const target=entry.target;
+      if(entry.isIntersecting&&entry.intersectionRatio>=.5&&root.contains(target))hangarUseExposure(target.dataset.hangarUse);
+    }
+  },{threshold:.5});
+  hangarUseObservers.set(root,observer);
+  for(const target of targets)observer.observe(target);
+}
+function hangarUseClicked(node,kind,event){
+  if(!event?.isTrusted||!Object.hasOwn(HANGAR_USE_PAIRS,kind)||!hangarUseContext(HANGAR_USE_PAIRS[kind][1]))return false;
+  const r=node.getBoundingClientRect();
+  if(Math.min(innerWidth,r.right)<=Math.max(0,r.left)||Math.min(innerHeight,r.bottom)<=Math.max(0,r.top))return false;
+  // K stlačeniu môže prísť pred callbackom pozorovateľa alebo na ďalšej karte v mriežke.
+  hangarUseExposure(HANGAR_USE_PAIRS[kind][1]);
+  return true;
 }
 HOOKS.view.push(v=>useMark("v_"+v));
 if(typeof IntersectionObserver==="function"){
@@ -1811,7 +1950,7 @@ $("b-mydata").onclick=async()=>{
   try{const r=await apiPost("/api/mydata",{});if(!r.ok)throw Error("export");const j=await r.json();
     const sum=`Export z tohto prehliadača môže obsahovať uloženú polohu. Uchovaj ho súkromne.\n\nNa serveri o tebe máme:\n• ${j.wavelog?j.wavelog.length:0} ${pl(j.wavelog?j.wavelog.length:0,"mávnutie","mávnutia","mávnutí")} (posledných 8 dní)\n• ${j.subs&&j.subs.length?"zapnuté upozornenia":"žiadne upozornenia"}\n• ${j.nicks&&j.nicks[0]?"prezývku „"+j.nicks[0].nick+"“":"žiadnu prezývku"}\n• ${j.kamarati||0} kamarátov\n\nStiahnuť všetko ako súbor?`;
     if(!confirm(sum))return;
-    const blob=new Blob([JSON.stringify({zariadenie:Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith("ctl_")&&!/^ctl_p[A-Z]:/.test(k)&&k!=="ctl_profs"&&!/tok|cid|fk|pin|wq|push|storage_|transfer_pending|kid_pending/i.test(k)).map(k=>[k,localStorage.getItem(k)])),server:j},null,1)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({zariadenie:Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith("ctl_")&&!/^ctl_p[A-Z]:/.test(k)&&k!=="ctl_profs"&&!/tok|cid|fk|pin|wq|push|storage_|transfer_pending|kid_pending|forget_intents/i.test(k)).map(k=>[k,localStorage.getItem(k)])),server:j},null,1)],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="moje-udaje-cotoleti.json";a.click();toast("📄 Údaje stiahnuté","Súbor moje-udaje-cotoleti.json");
   }catch(e){toast("Bez internetu","Skús to znova")}
 };

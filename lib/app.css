@@ -1214,3 +1214,8 @@ body.ui2 #hero .waveDock>.acts>#b-wave{white-space:normal;overflow-wrap:anywhere
 #hangarVaultTitle{scroll-margin-block-start:18px}
 #v-col #compRow{margin-top:8px}
 @media(max-width:350px){.hangarFeature{grid-template-columns:minmax(0,1fr)}.hangarFeatureArt{max-width:190px;width:100%;margin-inline:auto}}
+
+/* Potvrdenie výmazu: použiteľný cieľ aj bez priblíženia po otvorení klávesnice iOS. */
+#forgetText{display:block;width:100%;min-height:44px;box-sizing:border-box;margin:.35rem 0 .6rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--txt);font-size:16px}
+#forgetDialog .logSheetActs button{min-height:44px}
+#forgetText:focus-visible{outline:2px solid currentColor;outline-offset:2px}
