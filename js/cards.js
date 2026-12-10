@@ -436,7 +436,20 @@ function cardScene(k,v,id,form,ink,dark,metal,href,locked,small){
 }
 function cardRelay(code,v){
   if(!v?.n||!v.ver||typeof KID==="function"&&KID())return null;
-  return SOC.data?.relay?.find(leg=>leg.type===code&&KRAJ[leg.k]&&KRAJ[leg.other])||null;
+  return SOC.data?.relay?.find(leg=>leg.type===code&&relayStory(leg))||null;
+}
+function relayStory(leg){
+  if(!leg||leg.k===leg.other||!Object.hasOwn(KRAJ,leg.k)||!Object.hasOwn(KRAJ,leg.other)||
+     !Number.isFinite(leg.t)||leg.t<=0||leg.t>Date.now()||Date.now()-leg.t>30*86400e3)return null;
+  // Doterajší server neposiela poradie miest. Nezamieňaj vlastný kraj za začiatok letu.
+  const region=[leg.k,leg.other].sort().map(k=>KRAJ[k][2]+" kraj").join(" · ");
+  return {region,day:new Date(leg.t).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"}),
+    text:"Tomu istému preletu ste zamávali v dvoch krajoch."};
+}
+function relayStoryPanel(leg){
+  const proof=relayStory(leg);
+  return proof?`<section class="relayProof" aria-label="Letová štafeta"><b>Jeden prelet. Dva kraje.</b>
+    <p>${esc(proof.region)}</p><p>${esc(proof.text)}</p><small>${esc(proof.day)}</small></section>`:"";
 }
 function relayMedallion(){
   return '<g data-relay-seal=""><rect x="26" y="82" width="124" height="24" rx="5" fill="#181621" stroke="#efc272"/><circle cx="38" cy="94" r="2.5" fill="#ffe5ae"/><path d="M41 94h12" stroke="#efc272" stroke-dasharray="2 2"/><circle cx="56" cy="94" r="2.5" fill="#ffe5ae"/><text x="64" y="98" fill="#ffe5ae" font-size="11.5" font-weight="800" letter-spacing=".7">ŠTAFETA</text></g>';
@@ -494,12 +507,13 @@ if(!LS.get("ctl_onb",0))document.addEventListener("DOMContentLoaded",()=>{
 HOOKS.social=HOOKS.social||[];
 HOOKS.social.push(data=>{
   const latest=data?.relay?.[0];
-  if(!latest||!cardRelay(latest.type,COL.types[latest.type]))return;
+  const proof=relayStory(latest);
+  if(!proof||!cardRelay(latest.type,COL.types[latest.type]))return;
   const last=Number(LS.get("ctl_relaySeen",0))||0;
   if(latest.t<=last)return;
   LS.set("ctl_relaySeen",latest.t);
   if(S.view==="col")renderCards();
-  toast("✦ Letová štafeta","Tomu istému preletu zamával niekto aj v inom kraji. Pozri si pečať v Hangári.","#efc272");
+  toast("✦ Jeden prelet. Dva kraje.",proof.text+" Spomienku nájdeš na kartičke v Hangári.","#efc272");
 });
 const collectorFormCount=v=>Object.values((v&&v.forms)||{}).filter(Boolean).length;
 const collectorEditions=k=>Object.values(COL.ed||{}).filter(ed=>ed.ty===k);
@@ -766,7 +780,7 @@ function openCard(k,reveal,form,onReturn=null){
     root.innerHTML=`<h2 class="cardHeadline" tabindex="-1">${esc(catGuess(k).name)}</h2>
       <div class="holoWrap ${r} ${v.shiny?"shiny":""} ${reveal&&!RM()?"reveal":""}">${cardSVG(k,shownCard(v),{id:"b"})}</div>
       ${typeof reveal==="string"&&reveal.startsWith("Nová hviezda")?`<p class="cardLevelReward" role="status">${esc(reveal.split(" · ")[0])} · ${cardLvl(v.n,k)}/4</p>`:""}
-      ${relay?`<p class="relayProof">Letová štafeta · ${esc(KRAJ[relay.k][2])} a ${esc(KRAJ[relay.other][2])} kraj · ${new Date(relay.t).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"})}</p>`:""}
+      ${relayStoryPanel(relay)}
       ${cardFormPicker(v)}
       <p class="cardIdentity">${v.ver?"✓ Overená":v.n?"Neoverená":"Darovaná kópia"}${v.n?" · "+esc(cardProgress(k,v)):""}</p>
       ${first&&v.n?`<p class="cardFirstCatch">${esc(first)}</p>`:""}

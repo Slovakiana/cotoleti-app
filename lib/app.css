@@ -687,7 +687,9 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 #stage:has(#momentBar.on) .radarState{visibility:hidden}
 .holoWrap.reveal svg [data-level-star="earned"]:not(:has(+ [data-level-star="earned"])){animation:cardStarGlow .56s ease-out both}
 @keyframes cardStarGlow{0%{opacity:.3}45%{opacity:1;filter:drop-shadow(0 0 6px var(--c-gold-soft))}100%{opacity:1}}
-.relayProof{margin:9px 0;padding:8px 12px;border:1px solid #efc27270;border-radius:12px;color:var(--c-gold-pale);background:#33261960;font:700 12px/1.4 var(--body)}
+.relayProof{display:grid;gap:4px;margin:9px 0;padding:10px 12px;border:1px solid #efc27270;border-radius:12px;color:var(--c-gold-pale);background:#33261960;font-size:calc(13px*var(--fs,1));line-height:1.4;overflow-wrap:anywhere}
+.relayProof b{font-size:calc(15px*var(--fs,1))}
+.relayProof p{margin:0}
 @media(max-height:660px){#stage{height:292px!important;min-height:0!important}}
 @media(prefers-reduced-motion:reduce){.holoWrap.reveal svg [data-level-star]{animation:none!important}}
 #map.leaflet-container{background:var(--c-surface-1)}
@@ -774,7 +776,7 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 .journalPostcards{margin:16px 12px;padding:16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--gline)}
 .journalPostcards h2{margin:0 0 8px;font-size:calc(16px*var(--fs,1))}
 .journalPostcards ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.journalPostcards li{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;align-items:center}
+.journalPostcards [data-postcard]{width:100%;min-height:44px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center;text-align:left;overflow-wrap:anywhere}
 .journalPostcards li span{grid-row:span 2;font-size:calc(22px*var(--fs,1))}
 .journalPostcards li small{color:var(--mut);font-size:calc(12px*var(--fs,1))}
 .walkCard{padding:16px;border:1px solid rgba(109,255,199,.4)}
@@ -791,10 +793,9 @@ body.ui2 #hero>.ritualLine{order:3}
 body.fewPlayers #compPulse,body.fewPlayers #community #krajeCard,body.fewPlayers #hero>#atlasQuick{display:none}
 body.kidWeek #top #streakChip{display:none}
 #goldChip.goldOn{border-color:var(--c-gold);background:rgba(255,207,79,.16);color:var(--c-gold-soft);font-weight:800}
-.soonBtn{margin:10px 0 0;min-height:48px;padding:10px 16px;border-radius:99px;background:var(--c-action);color:var(--c-on-action);font-weight:800;font-size:calc(15px*var(--fs,1));border:0}
-.soonBtn[hidden]{display:none}
-body.ui2 #hero>.soonBtn{order:4}
-body.ui2.soonOn[data-moment="blizi"] #b-ar{background:rgba(255,255,255,.1);color:var(--c-white);border:1px solid var(--gline)}
+#b-soon[hidden]{display:none}
+#hero .skyWindow #firstWaveHint{font-weight:700;color:var(--c-text)}
+#hero .skyWindow + #b-gesture{display:none}
 .huntLayout>#walkCard{grid-column:1/-1}
 
 /* ✈️ 2. iterácia pre AvGeekov (js/avgeek.js) */

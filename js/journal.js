@@ -426,7 +426,6 @@ function renderPassSheet(focus){
   host.innerHTML=journalPassport(entries);
   if(stampsOpen&&host.querySelector("[data-journal-stamps]"))host.querySelector("[data-journal-stamps]").open=true;
   if(focus)host.querySelector(focus)?.focus({preventScroll:true});
-  if(typeof postcardJournal==="function")postcardJournal();
   if(journalAssets.world.data&&entries.some(e=>e.fresh)){for(const v of Object.values(COL.albums.destinations))if(v?.fresh)delete v.fresh;LS.set("ctl_col",COL)}
 }
 function openPassSheet(trigger){

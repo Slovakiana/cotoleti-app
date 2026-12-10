@@ -469,13 +469,15 @@ function waveRewards(j,a){
     if(!COL.goldSeq.includes(gs)){COL.goldSeq.push(gs);COL.goldSeq=COL.goldSeq.slice(-60);COL.pts+=25;if(v&&!v.gold)v.gold=Date.now();LS.set("ctl_col",COL);grantAch("golden")}
     WB&&WB.items.push(["🏆 Si v zlatej posádke"])}
 }
-function reportFirstWave(j){
-  if(j.ver){
-    if(typeof showAtlasAward==="function")showAtlasAward(j);
-    betaStep("verified");
-    showFirstWaveResult("Stretnutie je overené. Kartičku nájdeš v zbierke.",true);
-  }
-  else showFirstWaveResult("Mávnutie uložené. Stretnutie sa neoverilo"+(j.why?": "+j.why+".":"."));
+function markVerifiedWave(j){
+  if(!j.ver)return;
+  if(typeof showAtlasAward==="function")showAtlasAward(j);
+  betaStep("verified");
+  markFirstWaveVerified();
+  renderFirstWaveGuide(S.top);
+}
+function waveFinalLabel(j,fallback="Dnes zamávané"){
+  return j.ver?"Overené stretnutie":j.why?"Neoverené stretnutie: "+j.why:fallback;
 }
 
 async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
@@ -525,7 +527,6 @@ async function doWave1(e,a,observation){LASTWAVE=null;
   haptic([18,40,18]);if(!RM())flyEmoji(e,$("b-wave"));
   if(a.santa){tryCatch(a);toast("🎅 Ho-ho-ho!","Santa ti zamával späť 👋","#ff4f6d");grantAch("santa");confetti(60);return}
   const key=SKD.format(new Date(observation.time))+a.hex,already=!!SOC.waved[key];
-  showFirstWaveResult("Spracúvam mávnutie…");
   // Trasa môže doplniť záznam úlovku, aj keď spätná väzba už beží.
   if(!routeOf(a)||!a.type)await Promise.race([loadMeta(a).catch(()=>{}),new Promise(r=>setTimeout(r,1200))]);
   a.type=planeType(a);
@@ -540,7 +541,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
         const accepted=r.ok&&j.ok,verified=accepted&&(j.ver===true||j.ver===1);
         LASTWAVE=accepted?{hex:a.hex,...j}:null;waveBatchStart(a.hex);tryCatch(a,verified);
         if(verified){const v=COL.types[a.type];if(v){v.ver=1;if(j.seq&&!v.seq)v.seq=j.seq;LS.set("ctl_col",COL)}}
-        if(accepted){reportFirstWave(j);waveRewards(j,a);measure(waveMeasuredResult(j));outcome=verified?"Overené stretnutie":j.why?"Neoverené stretnutie: "+j.why:"Neoverené stretnutie"}
+        if(accepted){markVerifiedWave(j);waveRewards(j,a);measure(waveMeasuredResult(j));outcome=waveFinalLabel(j,"Neoverené stretnutie")}
         else measure("other");
       }catch(x){if(!WB)waveBatchStart(a.hex);tryCatch(a);measure("other")}
       WB.result=outcome;waveBatchEnd();
@@ -550,7 +551,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     tryCatch(a);
     if(upgrade){waveBatchEnd();return}
     const owned=COL.types[a.type];
-    if(owned?.n)showWaveCard(a.type,"Dnes už zamávané",false,a.hex,nextLv(owned.n,a.type)?"Na ďalšiu hviezdu potrebuješ iný stroj rovnakého typu.":"Najvyššia úroveň kartičky");
+    if(owned?.n)showWaveCard(a.type,"Dnes už zamávané",false,nextLv(owned.n,a.type)?"Na ďalšiu hviezdu potrebuješ iný stroj rovnakého typu.":"Najvyššia úroveň kartičky");
     else showFirstWaveResult(missingTypeCatch(a.hex)?UNKNOWN_TYPE_WAVE:"Dnes už zamávané.");
     return}
   // body a výzvy sa pripíšu až keď server mávnutie prijme (alebo keď sme offline)
@@ -583,7 +584,6 @@ async function doWave1(e,a,observation){LASTWAVE=null;
   try{
     body={hex:a.hex,emoji:e,...observation.pos,gps:observation.gps,nick:LS.get("ctl_nick",""),call:a.call||"",type:a.type||"",dest:rt?citySk(rt.destination.municipality):"",t:observation.time,st:typeof streakLive==="function"?(L=>L.st==="done"?L.n:L.st==="dead"?1:L.n+1)(streakLive()):0,pl:a.lat!=null?{la:Math.round(a.lat*1e3)/1e3,lo:Math.round(a.lon*1e3)/1e3,alt:a.alt!=null?Math.round(a.alt/.3048):null}:null};
     if(!navigator.onLine)throw Error("offline"); // ulož do existujúceho frontu bez pokusu o sieť
-    showFirstWaveResult("Overujem mávnutie…");
     r=await apiPost("/api/wave",body);
     if(r.status===401)r=await apiPost("/api/wave",body); // nový token a ešte raz
     j=await r.json().catch(()=>({}));
@@ -592,8 +592,8 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     credit();const cur=planeWaves(a.hex),em={...cur.emoji};em[e]=(em[e]||0)+1;SOC.local[a.hex]={total:cur.total+1,emoji:em};if(S.top?.hex===a.hex)waveInfo(S.top);
     if(queued&&navigator.onLine)scheduleWaveQueue(15000);
     measure(queued?"pending":"other");fin(queued?"Čaká na overenie":"Uložené v tomto zariadení");return}
-  if(j.error==="far"){measure("other");showFirstWaveResult("Lietadlo je príliš ďaleko. Skús mávnuť bližšiemu.");toast("Toto lietadlo je od teba priďaleko","Mávať sa dá len lietadlám nad tebou");return}
-  if(j.error==="rate"){measure("other");showFirstWaveResult("Mávnuť môžeš znova o chvíľu.");toast("Spomaľ 🙂","Mávať môžeš znova o chvíľu");return}
+  if(j.error==="far"){measure("other");showFirstWaveResult("Lietadlo je príliš ďaleko. Skús mávnuť bližšiemu.");return}
+  if(j.error==="rate"){measure("other");showFirstWaveResult("Mávnuť môžeš znova o chvíľu.");return}
   if(!r.ok||!j.ok){
     const code=r.status+(j.error?"/"+j.error:"")+(SOC.helloErr?" h"+SOC.helloErr:"");
     errBeacon("wave fail "+code)
@@ -601,28 +601,27 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     // prihlásenie/server zlyhali – mávnutie si odložíme a o chvíľu ho pošleme znova (overí sa, kým je lietadlo blízko)
     const queued=(r.status===401||r.status>=500||r.status===429)&&wqPush(body);
     if(queued)scheduleWaveQueue(waveQueueDelay(r,1));
-    showFirstWaveResult(queued?"Mávnutie čaká na overenie.":"Mávnutie sa nepodarilo overiť. Skús znova.");
     {const cur=planeWaves(a.hex),em={...cur.emoji};em[e]=(em[e]||0)+1;SOC.local[a.hex]={total:cur.total+1,emoji:em};if(S.top?.hex===a.hex)waveInfo(S.top)}
     LASTWAVE=null;credit();measure(queued?"pending":"other");fin(queued?"Čaká na overenie":"Uložené v tomto zariadení");return}
   // server pozná typ z overených dát – kartička dostane ten istý typ, aby sedelo overenie
   a.type=normalizeType(j.type)||a.type;
   LASTWAVE={hex:a.hex,...j};
-  reportFirstWave(j);
+  markVerifiedWave(j);
   // Overenie servera má prednosť pred lokálnou snímkou, nameraná výška v Denníku ostáva nezmenená.
   credit(j.ver===true||j.ver===1);
   measure(waveMeasuredResult(j));
-  // 🏅 liga hneď po mávnutí: obnov rebríčky a pochváľ posun v divízii
+  // 🏅 liga hneď po mávnutí: obnov poradie bez ďalšieho toastu
   if(!j.dup){const old=SOC.dv&&SOC.dv.j&&SOC.dv.j.rank;SOC.dv=SOC.frw=null;if(j.ver)SOC.atl=null;
-    if(old)setTimeout(()=>apiPost("/api/division",{}).then(r=>r.json()).then(x=>{SOC.dv={t:Date.now(),j:x};renderCompetitionPulse();if(x&&x.rank&&x.rank<old)toast("🏅 Divízia: si "+x.rank+". (bol(a) si "+old+".)","Len tak ďalej 👋");if(LG==="d")renderLeague()}).catch(()=>{}),2500)}
+    if(old)setTimeout(()=>apiPost("/api/division",{}).then(r=>r.json()).then(x=>{SOC.dv={t:Date.now(),j:x};renderCompetitionPulse();if(LG==="d")renderLeague()}).catch(()=>{}),2500)}
   if(j.ver){const v=COL.types[a.type];if(v){v.ver=1;if(j.seq&&!v.seq)v.seq=j.seq;LS.set("ctl_col",COL)}}
   else if(j.why&&!j.dup&&COL.cx&&COL.cx[a.hex])WB&&WB.items.push(["⏳ neoverené: "+j.why]);
   if(j.seq===1)WB&&WB.items.push(["🧭 PRVÝ NA SLOVENSKU!"]);else if(j.firstK)WB&&WB.items.push(["🧭 Prvý v kraji"]);else if(j.firstT)WB&&WB.items.push(["🧭 Prvý v meste"]);else if(j.seq&&j.seq<=100)WB&&WB.items.push(["č. "+j.seq+" na Slovensku"]);
   waveRewards(j,a);
   if(typeof j.golden==="string"&&j.golden.startsWith("no:")){const GW={gps:"poloha musí byť z GPS",league:"mávnutie sa nerátalo do ligy (nový účet alebo mimo Slovenska)",far:"lietadlo bolo ďalej ako 60 km",new:"posádka je pre hráčov, ktorí mali appku už pred vyhlásením lietadla",days:"posádka je pre hráčov, ktorí appku používajú aspoň 2 dni",active:"appku treba mať otvorenú, keď lietadlo vyhlásime"};
-    toast("🏆 Do zlatej posádky sa to nerátalo",GW[j.golden.slice(3)]||"")}
+    WB.items.push(["🏆 Do zlatej posádky sa to nerátalo",GW[j.golden.slice(3)]||""])}
   if(j.plane){SOC.data=SOC.data||{planes:{}};SOC.data.planes=SOC.data.planes||{};SOC.data.planes[a.hex]=j.plane;delete SOC.local[a.hex]}
   if(S.top?.hex===a.hex)waveInfo(S.top);
-  fin(j.ver?"Overené stretnutie":j.why?"Neoverené stretnutie: "+j.why:"Dnes zamávané");
+  fin(waveFinalLabel(j));
   setTimeout(socPoll,800);
 }
 function setWavePicker(open,focus=false){
@@ -812,7 +811,7 @@ async function flushWq(){
           if(!lsFlush()){retry=30000;break}
         }
         if(!update(entry)){retry=30000;break}
-        results.push({hex:b.hex,type,text:queuedWaveResult(j,type),special,verified:!!j.ver});
+        results.push({hex:b.hex,type,text:queuedWaveResult(j,type),special});
       }
     });
   }catch(e){retry=30000}
@@ -824,8 +823,8 @@ async function flushWq(){
   if(S.view==="col")renderCol();
   const current=!SOC.inflight&&results.find(item=>item.hex&&item.hex===SOC.waveHex);
   if(current){
-    showFirstWaveResult(current.text,current.verified);
-    if(current.special)showWaveCard(current.type,current.special,false,current.hex,current.text);
+    if(current.special)showWaveCard(current.type,current.special,false,current.text);
+    else showFirstWaveResult(current.text);
   }
   const others=results.filter(item=>item!==current);
   if(others.length)toast("Výsledky odložených mávnutí",others.slice(0,3).map(item=>

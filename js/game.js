@@ -195,46 +195,42 @@ function postcardPlan(a){
   COL.posts.push({hex:a.hex,call:String(a.call).slice(0,10),ty:a.type||"",dest:String(dest).slice(0,40),dc:String(d.iso_country||d.country_iso_name||"").slice(0,2),t:Date.now(),at,seen:0});
   if(COL.posts.length>60)COL.posts=COL.posts.slice(-60);
   LS.set("ctl_col",COL);
-  // upozornenie po pristátí (len keď má hráč zapnuté upozornenia)
-  try{if(typeof PUSH!=="undefined"&&PUSH.on&&SOC.api&&!(typeof KID==="function"&&KID()))apiPost("/api/remind",{id:SOC.cid,at,kind:"post",dest:String(dest).slice(0,40),call:String(a.call).slice(0,10)}).catch(()=>{})}catch(e){}
+  // Pohľadnice čakajú v Denníku, nezakladajú upozornenie pri každom mávnutí.
 }
 HOOKS.caught.push((a,r,o={})=>{if(!o.upgrading)setTimeout(()=>{try{postcardPlan(a)}catch(e){}},2500)});
 function postcardDue(){return (COL.posts||[]).filter(p=>!p.seen&&p.at<=Date.now())}
 function flagOf(cc){return /^[A-Z]{2}$/.test(cc||"")?String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0))):"📮"}
-function postcardShow(){
-  const due=postcardDue();if(!due.length||document.hidden||S.view!=="now"||SOC.inflight||activeOverlay()||document.querySelector("dialog[open]"))return;
-  const m=$("postcardM");if(!m)return;
-  const time=t=>new Date(t).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Bratislava"});
-  if(due.length===1){const p=due[0];
-    $("postcardBody").innerHTML=`<div class="postcardFace"><div class="postcardStamp" aria-hidden="true">${flagOf(p.dc)}</div>
-    <p class="postcardTo">Pozdrav z mesta</p><h2 class="postcardCity">${gameEsc(p.dest)}</h2>
-    <p>Lietadlo <b>${gameEsc(p.call)}</b>${p.ty&&CAT[p.ty]?" ("+gameEsc(CAT[p.ty].name)+")":""}, ktorému si zamával(a) o ${time(p.t)}, už pristálo.</p>
-    <p class="lookSub">Pohľadnicu nájdeš v Denníku.</p></div>`;
-  }else{
-    // viac pohľadníc naraz (napr. po otvorení appky): jeden súhrn namiesto série okien
-    const cities=[...new Map(due.map(p=>[p.dest,p])).values()];
-    $("postcardBody").innerHTML=`<div class="postcardFace"><div class="postcardStamp" aria-hidden="true">📮</div>
-    <p class="postcardTo">Pozdravy z ${due.length} miest</p><h2 class="postcardCity">Tvoje lietadlá pristáli</h2>
-    <ul class="postcardList">${cities.slice(0,6).map(p=>`<li><span aria-hidden="true">${flagOf(p.dc)}</span> <b>${gameEsc(p.dest)}</b> <small>${gameEsc(p.call)}</small></li>`).join("")}</ul>
-    ${cities.length>6?`<p class="lookSub">a ďalšie ${cities.length-6}</p>`:""}
-    <p class="lookSub">Všetky pohľadnice nájdeš v Denníku.</p></div>`;
-  }
+function postcardReceive(){
+  const due=postcardDue();
+  if(!due.length)return;
   const now=Date.now();for(const p of due)p.seen=now;
   COL.postN=(COL.postN|0)+due.length;LS.set("ctl_col",COL);
-  if(COL.postN>=10)grantAch("postman");
-  m.returnFocus=document.activeElement;m.classList.add("on");$("postcardClose").focus();
-  ping("r");
+  if(COL.postN>=10&&!COL.ach.postman){
+    // Odznak ostane v Hangári; oneskorená pohľadnica nemá prerušiť pozorovanie.
+    grantAch("postman",{quiet:true});
+  }
+}
+function postcardShow(p,trigger){
+  if(!p?.seen||activeOverlay()||document.querySelector("dialog[open]"))return;
+  const m=$("postcardM");
+  const time=new Date(p.t).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Bratislava"});
+  $("postcardBody").innerHTML=`<div class="postcardFace"><div class="postcardStamp" aria-hidden="true">${flagOf(p.dc)}</div>
+    <p class="postcardTo">Pozdrav z mesta</p><h2 class="postcardCity">${gameEsc(p.dest)}</h2>
+    <p>Lietadlo <b>${gameEsc(p.call)}</b>${p.ty&&CAT[p.ty]?" ("+gameEsc(CAT[p.ty].name)+")":""}, ktorému si zamával(a) o ${time}, už zrejme pristálo.</p></div>`;
+  m.returnFocus=trigger;m.classList.add("on");$("postcardClose").focus();
 }
 ACH.push({id:"postman",i:"📮",n:"Zberateľ pohľadníc",h:"Dostaň 10 pohľadníc z cieľov lietadiel",c:()=>false});
 function postcardJournal(){
   const box=$("journalPostcards");if(!box)return;
+  postcardReceive();
   const list=(COL.posts||[]).filter(p=>p.seen).slice(-30).reverse();
   box.hidden=!list.length;
-  box.innerHTML=list.length?`<h2>📮 Pohľadnice</h2><ul>${list.map(p=>`<li><span aria-hidden="true">${flagOf(p.dc)}</span><b>${gameEsc(p.dest)}</b><small>${gameEsc(p.call)} · ${new Date(p.at).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"})}</small></li>`).join("")}</ul>`:"";
+  box.innerHTML=list.length?`<h2>📮 Pohľadnice</h2><ul>${list.map((p,i)=>`<li><button type="button" class="linkBtn" data-postcard="${i}"><span aria-hidden="true">${flagOf(p.dc)}</span> <b>${gameEsc(p.dest)}</b><small>${gameEsc(p.call)} · ${new Date(p.at).toLocaleDateString("sk-SK")}</small></button></li>`).join("")}</ul>`:"";
+  for(const button of box.querySelectorAll("[data-postcard]"))button.onclick=()=>postcardShow(list[Number(button.dataset.postcard)],button);
 }
 $("postcardClose")&&($("postcardClose").onclick=()=>closeModal($("postcardM")));
-HOOKS.view.push(v=>{if(v==="journal")postcardJournal();if(v==="now")setTimeout(postcardShow,1500)});
-setTimeout(postcardShow,4000);setInterval(()=>{if(!document.hidden&&S.view==="now")postcardShow()},60000);
+HOOKS.view.push(v=>{if(v==="journal")postcardJournal()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.view==="journal"&&postcardDue().length&&!activeOverlay()&&!document.querySelector("dialog[open]"))postcardJournal()});
 
 /* ---------- 5 Prechádzková výprava ---------- */
 const WALK_MIN=25;
@@ -360,32 +356,64 @@ if(HOOKS.social)HOOKS.social.push(data=>{const n=data&&data.players7;document.bo
 function kidWeekApply(){document.body.classList.toggle("kidWeek",typeof KID==="function"&&!!KID())}
 kidWeekApply();setInterval(kidWeekApply,60000);
 
-/* ---------- „Upozorni ma“: lietadlo, ktoré appka predpovedá nad hráčom (stav Ticho) ---------- */
-function soonPlane(){
-  if(!S.pos||!S.list||typeof approach!=="function"||!navigator.onLine||S.failN||(typeof skyStale==="function"&&skyStale()))return null;
+/* ---------- Krátke okno pre civilný prelet ---------- */
+function shortSkyWindow(list,project,selected=null){
   let best=null;
-  for(const a of S.list){if(a.priv||a.mil||a.emg||a.santa||a.fade<1)continue;const p=approach(a);if(p&&p.t>90&&p.t<1500&&p.el!=null&&p.el>12&&(!best||p.t<best.p.t))best={a,p}}
+  for(const a of list){
+    // Pri ručnom výbere nevnucuj iný cieľ. Neprojektuj citlivé alebo nestabilné lety.
+    if((selected&&a.hex!==selected)||a.priv||isMil(a)||a.emg||a.santa||a.fade!==1||
+       !/^[a-z]{3}[0-9][a-z0-9]{0,4}$/i.test(a.call||"")||
+       ![a.posAge,a.spd,a.trk,a.bear,a.dist,a.alt].every(Number.isFinite)||
+       a.posAge<0||a.posAge>25000||a.spd<100||a.dist<=0||Math.abs(a.tr||0)>.5||Math.abs(a.vr||0)>700)continue;
+    const p=project(a);
+    if(!p||![p.t,p.d,p.el].every(Number.isFinite)||p.t<40||p.t>240||p.d>27000||p.el<18)continue;
+    // Smer pred najbližším bodom, nie za ním (pri lete cez zenit sa otočí o 180°).
+    const v=a.spd/3.6,t=Math.max(0,p.t-45);
+    const x=a.dist*Math.sin(rad(a.bear))+v*t*Math.sin(rad(a.trk));
+    const y=a.dist*Math.cos(rad(a.bear))+v*t*Math.cos(rad(a.trk));
+    if(!best||p.t<best.p.t||(p.t===best.p.t&&p.el>best.p.el))
+      best={a,p,bearing:Math.hypot(x,y)>500?(Math.atan2(x,y)*180/Math.PI+360)%360:a.bear};
+  }
   return best;
 }
+function soonPlane(view=radarViewState(S.top)){
+  if(view.feed!=="live"||(view.mode!=="low"&&view.mode!=="quiet")||view.liveOpportunity||
+     !S.pos||S.manual||!gpsFresh()||SOC.inflight)return null;
+  return shortSkyWindow(S.list||[],approach,S.pick);
+}
+function skyWindowCopy(s){
+  const n=Math.floor(s.p.t/60),time=n<1?"približne do 2 min":"asi o "+n+" až "+(n+1)+" min";
+  const name=CAT[s.a.type]?.name||TYPES[s.a.type]||"Lietadlo";
+  return "O chvíľu nad tebou: "+name+" "+time+". Pri prelete pozri na "+dirL(s.bearing)+". Čas je orientačný.";
+}
+function showShortSkyTarget(hex){
+  const s=soonPlane();
+  if(!s||s.a.hex!==hex){renderFirstWaveGuide(S.top);return}
+  skySelect(hex,false);
+  const look=$("h-look");
+  look.tabIndex=-1;
+  look.focus({preventScroll:true});
+  look.scrollIntoView({block:"nearest"});
+}
+// Pôvodná dobrovoľná pripomienka zostáva v Nástrojoch, nežiada povolenie pri výbere smeru.
 function soonRender(){
-  const b=$("b-soon");if(!b)return;
-  const m=document.body.dataset.moment,s=m==="ticho"||(m==="blizi"&&(!S.top||(S.top.el??0)<10))?soonPlane():null;
-  b.hidden=!s;document.body.classList.toggle("soonOn",!!s);if(!s)return;
-  b.textContent="🔔 Upozorni ma, keď priletí (o "+Math.max(1,Math.round(s.p.t/60))+" min)";
-  b.dataset.hex=s.a.hex;
+  const b=$("b-soon"),s=soonPlane();
+  b.hidden=!s||s.p.t<=90;
+  b.dataset.hex=s?.a.hex||"";
 }
 async function soonArm(){
-  const s=soonPlane();if(!s)return;
-  const at=Date.now()+Math.max(30e3,s.p.t*1000-60e3),what=(s.a.type&&CAT[s.a.type]?CAT[s.a.type].name:typeName(s.a,S.meta.get(s.a.hex))).slice(0,40),dir=typeof dirS==="function"?dirS(s.a.bear):"";
-  // v appke: zvonček minútu predtým (keď zostane otvorená)
-  clearTimeout(GAME.soonT);GAME.soonT=setTimeout(()=>{if(typeof SFX!=="undefined")SFX.play("soon");toast("✈️ O minútu nad tebou",what+(dir?" priletí zo smeru "+dir:"")+". Pozri hore!","#6dffc7");haptic([200,100,200]);ping("r")},at-Date.now());
+  const s=soonPlane();if(!s||s.p.t<=90||s.a.hex!==$("b-soon").dataset.hex)return;
+  const at=Date.now()+Math.max(30e3,s.p.t*1000-60e3),what=(CAT[s.a.type]?.name||TYPES[s.a.type]||"Lietadlo").slice(0,40),dir=dirS(s.bearing);
+  clearTimeout(GAME.soonT);GAME.soonT=setTimeout(()=>{if(typeof SFX!=="undefined")SFX.play("soon");toast("✈️ Prelet sa môže blížiť",what+(dir?" · "+dir:"")+". Pozri na radar.","#6dffc7");haptic([200,100,200])},at-Date.now());
   let pushed=false;
   try{if(!(typeof KID==="function"&&KID())&&(PUSH.on||await enablePush(false))){const r=await apiPost("/api/remind",{at,kind:"soon",what,dir});pushed=!!(r&&r.ok)}}catch(e){}
-  toast("🔔 Dám ti vedieť",pushed?"Minútu predtým ti príde upozornenie, aj keď appku zavrieš.":"Minútu predtým zazvoním v appke – nechaj ju otvorenú.");
+  toast("🔔 Dám ti vedieť",pushed?"Upozornenie príde pred odhadovaným preletom.":"Pred odhadovaným preletom zazvoním v appke – nechaj ju otvorenú.");
   haptic(12);
 }
-{const sub=document.querySelector("#hero .sub");if(sub&&!$("b-soon")){const b=document.createElement("button");b.type="button";b.id="b-soon";b.className="soonBtn";b.hidden=true;b.onclick=soonArm;(($("ritualLine")||sub)).after(b)}}
-for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>soonRender());
+$("b-soon").onclick=soonArm;
+HOOKS.live.push(()=>soonRender());
+HOOKS.view.push(v=>{if(v==="now")soonRender()});
+for(const event of ["online","offline"])window.addEventListener(event,soonRender.bind(null));
 
 // Jeden existujúci panel: prvý deň vysvetlí dôvod vrátiť sa, druhý deň vedie k radaru.
 function returnCardDay(day,caught){
