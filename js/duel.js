@@ -34,14 +34,23 @@ function cdLocalHandoff(){
   CD={mode:"handoff",p};
 }
 async function cdSendLink(){
-  if(typeof ensureNick==="function"&&!(await ensureNick()))return;
-  const seed=Math.floor(Math.random()*1e6),cats=[0,1,2].map(i=>CD_CATS[hash(String(seed)+i)%CD_CATS.length][0]);
-  await ensureTok();const p={n:nick(),c:CD.sel,k:cats,s:seed,pid:(typeof PID!=="undefined"?PID:"")};
+  const state=CD;if(!state||state.mode!=="pick"||state.sel.length!==3||state.sending||KIDM())return;
+  state.sending=true;
+  const button=$("cdSend");if(button)button.disabled=true;
+  const selected=state.sel.slice();
+  try{
+    if(typeof ensureNick==="function"&&!(await ensureNick()))return;
+    if(CD!==state)return;
+    const seed=Math.floor(Math.random()*1e6),cats=[0,1,2].map(i=>CD_CATS[hash(String(seed)+i)%CD_CATS.length][0]);
+    await ensureTok();if(CD!==state||KIDM())return;
+    const p={n:nick(),c:selected,k:cats,s:seed,pid:(typeof PID!=="undefined"?PID:"")};
   const url=shareUrl("k",b64e(JSON.stringify(p)));
   const text=`⚔️ ${p.n} ťa vyzýva na súboj kartičiek lietadiel v appke Čo to letí? ✈️ Trúfneš si?`;
   cdClose();
   try{if(navigator.share){await navigator.share({title:"Súboj kartičiek",text,url});return}}catch(e){if(e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text+" "+url);toast("Odkaz skopírovaný 📋","Pošli ho kamarátovi")}catch(e){prompt("Skopíruj odkaz:",url)}
+  }catch(e){if(CD===state)toast("Súboj sa nepodarilo pripraviť","Skontroluj pripojenie a skús znova.")}
+  finally{state.sending=false;if(CD===state&&button)button.disabled=state.sel.length!==3}
 }
 /* súper: odohraj 3 kolá */
 function cdAccept(p){
@@ -100,11 +109,11 @@ function cdResult(){
 $("cdBox").onclick=async e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.id==="cdX"){cdClose();return}
-  if(CD&&CD.mode==="pick"&&t.dataset.k){const k=t.dataset.k,i=CD.sel.indexOf(k);if(i>=0)CD.sel.splice(i,1);else if(CD.sel.length<3)CD.sel.push(k);
+  if(CD&&CD.mode==="pick"&&t.dataset.k&&!CD.sending){const k=t.dataset.k,i=CD.sel.indexOf(k);if(i>=0)CD.sel.splice(i,1);else if(CD.sel.length<3)CD.sel.push(k);
     cdMark();
     for(const id of ["cdSend","cdLocal"]){const s=$(id);if(!s)continue;s.disabled=CD.sel.length<3;s.style.opacity=CD.sel.length<3?.5:1}
     if($("cdSend"))$("cdSend").textContent=`⚔️ Vyzvi (${CD.sel.length}/3)`;haptic(6);return}
-  if(t.id==="cdLocal"&&CD&&CD.sel.length===3){cdLocalHandoff();return}
+  if(t.id==="cdLocal"&&CD&&CD.sel.length===3&&!CD.sending){cdLocalHandoff();return}
   if(t.id==="cdLocalGo"&&CD&&CD.mode==="handoff"){cdAccept(CD.p);return}
   if(t.id==="cdAgain"){cdStart();return}
   if(t.id==="cdSend"&&CD&&CD.sel.length===3){cdSendLink();return}

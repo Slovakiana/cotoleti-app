@@ -282,10 +282,32 @@ def collection_regressions(browser, errors):
         page.wait_for_function("() => SOC.authVerified && S.loaded")
         page.locator('nav [data-v="col"]').click()
         page.wait_for_function("() => S.view === 'col'")
-
+        page.evaluate("""async () => {
+          openLeague("d",true);
+          const help=$("krajeCard").querySelector("[data-score-help]");
+          if(!help)throw Error("Chýba vysvetlenie ligy");
+          help.click();
+          if($("leagueDialog").open||!$("scoreHelp").open)throw Error("Prekrývajú sa okná ligy");
+          const closed=new Promise(resolve=>$("scoreHelp").addEventListener("close",resolve,{once:true}));
+          $("scoreHelpClose").click();await closed;
+          if(!$("leagueDialog").open||LG!=="d")throw Error("Návrat do ligy stratil záložku");
+          const leagueClosed=new Promise(resolve=>$("leagueDialog").addEventListener("close",resolve,{once:true}));
+          $("leagueClose").click();await leagueClosed;
+        }""")
         page.locator('#albumModes summary').click()
         page.locator('[data-htab="spec"]').click()
         page.locator('[data-m="sets"]').click()
+        page.evaluate("""() => {
+          const save={sets:COL.sets,month:COL.month,pts:COL.pts},old=WB;
+          try{
+            const testSets=SETS.slice(0,2);COL.sets=Object.fromEntries(SETS.filter(s=>!testSets.includes(s)).map(s=>[s.id,1]));
+            COL.month=monthKey();const original=setProg;setProg=s=>testSets.includes(s)?[true]:original(s);
+            try{waveBatchStart("fixture");setsCheck();
+              if(WB.items.filter(x=>x[0].startsWith("📚")).length!==2)throw Error("Chýba odmena za jednu zo sád");
+              const points=COL.pts;setsCheck();if(COL.pts!==points)throw Error("Dvojitá odmena za sadu");
+            }finally{setProg=original}
+          }finally{WB=old;Object.assign(COL,save);LS.set("ctl_col",COL)}
+        }""")
         summary = page.locator(".setRow[data-set-id] > summary").first
         summary.focus()
         page.keyboard.press("Enter")
@@ -306,9 +328,43 @@ def collection_regressions(browser, errors):
           COL.show=["A320"];COL.showManual=true;renderShow();
         }""")
         page.locator("#showcase [data-empty]").first.click()
+        assert page.locator("#showcaseM").is_visible()
+        assert page.locator("#cdM").is_hidden()
+        page.locator("#showcaseClose").click()
+        assert page.locator("#showcaseM").is_hidden()
+        assert page.locator("#showcase [data-sk]").evaluate_all("(els) => els.map(e=>e.dataset.sk)") == ["A320"]
+        page.locator("#showcase [data-empty]").first.click()
         assert page.locator('#showPick [data-pk="A320"]').count() == 0
         page.locator('#showPick [data-pk="B738"]').click()
         assert page.locator("#showcase [data-sk]").evaluate_all("(els) => els.map(e=>e.dataset.sk)") == ["A320", "B738"]
+        page.evaluate("""async () => {
+          const old={mi:COL.mi,ptsSeen:COL.ptsSeen,shop:{...COL.shop},frame:COL.frame};
+          COL.mi=1000;COL.ptsSeen=COL.pts;COL.shop.fr_tatry=1;
+          shopOpen();
+          const invalid=$("shopList").querySelector('[data-buy="slot2"]');
+          invalid.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+          if(COL.mi!==1000)throw Error("Obchod znovu zaúčtoval vlastnené miesto");
+          $("shopList").querySelector('[data-frame="fr_tatry"]').click();
+          if(!$("shopStatus").textContent.includes("Rám")||COL.mi!==1000)
+            throw Error("Obchod nezobrazil potvrdenie priamo v okne");
+          $("shopClose").click();Object.assign(COL,old);
+          const oldCard={...COL.types.A320},post=apiPost,qr=loadQR;
+          COL.types.A320.n=2;COL.types.A320.ver=1;
+          let calls=0,finish;
+          apiPost=()=>{calls++;return new Promise(resolve=>finish=resolve)};
+          loadQR=()=>Promise.reject(Error("fixture"));
+          try{
+            openCard("A320");
+            const one=giftMake("A320"),two=giftMake("A320");
+            if(calls!==1)throw Error("Dvojklik vytvoril dva darčeky");
+            finish({json:async()=>({code:"ABC123"})});
+            await Promise.all([one,two]);
+            if($("cardGiftPanel").hidden||$("cardGiftLink").hidden||$("qrM").classList.contains("on"))
+              throw Error("Darček neostal v detaile kartičky");
+            await giftMake("A320");
+            if(calls!==1)throw Error("Opätovné zobrazenie darčeka vytvorilo nový kód");
+          }finally{closeCard();giftDrafts.delete(giftOwnerKey("A320"));COL.types.A320=oldCard;apiPost=post;loadQR=qr;LS.set("ctl_col",COL);renderCol()}
+        }""")
         page.locator("#c-types [data-k]").first.focus()
         focused = page.evaluate("document.activeElement.dataset.k")
         page.evaluate("""async()=>{const send=apiPost;apiPost=async()=>({ok:true,json:async()=>({cards:[['A320',2]]})});
@@ -466,6 +522,7 @@ def collection_regressions(browser, errors):
         assert page.locator("#editionDetail").is_visible()
         assert "42" in page.locator("#editionDetailFace").inner_text()
         assert "Airbus A320" in page.locator("#editionDetailProof").inner_text()
+        assert "29. 11. 2026" in page.locator("#editionDetailDate").inner_text()
         assert page.locator("#editionDetailFace img").get_attribute("src").split("?")[0].endswith("ed-advent2026.webp")
         page.keyboard.press("Escape")
         assert page.locator("#editionDetail").is_hidden()
@@ -1015,6 +1072,14 @@ def main():
                     document.activeElement?.id!=="logSheetTitle"||
                     !document.querySelector('[data-log="4ca124:0"]'))
                     throw Error("Odkaz po mávnutí neotvoril uložené stretnutie");
+                const cardLink=$("logSheet").querySelector("[data-log-card]");
+                cardLink.click();
+                if($("logSheet").open||!$("cardM").classList.contains("on"))
+                    throw Error("Detail stretnutia a kartička sa prekrývajú");
+                $("cardClose").click();
+                if(!$("logSheet").open||$("cardM").classList.contains("on")||
+                    document.activeElement!==cardLink)
+                    throw Error("Zatvorenie kartičky nevrátilo pôvodné stretnutie");
                 $("logSheet").close();
                 setView("now");
                 S.top = second;
@@ -1041,7 +1106,10 @@ def main():
             pg.evaluate("""() => {
                 if(S.view!=="col" || COL.types.A320 || location.hash || !$("cardBig").querySelector('[data-hunt-pick="A320"]'))
                     throw Error("Zdieľaný odkaz neotvoril správnu neulovenú kartičku");
-                $("cardClose").click();
+                closeModal($("cardM"));
+                if($("cardM").classList.contains("on")||$("cardM").classList.contains("locked")||
+                    $("cardShare").style.display==="none")
+                    throw Error("Zatvorenie Atlasu nezjednotilo stav kartičky");
             }""")
             print("✓ druhý stroj, opakované mávnutie, hviezdy a otvorenie zdieľanej kartičky")
             pg.evaluate("""async () => {
@@ -1105,10 +1173,15 @@ def main():
                     throw Error("Mapa sa nepriblížila na Európu");
                 const stamp=host.querySelector('button[data-journal-entry="FR"]');
                 stamp.click();
-                if (!$("journalDetail").open||$("journalDetailTitle").textContent!=="Francúzsko"||
+                if (!$("journalDetail").open||$("passSheet").open||$("journalDetailTitle").textContent!=="Francúzsko"||
                     !$("journalDetailBody").textContent.includes("WMT123"))
-                    throw Error("Pečiatka stratila detail prvého letu");
+                    throw Error("Pečiatka stratila detail prvého letu alebo nechala dve okná otvorené");
+                const detailClosed=new Promise(resolve=>$("journalDetail").addEventListener("close",resolve,{once:true}));
                 $("journalDetail").close();
+                await detailClosed;
+                if (!$("passSheet").open||document.activeElement!==stamp||
+                    !(host.querySelector(".journalMapStage svg").viewBox.baseVal.width<500))
+                    throw Error("Návrat z pečiatky stratil pas, fokus alebo priblíženie mapy");
                 $("passSheet").close();
                 // aerolinky sa zbierajú ďalej, ale album je v Hangári (Denník = chronológia)
                 setView("col");
@@ -1160,6 +1233,11 @@ def main():
                 }""", width)
             pg.set_viewport_size({"width": 390, "height": 844})
             pg.emulate_media(reduced_motion="reduce")
+            pg.evaluate("""() => {
+                const before=$("fx").children.length;
+                setView("now");confetti(90);
+                if($("fx").children.length!==before)throw Error("Obmedzenie pohybu nezastavilo konfety");
+            }""")
             pg.evaluate("""async () => {
                 const aircraft={hex:"aa123b",call:"QFA123",el:25,type:"B789"};
                 let complete;
@@ -1201,6 +1279,20 @@ def main():
                 if (!$("firstWaveResult").textContent.includes("typ lietadla sa nepodarilo určiť"))
                     throw Error("Chýba vysvetlenie neznámeho typu");
                 const n=COL.n,pts=COL.pts;
+                waveBatchStart(aircraft.hex);
+                toast("Test odmeny","Test popisu");
+                toast("Test odmeny","Test popisu");
+                toast("Test pokroku","<b>bez HTML</b>");
+                WB.result="Overené stretnutie";
+                waveBatchEnd();
+                if ($("waveRewardDetails").hidden||$("waveRewardList").children.length!==2
+                    ||!$("waveRewardList").textContent.includes("Test popisu")
+                    ||$("waveRewardList").querySelector("b"))
+                    throw Error("Odmeny po mávnutí chýbajú, sú duplicitné alebo vkladajú HTML");
+                waveBatchStart(aircraft.hex);
+                waveBatchEnd();
+                if (!$("waveRewardDetails").hidden||$("waveRewardList").children.length)
+                    throw Error("Staré odmeny zostali pri ďalšom mávnutí");
                 S.meta.set(aircraft.hex,{ac:{mode_s:"ABC149",icao_type:" m600 "}});
                 const type=planeType(aircraft);
                 if(type!=="M600"||planeType({...aircraft,priv:true})||planeType({...aircraft,type:"at45"})!=="AT43")

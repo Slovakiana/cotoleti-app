@@ -9,6 +9,7 @@ const journalAssets={
 };
 let journalMode="ct",journalMap="world",journalFilter="mine",waveJournalDiscoveries=[];
 const journalOpeners=new WeakMap();
+let passportReturn=null;
 // Denník 2027: pas so 4 rekordmi, filtre a prúd stretnutí zoskupený do spotterských výprav
 
 function journalCountry(code){return /^[A-Z]{2}$/.test(code)?(journalRegions.of(code)||""):""}
@@ -468,6 +469,15 @@ function openJournalEntry(code,trigger,mode=journalMode){
     ${entry?(first.length?`<h3>Prvé stretnutie</h3>${dataRows(first)}`:""):
       "<p>Kartičku získaš, keď zamávaš letu tejto aerolinky.</p>"}
     ${count&&!isPassport?`<button type="button" class="btn sec" data-journal-log="${esc(code)}" style="width:100%;margin-top:12px">V Denníku: ${count} ${pl(count,"stretnutie","stretnutia","stretnutí")} ›</button>`:""}`;
+  // Detail krajiny nahrádza pas, namiesto druhého modálneho okna nad ním.
+  const pass=$("passSheet"),detail=$("journalDetail");
+  if(detail.open)return;
+  passportReturn=null;
+  if(isPassport&&pass.open){
+    passportReturn={opener:journalOpeners.get(pass),code};
+    journalOpeners.delete(pass);pass.close();
+  }
+  detail.querySelector(".journalClose").setAttribute("aria-label",passportReturn?"Späť do pasu":"Zavrieť");
   journalDialog("journalDetail",trigger,".journalClose");
 }
 
@@ -601,7 +611,20 @@ $("logFeed").addEventListener("toggle",e=>{const d=e.target;if(d.classList?.cont
 $("logSheet").addEventListener("click",e=>{
   const d=$("logSheet");
   if(e.target===d||e.target.closest("[data-sheet-close]")){d.close();return}
-  const card=e.target.closest("[data-log-card]");if(card){d.close();openCard(card.dataset.logCard);return}
+  const card=e.target.closest("[data-log-card]");
+  if(card){
+    const type=card.dataset.logCard,opener=journalOpeners.get(d);
+    if(!COL.types[type]?.n)return;
+    const scroll=d.scrollTop;
+    journalOpeners.delete(d);d.close();
+    openCard(type,undefined,undefined,()=>{
+      if(S.view!=="journal"||document.hidden||activeOverlay()||document.querySelector("dialog[open]"))return;
+      journalDialog("logSheet",opener);
+      d.scrollTop=scroll;
+      if(card.isConnected)card.focus({preventScroll:true});
+    });
+    return;
+  }
   const hx=e.target.closest("[data-log-hex]");if(hx){journalOpeners.delete(d);d.close();journalShow({hex:hx.dataset.logHex});$("logFilterToggle").focus({preventScroll:true})}
 });
 $("logTripSheet").addEventListener("click",e=>{
@@ -629,6 +652,16 @@ $("airlineAlbum")?.addEventListener("click",e=>{
 for(const id of ["logSheet","passSheet","logTripSheet","journalDetail"])$(id).addEventListener("close",e=>{
   const d=e.currentTarget;if(d.open||!journalOpeners.has(d))return;
   const opener=journalOpeners.get(d);journalOpeners.delete(d);
+  if(d.id==="journalDetail"&&passportReturn){
+    const back=passportReturn;passportReturn=null;
+    if(S.view==="journal"&&!document.hidden&&!document.querySelector("dialog[open]")&&!activeOverlay()){
+      // Existujúci obsah ostáva: mapa, priblíženie aj rozbalené pečiatky.
+      journalDialog("passSheet",back.opener);
+      const target=$("journalAlbum").querySelector('button[data-journal-entry="'+CSS.escape(back.code)+'"]');
+      (target||$("passSheetTitle")).focus({preventScroll:true});
+      return;
+    }
+  }
   if(opener?.isConnected)opener.focus({preventScroll:true});
   else if(S.view==="journal")($("logFilterToggle").hidden?$("logDiscover"):$("logFilterToggle")).focus({preventScroll:true});
 });

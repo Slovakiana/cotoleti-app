@@ -1211,3 +1211,13 @@ body.ui2 #hero .waveFeedback button{min-height:44px}
 #radarFreshness[hidden]{display:none}
 #statusPill{min-height:44px}
 #radarPlaceLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+/* v181: jednotné, čitateľné výsledky v detailoch a bezpečná výška panela */
+body.ui2 #hero .waveFeedback.show{max-height:min(55dvh,420px);overflow-y:auto;overscroll-behavior:contain}
+#waveRewardDetails,#cardGiftPanel,#achDetail,#shopStatus:not(:empty),#dailyStatus:not(:empty){padding:12px;border:1px solid var(--gline);border-radius:var(--r-chip);background:var(--c-surface-1);color:var(--c-text);overflow-wrap:anywhere;text-align:start}
+#waveRewardSummary{min-height:44px;display:list-item;padding-block:10px;cursor:pointer;font-weight:600}
+#waveRewardList{padding-inline-start:20px;margin-block:0 8px}
+#waveRewardList li+li{margin-top:8px}
+#cardGiftLink{width:100%;max-width:100%;min-height:44px;box-sizing:border-box}
+#cardGiftQR svg{display:block;width:100%;height:auto}
+#showcaseM button,#cardGiftPanel button{min-height:44px}

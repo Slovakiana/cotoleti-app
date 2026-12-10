@@ -193,7 +193,7 @@ HOOKS.caught.push((a,r,o={})=>{if(!o.upgrading)setTimeout(()=>{try{postcardPlan(
 function postcardDue(){return (COL.posts||[]).filter(p=>!p.seen&&p.at<=Date.now())}
 function flagOf(cc){return /^[A-Z]{2}$/.test(cc||"")?String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0))):"📮"}
 function postcardShow(){
-  const due=postcardDue();if(!due.length||document.querySelector(".modal.on"))return;
+  const due=postcardDue();if(!due.length||document.hidden||S.view!=="now"||SOC.inflight||activeOverlay()||document.querySelector("dialog[open]"))return;
   const m=$("postcardM");if(!m)return;
   const time=t=>new Date(t).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Bratislava"});
   if(due.length===1){const p=due[0];
@@ -462,9 +462,10 @@ function regRender(){
     <ul class="regRecent">${all.slice(0,8).map(e=>`<li><span aria-hidden="true">${e.cc?flagOf(e.cc[1]):"✈️"}</span><b>${gameEsc(e.reg||"bez znakov")}</b><small>${gameEsc(tyName(e.ty))}${e.al?" · "+gameEsc(alName(e.al)):""}</small></li>`).join("")}</ul>`;
 }
 // míľnik zbierky lietadiel: oznámenie a +míle (raz za míľnik)
-HOOKS.caught.push(()=>setTimeout(()=>{try{
+function regMilestone(){try{
   const n=Object.keys(COL.cx||{}).length,hit=REG_STEPS.filter(x=>x<=n).pop();
   if(hit&&(COL.regStep|0)<hit){const first=COL.regStep==null;COL.regStep=hit;
     if(!first){COL.mi=(COL.mi|0)+Math.min(200,hit);toast("🔖 "+nf(hit)+" rôznych lietadiel!","Míľnik zbierky Moje lietadlá · +"+Math.min(200,hit)+" míľ")}
     LS.set("ctl_col",COL)}
-  if(hangarTab==="regs"&&S.view==="col")regRender()}catch(e){}},1200));
+  if(hangarTab==="regs"&&S.view==="col")regRender()}catch(e){}}
+HOOKS.caught.push(()=>{if(WB)regMilestone();else setTimeout(regMilestone,1200)});

@@ -722,14 +722,25 @@ function cardArtGate(wrap,entry){
   entry.p.then(()=>wrap.classList.remove("artWait"));
 }
 function shownCard(v){return {...v,coverForm:cardVisibleForm||"-"}}
-function openCard(k,reveal,form){
+let cardOpenGeneration=0,cardReturnAction=null;
+function closeCard(){
+  const modal=$("cardM");
+  if(!modal.classList.contains("on"))return;
+  ++cardOpenGeneration;
+  const back=cardReturnAction;cardReturnAction=null;
+  modal.classList.remove("on","locked");
+  $("cardShare").style.display="";$("cardVideo").hidden=true;
+  if(back)back();
+}
+function openCard(k,reveal,form,onReturn=null){
   const v=COL.types[k];if(!v)return;
+  const generation=++cardOpenGeneration;cardReturnAction=onReturn;
   if(typeof renderAtlasCardResult==="function")renderAtlasCardResult(k);
   const modal=$("cardM"),root=$("cardBig"),video=$("cardVideo"),share=$("cardShare"),r=typeTier(k);
   if(!modal.classList.contains("on"))modal.returnFocus=document.activeElement;
   $("cardCollection").hidden=!reveal;
   $("cardCollection").onclick=()=>{
-    closeModal(modal);
+    cardReturnAction=null;closeCard();
     atlasMode="mine";atlasOpen=true;atlasRare=false;setView("col");
     const tile=$("c-types").querySelector('[data-k="'+CSS.escape(k)+'"]');
     if(tile){tile.scrollIntoView({block:"center"});requestAnimationFrame(()=>tile.focus({preventScroll:true}))}
@@ -739,6 +750,7 @@ function openCard(k,reveal,form){
   modal.classList.remove("locked");
   const art=cardArtPreload(k,cardVisibleForm);
   const face=()=>{
+    if(generation!==cardOpenGeneration||!modal.classList.contains("on"))return;
     const first=firstCatchNote(v),relay=cardRelay(k,v);
     root.innerHTML=`<h2 class="cardHeadline" tabindex="-1">${esc(catGuess(k).name)}</h2>
       <div class="holoWrap ${r} ${v.shiny?"shiny":""} ${reveal&&!RM()?"reveal":""}">${cardSVG(k,shownCard(v),{id:"b"})}</div>
@@ -752,6 +764,7 @@ function openCard(k,reveal,form){
     share.style.visibility="";share.style.display=v.n?"":"none";
     video.hidden=!vidOK()||!v.n;
     cardStat(k);
+    if(giftDrafts.has(giftOwnerKey(k))||giftPending.has(giftOwnerKey(k)))giftRender(k);
     root.querySelector("h2").focus({preventScroll:true});
     if(reveal)ping(r);
   };
@@ -761,7 +774,7 @@ function openCard(k,reveal,form){
   // 🎮 nová kartička: najprv hádanka siluety (js/game.js), potom odhalenie
   if(typeof reveal==="string"&&reveal.startsWith("Nová kartička")&&typeof cardGuessScene==="function"){
     const ready=()=>art&&!art.done?Promise.race([art.p,new Promise(r=>setTimeout(r,1600))]):Promise.resolve();
-    if(cardGuessScene(root,k,r,()=>ready().then(()=>{if(modal.classList.contains("on")&&root.querySelector(".guessScene"))face()})))return;
+    if(cardGuessScene(root,k,r,()=>ready().then(()=>{if(generation===cardOpenGeneration&&modal.classList.contains("on")&&root.querySelector(".guessScene"))face()})))return;
   }
   root.innerHTML=`<div class="revealScene ${r}"><button type="button" class="cardBack ${r}"><b aria-hidden="true">✈</b><span>Odhaliť kartičku</span></button></div>`;
   const back=root.querySelector(".cardBack");
@@ -780,7 +793,7 @@ function cardExtras(k,v){
   // tlačidlá hneď pod kartičkou (na malom displeji nie sú schované pod lištou)
   if(v.n){h+=`<div class="cardBtns"><button class="btn sec" data-card-link="${esc(k)}">Zdieľať odkaz</button>`;const pin=(COL.show||[]).includes(k);h+=`<button class="btn sec" data-pin="${esc(k)}">${pin?"📌 Vo vitríne":"📌 Do vitríny"}</button>`;
     if(["c","u"].includes(r)&&(v.n|0)>=2&&!(typeof KID==="function"&&KID()))h+=v.ver?`<button class="btn sec" data-gift="${esc(k)}">🎁 Daruj kópiu</button>`:`<button class="btn sec" disabled title="Darovať sa dá len overená kartička">🎁 Daruj (po overení)</button>`;
-    h+=`</div>`}
+    h+=`</div>${["c","u"].includes(r)&&v.n>=2&&v.ver&&!KID()?`<section class="lookSub" id="cardGiftPanel" hidden><p id="cardGiftStatus" role="status"></p><div id="cardGiftQR"></div><input id="cardGiftLink" type="url" aria-label="Odkaz na darček" readonly hidden><div class="acts"><button class="btn sec" id="cardGiftSend" type="button" hidden>Poslať odkaz</button><button class="btn sec" id="cardGiftNew" type="button" hidden>Ďalší darček</button></div></section>`:""}`}
   if(aircraft)h+=`<dl class="cardAircraft"><div><dt>Rozpätie</dt><dd>${nf(aircraft.span,1)} m</dd></div><div><dt>Dĺžka</dt><dd>${nf(aircraft.len,1)} m</dd></div>${aircraft.range==null?"":`<div><dt>Dolet</dt><dd>${nf(aircraft.range)} km</dd></div>`}<div><dt>Kapacita</dt><dd>${aircraft.seats?nf(aircraft.seats)+" "+pl(aircraft.seats,"miesto","miesta","miest"):"—"}</dd></div></dl>
     <p class="lookSub">${esc(aircraft.fact)}</p>`;
   if(v.n)h+=`<ul class="cardFormGuide" aria-label="Podmienky foriem">${FORMS.map(([key,icon,label,rule])=>`<li><span aria-hidden="true">${icon}</span><b>${label}</b><small>${hasCardForm(v,key)?"Odomknutá":rule}</small></li>`).join("")}</ul>`;
@@ -826,7 +839,7 @@ $("cardBig").addEventListener("click",async e=>{
   const gf=e.target.closest("[data-gift]");if(gf)giftMake(gf.dataset.gift);
   if(e.target.closest("[data-why]"))whyShow();
 });
-$("cardClose").onclick=()=>$("cardM").classList.remove("on");
+$("cardClose").onclick=closeCard;
 function tiltTo(rx,ry){const c=$("cardBig").querySelector(".holoWrap");if(!c)return;if(typeof RM==="function"&&RM()){rx=0;ry=0}c.style.setProperty("--rx",rx+"deg");c.style.setProperty("--ry",ry+"deg");c.style.setProperty("--mx",(50+ry*3)+"%");c.style.setProperty("--my",(50-rx*3)+"%");c.style.setProperty("--ang",(ry*10+rx*6)+"deg")}
 let tiltBound=false;
 function bindTilt(){
@@ -878,7 +891,7 @@ HOOKS.caught.push((a,r,{upgrading})=>{
   if(v.gift&&v.n===1){v.gift.done=1;COL.pts+=5;msg=msg||["🤝 Splnený sľub!",(v.name||ty)+" – darovaná kartička je teraz celá tvoja · +5 b"]}
   if(!CAT[ty]&&!v.offset){v.offset=1;msg=msg||["⭐ Mimo série!",(v.name||ty)+" – typ, ktorý nie je ani v atlase"]}
   LS.set("ctl_col",COL);
-  if(msg&&!WB)setTimeout(()=>toast(msg[0],msg[1],"#ff4fd8"),3500);
+  if(msg){if(WB)WB.items.push(msg);else setTimeout(()=>toast(msg[0],msg[1],"#ff4fd8"),3500)}
 });
 $("cardBig").addEventListener("click",async event=>{
   const button=event.target.closest("[data-card-link]");
@@ -1037,10 +1050,14 @@ function setRows(mode){
       <div class="setSlots">${hid?"":pr.map((ok,i)=>s.t?`<button data-lk="${esc(s.t[i])}" class="${ok?"got":""}">${ok?"✅":"🔒"} ${esc(lab(ok,i))}</button>`:`<span class="${ok?"got":""}">${ok?"✅":"🔒"} ${esc(lab(ok,i))}</span>`).join("")}</div></details>`}).join("")}</div>`;
 }
 function setsCheck(a){
-  COL.sets=COL.sets||{};let msg=null;
-  for(const s of SETS){if(COL.sets[s.id])continue;if(setProg(s).every(Boolean)){const b=setReward(s);COL.sets[s.id]=Date.now();COL.pts+=b;msg=["📚 Kompletná sada: "+s.n,"+"+b+" bodov"+(s.alb==="hid"?" · odhalil si skrytú sadu!":"")]}}
-  const mk=monthKey();if(COL.month!==mk&&monthNew()>=MONTH_GOAL){COL.month=mk;COL.pts+=MONTH_BONUS;msg=msg||["🗓️ Mesačná výzva splnená!","+"+MONTH_BONUS+" bodov za "+MONTH_GOAL+" nové objavy"]}
-  if(msg){LS.set("ctl_col",COL);setTimeout(()=>{toast(msg[0],msg[1],"#ffcf4f");confetti(90)},typeof WB!=="undefined"&&WB?0:3600)}
+  COL.sets=COL.sets||{};const rewards=[];
+  for(const s of SETS){if(COL.sets[s.id])continue;if(setProg(s).every(Boolean)){const b=setReward(s);COL.sets[s.id]=Date.now();COL.pts+=b;rewards.push(["📚 Kompletná sada: "+s.n,"+"+b+" bodov"+(s.alb==="hid"?" · odhalil si skrytú sadu!":"")])}}
+  const mk=monthKey();if(COL.month!==mk&&monthNew()>=MONTH_GOAL){COL.month=mk;COL.pts+=MONTH_BONUS;rewards.push(["🗓️ Mesačná výzva splnená!","+"+MONTH_BONUS+" bodov za "+MONTH_GOAL+" nové objavy"])}
+  if(rewards.length){
+    LS.set("ctl_col",COL);
+    if(typeof WB!=="undefined"&&WB){for(const reward of rewards)WB.items.push(reward)}
+    else setTimeout(()=>{const [first,...rest]=rewards;toast(first[0],[first[1],...rest.map(r=>r.join(" · "))].join(" · "),"#ffcf4f");confetti(90)},3600);
+  }
 }
 /* 📅 edície „Bol som pri tom“ – číslované serverom, zmeškané sa nedajú doplniť */
 const EDS=[["advent2026","🕯️","Prvá adventná nedeľa 2026","29. 11. 2026","2026-11-28T23:00:00Z","2026-11-29T23:00:00Z"],["mikulas2026","🎅","Mikulášske lietadlo 2026","6. 12. 2026","2026-12-05T23:00:00Z","2026-12-06T23:00:00Z"],["lucia2026","🕯️","Lucia 2026","13. 12. 2026","2026-12-12T23:00:00Z","2026-12-13T23:00:00Z"],["zslnovrat2026","🌌","Zimný slnovrat 2026","21. 12. 2026 – najdlhšia noc","2026-12-20T23:00:00Z","2026-12-21T23:00:00Z"],["vianoce2026","🎄","Štedrý deň 2026","24. 12. 2026","2026-12-23T23:00:00Z","2026-12-24T23:00:00Z"],["santa2026","🛷","Santa 2026","24. 12. 2026 15:00–22:00 · zamávaj Santovým saniam","2026-12-24T14:00:00Z","2026-12-24T21:00:00Z"],["silvester2026","🎆","Posledné lietadlo 2026","31. 12. 2026 večer","2026-12-31T19:00:00Z","2026-12-31T23:00:00Z"],["novyrok2027","🥂","Prvé lietadlo 2027","1. 1. 2027","2026-12-31T23:00:00Z","2027-01-01T23:00:00Z"],["valentin2027","❤️","Valentínske lietadlo 2027","14. 2. 2027","2027-02-13T23:00:00Z","2027-02-14T23:00:00Z"],["rovnodennost2027","🌗","Jarná rovnodennosť 2027","20. 3. 2027","2027-03-19T23:00:00Z","2027-03-20T23:00:00Z"],["stefanik2027","⭐","Deň Štefánika 2027","4. 5. 2027","2027-05-03T22:00:00Z","2027-05-04T22:00:00Z"],["detom2027","🧒","Deň detí 2027","1. 6. 2027","2027-05-31T22:00:00Z","2027-06-01T22:00:00Z"],["slnovrat2027","☀️","Letný slnovrat 2027","21. 6. 2027","2027-06-20T22:00:00Z","2027-06-21T22:00:00Z"],["zatmenie2027","🌘","Zatmenie Slnka 2027","2. 8. 2027, 10:10–12:30 (do Slnka nepozeraj!)","2027-08-02T08:10:00Z","2027-08-02T10:30:00Z"],["perzeidy2027","🌠","Noc Perzeíd 2027","12./13. 8. 2027","2027-08-12T20:00:00Z","2027-08-13T02:00:00Z"],["snp2027","🇸🇰","Výročie SNP 2027","29. 8. 2027","2027-08-28T22:00:00Z","2027-08-29T22:00:00Z"],["halloween2027","🎃","Strašidelné lietadlo 2027","31. 10. 2027 po zotmení","2027-10-31T16:00:00Z","2027-10-31T23:00:00Z"]];
@@ -1094,12 +1111,14 @@ function openEdition(id){
   $("editionDetailProof").textContent=owned?(aircraft?"Získaná pri stretnutí · "+aircraft:"Získaná edícia"):
     Date.now()>=Date.parse(edition[5])?"Táto edícia sa už skončila.":
     id==="santa2026"?"Získava sa pri stretnutí so Santovými saňami.":"Získava sa overeným mávnutím počas edície.";
+  $("editionDetailDate").textContent=edition[3];
   if(!dialog.open)dialog.showModal();
 }
 function edHTML(){
   const owned=COL.ed||{};
   const shinyCount=Object.values(COL.types).filter(card=>card.shiny).length;
-  return `<div class="sets">${edCountdown()}</div>
+  const collected=EDS.filter(e=>owned[e[0]]).length;
+  return `<div class="sets">${edCountdown()}<p class="lookSub" style="grid-column:1/-1">Získané edície: ${collected}/${EDS.length} · Každá má vlastné obdobie získania.</p></div>
     <div class="editionGrid">${EDS.map(edition=>{
       const [id]=edition,record=owned[id];
       return `<button class="editionTile" type="button" data-open-edition="${id}">${editionCard(edition,record)}</button>`;
@@ -1113,7 +1132,7 @@ setTimeout(()=>{try{const e=edNext(),now=Date.now();if(!e||now<Date.parse(e[4])|
 HOOKS.caught.push(a=>{
   const v=COL.types[a.type||"?"];if(!v)return;
   const l=cardLvl(v.n,a.type),pl=cardLvl(v.n-1,a.type);
-  if(v.n>1&&l>pl)setTimeout(()=>toast("⭐ Kartička povýšená: "+(v.name||a.type),stars(l)+" · zamávané "+v.n+"×","#ffcf4f"),typeof WB!=="undefined"&&WB?0:2600);
+  if(v.n>1&&l>pl&&!(typeof WB!=="undefined"&&WB))setTimeout(()=>toast("⭐ Kartička povýšená: "+(v.name||a.type),stars(l)+" · zamávané "+v.n+"×","#ffcf4f"),2600);
   setsCheck(a);
 });
 // do atlasu: sady nad kartičkami, hviezdy na kartičkách
@@ -1122,8 +1141,10 @@ HOOKS.caught.push(a=>{
 
 /* 📖 Encyklopédia: aj neulovené lietadlo má svoju stránku – vieš, čo hľadať */
 function openLocked(k){
-  $("cardCollection").hidden=true;
   const c=CAT[k];if(!c){toast("🔒 "+k,"Toto lietadlo ešte v zbierke nemáš. Pozeraj hore!");return}
+  ++cardOpenGeneration;cardReturnAction=null;
+  if(!$("cardM").classList.contains("on"))$("cardM").returnFocus=document.activeElement;
+  $("cardCollection").hidden=true;
   const r=cardRar(k),nf2=n=>n==null?"–":Number(n).toLocaleString("sk-SK");
   const glider=c.fam==="glider"||c.fam==="motorGlider";
   const hint=glider||k==="Z43"?"Hľadaj ho pri aerokluboch počas lietania. Na radare sa objaví, keď živé dáta zachytia jeho polohu.":r==="l"?"Legendárne – nad Slovenskom ho uvidíš len párkrát do roka. Keď poletí pri tebe, appka ti dá vedieť (ak máš zapnuté upozornenia).":r==="e"?"Epické – vojenské a špeciálne lietadlá, nad Slovenskom len občas. Sleduj oblohu pri cvičeniach a leteckých dňoch.":r==="r"?"Vzácne – občas preletí, najčastejšie na diaľkových linkách vysoko nad nami.":r==="u"?"Menej bežné – oplatí sa pozerať hore ráno a podvečer.":"Bežné – nad Slovenskom lieta denne. Stačí pozrieť hore a zamávať.";
@@ -1147,7 +1168,6 @@ function openLocked(k){
   </div>`;
   $("cardShare").style.display="none";$("cardM").classList.add("on","locked");
 }
-{const cl=$("cardClose").onclick;$("cardClose").onclick=()=>{$("cardShare").style.display="";$("cardM").classList.remove("locked");cl()}}
 const _ol=openLocked;openLocked=k=>{_ol(k);if($("cardVideo"))$("cardVideo").hidden=true};
 
 function openSharedCard(){
@@ -1238,9 +1258,10 @@ $("showcase")&&($("showcase").onclick=e=>{const b=e.target.closest("[data-sk]");
   // 📌 prázdne miesto: ponuka 6 najcennejších kartičiek, ktoré ešte nie sú vo vitríne
   if(e.target.closest("[data-empty]")){const inS=showList(),cand=Object.keys(COL.types).filter(k=>COL.types[k].n&&!inS.includes(k)).sort((x,y)=>prestige(y,COL.types[y])-prestige(x,COL.types[x])).slice(0,6);
     if(!cand.length){toast("📌 Zatiaľ nemáš čo vystaviť","Zamávaj lietadlu a získaj kartičku");return}
-    $("cdBox").innerHTML=`<div class="lbl"><span>📌 Vyber kartičku do vitríny</span></div><div class="cdPick" id="showPick">${cand.map(k=>`<button data-pk="${esc(k)}">${cardMini(k,COL.types[k])}</button>`).join("")}</div><div class="acts"><button class="btn ico" id="cdX" style="flex:1">Zrušiť</button></div>`;
-    $("cdM").classList.add("on");
-    $("showPick").onclick=ev=>{const p=ev.target.closest("[data-pk]");if(!p)return;COL.show=showList();COL.showManual=true;if(COL.show.length<showSlots()&&!COL.show.includes(p.dataset.pk))COL.show.push(p.dataset.pk);LS.set("ctl_col",COL);$("cdM").classList.remove("on");renderShow();haptic(10);toast("📌 Vo vitríne","Ukáž ju kamarátom v Hangári")}}});
+    $("showcaseBox").innerHTML=`<div class="lbl"><span>📌 Vyber kartičku do vitríny</span></div><div class="cdPick" id="showPick">${cand.map(k=>`<button data-pk="${esc(k)}">${cardMini(k,COL.types[k])}</button>`).join("")}</div><div class="acts"><button class="btn ico" id="showcaseClose" style="flex:1">Zrušiť</button></div>`;
+    const modal=$("showcaseM");modal.returnFocus=e.target.closest("[data-empty]");modal.classList.add("on");
+    $("showcaseClose").onclick=()=>closeModal(modal);
+    $("showPick").onclick=ev=>{const p=ev.target.closest("[data-pk]");if(!p)return;const key=p.dataset.pk,list=showList();if(!COL.types[key]?.n||list.length>=showSlots()||list.includes(key))return;COL.show=[...list,key];COL.showManual=true;LS.set("ctl_col",COL);closeModal(modal);renderShow();$("showcase").querySelector(`[data-sk="${CSS.escape(key)}"]`)?.focus({preventScroll:true});haptic(10);toast("📌 Vo vitríne","Ukáž ju kamarátom v Hangári")}}});
 /* ✈ míle: druhá mena bez platenia – z denných bodov (prvých 60 b naplno, potom 25 %) */
 // 🌅 prvé dni hráča: koľký deň hrá (1 = deň inštalácie) a typy, ktoré videl za 7 dní, no kartičku nemá (najvzácnejšie prvé)
 function playDay(){const f=LS.get("ctl_first",0);if(!f)return 1;const a=Date.parse(SKD.format(new Date(f))),b=Date.parse(dayKey());return isNaN(a)||isNaN(b)?1:Math.round((b-a)/864e5)+1}
@@ -1264,6 +1285,7 @@ const SHOP=[
 ];
 function shopOpen(){
   const list=$("shopList"),focused=list.contains(document.activeElement)?document.activeElement:null;
+  if(!$("shopM").classList.contains("on"))$("shopStatus").textContent="";
   const key=focused?.dataset.frame||focused?.dataset.buy;
   mileSync();COL.shop=COL.shop||{};
   $("shopMi").textContent="✈ "+nf(COL.mi)+" "+pl(COL.mi,"míľa","míle","míľ");
@@ -1277,26 +1299,57 @@ function shopOpen(){
   }
 }
 $("b-miles")&&($("b-miles").onclick=shopOpen);$("shopClose")&&($("shopClose").onclick=()=>$("shopM").classList.remove("on"));
-$("shopList")&&($("shopList").onclick=e=>{const f=e.target.closest("[data-frame]");if(f){COL.frame=COL.frame===f.dataset.frame?"":f.dataset.frame;LS.set("ctl_col",COL);haptic(10);toast(COL.frame?"🖼️ Rám nastavený":"Rám vypnutý",COL.frame?"Uvidíš ho na svojich kartičkách":"");shopOpen();return}
-  const b=e.target.closest("[data-buy]");if(!b)return;const x=SHOP.find(q=>q.id===b.dataset.buy);if(!x||COL.mi<x.c)return;
-  COL.mi-=x.c;if(x.once)COL.shop[x.id]=Date.now();if(x.buy)x.buy();LS.set("ctl_col",COL);haptic(20);toast(x.i+" "+x.n,"Hotovo · zostáva ✈ "+nf(COL.mi)+" "+pl(COL.mi,"míľa","míle","míľ"));if(x.id.startsWith("fr_"))COL.frame=x.id,LS.set("ctl_col",COL);shopOpen();renderShow();renderMileBalance()});
+$("shopList")&&($("shopList").onclick=e=>{const f=e.target.closest("[data-frame]");if(f){COL.frame=COL.frame===f.dataset.frame?"":f.dataset.frame;LS.set("ctl_col",COL);haptic(10);$("shopStatus").textContent=COL.frame?"Rám nastavený – uvidíš ho na kartičkách.":"Rám vypnutý.";shopOpen();renderShow();return}
+  const b=e.target.closest("[data-buy]");if(!b)return;const x=SHOP.find(q=>q.id===b.dataset.buy);if(!x||b.disabled||(x.once&&COL.shop[x.id])||(x.ok&&!x.ok())||COL.mi<x.c)return;
+  COL.mi-=x.c;if(x.once)COL.shop[x.id]=Date.now();if(x.buy)x.buy();LS.set("ctl_col",COL);haptic(20);$("shopStatus").textContent=x.n+" – hotovo. Zostáva "+nf(COL.mi)+" "+pl(COL.mi,"míľa","míle","míľ")+". ";if(x.id.startsWith("fr_"))COL.frame=x.id,LS.set("ctl_col",COL);shopOpen();renderShow();renderMileBalance()});
 /* 🎁 daruj kópiu – odkaz pre kamaráta (server overí duplikát) */
-async function giftMake(k){
-  if(!SOC.api)return;try{const r=await apiPost("/api/gift",{type:k});const j=await r.json();
-    if(!j.code){toast("🎁 Darovať sa nedá",{dup:"Potrebuješ aspoň 2 overené stretnutia tohto typu",tier:"Darovať sa dajú len bežné a nezvyčajné – legendu musí každý vidieť sám",new:"Darovať môžeš po 7 dňoch v appke",rate:"Dnes si už daroval(a) 3×",kid:"V detskom režime to nejde"}[j.error]||"Skús to neskôr");return}
-    const url=shareUrl("g",j.code,"n="+encodeURIComponent(LS.get("ctl_nick","")||"Kamarát")+"&ty="+k),text=`🎁 Darujem ti kartičku ${catGuess(k).name} z appky Čo to letí? ✈️ Keď mu potom sám zamávaš, bude celá tvoja.`;
-    toast("🎁 Darček je pripravený","Kamarát dostane kartičku 🤝 – celá bude jeho, keď lietadlu sám zamává"+(j.left!=null?" · dnes ešte "+j.left+"×":""));
-    // 📱 výmena na mieste: QR kód (kamarát ho nasníma), alebo odkaz správou
-    giftQR(url,text,catGuess(k).name);
-  }catch(e){toast("Bez internetu","Darovať môžeš, keď budeš online")}
+const giftDrafts=new Map(),giftPending=new Set();
+function giftOwnerKey(k){return SOC.cid+":"+k}
+function giftPanel(k){
+  if(cardK!==k||!$("cardM").classList.contains("on")||KID())return null;
+  return $("cardGiftPanel");
 }
 function loadQR(){return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src="lib/qrcode.js";s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-async function giftQR(url,text,name){
-  const send=async()=>{try{if(navigator.share){await navigator.share({title:"Darček",text,url});return}}catch(e){if(e.name==="AbortError")return}
-    try{await navigator.clipboard.writeText(text+" "+url);toast("🎁 Odkaz skopírovaný","Pošli ho kamarátovi – platí 14 dní")}catch(e){prompt("Skopíruj odkaz a pošli ho kamarátovi:",url)}};
-  try{await loadQR();const q=qrcode(0,"M");q.addData(url);q.make();$("qrBox").innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true,alt:"QR kód darčeka"})}catch(e){return send()}
-  $("qrT").textContent="🎁 "+name+" pre kamaráta";$("qrM").classList.add("on");
-  $("qrShare").onclick=()=>{$("qrM").classList.remove("on");send()};$("qrClose").onclick=()=>$("qrM").classList.remove("on")}
+function giftRender(k,message=""){
+  const panel=giftPanel(k);if(!panel)return;
+  const key=giftOwnerKey(k),draft=giftDrafts.get(key),busy=giftPending.has(key);
+  panel.hidden=!draft&&!busy&&!message;
+  $("cardGiftStatus").textContent=message||(busy?"Pripravujem darček…":draft?"Darček je pripravený. Kamarát môže nasnímať QR kód alebo otvoriť odkaz.":"");
+  const button=$("cardBig").querySelector("[data-gift]");
+  if(button){button.disabled=busy;button.textContent=draft?"🎁 Zobraziť pripravený darček":"🎁 Daruj kópiu"}
+  const qr=$("cardGiftQR"),link=$("cardGiftLink"),send=$("cardGiftSend"),next=$("cardGiftNew");
+  qr.replaceChildren();qr.style.cssText="max-width:220px;margin:10px auto;background:#fff";
+  link.hidden=send.hidden=next.hidden=!draft||busy;
+  if(!draft||busy)return;
+  link.value=draft.url;
+  loadQR().then(()=>{
+    if(!qr.isConnected||giftDrafts.get(key)!==draft||giftPending.has(key))return;
+    const q=qrcode(0,"M");q.addData(draft.url);q.make();qr.innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true,alt:"QR kód darčeka"});
+  }).catch(()=>{});
+  send.onclick=async()=>{
+    try{if(navigator.share){await navigator.share({title:"Darček",text:draft.text,url:draft.url});return}}catch(e){if(e.name==="AbortError")return}
+    try{await navigator.clipboard.writeText(draft.text+" "+draft.url);if(panel.isConnected)$("cardGiftStatus").textContent="Odkaz je skopírovaný."}
+    catch(e){if(link.isConnected){link.focus();link.select();$("cardGiftStatus").textContent="Skopíruj označený odkaz."}}
+  };
+  next.onclick=()=>giftMake(k,true);
+}
+async function giftMake(k,again=false){
+  if(KID()||!giftPanel(k))return;
+  const key=giftOwnerKey(k);
+  if(giftPending.has(key))return;
+  if(giftDrafts.has(key)&&!again){giftRender(k);return}
+  if(!SOC.api){giftRender(k,"Darovať môžeš, keď budeš online.");return}
+  giftPending.add(key);giftRender(k);
+  let message="";
+  try{
+    const r=await apiPost("/api/gift",{type:k}),j=await r.json();
+    if(giftOwnerKey(k)!==key)return;
+    if(!j.code){message={dup:"Potrebuješ aspoň 2 overené stretnutia tohto typu.",tier:"Darovať sa dajú len bežné a nezvyčajné kartičky.",new:"Darovať môžeš po 7 dňoch v appke.",rate:"Dnes si už daroval(a) 3×.",kid:"V detskom režime to nejde."}[j.error]||"Darček sa nepodarilo pripraviť. Skús neskôr.";return}
+    const url=shareUrl("g",j.code,"n="+encodeURIComponent(LS.get("ctl_nick","")||"Kamarát")+"&ty="+k),text=`🎁 Darujem ti kartičku ${catGuess(k).name} z appky Čo to letí? ✈️ Keď mu potom sám zamávaš, bude celá tvoja.`;
+    giftDrafts.set(key,{url,text});
+  }catch(e){message="Darček sa nepodarilo pripraviť. Skontroluj pripojenie."}
+  finally{giftPending.delete(key);if(giftOwnerKey(k)===key)giftRender(k,message)}
+}
 async function giftClaim(){const m=location.hash.match(/dar=([A-Za-z0-9]{6,8})/);if(!m)return;
   if(!LS.get("ctl_onb",0)){afterOnb(giftClaim);return}if(typeof KID==="function"&&KID())return;
   // prehliadač v Messengeri/Instagrame má vlastné úložisko – darček by ostal tam; najprv ponúkni Safari, po ✕ ho otvoríme tu
@@ -1369,7 +1422,8 @@ function wantedHTML(){const k=wantedToday();if(!k)return "";const got=LS.get("ct
   return `<div class="wanted" style="grid-column:1/-1" data-lk="${esc(k)}" role="button"><div class="wT">🎯 HĽADANÁ DNES</div><div class="wN">${esc(catGuess(k).name)}</div><div class="lookSub">${got?"✅ Máš ju! +50 míľ":"Zamávaj jej dnes a dostaneš +50 míľ ✈ a odznak"}</div></div>`}
 HOOKS.caught.push(a=>{const k=a.type;if(!k||k!==wantedToday())return;
   if(LS.get("ctl_wanted","")===dayKey()+k)return;LS.set("ctl_wanted",dayKey()+k);COL.mi=(COL.mi|0)+50;LS.set("ctl_col",COL);grantAch("wanted");
-  setTimeout(()=>toast("🎯 Hľadaná kartička dňa!","+50 míľ ✈ – presne túto si dnes mal(a) nájsť","#ffcf4f"),3000)});
+  if(WB)toast("🎯 Hľadaná kartička dňa!","+50 míľ ✈ – presne túto si dnes mal(a) nájsť","#ffcf4f");
+  else setTimeout(()=>toast("🎯 Hľadaná kartička dňa!","+50 míľ ✈ – presne túto si dnes mal(a) nájsť","#ffcf4f"),3000)});
 ACH.push({id:"wanted",i:"🔎",n:"Hľadaná kartička dňa",h:"Získaj kartičku, ktorú appka v Atlase označí ako Hľadaná dnes",c:()=>false});
 
 // 🤝 popros kamaráta: ten, kto má 2 overené kópie, ti môže jednu darovať (🎁 Daruj kópiu na kartičke)
