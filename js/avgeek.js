@@ -366,22 +366,6 @@ async function boardingQR(k){
 
 $("cardBig")?.addEventListener("click",e=>{const b=e.target.closest("[data-log-type]");if(!b)return;closeModal($("cardM"));journalShow({ty:b.dataset.logType})});
 
-/* ---------- Overhaul 2027: jeden výsledkový panel po mávnutí ---------- */
-{
-  const fb=document.querySelector(".waveFeedback");
-  if(fb){
-    const x=document.createElement("button");x.type="button";x.className="fbClose";x.setAttribute("aria-label","Zavrieť výsledok");x.textContent="×";fb.prepend(x);
-    let tm=0;
-    const show=()=>{
-      const has=!!$("firstWaveResult").textContent.trim()||[...fb.querySelectorAll(".firstWaveAction,#atlasWaveResult")].some(b=>!b.hidden);
-      fb.classList.toggle("show",has);clearTimeout(tm);
-      if(has)tm=setTimeout(()=>{if(!fb.contains(document.activeElement))fb.classList.remove("show")},9000);
-    };
-    new MutationObserver(show).observe(fb,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden"]});
-    x.onclick=()=>{fb.classList.remove("show");clearTimeout(tm)};
-  }
-}
-
 /* ---------- Overhaul 2027: Hangár = Profil · Zbierka (4 záložky) · Komunita ---------- */
 let hangarTab="cards";
 function hangarTabSet(t,focus){

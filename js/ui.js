@@ -33,16 +33,16 @@ function waveBatchEnd(){
     const title=special||(caught.newType?"Nová kartička: "+caught.name:cardCatchProgress(caught.type,COL.types[caught.type]));
     const set=caught.newType?cardSetResult(caught.type):"";
     const status=[batch.result,set].filter(Boolean).join(" · ");
-    showWaveCard(caught.type,title,caught.newType,status,batch.form);
+    showWaveCard(caught.type,title,caught.newType,status,batch.form,batch.notice);
   }else if(special&&batch.type){
-    showWaveCard(batch.type,special,false,batch.result,batch.form);
+    showWaveCard(batch.type,special,false,batch.result,batch.form,batch.notice);
   }else{
-    showFirstWaveResult(batch.result==="Čaká na overenie"?batch.result:(caught?.type==="?"||missingTypeCatch(batch.hex))?UNKNOWN_TYPE_WAVE:batch.result||(batch.low!=null?"Dnes zamávané. Do zbierky až po stretnutí vyššie nad obzorom.":"Dnes zamávané."));
+    showFirstWaveResult(batch.result==="Čaká na overenie"?batch.result:(caught?.type==="?"||missingTypeCatch(batch.hex))?UNKNOWN_TYPE_WAVE:batch.result||(batch.low!=null?"Dnes zamávané. Do zbierky až po stretnutí vyššie nad obzorom.":"Dnes zamávané."),batch.notice||batch.low!=null?"notice":"done");
   }
 }
-function showWaveCard(type,title,reveal,status="",form){
+function showWaveCard(type,title,reveal,status="",form,notice=false){
   const button=$("waveResultCard");
-  showFirstWaveResult([title,status].filter(Boolean).join(" · "));
+  showFirstWaveResult([title,status].filter(Boolean).join(" · "),notice?"notice":"done");
   button.hidden=false;
   button.textContent=reveal?"Odhaliť kartičku":"Pozrieť kartičku";
   // Odhalenie i hádanka ostávajú dobrovoľné. Po potvrdení mávnutia nechaj hráča pri radare.
@@ -636,12 +636,6 @@ function renderCol(){
 }
 
 /* ============ hlavná slučka ============ */
-// Výsledok mávnutia nech ostane nad skutočnou výškou prilepených akcií aj pri väčšom písme.
-if(typeof ResizeObserver==="function"&&$("waveDock")){
-  const dock=$("waveDock"),hero=$("hero");
-  new ResizeObserver(()=>hero.style.setProperty("--wave-dock-h",Math.ceil(dock.getBoundingClientRect().height)+"px")).observe(dock);
-}
-
 function firstWaveComplete(){
   return !!COL.firstVerified||Object.values(COL.types).some(card=>card.ver);
 }
@@ -740,9 +734,15 @@ for(const event of ["online","offline"])window.addEventListener(event,renderRada
 HOOKS.view.push(v=>{if(v==="now")renderRadarAvailability()});
 
 
-function showFirstWaveResult(text){
-  const result=$("firstWaveResult");
+function showFirstWaveResult(text,state="done"){
+  const result=$("firstWaveResult"),panel=$("waveFeedback"),notice=$("waveNotice");
   if(result.textContent!==text)result.textContent=text;
+  if(state==="busy"){panel.open=false;panel.hidden=true}
+  else panel.hidden=!text;
+  // Výsledok je v tlačidle „Zamávané“. Len problém či čakanie ukáž aj ako krátky text.
+  notice.classList.toggle("sr-only",state==="done");
+  const message=state==="done"?"Výsledok mávnutia je v časti Posledné mávnutie.":text;
+  if(notice.textContent!==message)notice.textContent=message;
 }
 
 function tick(fresh){
