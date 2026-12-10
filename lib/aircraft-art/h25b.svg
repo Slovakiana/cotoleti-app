@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 420 300" role="img">
+  <title>Hawker 800 · štylizovaná ilustrácia</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#244b70"/><stop offset="1" stop-color="#dbac7a"/></linearGradient>
+    <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#f8fbff"/><stop offset=".55" stop-color="#cadbe4"/><stop offset="1" stop-color="#748d9e"/></linearGradient>
+  </defs>
+  <rect width="420" height="300" fill="url(#sky)"/>
+  <circle cx="315" cy="74" r="36" fill="#f7a963" opacity=".28"/>
+  <path d="M22 80h105m151 35h95M57 99h44m217-37h70" stroke="#f8fbff" stroke-width="2" opacity=".22" stroke-linecap="round"/>
+  <path d="M0 221L76 174 114 196 173 158 236 205 289 177 348 197 420 166V300H0Z" fill="#793e24" opacity=".48"/>
+  <path d="M0 253L85 221 158 242 234 214 330 242 420 217V300H0Z" fill="#091e34" opacity=".68"/>
+  <path d="M312 145 L333 102 L329 93 L341 93 L350 146Z M324 114 L365 110 L369 115 L342 120Z" fill="#f7a963" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M53 167 Q65 153 94 149 Q107 136 136 135 L298 135 Q321 139 335 146 L361 152 Q368 158 355 162 L330 162 Q306 171 276 174 L107 175 Q79 175 53 167Z" fill="url(#skin)" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M57 166Q109 165 166 161H275Q305 161 346 155" fill="none" stroke="#793e24" stroke-width="5"/>
+  <path d="M103 149l11-7h14l-2 7z" fill="#182f43"/>
+  <g fill="#203c51"><rect x="145" y="150" width="7" height="6" rx="2.5"/><rect x="167" y="150" width="7" height="6" rx="2.5"/><rect x="189" y="150" width="7" height="6" rx="2.5"/><rect x="211" y="150" width="7" height="6" rx="2.5"/><rect x="233" y="150" width="7" height="6" rx="2.5"/><rect x="255" y="150" width="7" height="6" rx="2.5"/></g>
+  <path d="M204 160 L181 197 L199 200 L265 164Z" fill="url(#skin)" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M283 138 Q277 130 289 126 L320 125 Q331 127 324 139 L303 143Z" fill="url(#skin)" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M287 131l-3 6" stroke="#793e24" stroke-width="3" stroke-linecap="round"/>
+ </svg>

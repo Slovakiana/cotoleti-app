@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 420 300" role="img">
+  <title>Bombardier Challenger 600/650 · štylizovaná ilustrácia</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#413b72"/><stop offset="1" stop-color="#b2a1cf"/></linearGradient>
+    <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#f8fbff"/><stop offset=".55" stop-color="#cadbe4"/><stop offset="1" stop-color="#748d9e"/></linearGradient>
+  </defs>
+  <rect width="420" height="300" fill="url(#sky)"/>
+  <circle cx="205" cy="74" r="36" fill="#c799ff" opacity=".28"/>
+  <path d="M22 80h105m151 35h95M57 99h44m217-37h70" stroke="#f8fbff" stroke-width="2" opacity=".22" stroke-linecap="round"/>
+  <path d="M0 207L40 187 107 203 161 166 221 203 263 170 309 199 368 159 420 183V300H0Z" fill="#57407c" opacity=".48"/>
+  <path d="M0 253L85 221 158 242 234 214 330 242 420 217V300H0Z" fill="#091e34" opacity=".68"/>
+  <path d="M311 147 L338 86 L352 84 L355 152Z M328 88 L382 83 L386 89 L352 95Z" fill="#c799ff" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M44 167 Q51 154 83 152 Q101 132 132 130 L298 130 Q329 132 347 145 L376 155 Q380 162 356 165 L327 165 Q305 177 266 177 L113 179 Q73 179 44 167Z" fill="url(#skin)" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M57 166Q109 165 166 161H275Q305 161 346 155" fill="none" stroke="#57407c" stroke-width="5"/>
+  <path d="M103 149l11-7h14l-2 7z" fill="#182f43"/>
+  <g fill="#203c51"><rect x="141" y="145" width="9" height="6" rx="2.5"/><rect x="162" y="145" width="9" height="6" rx="2.5"/><rect x="183" y="145" width="9" height="6" rx="2.5"/><rect x="204" y="145" width="9" height="6" rx="2.5"/><rect x="225" y="145" width="9" height="6" rx="2.5"/><rect x="246" y="145" width="9" height="6" rx="2.5"/><rect x="267" y="145" width="9" height="6" rx="2.5"/></g>
+  <path d="M205 160 L165 205 L189 209 L273 166Z" fill="url(#skin)" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M278 135 Q274 122 292 119 L328 118 Q344 119 339 132 L309 139Z" fill="url(#skin)" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M287 131l-3 6" stroke="#57407c" stroke-width="3" stroke-linecap="round"/>
+ </svg>

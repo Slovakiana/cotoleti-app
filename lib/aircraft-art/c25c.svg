@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 420 300" role="img">
+  <title>Cessna Citation CJ4 · štylizovaná ilustrácia</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#265070"/><stop offset="1" stop-color="#8fc7bd"/></linearGradient>
+    <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#f8fbff"/><stop offset=".55" stop-color="#cadbe4"/><stop offset="1" stop-color="#748d9e"/></linearGradient>
+  </defs>
+  <rect width="420" height="300" fill="url(#sky)"/>
+  <circle cx="260" cy="74" r="36" fill="#4ce0c7" opacity=".28"/>
+  <path d="M22 80h105m151 35h95M57 99h44m217-37h70" stroke="#f8fbff" stroke-width="2" opacity=".22" stroke-linecap="round"/>
+  <path d="M0 199Q75 159 131 205T247 196T358 179T420 173V300H0Z" fill="#10645c" opacity=".48"/>
+  <path d="M0 253L85 221 158 242 234 214 330 242 420 217V300H0Z" fill="#091e34" opacity=".68"/>
+  <path d="M306 145 L328 95 L341 95 L348 153Z M317 96 L369 92 L374 97 L340 103Z" fill="#4ce0c7" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M47 164 Q68 150 98 151 Q113 139 139 140 L302 140 Q319 142 336 150 L371 158 Q375 163 350 165 L314 165 Q286 172 259 172 L111 173 Q79 173 47 164Z" fill="url(#skin)" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M57 166Q109 165 166 161H275Q305 161 346 155" fill="none" stroke="#10645c" stroke-width="5"/>
+  <path d="M103 149l11-7h14l-2 7z" fill="#182f43"/>
+  <g fill="#203c51"><rect x="143" y="151" width="7" height="6" rx="2.5"/><rect x="161" y="151" width="7" height="6" rx="2.5"/><rect x="179" y="151" width="7" height="6" rx="2.5"/><rect x="197" y="151" width="7" height="6" rx="2.5"/><rect x="215" y="151" width="7" height="6" rx="2.5"/><rect x="233" y="151" width="7" height="6" rx="2.5"/><rect x="251" y="151" width="7" height="6" rx="2.5"/></g>
+  <path d="M187 158 L158 195 L175 196 L248 165Z" fill="url(#skin)" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M286 140 Q279 132 293 129 L319 129 Q333 131 326 140 L302 144Z" fill="url(#skin)" stroke="#244054" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M287 131l-3 6" stroke="#10645c" stroke-width="3" stroke-linecap="round"/>
+ </svg>
