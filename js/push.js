@@ -84,13 +84,13 @@ async function changePushPref(name){
 }
 for(const [name,[id]] of Object.entries(pushPrefs))$(id).onclick=()=>changePushPref(name);
 syncPushUI();
-// ponuka (priming): po prvej kartičke ako samostatné okno – predtým sa ukazovala v zbalenej sekcii Hangára a takmer nikto ju nevidel
-let pushAskTries=0;
+// Ponuka po prvej kartičke je dobrovoľná akcia, nie automatické modálne okno.
 function maybeAskPush(){
-  if(!SOC.api||KID()||PUSH.on||LS.get("ctl_pushAsked",false)||!COL.n)return;
-  if(navigator.webdriver)return; // automatické testy (Playwright): okno by im prekrylo klikanie
-  // počkaj, kým si hráč pozrie kartičku (otvorené okno), najviac ~2 minúty
-  if(document.querySelector(".modal.on")||S.view!=="now"){if(++pushAskTries<30)setTimeout(maybeAskPush,4000);return}
+  $("wavePushOffer").hidden=!SOC.api||KID()||PUSH.on||LS.get("ctl_pushAsked",false)||!COL.n;
+}
+function openPushOffer(){
+  maybeAskPush();
+  if($("wavePushOffer").hidden||activeOverlay()||document.querySelector("dialog[open]"))return;
   const st=typeof streakLive==="function"?streakLive().n:0,ios=isIOS()&&!isStandalone();
   $("pushMLead").textContent=st>=2?`🔥 ${st} ${pl(st,"deň","dni","dní")} v rade! Aby ti nič neušlo, pošlem ti upozornenie, keď:`
     :COL.n<=1?"Prvá kartička je tvoja! Aby ti neušli ďalšie, pošlem ti upozornenie, keď:":"Aby ti neušli ďalšie kartičky, pošlem ti upozornenie, keď:";
@@ -98,15 +98,16 @@ function maybeAskPush(){
   $("pushMYes").textContent=ios?"📲 Ako pridať na plochu":"🔔 Zapnúť upozornenia";
   $("pushM").returnFocus=document.activeElement;$("pushM").classList.add("on");
 }
+$("wavePushOffer").onclick=openPushOffer;
 async function pushAccept(){
   LS.set("ctl_pushAsked",true);LS.set("ctl_streakp",true);LS.set("ctl_legp",true);PUSH.moment=true;LS.set("ctl_moment",true);
-  $("pushAsk").classList.remove("on");$("pushM").classList.remove("on");
+  $("pushAsk").classList.remove("on");$("pushM").classList.remove("on");maybeAskPush();
   if(isIOS()&&!isStandalone()){LS.set("ctl_pushAsked",false);installGuide();return} // po pridaní na plochu sa ponuka zopakuje
   if(await enablePush()){ev("push_ok")}
   if(PUSH.on)toast("🔔 Hotovo!","Dám ti vedieť, keď nad tebou poletí niečo zaujímavé");
   if(typeof syncPushUI==="function")syncPushUI();
 }
-function pushDecline(){LS.set("ctl_pushAsked",true);$("pushAsk").classList.remove("on");$("pushM").classList.remove("on")}
+function pushDecline(){LS.set("ctl_pushAsked",true);$("pushAsk").classList.remove("on");$("pushM").classList.remove("on");maybeAskPush()}
 $("pushYes").onclick=pushAccept;$("pushNo").onclick=pushDecline;
 $("pushMYes").onclick=pushAccept;$("pushMNo").onclick=pushDecline;
 

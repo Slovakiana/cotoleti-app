@@ -62,6 +62,7 @@ function renderAccountSettings() {
   const warn = accountRollout === "public" && !linked && !child && accountCards() >= 3;
   $("b-gear")?.classList.toggle("dot", warn);
   $("accountSettings").classList.toggle("warn", warn);
+  if(linked||child||accountRollout!=="public")$("waveBackupOffer").hidden=true;
 }
 
 function openAccountDialog(mode) {
@@ -105,11 +106,9 @@ function accountAfterWave() {
   renderAccountSettings();
   if (!due) return;
   LS.set("ctl_account_offer", (Number(LS.get("ctl_account_offer", 0)) | 0) | due | (due & 2 ? 1 : 0));
-  setTimeout(() => {
-    if (!accountDialog.open && !document.querySelector(".modal.on, dialog[open]")) openAccountDialog("link");
-    else toast("🔒 Zabezpeč si zbierku", "Stačí e-mail, žiadne heslo · +50 míľ. Nájdeš to v ⚙️ → Účet.");
-  }, 2500);
+  $("waveBackupOffer").hidden=false;
 }
+$("waveBackupOffer").onclick=()=>openAccountDialog("link");
 
 function readAccountBackup() {
   lsFlush();

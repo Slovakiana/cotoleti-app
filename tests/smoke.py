@@ -1201,6 +1201,20 @@ def main():
                 if (!$("firstWaveResult").textContent.includes("typ lietadla sa nepodarilo určiť"))
                     throw Error("Chýba vysvetlenie neznámeho typu");
                 const n=COL.n,pts=COL.pts;
+                waveBatchStart(aircraft.hex);
+                toast("Test odmeny","Test popisu");
+                toast("Test odmeny","Test popisu");
+                toast("Test pokroku","<b>bez HTML</b>");
+                WB.result="Overené stretnutie";
+                waveBatchEnd();
+                if ($("waveRewardDetails").hidden||$("waveRewardList").children.length!==2
+                    ||!$("waveRewardList").textContent.includes("Test popisu")
+                    ||$("waveRewardList").querySelector("b"))
+                    throw Error("Odmeny po mávnutí chýbajú, sú duplicitné alebo vkladajú HTML");
+                waveBatchStart(aircraft.hex);
+                waveBatchEnd();
+                if (!$("waveRewardDetails").hidden||$("waveRewardList").children.length)
+                    throw Error("Staré odmeny zostali pri ďalšom mávnutí");
                 S.meta.set(aircraft.hex,{ac:{mode_s:"ABC149",icao_type:" m600 "}});
                 const type=planeType(aircraft);
                 if(type!=="M600"||planeType({...aircraft,priv:true})||planeType({...aircraft,type:"at45"})!=="AT43")

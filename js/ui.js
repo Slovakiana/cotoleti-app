@@ -6,11 +6,25 @@ let toastT;
 const TQ=[];let tBusy=false;
 /* 👋 po mávnutí: všetky odmeny v JEDNOM oznámení (namiesto 4–5 toastov za sebou) */
 let WB=null;
-function waveBatchStart(hex){WB={hex,items:[],caught:null,low:null}}
+function clearWaveRewards(){
+  const details=$("waveRewardDetails");details.hidden=true;details.open=false;$("waveRewardList").replaceChildren();
+}
+function renderWaveRewards(items){
+  clearWaveRewards();
+  const unique=[...new Map(items.filter(x=>x[0]).map(x=>[x[0],x])).values()];
+  if(!unique.length)return;
+  $("waveRewardSummary").textContent="Odmeny a pokrok ("+unique.length+")";
+  for(const [title,description] of unique){
+    const li=document.createElement("li");li.textContent=[title,description].filter(Boolean).join(" · ");$("waveRewardList").append(li);
+  }
+  $("waveRewardDetails").hidden=false;
+}
+function waveBatchStart(hex){WB={hex,items:[],caught:null,low:null};clearWaveRewards()}
 function waveBatchEnd(){
   const batch=WB;WB=null;
   if(!batch)return;
   if(typeof lvlWatch==="function")lvlWatch(batch);
+  renderWaveRewards(batch.items);
   journalWaveReward(batch.albums);
   journalWaveLink(batch.logKey);
   const caught=batch.caught;
@@ -19,10 +33,9 @@ function waveBatchEnd(){
     const title=special||(caught.newType?"Nová kartička: "+caught.name:cardCatchProgress(caught.type,COL.types[caught.type]));
     const set=caught.newType?cardSetResult(caught.type):"";
     const status=[batch.result,set].filter(Boolean).join(" · ");
-    const stars=cardStarMilestone(caught.type,COL.types[caught.type]);
-    showWaveCard(caught.type,title,caught.newType||!!special||!!stars,batch.hex,status,batch.form);
+    showWaveCard(caught.type,title,caught.newType,batch.hex,status,batch.form);
   }else if(special&&batch.type){
-    showWaveCard(batch.type,special,true,batch.hex,batch.result,batch.form);
+    showWaveCard(batch.type,special,false,batch.hex,batch.result,batch.form);
   }else{
     showFirstWaveResult(batch.result==="Čaká na overenie"?batch.result:(caught?.type==="?"||missingTypeCatch(batch.hex))?UNKNOWN_TYPE_WAVE:batch.result||(batch.low!=null?"Dnes zamávané. Do zbierky až po stretnutí vyššie nad obzorom.":"Dnes zamávané."));
   }
@@ -32,7 +45,7 @@ function showWaveCard(type,title,reveal,hex,status="",form){
   showFirstWaveResult([title,status].filter(Boolean).join(" · "));
   button.hidden=false;
   button.onclick=()=>openCard(type,undefined,form);
-  if(reveal&&S.view==="now"&&S.top?.hex===hex&&!document.querySelector(".modal.on"))openCard(type,title,form);
+  if(reveal&&S.view==="now"&&S.top?.hex===hex&&!activeOverlay()&&!document.querySelector("dialog[open]"))openCard(type,title,form);
 }
 function toast(a,b,col){
   if(WB){WB.items.push([a,b,col]);return}
@@ -42,7 +55,7 @@ function toast(a,b,col){
   TQ.push([a,b,col]);if(TQ.length>4)TQ.splice(1,TQ.length-4);if(!tBusy)toastNext();
 }
 function toastNext(){
-  if(document.querySelector(".modal.on")&&TQ.length&&!/^(📬|🔁|Kód|Bez)/.test(TQ[0][0])){tBusy=true;setTimeout(toastNext,900);return}
+  if((activeOverlay()||document.querySelector("dialog[open]"))&&TQ.length&&!/^(📬|🔁|Kód|Bez)/.test(TQ[0][0])){tBusy=true;setTimeout(toastNext,900);return}
   let q=TQ.shift();if(!q){tBusy=false;return}tBusy=true;
   // DEV-02: keď sa nahromadia 3+ oznámenia, zlúčia sa do jedného (nič sa nestratí v rade)
   if(TQ.length>=2){const rest=TQ.splice(0,TQ.length).map(x=>x[0]);q=[q[0],[q[1],...rest].filter(Boolean).join(" · "),q[2]];q.long=1}

@@ -485,6 +485,7 @@ async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
   SOC.inflight=a.hex;SOC.waveHex=a.hex;
   renderHeroLive(a);
   $("waveResultCard").hidden=true;
+  clearWaveRewards();
   journalWaveReward();
   journalWaveLink();
   showFirstWaveResult("Spracúvam mávnutie…");

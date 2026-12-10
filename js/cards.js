@@ -878,7 +878,7 @@ HOOKS.caught.push((a,r,{upgrading})=>{
   if(v.gift&&v.n===1){v.gift.done=1;COL.pts+=5;msg=msg||["🤝 Splnený sľub!",(v.name||ty)+" – darovaná kartička je teraz celá tvoja · +5 b"]}
   if(!CAT[ty]&&!v.offset){v.offset=1;msg=msg||["⭐ Mimo série!",(v.name||ty)+" – typ, ktorý nie je ani v atlase"]}
   LS.set("ctl_col",COL);
-  if(msg&&!WB)setTimeout(()=>toast(msg[0],msg[1],"#ff4fd8"),3500);
+  if(msg){if(WB)WB.items.push(msg);else setTimeout(()=>toast(msg[0],msg[1],"#ff4fd8"),3500)}
 });
 $("cardBig").addEventListener("click",async event=>{
   const button=event.target.closest("[data-card-link]");
@@ -1113,7 +1113,7 @@ setTimeout(()=>{try{const e=edNext(),now=Date.now();if(!e||now<Date.parse(e[4])|
 HOOKS.caught.push(a=>{
   const v=COL.types[a.type||"?"];if(!v)return;
   const l=cardLvl(v.n,a.type),pl=cardLvl(v.n-1,a.type);
-  if(v.n>1&&l>pl)setTimeout(()=>toast("⭐ Kartička povýšená: "+(v.name||a.type),stars(l)+" · zamávané "+v.n+"×","#ffcf4f"),typeof WB!=="undefined"&&WB?0:2600);
+  if(v.n>1&&l>pl&&!(typeof WB!=="undefined"&&WB))setTimeout(()=>toast("⭐ Kartička povýšená: "+(v.name||a.type),stars(l)+" · zamávané "+v.n+"×","#ffcf4f"),2600);
   setsCheck(a);
 });
 // do atlasu: sady nad kartičkami, hviezdy na kartičkách
@@ -1369,7 +1369,8 @@ function wantedHTML(){const k=wantedToday();if(!k)return "";const got=LS.get("ct
   return `<div class="wanted" style="grid-column:1/-1" data-lk="${esc(k)}" role="button"><div class="wT">🎯 HĽADANÁ DNES</div><div class="wN">${esc(catGuess(k).name)}</div><div class="lookSub">${got?"✅ Máš ju! +50 míľ":"Zamávaj jej dnes a dostaneš +50 míľ ✈ a odznak"}</div></div>`}
 HOOKS.caught.push(a=>{const k=a.type;if(!k||k!==wantedToday())return;
   if(LS.get("ctl_wanted","")===dayKey()+k)return;LS.set("ctl_wanted",dayKey()+k);COL.mi=(COL.mi|0)+50;LS.set("ctl_col",COL);grantAch("wanted");
-  setTimeout(()=>toast("🎯 Hľadaná kartička dňa!","+50 míľ ✈ – presne túto si dnes mal(a) nájsť","#ffcf4f"),3000)});
+  if(WB)toast("🎯 Hľadaná kartička dňa!","+50 míľ ✈ – presne túto si dnes mal(a) nájsť","#ffcf4f");
+  else setTimeout(()=>toast("🎯 Hľadaná kartička dňa!","+50 míľ ✈ – presne túto si dnes mal(a) nájsť","#ffcf4f"),3000)});
 ACH.push({id:"wanted",i:"🔎",n:"Hľadaná kartička dňa",h:"Získaj kartičku, ktorú appka v Atlase označí ako Hľadaná dnes",c:()=>false});
 
 // 🤝 popros kamaráta: ten, kto má 2 overené kópie, ti môže jednu darovať (🎁 Daruj kópiu na kartičke)
