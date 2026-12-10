@@ -123,8 +123,9 @@ def journal_journey_regression(browser, stub, errors, base_url="http://localhost
             pg.evaluate("""() => {
               const t=Date.now()-44*864e5; COL.cx={};
               for(let i=0;i<300;i++)COL.cx['old'+i]={t:t+i*90000,ty:"A320",reg:"EI-TEST",town:"Bratislava"};
-              logFilter.f="re";renderJournal();journalWaveLink("old0:0");setView("now");
+              logFilter.f="re";renderJournal();journalWaveLink("old0:0");showFirstWaveResult("Overené stretnutie");setView("now");
             }""")
+            pg.locator("#waveFeedbackToggle").click()
             pg.locator("#waveOpenLog").click()
             assert pg.locator("#logSheet").is_visible()
             assert pg.evaluate("() => $('logFeed').querySelector('[data-log=\"old0:0\"]') !== null")
