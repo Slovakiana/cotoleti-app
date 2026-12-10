@@ -1,7 +1,7 @@
 """Regresia výberu, textových odznakov a predikcie na syntetickej oblohe."""
 from radar_journey_v180 import _context, SET_RADAR
 
-def radar_canvas_ux_regression(b, stub, errors, base):
+def radar_canvas_ux_regression(b, stub, errors, base="http://localhost:8799"):
   for width, scale in [(390,1),(320,2)]:
     ctx,p,_=_context(b,stub,errors,width,False)
     try:
