@@ -735,7 +735,15 @@ await t("zmazanie údajov zruší aj token", async () => {
   const exported = await call("/api/mydata", {id: A, tok: ha.tok});
   assert.equal(exported.j.streaks[0].n, 8);
   assert.equal(exported.j.duelres[0].direction, "sent");
+  sky.setMeta("fo:"+ha.pid,JSON.stringify([hb.pid]));
+  sky.setMeta("fo:"+ha.pid+":wk","2026-11-23");
+  sky.setMeta("fo:"+hb.pid,JSON.stringify([ha.pid,hc.pid]));
+  sky.seenBy=new Map([[A,{}],[B,{}]]);sky.mayorC=new Map([["test",{id:A}]]);
   assert.equal((await call("/api/forget", {id: A, tok: ha.tok})).s, 200);
+  assert.ok(!sky.getMeta("fo:"+ha.pid)&&!sky.getMeta("fo:"+ha.pid+":wk"));
+  assert.deepEqual(JSON.parse(sky.getMeta("fo:"+hb.pid)),[hc.pid]);
+  assert.equal(sky.seenBy.has(A),false);assert.equal(sky.seenBy.has(B),true);
+  assert.equal(sky.mayorC.size,0);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM ids WHERE id=?").get(A).c, 0);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM streaks WHERE id=?").get(A).c, 0);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM duelres WHERE src=?").get(A).c, 0);

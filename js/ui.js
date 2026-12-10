@@ -1285,21 +1285,58 @@ $("b-privacy").onclick=openPriv;$("f-privacy").onclick=openPriv;$("onb-privacy")
 const openBeta=e=>{if(e){e.preventDefault();$("betaM").returnFocus=e.currentTarget}$("betaM").classList.add("on")};
 $("betaTag").onclick=openBeta;$("f-beta").onclick=openBeta;$("betaClose").onclick=()=>$("betaM").classList.remove("on");
 $("betaContact").onclick=()=>{$("betaM").classList.remove("on");openPriv()};
-let forgetArm=0;
-$("b-forget").onclick=async()=>{
-  if(Date.now()-forgetArm>4000){forgetArm=Date.now();$("b-forget").textContent="Naozaj? Ťukni znova";return}
-  if(!kidPinOk("zmazať údaje"))return;
-  // Bez potvrdenia servera NEZMAZAŤ lokálnu identitu, aby sa údaje nestratili len napoly.
+let forgetBusy=false,forgetOwner=null;
+function forgetWrites(keys,read,id,profile,names){
+  const writes=new Map(), slots=new Set([profile]);
+  for(const slot of ["A","B","C"]){
+    try{if(JSON.parse(read("ctl_p"+slot+":ctl_cid"))===id)slots.add(slot)}catch{}
+  }
+  for(const key of keys){
+    if(key===STORAGE_JOURNAL||key===STORAGE_VERSION||key==="ctl_profs")continue;
+    const slot=/^ctl_p([A-C]):/.exec(key);
+    if(slot?slots.has(slot[1]):key.startsWith("ctl_")||key.startsWith("nm_"))writes.set(key,null);
+  }
+  const n={...names};for(const slot of slots)delete n[slot];
+  writes.set("ctl_profs",JSON.stringify({cur:profile,n}));
+  return writes;
+}
+$("b-forget").onclick=()=>{
+  const dialog=$("forgetDialog");if(dialog.open)return;
+  forgetOwner={id:SOC.cid,profile:profState().cur};
+  $("forgetText").value="";$("forgetStatus").textContent="";
+  $("forgetConfirm").disabled=true;dialog.showModal();
+};
+$("forgetText").oninput=()=>{$("forgetConfirm").disabled=forgetBusy||$("forgetText").value.trim().toLocaleUpperCase("sk")!=="ZMAZAŤ"};
+$("forgetCancel").onclick=()=>{if(!forgetBusy)$("forgetDialog").close()};
+$("forgetDialog").addEventListener("cancel",e=>{if(forgetBusy)e.preventDefault()});
+$("forgetConfirm").onclick=async()=>{
+  if(forgetBusy||$("forgetConfirm").disabled||!forgetOwner)return;
+  if(!kidPinOk("zmazať účet"))return;
+  const {id,profile}=forgetOwner,status=$("forgetStatus");
+  const current=()=>storageCurrent()&&SOC.cid===id&&LS.get("ctl_cid","")===id&&profState().cur===profile;
+  forgetBusy=true;$("forgetConfirm").disabled=true;$("forgetCancel").disabled=true;
+  status.textContent="Mažem účet. Nezatváraj appku…";
   try{
-    if(typeof apiPost!=="function")throw Error("offline");
-    const r=await apiPost("/api/forget",{}),j=await r.json();
-    if(!r.ok||!j.ok)throw Error("reset");
-  }catch(e){forgetArm=0;$("b-forget").textContent="Zmazať";toast("⚠️ Zmazanie sa nepodarilo","Skontroluj internet a skús to znova. Dáta v mobile zostali zachované.");return}
-  try{const r=await navigator.serviceWorker?.getRegistration();const sub=await r?.pushManager?.getSubscription();await sub?.unsubscribe()}catch(e){}
-  try{await caches.delete("ctl-id")}catch(e){}
-  LSP.clear();LS.set=()=>{};
-  try{Object.keys(localStorage).filter(k=>(k.startsWith("ctl_")||k.startsWith("nm_"))&&!/^ctl_p[A-Z]:/.test(k)&&k!=="ctl_profs").forEach(k=>localStorage.removeItem(k))}catch(e){}
-  toast("🗑️ Údaje zmazané","Zo servera aj z tohto mobilu");setTimeout(()=>location.reload(),1500);
+    if(!current()||!SOC.api)throw Error("profile");
+    const tok=LS.get("ctl_tok0","")||LS.get("ctl_tok","")||await ensureTok();
+    if(!tok||!current())throw Error("identity");
+    // Use the same credential on retry, even if normal login has reported a revoked device.
+    const r=await apiRequest(SOC.api+"/api/forget",{method:"POST",headers:{"Content-Type":"text/plain"},
+      cache:"no-store",body:JSON.stringify({id,tok})},12000,true);
+    if(!r.ok||!r.data?.ok)throw Error("unconfirmed");
+    await withCollectionStorage(()=>{
+      if(!current())throw Error("profile_changed");
+      const writes=forgetWrites(Object.keys(localStorage),k=>localStorage.getItem(k),id,profile,profState().n);
+      storageBatch(writes);LSP.clear();LS.set=()=>{};SOC.moved=true;
+    });
+    try{const reg=await navigator.serviceWorker?.getRegistration();const sub=await reg?.pushManager?.getSubscription();await sub?.unsubscribe()}catch{}
+    try{await caches.delete("ctl-id")}catch{}
+    status.textContent="Účet a lokálne údaje aktuálneho profilu sú zmazané.";
+    setTimeout(()=>location.reload(),900);
+  }catch{
+    status.textContent="Zmazanie sa nepodarilo potvrdiť. Skontroluj internet a skús znova v tom istom profile.";
+    forgetBusy=false;$("forgetCancel").disabled=false;$("forgetText").oninput();
+  }
 };
 
 /* ============ 🌙 nočný režim ============ */

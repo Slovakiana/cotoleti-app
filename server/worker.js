@@ -677,7 +677,11 @@ export class Sky extends DurableObject {
     this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", pd, pd);
     this.sql.exec("DELETE FROM refs WHERE pid=?", pd);
     this.sql.exec("DELETE FROM rl WHERE k LIKE ?", "%:" + id);
-    this.sql.exec("DELETE FROM meta WHERE k=? OR k LIKE ?", "sp:" + id, "la:%:" + id);
+    this.sql.exec("DELETE FROM meta WHERE k IN (?,?,?) OR k LIKE ?", "sp:" + id, "fo:" + pd, "fo:" + pd + ":wk", "la:%:" + id);
+    for(const entry of this.sql.exec("SELECT k,v FROM meta WHERE k LIKE 'fo:%' AND k NOT LIKE '%:wk'").toArray()){
+      let values; try{values=JSON.parse(entry.v)}catch{continue}
+      if(Array.isArray(values)&&values.includes(pd))this.setMeta(entry.k,JSON.stringify(values.filter(value=>value!==pd)));
+    }
     this.sql.exec("UPDATE golden SET wid=NULL, wnick='Spotter', wk=NULL, wtown='' WHERE wid=?", id);
     for (const table of PLAYER_DATA_TABLES) this.sql.exec(`DELETE FROM ${table} WHERE id=?`, id);
     this.sql.exec("UPDATE teams SET name='Tím ' || code, lc=lower('tím ' || code), owner=NULL WHERE owner=?", id);
@@ -686,7 +690,8 @@ export class Sky extends DurableObject {
     this.sql.exec("DELETE FROM xfer_receipts WHERE id=?", id);
     this.sql.exec("DELETE FROM queue WHERE id=?", id);
     this.sql.exec("DELETE FROM ids WHERE id=?", id);
-    this._div = null;
+    this._div=null;this._gameSnap=null;this._wk=null;this._year=null;this._players=null;
+    this.cstat?.clear();this.mayorC?.clear();this.seenBy?.delete(id);
   }
   unsubscribePlayer(id) {
     for (const table of ["subs", "msgs", "queue", "reminders", "tracks"]) this.sql.exec(`DELETE FROM ${table} WHERE id=?`, id);

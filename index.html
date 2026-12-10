@@ -574,7 +574,7 @@
     <p class="lookSub" id="profStatus" role="status" hidden></p>
     <div class="setH">Nebezpečná zóna</div>
     <div class="sr"><div>🧹 Vymazať lokálnu zbierku<small>Odstráni body, kartičky a odznaky iba v tomto prehliadači. Overené kartičky sa môžu pri synchronizácii zobraziť znova. Ligové výsledky zostanú na serveri.</small></div><button class="ghost" id="b-reset">Vymazať</button></div>
-    <div class="sr"><div>🗑️ Zmazať moje údaje<small>Nezvratne odstráni údaje hráča zo servera aj tohto prehliadača. Vyžaduje internet a potvrdenie.</small></div><button class="ghost danger" id="b-forget">Zmazať</button></div>
+    <div class="sr"><div>Zmazať účet a údaje<small>Nezvratne odstráni aktuálny hráčsky účet, jeho e-mailovú zálohu a údaje v tomto prehliadači.</small></div><button class="ghost danger" id="b-forget" type="button" aria-haspopup="dialog">Zmazať účet</button></div>
   </details>
   <footer>Čo to letí? · vyrobené na Slovensku 🇸🇰</footer>
 </main>
@@ -659,6 +659,16 @@
 <div class="modal" id="cdM" role="dialog" aria-modal="true" aria-label="Detail kartičky"><div class="mcard" id="cdBox"></div></div>
 <div class="modal" id="showcaseM" role="dialog" aria-modal="true" aria-label="Výber kartičky do vitríny"><div class="mcard" id="showcaseBox"></div></div>
 
+<dialog id="forgetDialog" class="logSheet" aria-labelledby="forgetTitle" aria-describedby="forgetScope">
+  <div class="logSheetIn">
+    <h2 id="forgetTitle">Zmazať tento účet?</h2>
+    <p id="forgetScope">Kartičky, Denník, výsledky a e-mailová záloha tohto účtu sa nedajú obnoviť. Ostatné rodinné profily ostanú. Stiahnuté alebo zdieľané kópie a lokálne údaje na iných zariadeniach tento krok neodstráni.</p>
+    <label for="forgetText">Na potvrdenie napíš ZMAZAŤ</label>
+    <input id="forgetText" type="text" autocomplete="off" spellcheck="false">
+    <p id="forgetStatus" class="lookSub" role="status"></p>
+    <div class="logSheetActs"><button class="btn sec" id="forgetCancel" type="button" autofocus>Zrušiť</button><button class="btn sec" id="forgetConfirm" type="button" disabled>Trvalo zmazať účet</button></div>
+  </div>
+</dialog>
 <div class="modal" id="privM" role="dialog" aria-modal="true" aria-label="Súkromie a zdroje"><div class="mcard">
   <div class="lbl"><span>🔒 Súkromie a zdroje</span></div>
   <div class="lookSub" style="margin-top:12px;line-height:1.55;color:var(--txt)">
