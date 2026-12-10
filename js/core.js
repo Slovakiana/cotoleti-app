@@ -765,7 +765,8 @@ function tryCatch(a,serverVerified=false){
 }
 // odznaky podľa stavu zbierky (bez lietadla) – pri štarte, po synchronizácii a po prenose
 function checkAch(){for(const x of ACH){if(COL.ach[x.id]||x.c.length>0)continue;try{if(x.c())grantAch(x.id)}catch(e){}}}
-function grantAch(id){if(COL.ach[id])return;const x=ACH.find(q=>q.id===id);if(!x)return;COL.ach[id]=Date.now();LS.set("ctl_col",COL);
+function grantAch(id,{quiet=false}={}){if(COL.ach[id])return;const x=ACH.find(q=>q.id===id);if(!x)return;COL.ach[id]=Date.now();LS.set("ctl_col",COL);
+  if(quiet)return;
   if(typeof WB!=="undefined"&&WB){WB.items.push(["🏅 Nový odznak: "+x.n]);if(S.view==="col")renderCol();return}
   // tesne po úvode nech odznak neprekryje prvý pohľad na oblohu
   const wait=Math.max(0,20000-(Date.now()-LS.get("ctl_onbT",0)));setTimeout(()=>{toast("🏅 Nový odznak: "+x.n,"Nájdeš ho v Hangári → Odznaky.","#ffcf4f");confetti(50);ping("r")},wait);if(S.view==="col")renderCol()}

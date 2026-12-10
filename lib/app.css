@@ -776,7 +776,7 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 .journalPostcards{margin:16px 12px;padding:16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--gline)}
 .journalPostcards h2{margin:0 0 8px;font-size:calc(16px*var(--fs,1))}
 .journalPostcards ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.journalPostcards li{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;align-items:center}
+.journalPostcards [data-postcard]{width:100%;min-height:44px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center;text-align:left;overflow-wrap:anywhere}
 .journalPostcards li span{grid-row:span 2;font-size:calc(22px*var(--fs,1))}
 .journalPostcards li small{color:var(--mut);font-size:calc(12px*var(--fs,1))}
 .walkCard{padding:16px;border:1px solid rgba(109,255,199,.4)}

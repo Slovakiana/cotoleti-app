@@ -11,6 +11,7 @@ from radar_journey_v180 import radar_v180_regression
 from hangar_mobile import hangar_mobile_regression
 from screen_polish import screen_polish_regression
 from short_sky_window import short_sky_window_regression
+from wave_feedback import wave_feedback_regression
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -687,6 +688,7 @@ def main():
                 league_dialog_regression(b, stub, errs)
                 hangar_mobile_regression(b, stub, errs)
                 short_sky_window_regression(b, stub, errs)
+                wave_feedback_regression(b, stub, errs)
                 screen_polish_regression(b, stub, errs)
                 return_card_regression(b, stub, errs)
                 assert not errs, errs
@@ -728,11 +730,12 @@ def main():
                     if ($("firstWaveAction").hidden || $("firstWaveHint").dataset.intro !== "true")
                         throw Error("Prvé mávnutie nemá viditeľný návod");
                     S.list = [];
-                    reportFirstWave({ver: 0, why: "nízko nad obzorom"});
+                    showFirstWaveResult(waveFinalLabel({ver: 0, why: "nízko nad obzorom"}));
                     if (!$("firstWaveResult").textContent.includes("nízko nad obzorom")) throw Error("Chýba dôvod");
                     S.top = live;
-                    reportFirstWave({ver: 1});
-                    if (!COL.firstVerified || !$("firstWaveHint").hidden || !$("firstWaveResult").textContent.includes("overené")) throw Error("Chýba zapamätané potvrdenie");
+                    markVerifiedWave({ver: 1});
+                    showFirstWaveResult(waveFinalLabel({ver: 1}));
+                    if (!COL.firstVerified || !$("firstWaveHint").hidden || !$("firstWaveResult").textContent.includes("Overené")) throw Error("Chýba zapamätané potvrdenie");
                     renderFirstWaveGuide(null);
                     if ($("firstWaveHint").hidden || !$("firstWaveHint").textContent.includes("Zatiaľ tu nie je"))
                         throw Error("Po úlovku chýba správa o prázdnej oblohe");
@@ -975,7 +978,10 @@ def main():
                     throw Error("Mávnutie nemá okamžitú odozvu");
                 if (S.top!==selected) throw Error("Zmenil sa vybraný let");
             }""")
-            # nová kartička najprv ukáže hádanku siluety (js/game.js) – preskoč ju
+            pg.wait_for_function("() => !$('waveResultCard').hidden && !SOC.inflight", timeout=7000)
+            assert pg.locator("#cardM").is_hidden(), "Mávnutie nesmie automaticky otvoriť kartičku"
+            pg.locator("#waveResultCard").click()
+            # Po dobrovoľnom odhalení môže nasledovať hádanka siluety.
             pg.wait_for_function("() => document.querySelector('#cardBig h2') || document.querySelector('#cardBig [data-guess-skip]')", timeout=7000)
             if pg.locator("#cardBig [data-guess-skip]").count():
                 pg.click("#cardBig [data-guess-skip]")
@@ -1470,7 +1476,7 @@ def main():
             atlas_page.locator("#scoreHelpClose").click()
             atlas_page.locator("#atlasRankClose").click()
             rank.update(sc=48, rank=22, n=9, gap=5)
-            atlas_page.evaluate("() => reportFirstWave({ver:1,atlasPoints:8,type:'A320'})")
+            atlas_page.evaluate("() => markVerifiedWave({ver:1,atlasPoints:8,type:'A320'})")
             atlas_page.wait_for_function("() => $('atlasWaveText').textContent.includes('24. → 22.')")
             atlas_page.evaluate("() => setView('col')")
             atlas_page.locator("#goAtlas").click()
@@ -1532,6 +1538,7 @@ def main():
             league_dialog_regression(b, stub, errs)
             hangar_mobile_regression(b, stub, errs)
             short_sky_window_regression(b, stub, errs)
+            wave_feedback_regression(b, stub, errs)
             screen_polish_regression(b, stub, errs)
             return_card_regression(b, stub, errs)
             background_regressions(b, errs)

@@ -14,7 +14,7 @@ function harness({response={ok:true,ver:1,type:"A320"},status=200,offline=false,
   const ctx=vm.createContext({COL,S,SOC,$,LASTWAVE:null,WB:null,navigator:{onLine:!offline},
     Date, SKD:{format:()=>d}, dayKey:()=>d, LS:{get:(k,def)=>storage.get(k)??def,set:(k,v)=>storage.set(k,v)},
     HOOKS:{live:[],heroStatic:[]},CAT:{A320:{name:"Airbus A320"}},RM:()=>true,haptic:n,setWavePicker:n,
-    grantAch:n,confetti:n,betaStep:n,SFX:{play:n}, toast:n,ev:n,showWaveCard:(_t,msg)=>events.result.push(msg),
+    grantAch:n,confetti:n,markFirstWaveVerified:n,renderFirstWaveGuide:n,betaStep:n,SFX:{play:n}, toast:n,ev:n,showWaveCard:(_t,msg)=>events.result.push(msg),
     showFirstWaveResult:msg=>events.result.push(msg),socPoll:n,setTimeout:n,errBeacon:n,nf:String,
     routeOf:()=>({destination:{municipality:"Nitra"}}),planeType:a=>a.type,normalizeType:x=>x||"",
     citySk:x=>x,planeWaves:()=>({total:0,emoji:{}}),esc:String,zam:n,ludia:n,
@@ -52,6 +52,7 @@ assert.deepEqual(JSON.parse(JSON.stringify(a.events.catch)),[[7,true]],"serverov
 assert.equal(a.COL.types.A320.ver,1);
 assert.deepEqual(a.events.metrics,[["verified",a.d]]);
 assert.equal(a.COL.pts,1,"body za mávnutie iba raz");
+assert.deepEqual(a.events.result,["Spracúvam mávnutie…","Overené stretnutie"],"jeden priebeh a jeden výsledok");
 await a.ctx.run("👋");
 assert.equal(a.events.request.length,1,"rovnaký stroj v ten istý deň sa neposiela znovu");
 assert.equal(a.COL.pts,1);

@@ -33,19 +33,25 @@ function waveBatchEnd(){
     const title=special||(caught.newType?"Nová kartička: "+caught.name:cardCatchProgress(caught.type,COL.types[caught.type]));
     const set=caught.newType?cardSetResult(caught.type):"";
     const status=[batch.result,set].filter(Boolean).join(" · ");
-    showWaveCard(caught.type,title,caught.newType,batch.hex,status,batch.form);
+    showWaveCard(caught.type,title,caught.newType,status,batch.form);
   }else if(special&&batch.type){
-    showWaveCard(batch.type,special,false,batch.hex,batch.result,batch.form);
+    showWaveCard(batch.type,special,false,batch.result,batch.form);
   }else{
     showFirstWaveResult(batch.result==="Čaká na overenie"?batch.result:(caught?.type==="?"||missingTypeCatch(batch.hex))?UNKNOWN_TYPE_WAVE:batch.result||(batch.low!=null?"Dnes zamávané. Do zbierky až po stretnutí vyššie nad obzorom.":"Dnes zamávané."));
   }
 }
-function showWaveCard(type,title,reveal,hex,status="",form){
+function showWaveCard(type,title,reveal,status="",form){
   const button=$("waveResultCard");
   showFirstWaveResult([title,status].filter(Boolean).join(" · "));
   button.hidden=false;
-  button.onclick=()=>openCard(type,undefined,form);
-  if(reveal&&S.view==="now"&&S.top?.hex===hex&&!activeOverlay()&&!document.querySelector("dialog[open]"))openCard(type,title,form);
+  button.textContent=reveal?"Odhaliť kartičku":"Pozrieť kartičku";
+  // Odhalenie i hádanka ostávajú dobrovoľné. Po potvrdení mávnutia nechaj hráča pri radare.
+  button.onclick=()=>{if(!activeOverlay()&&!document.querySelector("dialog[open]"))openCard(type,reveal?title:undefined,form,()=>{
+    if(!button.hidden&&S.view==="now"){
+      reveal=false;button.textContent="Pozrieť kartičku";
+      button.focus({preventScroll:true});
+    }
+  })};
 }
 function toast(a,b,col){
   if(WB){WB.items.push([a,b,col]);return}
@@ -734,10 +740,9 @@ for(const event of ["online","offline"])window.addEventListener(event,renderRada
 HOOKS.view.push(v=>{if(v==="now")renderRadarAvailability()});
 
 
-function showFirstWaveResult(text, verified=false){
-  if(verified)markFirstWaveVerified();
-  $("firstWaveResult").textContent=text;
-  if(verified)renderFirstWaveGuide(S.top);
+function showFirstWaveResult(text){
+  const result=$("firstWaveResult");
+  if(result.textContent!==text)result.textContent=text;
 }
 
 function tick(fresh){
@@ -1513,6 +1518,7 @@ function closeModal(m){
   if(m.id==="shareM"){$("shareClose").click();return}
   if(m.id==="postM"){$("postClose").click();return}
   m.classList.remove("on");
+  if(m.id==="postcardM"&&m.returnFocus?.isConnected)m.returnFocus.focus({preventScroll:true});
   if(m.id==="cdM"&&typeof CD!=="undefined")CD=null;
 }
 addEventListener("keydown",e=>{
