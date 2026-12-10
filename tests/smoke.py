@@ -306,9 +306,43 @@ def collection_regressions(browser, errors):
           COL.show=["A320"];COL.showManual=true;renderShow();
         }""")
         page.locator("#showcase [data-empty]").first.click()
+        assert page.locator("#showcaseM").is_visible()
+        assert page.locator("#cdM").is_hidden()
+        page.locator("#showcaseClose").click()
+        assert page.locator("#showcaseM").is_hidden()
+        assert page.locator("#showcase [data-sk]").evaluate_all("(els) => els.map(e=>e.dataset.sk)") == ["A320"]
+        page.locator("#showcase [data-empty]").first.click()
         assert page.locator('#showPick [data-pk="A320"]').count() == 0
         page.locator('#showPick [data-pk="B738"]').click()
         assert page.locator("#showcase [data-sk]").evaluate_all("(els) => els.map(e=>e.dataset.sk)") == ["A320", "B738"]
+        page.evaluate("""async () => {
+          const old={mi:COL.mi,ptsSeen:COL.ptsSeen,shop:{...COL.shop},frame:COL.frame};
+          COL.mi=1000;COL.ptsSeen=COL.pts;COL.shop.fr_tatry=1;
+          shopOpen();
+          const invalid=$("shopList").querySelector('[data-buy="slot2"]');
+          invalid.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+          if(COL.mi!==1000)throw Error("Obchod znovu zaúčtoval vlastnené miesto");
+          $("shopList").querySelector('[data-frame="fr_tatry"]').click();
+          if(!$("shopStatus").textContent.includes("Rám")||COL.mi!==1000)
+            throw Error("Obchod nezobrazil potvrdenie priamo v okne");
+          $("shopClose").click();Object.assign(COL,old);
+          const oldCard={...COL.types.A320},post=apiPost,qr=loadQR;
+          COL.types.A320.n=2;COL.types.A320.ver=1;
+          let calls=0,finish;
+          apiPost=()=>{calls++;return new Promise(resolve=>finish=resolve)};
+          loadQR=()=>Promise.reject(Error("fixture"));
+          try{
+            openCard("A320");
+            const one=giftMake("A320"),two=giftMake("A320");
+            if(calls!==1)throw Error("Dvojklik vytvoril dva darčeky");
+            finish({json:async()=>({code:"ABC123"})});
+            await Promise.all([one,two]);
+            if($("cardGiftPanel").hidden||$("cardGiftLink").hidden||$("qrM").classList.contains("on"))
+              throw Error("Darček neostal v detaile kartičky");
+            await giftMake("A320");
+            if(calls!==1)throw Error("Opätovné zobrazenie darčeka vytvorilo nový kód");
+          }finally{closeCard();giftDrafts.delete(giftOwnerKey("A320"));COL.types.A320=oldCard;apiPost=post;loadQR=qr;LS.set("ctl_col",COL);renderCol()}
+        }""")
         page.locator("#c-types [data-k]").first.focus()
         focused = page.evaluate("document.activeElement.dataset.k")
         page.evaluate("""async()=>{const send=apiPost;apiPost=async()=>({ok:true,json:async()=>({cards:[['A320',2]]})});
