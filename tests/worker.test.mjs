@@ -1200,3 +1200,34 @@ await (async () => {
   assert.ok(!kinds.some(k => /heslo|evil/.test(k)), kinds.join(","));
   console.log("✓ tiché chyby bez voľného textu");
 })();
+
+await t("Správca: výmaz jedného účtu, presný náhľad, rovnaké meno nie je identita",async()=>{
+  const idA="v2"+"admEraseAlpha0000000000001", idB="v2"+"admEraseBravo0000000000002";
+  const epoch=Number(sky.getMeta("player_reset_epoch")||0), first=(await call("/api/hello",{id:idA,epoch},"7.7.71.1")).j, other=(await call("/api/hello",{id:idB,epoch},"7.7.71.2")).j;
+  assert.ok(first.pid&&other.pid);
+  for(const [id,a] of [[idA,first],[idB,other]]) assert.equal((await call("/api/nick",{id,tok:a.tok,nick:"Test pilot"})).s,200);
+  const admin=(body)=>call("/api/admin",{key:"tajne",...body},"7.7.71.3");
+  const email="cotoleti-fixture@example.test";
+  db.prepare("INSERT INTO player_accounts(id,email_key,backup) VALUES (?,?,?)").run(idA,await sky.accountDigest("acct-email:"+email),"{}");
+  assert.equal((await call("/api/admin",{erasePlayer:"prepare",target:first.pid})).s,401);
+  assert.equal((await admin({erasePlayer:"prepare",target:"Test pilot"})).s,400);
+  const p=(await admin({erasePlayer:"prepare",target:email.toUpperCase()})).j;
+  assert.equal(p.account.pid,first.pid);
+  assert.doesNotMatch(JSON.stringify(p),new RegExp(idA+"|"+email));
+  const second=(await admin({erasePlayer:"prepare",target:other.pid})).j;
+  assert.equal(second.account.pid,other.pid);
+  assert.equal((await admin({erasePlayer:"execute",nonce:p.nonce,confirm:"ZMAZAŤ "+other.pid})).s,400);
+  assert.equal((await call("/api/mydata",{id:idA,tok:first.tok})).s,200);
+  const cmd={erasePlayer:"execute",nonce:p.nonce,confirm:"ZMAZAŤ "+first.pid};
+  assert.deepEqual((await admin(cmd)).j,{ok:true,pid:first.pid});
+  assert.deepEqual((await admin(cmd)).j,{ok:true,pid:first.pid});
+  assert.equal((await call("/api/mydata",{id:idA,tok:first.tok})).s,401);
+  assert.equal((await call("/api/hello",{id:idA,tok:first.tok,epoch})).s,401);
+  assert.equal((await call("/api/mydata",{id:idB,tok:other.tok})).s,200);
+  assert.equal((await admin({erasePlayer:"prepare",target:email})).s,404);
+  assert.equal(db.prepare("SELECT nick FROM nicks WHERE id=?").get(idB).nick,"Test pilot");
+  const now=Date.now;
+  try{Date.now=()=>second.expires+1000;assert.equal((await admin({erasePlayer:"execute",nonce:second.nonce,confirm:"ZMAZAŤ "+other.pid})).s,400)}
+  finally{Date.now=now}
+  assert.equal((await call("/api/mydata",{id:idB,tok:other.tok})).s,200);
+});

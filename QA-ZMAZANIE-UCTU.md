@@ -7,6 +7,10 @@
 - **Schéma:** štyri nulovateľné stĺpce s indexom (maildeliv.recipient, relay_waves.partner, msgs.source, queue.source) sa pridajú pri štarte existujúceho objektu Sky. Žiadny nový Durable Object binding, migrácia triedy vo Wrangler ani manuálne prepisovanie historických dát. Interné identifikátory sa nevracajú klientom.
 - **Kontrola:** syntetický test dvoch účtov: úmyselne stratiť odpoveď po serverovom úspechu, obnoviť appku, znovu potvrdiť a skontrolovať, že žiadosť sa zopakuje s presne tým istým účtom. Overiť zachovanie druhého účtu a jeho kolaterálnych údajov, odmietnutie starého tokenu, zmazanie prihlasovacieho kódu a zálohy, viditeľnosť na úzkom displeji a zachovanie PIN-u. Nikdy nefabrikovať dôkaz na živých účtoch.
 
+## Výmaz správcom
+
+V /admin → Nastavenia a údržba → Zmazať jeden hráčsky účet. Najprv over totožnosť a oprávnenie žiadateľa; ID samotné nie je doklad identity. Hľadaj podľa presného verejného ID alebo pripojeného e-mailu (na serveri sa porovná existujúci odvodený údaj; e-mail sa nevracia ani nepridáva do evidencie). Verejné ID je v nastaveniach hráča, v Údaje a súkromie. Nikdy nepoužívaj reset celej hry. Potvrdenie je päť minút viazané na jednu konkrétnu identitu a generáciu prihlásenia; rovnaký potvrdený výmaz sa dá zopakovať pri strate odpovede. Neplatný, viacnásobný alebo zmenený výsledok sa nezmaže. Administrácia nevie odstrániť lokálne súbory a údaje hráča z jeho zariadení.
+
 ## Obnova po havárii
 
 Cloudflare [PITR pre SQLite Durable Objects](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api) má 30-dňové okno vrátane tabuliek a KV daného objektu. Návrat pred výmaz by obnovil aj staré údaje **a** odstránil novší záznam o zrušení tokenu. Vymazanie z aktívnej databázy preto nie je okamžitý výmaz zo všetkých interných bodov obnovy.

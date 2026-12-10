@@ -571,6 +571,8 @@
       <div class="acts"><button class="ghost" id="b-transfer" style="flex:1">Vytvoriť kód</button><button class="ghost" id="b-claim" style="flex:1">Mám kód</button></div><p class="lookSub" id="xferStatus" role="status" hidden></p></div>
     <div class="sr" style="display:block" id="backupRow"><div>💾 Záloha zbierky<small>Súbor so zbierkou ulož do mobilu (napr. Súbory alebo Disk). Obnovíš ju aj v novom mobile.</small></div>
       <div class="acts"><button class="ghost" id="b-backup" style="flex:1">Stiahnuť zálohu</button><label class="ghost fileBtn" style="flex:1">Obnoviť zo súboru<input type="file" id="backupFile" accept="application/json,.json" hidden></label></div></div>
+    <div class="sr" style="display:block"><div>Verejné ID pre podporu<small>Zdieľaj ho len pri žiadosti o pomoc. Nie je to prihlasovací údaj.</small></div>
+      <button class="ghost" id="b-support-id" type="button" aria-controls="supportId" aria-expanded="false">Zobraziť ID</button><input id="supportId" type="text" aria-label="Verejné ID hráča" readonly hidden><p id="supportIdStatus" class="lookSub" role="status"></p></div>
     <div class="sr"><div>📄 Moje údaje<small>Stiahni si všetko, čo o tebe server má</small></div><button class="ghost" id="b-mydata">Stiahnuť</button></div>
     <div class="sr"><div>🔒 Súkromie a zdroje<small>Čo zbierame a odkiaľ sú dáta</small></div><button class="ghost" id="b-privacy">Otvoriť</button></div>
     <div class="sr"><div>📶 Zdroje dát o lietadlách<small id="srcStat">Stav radaru</small></div><button class="ghost" id="b-src">Obnoviť</button></div>

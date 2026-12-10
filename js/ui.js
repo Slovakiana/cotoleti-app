@@ -1302,6 +1302,17 @@ $("b-privacy").onclick=openPriv;$("f-privacy").onclick=openPriv;$("onb-privacy")
 const openBeta=e=>{if(e){e.preventDefault();$("betaM").returnFocus=e.currentTarget}$("betaM").classList.add("on")};
 $("betaTag").onclick=openBeta;$("f-beta").onclick=openBeta;$("betaClose").onclick=()=>$("betaM").classList.remove("on");
 $("betaContact").onclick=()=>{$("betaM").classList.remove("on");openPriv()};
+$("b-support-id").onclick=async()=>{
+  const b=$("b-support-id"),input=$("supportId"),status=$("supportIdStatus");
+  if(!input.hidden){input.hidden=true;input.value="";b.setAttribute("aria-expanded","false");b.textContent="Zobraziť ID";return}
+  b.disabled=true;const id=SOC.cid,profile=profState().cur;status.textContent="Overujem účet…";
+  try{
+    await ensureTok();
+    if(id!==SOC.cid||profile!==profState().cur||!storageCurrent()||!SOC.authVerified||!PID){status.textContent="ID sa nepodarilo overiť. Skús to po pripojení.";return}
+    input.value=PID;input.hidden=false;b.setAttribute("aria-expanded","true");b.textContent="Skryť ID";
+    status.textContent="ID môžeš označiť a skopírovať.";input.focus();input.select();
+  }finally{b.disabled=false}
+};
 const FORGET_INTENTS="ctl_forget_intents";
 let forgetBusy=false,forgetOwner=null;
 function forgetJSON(value,fallback){try{return value==null?fallback:JSON.parse(value)}catch{return fallback}}

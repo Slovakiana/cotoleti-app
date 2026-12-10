@@ -482,6 +482,48 @@ export class Sky extends DurableObject {
     return json({error: "auth", configured: !!this.env.ADMIN_KEY, keyReceived: !!((req.headers.get("x-admin-key")) || bodyKey)}, 401);
   }
   admin(u, req, bodyKey) { const k = this.env.ADMIN_KEY; return !!k && sameStr(k, (req && req.headers.get("x-admin-key")) || bodyKey || ""); }
+  async adminErasePlayer(action, b, iph, now) {
+    // Správcovský kľúč už bol overený; bez hromadného výberu, prezývky alebo interného ID.
+    if (!this.rate("admin:erase:" + iph, 40, 60e3)) return json({error: "rate"}, 429);
+    const tickets = this._eraseTickets || (this._eraseTickets = new Map());
+    for (const [k,v] of tickets) if (now >= v.until) tickets.delete(k);
+    if (action === "prepare") {
+      const q = typeof b.target === "string" ? b.target.trim() : "";
+      if (q.length > 254) return json({error:"target"},400);
+      let rows;
+      if (/^[A-Za-z0-9]{16}$/.test(q)) {
+        rows = this.sql.exec("SELECT id,pid,t,ep FROM ids WHERE pid=? LIMIT 2",q).toArray();
+      } else if (q.includes("@") && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)) {
+        const key = await this.accountDigest("acct-email:" + q.toLowerCase());
+        rows = this.sql.exec("SELECT i.id,i.pid,i.t,i.ep FROM player_accounts a JOIN ids i ON i.id=a.id WHERE a.email_key=? LIMIT 2",key).toArray();
+      } else return json({error:"target"},400);
+      if (rows.length !== 1) return json({error:rows.length?"ambiguous":"notfound"},rows.length?409:404);
+      const {id,t,ep}=rows[0], pid=rows[0].pid || await this.pid(id);
+      const info=this.row("SELECT i.t AS created,i.ls AS lastSeen,i.kid AS kid,n.nick AS nick,a.id IS NOT NULL AS linked,(SELECT COUNT(*) FROM typeseq WHERE id=i.id) AS types FROM ids i LEFT JOIN nicks n ON i.id=n.id LEFT JOIN player_accounts a ON i.id=a.id WHERE i.id=? AND i.t=? AND COALESCE(i.ep,0)=?",id,t,ep||0);
+      if(!info)return json({error:"changed"},409);
+      if(tickets.size>=100)tickets.delete(tickets.keys().next().value);
+      const nonce=crypto.randomUUID(),until=Date.now()+5*60e3;
+      tickets.set(nonce,{id,pid,t,ep:ep||0,until,done:false});
+      return json({ok:true,nonce,expires:until,account:{pid,...info}});
+    }
+    if(action!=="execute"||typeof b.nonce!=="string"||b.nonce.length!==36)return json({error:"confirm"},400);
+    const ticket=tickets.get(b.nonce);
+    if(!ticket||b.confirm!=="ZMAZAŤ "+ticket.pid)return json({error:"confirm"},400);
+    if(ticket.done)return json({ok:true,pid:ticket.pid});
+    const {id,pid,t,ep,until}=ticket;
+    const key=await this.revokedKey(id),proof=await this.revokedKey(id,await this.tokE(id,ep));
+    const erase=()=>{
+      if(Date.now()>=until||tickets.get(b.nonce)!==ticket)return false;
+      if(ticket.done)return true;
+      if(!this.row("SELECT 1 AS x FROM ids WHERE id=? AND t=? AND COALESCE(ep,0)=?",id,t,ep))return false;
+      this.sql.exec("INSERT OR REPLACE INTO revoked_devices(key,proof) VALUES(?,?)",key,proof);
+      this.erasePlayerData(id,pid);
+      return true;
+    };
+    if(!(this.ctx.storage.transactionSync ? this.ctx.storage.transactionSync(erase) : erase()))return json({error:"changed"},409);
+    ticket.done=true;ticket.id="";
+    return json({ok:true,pid});
+  }
   flags() { try { return {santaPush: true, sunWave: true, social: "full", hideMil: false, ...JSON.parse(this.getMeta("flags") || "{}")}; } catch (e) { return {santaPush: true, sunWave: true, social: "full"}; } }
   // upozornenie majiteľovi na Telegram (max 1× za 6 h pre daný typ)
   async alert(kind, text) {
@@ -2073,6 +2115,7 @@ export class Sky extends DurableObject {
 
     if (p === "/api/admin" && req.method === "POST") {
       const b = await body(); { const g = this.adminGate(u, req, b.key, iph); if (g) return g; }
+      if (Object.hasOwn(b,"erasePlayer")) return this.adminErasePlayer(b.erasePlayer,b,iph,now);
       if (b.resetAction) {
       if (b.resetAction === "prepare") {
         const nonce = crypto.randomUUID();
@@ -2576,6 +2619,18 @@ details.controls>summary{font-size:1.1rem;font-weight:700;cursor:pointer}details
 <section class="panel" id="t-days"><h2>Po dňoch</h2><p class="note">Dnešok ešte nie je uzavretý. CSV obsahuje aj technické počítadlá.</p><div id="daysTbl"></div><details class="raw"><summary>Technické údaje (JSON)</summary><pre id="statsRaw"></pre></details></section>
 </section>
 <details id="t-admin" class="controls"><summary>Nastavenia a údržba</summary>
+<section class="panel" aria-labelledby="erasePlayerTitle">
+<h2 id="erasePlayerTitle">Zmazať jeden hráčsky účet</h2>
+<p class="note">Nájdi hráča podľa presného verejného ID alebo pripojeného e-mailu. Radšej over ID priamo s hráčom. Prezývka sama nestačí. Výmaz sa týka iba vybraného účtu na serveri, nie všetkých hráčov ani kópií na zariadeniach. <a href="/privacy.html" style="color:var(--acc)">Súkromie a retencia</a></p>
+<form id="erasePlayerLookup"><label for="erasePlayerTarget">Verejné ID hráča alebo e-mail</label>
+<input id="erasePlayerTarget" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" required>
+<button id="erasePlayerPrepare" type="submit" class="ghost">Nájsť účet a skontrolovať</button></form>
+<p id="erasePlayerStatus" role="status"></p>
+<form id="erasePlayerReview" hidden><pre id="erasePlayerInfo"></pre><label for="erasePlayerConfirm" id="erasePlayerLabel"></label>
+<input id="erasePlayerConfirm" type="text" autocomplete="off" spellcheck="false" maxlength="23" required>
+<div class="row"><button id="erasePlayerCancel" type="button" class="ghost">Zrušiť</button><button type="submit" id="erasePlayerExecute" disabled style="background:#ff7183;color:#3a101a">Natrvalo zmazať tento účet</button></div>
+</form>
+</section>
 <label>🎅 Santa push 24. 12.<select id="sp"><option value="1">zapnutý</option><option value="0">vypnutý</option></select></label>
 <label>🌊 Nedeľná vlna<select id="sw"><option value="1">zapnutá</option><option value="0">vypnutá</option></select></label><label>🫡 Vojenské lety<select id="hm"><option value="0">zobraziť</option><option value="1">skryť (napäté obdobie)</option></select></label><label>🛟 Sociálne funkcie<select id="so"><option value="full">plné</option><option value="min">šetriaci režim</option></select></label>
 <button id="f">💾 Uložiť vypínače</button>
@@ -2752,6 +2807,45 @@ const Q=async x=>{const j=await A(x||{});const qb=$("qb");qb.innerHTML="";(j.naK
 $("q").onclick=()=>Q();
 $("bmk").onclick=async()=>{o.textContent="…";const j=await A({bookmark:true});o.textContent="Záložky obnovy (najnovšia hore):\\n"+(j.zalozky||[]).map(z=>new Date(z.t).toLocaleString("sk-SK")+"  "+z.bm).join("\\n")};
 $("spb").onclick=async()=>{o.textContent="…";const j=await A({specials:$("spx").value});const s=j.specials||{lv:{},fi:[]};o.textContent="Uložené: "+Object.keys(s.lv).length+" náterov, "+s.fi.length+" prvých letov"};
+let eraseTicket=null,eraseBusy=false,eraseSeq=0;
+const eraseError=k=>({target:"Zadaj presné verejné ID hráča alebo pripojený e-mail.",notfound:"Účet sa nenašiel.",ambiguous:"Výsledok nie je jednoznačný. Použi pripojený e-mail.",confirm:"Potvrdenie vypršalo alebo nesedí. Nájdi účet znova.",changed:"Účet sa medzitým zmenil alebo už neexistuje. Nájdi ho znova.",auth:"Skontroluj správcovský kľúč.",rate:"Príliš veľa pokusov. Chvíľu počkaj.",locked:"Prístup je dočasne zablokovaný."})[k]||"Operáciu sa nepodarilo overiť.";
+function eraseClear(){eraseTicket=null;$( "erasePlayerReview").hidden=true;$( "erasePlayerConfirm").value="";$( "erasePlayerExecute").disabled=true;$( "erasePlayerInfo").textContent="";}
+function eraseInvalidate(){eraseSeq++;eraseClear();$( "erasePlayerStatus").textContent="";}
+$("erasePlayerTarget").addEventListener("input",eraseInvalidate);$("k").addEventListener("input",eraseInvalidate);
+$("erasePlayerCancel").onclick=()=>{eraseInvalidate();$("erasePlayerTarget").focus()};
+$("erasePlayerConfirm").oninput=()=>{$("erasePlayerExecute").disabled=eraseBusy||!eraseTicket||$("erasePlayerConfirm").value.trim()!=="ZMAZAŤ "+eraseTicket.pid};
+$("erasePlayerLookup").onsubmit=async e=>{
+ e.preventDefault();if(eraseBusy)return;
+ eraseClear();const seq=++eraseSeq,out=$("erasePlayerStatus");
+ out.textContent="Hľadám presnú zhodu…";
+ try {
+  const j=await A({erasePlayer:"prepare",target:$("erasePlayerTarget").value.trim()});
+  if(seq!==eraseSeq)return;
+  if(!j.ok){out.textContent=eraseError(j.error);return}
+  const a=j.account, localDate=t=>t?new Date(t).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"}):"—";
+  eraseTicket={nonce:j.nonce,pid:a.pid,expires:j.expires};
+  $("erasePlayerInfo").textContent=["Verejné ID: "+a.pid,"Prezývka: "+(a.nick||"bez prezývky"),"Vytvorený: "+localDate(a.created),"Overené typy: "+a.types,"E-mailová záloha: "+(a.linked?"áno":"nie"),"Detský profil: "+(a.kid?"áno":"nie")].join(NL);
+  $("erasePlayerLabel").textContent="Na potvrdenie napíš ZMAZAŤ "+a.pid;
+  $("erasePlayerTarget").value="";$("erasePlayerReview").hidden=false;
+  out.textContent="Skontroluj verejné ID. Potvrdenie platí päť minút.";
+  $("erasePlayerConfirm").focus();
+ }catch(e){if(seq===eraseSeq)out.textContent="Spojenie so serverom zlyhalo."}
+};
+$("erasePlayerReview").onsubmit=async e=>{
+ e.preventDefault();const p=eraseTicket,confirm=$("erasePlayerConfirm").value.trim(),out=$("erasePlayerStatus");
+ if(eraseBusy||!p||confirm!=="ZMAZAŤ "+p.pid)return;
+ if(Date.now()>=p.expires){eraseClear();out.textContent=eraseError("confirm");return}
+ eraseBusy=true;const seq=++eraseSeq;
+ for(const id of ["erasePlayerExecute","erasePlayerPrepare","erasePlayerCancel","erasePlayerTarget","erasePlayerConfirm","k"])$(id).disabled=true;
+ out.textContent="Mažem jeden overený účet…";
+ try {
+  const j=await A({erasePlayer:"execute",nonce:p.nonce,confirm});
+  if(seq!==eraseSeq)return;
+  if(j.ok&&j.pid===p.pid){eraseClear();out.textContent="Účet "+p.pid+" je odstránený z aktívnej hry.";out.tabIndex=-1;out.focus()}
+  else {out.textContent=eraseError(j.error);if(j.error==="confirm"||j.error==="changed")eraseClear()}
+ }catch(e){out.textContent="Výmaz sa nepodarilo potvrdiť. Zopakuj rovnaké potvrdenie pred vypršaním."}
+ finally {eraseBusy=false;for(const id of ["erasePlayerPrepare","erasePlayerCancel","erasePlayerTarget","erasePlayerConfirm","k"])$(id).disabled=false;$("erasePlayerConfirm").oninput()}
+};
 let wipeNonce="";
 $("wipePreview").onclick=async()=>{
   wipeNonce="";$("wipeExecute").disabled=true;$("wipeInfo").textContent="Kontrolujem…";
