@@ -214,17 +214,17 @@ function logPassHTML(list){
   const rec=(label,val,key,goal)=>`<div class="${val?"":"logGoal"}"><dt>${label}</dt><dd>${val?`<button type="button" data-rec="${esc(key)}">${val}</button>`:`<span>${goal}</span>`}</dd></div>`;
   const since=list.length?logShortF.format(list[0].t):"";
   const farV=far?(`<span>${esc(far.e.dest||far.e.ap||"Cieľ letu")} · asi ${nf(far.km)} km</span>`):"";
-  const hiV=hi?(simple?nf(hi.e.alt/1000,1)+" km nad tebou":`<span class="mono">${esc(logAlt(hi.e))} · ${esc(hi.e.ty||"")}</span>`):"";
+  const hiV=hi?(simple?esc(logAlt(hi.e)):`<span class="mono">${esc(logAlt(hi.e))} · ${esc(hi.e.ty||"")}</span>`):"";
   const rareV=rare?`${simple?esc(catGuess(rare.e.ty).name):`<span class="mono">${esc(rare.e.ty)}</span>`} ${logPips(typeTier(rare.e.ty))}`:"";
   const ctV=ct.length?`<span class="mono">${ct.length}</span> ${pl(ct.length,"krajina","krajiny","krajín")}`:"";
   return `<div class="bpBand"><span>PAS SPOTTERA${since?" · OD "+esc(since):""}</span></div>
     <dl class="logRecords">
-      ${rec("Najvzdialenejší cieľ",farV,"far:"+(far?.e.key||""),"Potrebuješ stretnutie so známym miestom a cieľom")}
-      ${rec("Najvyšší prelet",hiV,"hi:"+(hi?.e.key||""),"Zobrazí sa po zápise so známou výškou")}
+      ${rec("Najvzdialenejší cieľ od miesta stretnutia",farV,"far:"+(far?.e.key||""),"Potrebuješ stretnutie so známym miestom a cieľom")}
+      ${rec("Najvyššia výška letu",hiV,"hi:"+(hi?.e.key||""),"Zobrazí sa po zápise so známou výškou")}
       ${rec("Najvzácnejšie",rareV,"rare:"+(rare?.e.key||""),"Zobrazí sa po stretnutí so známym typom")}
       ${rec("Pečiatky",ctV,"ct","Pečiatka je krajina cieľa lietadla")}
     </dl>
-    <p class="logRecordNote">Vzdialenosť je približná, od miesta stretnutia k cieľu. Nie je to dĺžka letu.</p>
+    <p class="logRecordNote">Vzdialenosť je približná, od miesta stretnutia k cieľu. Nie je to dĺžka letu. Pečiatky označujú cieľové krajiny lietadiel, nie tvoje návštevy.</p>
     <div class="logPassRow">
       <button type="button" data-pass="al">Aerolinky <b class="mono">${al.length}</b></button>
       <button type="button" data-pass="town"${towns.size&&!logKid()?"":" disabled"}>Miesta <b class="mono">${logKid()?0:towns.size}</b></button>
@@ -234,7 +234,7 @@ function logPassHTML(list){
 /* ---------- prázdny stav ---------- */
 function logEmptyHTML(){
   return `<section class="logEmpty" aria-label="Prvé stretnutie">
-    <h2>Tvoje prvé stretnutie je ešte pred tebou</h2>
+    <h2>${$("journalRecent").childElementCount?"Ešte nemáš uložené stretnutie":"Tvoje prvé stretnutie je ešte pred tebou"}</h2>
     <p>Keď zamávaš lietadlu a hra uloží stretnutie, nájdeš tu jeho názov a čas.</p>
     <button type="button" class="btn pri logGo" data-log-go>Na oblohu</button>
     <div class="logSample"><span class="logSampleTag">Ukážka · nie je to tvoj zápis</span>
@@ -286,9 +286,10 @@ function logFanSVG(trip){
 }
 function logTripHTML(trip){
   const n=trip.total??trip.items.length,place=logKid()?"":trip.town;
-  const day=logDayF.format(trip.start).replace(/^./,c=>c.toUpperCase());
+  const twoDays=JournalModel.spansDays(trip.start,trip.end);
+  const day=(twoDays?logShortF.format(trip.start)+" – "+logShortF.format(trip.end):logDayF.format(trip.start)).replace(/^./,c=>c.toUpperCase());
   const shown=trip.items.length;
-  const range=logClockF.format(trip.start)+(trip.end-trip.start>60e3?"–"+logClockF.format(trip.end):"");
+  const range=logClockF.format(trip.start)+(twoDays||trip.end-trip.start>60e3?"–"+logClockF.format(trip.end):"");
   const sum=(shown!==n?shown+" z ":"")+n+" "+pl(n,"stretnutie","stretnutia","stretnutí");
   return `<section class="logTrip" data-trip="${esc(trip.id)}" aria-label="${esc(day+(place?", "+place:""))}">
     <h2 class="logTripHead"><span>${esc(day)}${place?" · "+esc(place):""}</span><span class="mono">${range}</span><small>${esc(sum)}</small></h2>
@@ -421,7 +422,7 @@ function openLogEntry(key,trigger,fromList=false){
   const form=e.fm?FORMS.find(q=>q[0]===e.fm):null,c=COL.cx[e.hex],meets=JournalModel.entries({[e.hex]:c});
   const route=e.ap&&e.oa?e.oa+" → "+e.ap:e.dest?"Cieľ: "+e.dest:e.ap?"Cieľ: "+e.ap:"Trasa nie je známa";
   const al=e.al?journalBrandName(airlineBrand(e.al)):"";
-  const cells=[["Výška",logAlt(e)],["Elevácia",e.el!=null?Math.round(e.el)+"°":""],["Rýchlosť",e.spd!=null?(logSimple()||(typeof unitsAv==="function"&&!unitsAv())?nf(e.spd)+" km/h":Math.round(e.spd/1.852)+" kt"):""],
+  const cells=[["Výška letu",logAlt(e)],["Uhol nad obzorom",e.el!=null?Math.round(e.el)+"°":""],["Rýchlosť",e.spd!=null?(logSimple()||(typeof unitsAv==="function"&&!unitsAv())?nf(e.spd)+" km/h":Math.round(e.spd/1.852)+" kt"):""],
     ["Registrácia",e.reg],["Aerolinka",al],["Forma",form?form[2]:""],["Označenie letu",e.call]].filter(([,v])=>v);
   const post=e.nth===1?(COL.posts||[]).filter(p=>p.hex===e.hex&&p.seen).pop():null;
   const owned=!!COL.types[e.ty]?.n;
@@ -429,14 +430,15 @@ function openLogEntry(key,trigger,fromList=false){
   $("logSheetBody").innerHTML=`<section class="logDetailCard ${r}">
     <p class="logOverline">Stretnutie · ${esc(logShortF.format(e.t))} · ${esc(logClockF.format(e.t))}</p>
     <h2 id="logSheetTitle" tabindex="-1">${esc(name)}</h2>
-    <p class="logDetailRoute">${esc(route)}${e.town&&!logKid()?" · nad "+esc(e.town):""}</p>
+    <p class="logDetailRoute">${esc(route)}</p>
+    ${e.town&&!logKid()?`<p class="logPlaceNote">Miesto pozorovania: ${esc(e.town)}</p>`:""}
     ${e.nth>1?`<p class="logReturn">${e.nth}. stretnutie s týmto lietadlom${e.reg?" · "+esc(e.reg):""}${days?" · prvýkrát pred "+days+" "+pl(days,"dňom","dňami","dňami"):""}</p>`:""}
     ${cells.length?`<dl class="bpGrid logGrid3">${cells.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`:""}
   </section>
   ${meets.length>1?`<h3 class="logH3">História toho istého stroja</h3><ol class="logRe">${meets.map(m=>`<li${m.key===e.key?' aria-current="true"':""}><span>${esc(logShortF.format(m.t))}${m.town&&!logKid()?" · "+esc(m.town):""}</span></li>`).join("")}</ol>`:""}
   ${post?`<p class="logPost">Pohľadnica: <b>${esc(post.dest)}</b> · ${esc(logShortF.format(post.at))}</p>`:""}
   <div class="logSheetActs">
-    ${owned?`<button type="button" class="btn sec" data-log-card="${esc(e.ty)}">Kartička v Hangári</button>`:""}
+    ${owned?`<button type="button" class="btn sec" data-log-card="${esc(e.ty)}">Pozrieť kartičku</button>`:""}
     ${meets.length>1?`<button type="button" class="btn sec" data-log-hex="${esc(e.hex)}">Všetky stretnutia so strojom</button>`:""}
     <button type="button" class="btn pri" data-sheet-close>Zavrieť</button>
   </div>`;
@@ -449,11 +451,16 @@ function openLogTrip(id,trigger){
   if(!trip)return;
   const places=logKid()?"":trip.town,known=trip.items.filter(e=>e.town===trip.town&&logFar(e)!=null).length;
   const n=trip.items.length,newT=trip.items.filter(logIsNew).length;
+  const visible=logVisibleTrip(id)?.items.length??n;
+  const date=logShortF.format(trip.start)+(JournalModel.spansDays(trip.start,trip.end)?" – "+logShortF.format(trip.end):"");
   $("logTripSheetBody").innerHTML=`<h2 id="logTripTitle" tabindex="-1">Detail výpravy</h2>
-    <p>${esc(logShortF.format(trip.start))}${places?" · "+esc(places):""}</p>
+    <p>${esc(date)}${places?" · "+esc(places):""}</p>
     <p>${n} ${pl(n,"stretnutie","stretnutia","stretnutí")} · ${newT} ${pl(newT,"nový typ","nové typy","nových typov")}</p>
+    ${visible!==n?`<p class="lookSub">Celá výprava: ${n} stretnutí. Filter zobrazuje ${visible} z ${n}.</p>`:""}
     <details class="journalFold" id="logTripMap"${known&&!logKid()?"":" hidden"}><summary>Približné smery k cieľom</summary><div id="logTripMapBody"></div></details>
-    <div class="logSheetActs"><button class="btn sec" type="button" data-trip-share="${esc(trip.id)}">Náhľad na zdieľanie</button><button class="btn pri" type="button" data-sheet-close>Zavrieť</button></div>`;
+    <div class="logSheetActs"><button class="btn sec" type="button" data-trip-share="${esc(trip.id)}">${visible===n?"Náhľad na zdieľanie":"Náhľad celej výpravy ("+n+")"}</button>
+    ${visible!==n?`<button class="btn sec" type="button" data-trip-share="${esc(trip.id)}" data-trip-scope="filtered">Náhľad podľa filtra (${visible})</button>`:""}
+    <button class="btn pri" type="button" data-sheet-close>Zavrieť</button></div>`;
   const d=$("logTripMap");
   if(!d.hidden)d.addEventListener("toggle",()=>{if(d.open)renderTripMap(trip)});
   journalDialog("logTripSheet",trigger,"#logTripTitle");
@@ -462,8 +469,15 @@ function renderTripMap(trip){
   const host=$("logTripMapBody");if(!host)return;
   journalLoad("world");
   const asset=journalAssets.world;
-  host.innerHTML=asset.data?(logFanSVG(trip)||"<p>Pre túto výpravu nie sú známe polohy.</p>"):asset.error?
+  const wasFocused=host.contains(document.activeElement);
+  const svg=asset.data?logFanSVG(trip):"";
+  const points=svg?trip.items.filter(e=>e.town===trip.town&&logFar(e)!=null):[];
+  const ends=points.slice(0,30).map(e=>e.dest||e.ap||"Nepomenovaný cieľ");
+  const mapCopy=ends.length?`<p class="lookSub" role="status">Orientačný smer od miesta stretnutia, nie skutočná trasa. ${points.length>30?"Mapa ukazuje prvých 30 cieľov.":""}</p>
+    <p class="lookSub">Ciele na mape: ${[...new Set(ends)].map(esc).join(", ")}.</p>`:"";
+  host.innerHTML=asset.data?(svg?svg+mapCopy:"<p>Pre túto výpravu nie sú známe polohy.</p>"):asset.error?
     '<button type="button" class="logTool" data-trip-retry>Načítať mapu znova</button>':'<p role="status">Načítavam mapu…</p>';
+  if(wasFocused) (host.querySelector("[data-trip-retry]")||host.previousElementSibling)?.focus({preventScroll:true});
   if(asset.pending)asset.pending.then(()=>{if($("logTripMapBody")===host)renderTripMap(trip)});
   host.querySelector("[data-trip-retry]")?.addEventListener("click",()=>{asset.error=false;renderTripMap(trip)},{once:true});
 }
@@ -572,7 +586,13 @@ ACH.push({id:"oldFriend",i:"🔁",n:"Starý známy",h:"Stretni ten istý stroj z
 /* ---------- súkromný náhľad výpravy ---------- */
 function logShareTrip(id,trigger){
   const trip=logState?.complete.find(t=>t.id===id);
-  if(trip)journalSharePreview(trip,trigger);
+  if(!trip)return;
+  const scope=trigger.dataset.tripScope==="filtered";
+  const items=scope?logVisibleTrip(id)?.items:trip.items;
+  if(!items?.length)return;
+  const start=scope?items.at(-1).t:trip.start,end=scope?items[0].t:trip.end;
+  // Only the day(s) and count reach the drawing model; the visible scope is UI copy.
+  journalSharePreview({start,end,items},trigger,scope?"Stretnutia podľa filtra":"Celá výprava");
 }
 function journalWaveLink(key){
   const b=$("waveOpenLog");

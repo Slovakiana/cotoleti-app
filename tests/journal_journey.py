@@ -71,7 +71,7 @@ def journal_journey_regression(browser, stub, errors, base_url="http://localhost
             pg.locator("[data-journal-retry='world']").wait_for(state="visible")
             pg.evaluate("document.documentElement.style.setProperty('--fs','2')")
             high = pg.locator('#logPass button[data-rec^="hi:"]')
-            assert "1,2 km nad tebou" in high.inner_text(), high.inner_text()
+            assert high.inner_text()=="1,2 km", high.inner_text()
             assert high.evaluate("""(high) => {
               const pass=high.closest(".logPass"), records=high.closest(".logRecords");
               if(pass.scrollWidth>pass.clientWidth+1 || records.scrollWidth>records.clientWidth+1) return false;

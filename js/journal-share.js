@@ -14,8 +14,11 @@ const JournalShare=(()=>{
     const t=trip?.start,items=trip?.items;
     if(typeof t!=="number"||!Number.isFinite(t)||Math.abs(t)>8.64e15||!Array.isArray(items)||!items.length)return null;
     const count=items.length;
+    const end=trip?.end;
+    const day=dayFormat.format(t);
+    const last=Number.isFinite(end)&&Math.abs(end)<=8.64e15?dayFormat.format(end):day;
     return Object.freeze({
-      day:dayFormat.format(t),count,
+      day:last===day?day:day+" – "+last,count,
       label:({one:"stretnutie",few:"stretnutia",other:"stretnutí"})[plural.select(count)]??"stretnutí"
     });
   }
@@ -53,6 +56,7 @@ const JournalShare=(()=>{
       <span class="logGrip" aria-hidden="true"></span>
       <h2 id="logShareSheetTitle" tabindex="-1">Náhľad výpravy</h2>
       <p class="logShareNote" id="logShareSheetNote">Na obrázku bude iba dátum a počet stretnutí. Bez polohy, presných časov a údajov o lietadlách.</p>
+      <p class="logShareScope" data-log-share-scope hidden></p>
       <p class="logShareStatus" role="status"></p>
       <img class="logSharePreviewImage" alt="" width="1080" height="900" hidden>
       <div class="logSheetActs">
@@ -63,7 +67,7 @@ const JournalShare=(()=>{
     </div>`;
     document.body.append(el);
     const get=s=>el.querySelector(s);
-    sheet={el,img:get("img"),title:get("h2"),status:get('[role="status"]'),
+    sheet={el,img:get("img"),title:get("h2"),scope:get("[data-log-share-scope]"),status:get('[role="status"]'),
       share:get("[data-log-share-file]"),save:get("[data-log-save-file]"),close:get("[data-log-share-close]")};
     sheet.img.style.cssText="display:block;width:100%;height:auto;max-height:36vh;object-fit:contain";
     // Global img/button styles must not override elements hidden during generation.
@@ -120,11 +124,15 @@ const JournalShare=(()=>{
     }
   }
 
-  async function preview(trip,trigger=document.activeElement){
+  async function preview(trip,trigger=document.activeElement,scope=""){
     const summary=model(trip);if(!summary)return false;
     const view=sheet||createSheet();
     reset(false);
     const job={trigger,url:null,file:null};active=job;
+    if(view.scope){
+      view.scope.hidden=!scope;
+      view.scope.textContent=scope?scope+": "+num.format(summary.count)+" "+summary.label+".":"";
+    }
     view.status.textContent="Pripravujem obrázok…";
     if(!view.el.open)view.el.showModal();
     view.title.focus({preventScroll:true});
@@ -151,4 +159,4 @@ const JournalShare=(()=>{
 
   return Object.freeze({model,preview});
 })();
-function journalSharePreview(trip,trigger){return JournalShare.preview(trip,trigger)}
+function journalSharePreview(trip,trigger,scope){return JournalShare.preview(trip,trigger,scope)}
