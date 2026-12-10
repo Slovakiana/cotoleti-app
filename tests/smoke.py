@@ -10,6 +10,7 @@ from journal_journey import journal_journey_regression
 from journal_v188 import journal_v188
 from radar_journey_v180 import radar_v180_regression
 from hangar_mobile import hangar_mobile_regression
+from hangar_jewel import hangar_jewel
 from screen_polish import screen_polish_regression
 from short_sky_window import short_sky_window_regression
 from wave_feedback import wave_feedback_regression
@@ -700,6 +701,7 @@ def main():
                 radar_v180_regression(b, stub, errs)
                 league_dialog_regression(b, stub, errs)
                 hangar_mobile_regression(b, stub, errs)
+                hangar_jewel(b, stub, errs)
                 short_sky_window_regression(b, stub, errs)
                 wave_feedback_regression(b, stub, errs)
                 radar_canvas_ux_regression(b, stub, errs)
@@ -1555,6 +1557,7 @@ def main():
             radar_v180_regression(b, stub, errs)
             league_dialog_regression(b, stub, errs)
             hangar_mobile_regression(b, stub, errs)
+            hangar_jewel(b, stub, errs)
             short_sky_window_regression(b, stub, errs)
             wave_feedback_regression(b, stub, errs)
             radar_canvas_ux_regression(b, stub, errs)
