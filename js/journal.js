@@ -611,7 +611,20 @@ $("logFeed").addEventListener("toggle",e=>{const d=e.target;if(d.classList?.cont
 $("logSheet").addEventListener("click",e=>{
   const d=$("logSheet");
   if(e.target===d||e.target.closest("[data-sheet-close]")){d.close();return}
-  const card=e.target.closest("[data-log-card]");if(card){d.close();openCard(card.dataset.logCard);return}
+  const card=e.target.closest("[data-log-card]");
+  if(card){
+    const type=card.dataset.logCard,opener=journalOpeners.get(d);
+    if(!COL.types[type]?.n)return;
+    const scroll=d.scrollTop;
+    journalOpeners.delete(d);d.close();
+    openCard(type,undefined,undefined,()=>{
+      if(S.view!=="journal"||document.hidden||activeOverlay()||document.querySelector("dialog[open]"))return;
+      journalDialog("logSheet",opener);
+      d.scrollTop=scroll;
+      if(card.isConnected)card.focus({preventScroll:true});
+    });
+    return;
+  }
   const hx=e.target.closest("[data-log-hex]");if(hx){journalOpeners.delete(d);d.close();journalShow({hex:hx.dataset.logHex});$("logFilterToggle").focus({preventScroll:true})}
 });
 $("logTripSheet").addEventListener("click",e=>{

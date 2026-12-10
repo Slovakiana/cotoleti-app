@@ -722,14 +722,25 @@ function cardArtGate(wrap,entry){
   entry.p.then(()=>wrap.classList.remove("artWait"));
 }
 function shownCard(v){return {...v,coverForm:cardVisibleForm||"-"}}
-function openCard(k,reveal,form){
+let cardOpenGeneration=0,cardReturnAction=null;
+function closeCard(){
+  const modal=$("cardM");
+  if(!modal.classList.contains("on"))return;
+  ++cardOpenGeneration;
+  const back=cardReturnAction;cardReturnAction=null;
+  modal.classList.remove("on","locked");
+  $("cardShare").style.display="";$("cardVideo").hidden=true;
+  if(back)back();
+}
+function openCard(k,reveal,form,onReturn=null){
   const v=COL.types[k];if(!v)return;
+  const generation=++cardOpenGeneration;cardReturnAction=onReturn;
   if(typeof renderAtlasCardResult==="function")renderAtlasCardResult(k);
   const modal=$("cardM"),root=$("cardBig"),video=$("cardVideo"),share=$("cardShare"),r=typeTier(k);
   if(!modal.classList.contains("on"))modal.returnFocus=document.activeElement;
   $("cardCollection").hidden=!reveal;
   $("cardCollection").onclick=()=>{
-    closeModal(modal);
+    cardReturnAction=null;closeCard();
     atlasMode="mine";atlasOpen=true;atlasRare=false;setView("col");
     const tile=$("c-types").querySelector('[data-k="'+CSS.escape(k)+'"]');
     if(tile){tile.scrollIntoView({block:"center"});requestAnimationFrame(()=>tile.focus({preventScroll:true}))}
@@ -739,6 +750,7 @@ function openCard(k,reveal,form){
   modal.classList.remove("locked");
   const art=cardArtPreload(k,cardVisibleForm);
   const face=()=>{
+    if(generation!==cardOpenGeneration||!modal.classList.contains("on"))return;
     const first=firstCatchNote(v),relay=cardRelay(k,v);
     root.innerHTML=`<h2 class="cardHeadline" tabindex="-1">${esc(catGuess(k).name)}</h2>
       <div class="holoWrap ${r} ${v.shiny?"shiny":""} ${reveal&&!RM()?"reveal":""}">${cardSVG(k,shownCard(v),{id:"b"})}</div>
@@ -761,7 +773,7 @@ function openCard(k,reveal,form){
   // 🎮 nová kartička: najprv hádanka siluety (js/game.js), potom odhalenie
   if(typeof reveal==="string"&&reveal.startsWith("Nová kartička")&&typeof cardGuessScene==="function"){
     const ready=()=>art&&!art.done?Promise.race([art.p,new Promise(r=>setTimeout(r,1600))]):Promise.resolve();
-    if(cardGuessScene(root,k,r,()=>ready().then(()=>{if(modal.classList.contains("on")&&root.querySelector(".guessScene"))face()})))return;
+    if(cardGuessScene(root,k,r,()=>ready().then(()=>{if(generation===cardOpenGeneration&&modal.classList.contains("on")&&root.querySelector(".guessScene"))face()})))return;
   }
   root.innerHTML=`<div class="revealScene ${r}"><button type="button" class="cardBack ${r}"><b aria-hidden="true">✈</b><span>Odhaliť kartičku</span></button></div>`;
   const back=root.querySelector(".cardBack");
@@ -826,7 +838,7 @@ $("cardBig").addEventListener("click",async e=>{
   const gf=e.target.closest("[data-gift]");if(gf)giftMake(gf.dataset.gift);
   if(e.target.closest("[data-why]"))whyShow();
 });
-$("cardClose").onclick=()=>$("cardM").classList.remove("on");
+$("cardClose").onclick=closeCard;
 function tiltTo(rx,ry){const c=$("cardBig").querySelector(".holoWrap");if(!c)return;if(typeof RM==="function"&&RM()){rx=0;ry=0}c.style.setProperty("--rx",rx+"deg");c.style.setProperty("--ry",ry+"deg");c.style.setProperty("--mx",(50+ry*3)+"%");c.style.setProperty("--my",(50-rx*3)+"%");c.style.setProperty("--ang",(ry*10+rx*6)+"deg")}
 let tiltBound=false;
 function bindTilt(){
@@ -1122,8 +1134,10 @@ HOOKS.caught.push(a=>{
 
 /* 📖 Encyklopédia: aj neulovené lietadlo má svoju stránku – vieš, čo hľadať */
 function openLocked(k){
-  $("cardCollection").hidden=true;
   const c=CAT[k];if(!c){toast("🔒 "+k,"Toto lietadlo ešte v zbierke nemáš. Pozeraj hore!");return}
+  ++cardOpenGeneration;cardReturnAction=null;
+  if(!$("cardM").classList.contains("on"))$("cardM").returnFocus=document.activeElement;
+  $("cardCollection").hidden=true;
   const r=cardRar(k),nf2=n=>n==null?"–":Number(n).toLocaleString("sk-SK");
   const glider=c.fam==="glider"||c.fam==="motorGlider";
   const hint=glider||k==="Z43"?"Hľadaj ho pri aerokluboch počas lietania. Na radare sa objaví, keď živé dáta zachytia jeho polohu.":r==="l"?"Legendárne – nad Slovenskom ho uvidíš len párkrát do roka. Keď poletí pri tebe, appka ti dá vedieť (ak máš zapnuté upozornenia).":r==="e"?"Epické – vojenské a špeciálne lietadlá, nad Slovenskom len občas. Sleduj oblohu pri cvičeniach a leteckých dňoch.":r==="r"?"Vzácne – občas preletí, najčastejšie na diaľkových linkách vysoko nad nami.":r==="u"?"Menej bežné – oplatí sa pozerať hore ráno a podvečer.":"Bežné – nad Slovenskom lieta denne. Stačí pozrieť hore a zamávať.";
@@ -1147,7 +1161,6 @@ function openLocked(k){
   </div>`;
   $("cardShare").style.display="none";$("cardM").classList.add("on","locked");
 }
-{const cl=$("cardClose").onclick;$("cardClose").onclick=()=>{$("cardShare").style.display="";$("cardM").classList.remove("locked");cl()}}
 const _ol=openLocked;openLocked=k=>{_ol(k);if($("cardVideo"))$("cardVideo").hidden=true};
 
 function openSharedCard(){

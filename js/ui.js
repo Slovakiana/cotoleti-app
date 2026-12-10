@@ -1503,6 +1503,7 @@ function activeOverlay(){
 }
 function closeModal(m){
   if(!m||m.id==="onb")return;
+  if(m.id==="cardM"){closeCard();return}
   if(m.id==="ar"){closeAR();return}
   if(m.id==="shareM"){$("shareClose").click();return}
   if(m.id==="postM"){$("postClose").click();return}

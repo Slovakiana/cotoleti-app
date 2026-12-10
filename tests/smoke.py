@@ -1015,6 +1015,14 @@ def main():
                     document.activeElement?.id!=="logSheetTitle"||
                     !document.querySelector('[data-log="4ca124:0"]'))
                     throw Error("Odkaz po mávnutí neotvoril uložené stretnutie");
+                const cardLink=$("logSheet").querySelector("[data-log-card]");
+                cardLink.click();
+                if($("logSheet").open||!$("cardM").classList.contains("on"))
+                    throw Error("Detail stretnutia a kartička sa prekrývajú");
+                $("cardClose").click();
+                if(!$("logSheet").open||$("cardM").classList.contains("on")||
+                    document.activeElement!==cardLink)
+                    throw Error("Zatvorenie kartičky nevrátilo pôvodné stretnutie");
                 $("logSheet").close();
                 setView("now");
                 S.top = second;
@@ -1041,7 +1049,10 @@ def main():
             pg.evaluate("""() => {
                 if(S.view!=="col" || COL.types.A320 || location.hash || !$("cardBig").querySelector('[data-hunt-pick="A320"]'))
                     throw Error("Zdieľaný odkaz neotvoril správnu neulovenú kartičku");
-                $("cardClose").click();
+                closeModal($("cardM"));
+                if($("cardM").classList.contains("on")||$("cardM").classList.contains("locked")||
+                    $("cardShare").style.display==="none")
+                    throw Error("Zatvorenie Atlasu nezjednotilo stav kartičky");
             }""")
             print("✓ druhý stroj, opakované mávnutie, hviezdy a otvorenie zdieľanej kartičky")
             pg.evaluate("""async () => {
