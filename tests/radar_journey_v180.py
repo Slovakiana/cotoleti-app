@@ -136,7 +136,8 @@ def _select_city_without_gps(page):
     page.locator('#cities [data-c="Bratislava"]').tap()
     page.wait_for_function("() => S.manual && S.loaded && !$('onb').offsetHeight")
     assert page.evaluate("window.qaGpsCalls") == 0
-    assert "mesta" in page.locator("#radarState").inner_text().lower()
+    assert page.locator("#radarState").inner_text() == "Naživo"
+    assert page.locator("#radarPlaceMode").inner_text() == "Mesto"
     assert "GPS" in page.locator("#firstWaveHint").inner_text()
 
 
@@ -268,7 +269,7 @@ def radar_v180_regression(browser, stub, errors):
                             assert net["waves"] == posted, "Offline mávnutie má čakať bez sieťového pokusu"
                             net["offline"] = False
                     else:
-                        assert "mesta" in badge and "dá sa mu zamávať" not in aria, (aria, badge)
+                        assert badge == "naživo" and page.locator("#radarPlaceMode").inner_text() == "Mesto" and "dá sa mu zamávať" not in aria, (aria, badge)
             print(f"✓ Radar v180: celé ovládače, blízka výnimka a výber klávesnicou ({width}px, veľké písmo={big})")
         finally:
             context.close()
