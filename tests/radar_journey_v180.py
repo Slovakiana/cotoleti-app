@@ -103,17 +103,29 @@ def _fit_actions(page):
           const x=e.getBoundingClientRect(),c=getComputedStyle(e);
           return c.overflowX==="visible"?[0,innerWidth]:[x.left,x.right];
         });
-        return [id,{x:r.left,right:r.right,w:r.width,h:r.height,vp:innerWidth,clip,hidden:el.hidden}];
+        const c=getComputedStyle(el);
+        const radii=[c.borderTopLeftRadius,c.borderTopRightRadius,
+                     c.borderBottomRightRadius,c.borderBottomLeftRadius];
+        return [id,{x:r.left,right:r.right,top:r.top,bottom:r.bottom,
+                    w:r.width,h:r.height,vp:innerWidth,clip,hidden:el.hidden,radii}];
       }))""")
     for name in ("b-wave", "b-ar"):
         assert not boxes[name]["hidden"] and boxes[name]["h"] > 0, boxes
     for name, result in boxes.items():
         if result["hidden"] or not result["h"]:
             continue
+        assert len(set(result["radii"])) == 1 and result["radii"][0] != "0px", (name, boxes)
         assert result["w"] >= 43.5 and result["h"] >= 43.5, (name, boxes)
         assert result["x"] >= -0.5 and result["right"] <= result["vp"]+0.5, (name, boxes)
         for left, right in result["clip"]:
             assert result["x"] >= left-0.5 and result["right"] <= right+0.5, (name, boxes)
+
+    wave, camera, reactions = (boxes[k] for k in ("b-wave", "b-ar", "b-reactions"))
+    assert wave["bottom"] + 6 <= camera["top"], boxes
+    if not reactions["hidden"] and reactions["h"]:
+        assert camera["right"] + 6 <= reactions["x"], boxes
+        assert abs(camera["top"] - reactions["top"]) <= 0.5, boxes
+        assert wave["radii"] == camera["radii"] == reactions["radii"], boxes
 
 
 def _select_city_without_gps(page):
