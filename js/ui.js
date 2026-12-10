@@ -1062,14 +1062,16 @@ function showPos(){if(S.pos){$("posTxt").textContent=(S.manual?"ručne · ":"GPS
 function setView(v){
   if(v==="ar"){openAR();return}
   const prev=S.view;S.scroll=S.scroll||{};if(prev&&prev!==v)S.scroll[prev]=scrollY;
+  if(prev==="journal"&&v!=="journal")logRememberPosition();
   S.view=v;
   document.querySelectorAll("nav button").forEach(b=>{b.classList.toggle("on",b.dataset.v===v);b.setAttribute("aria-current",b.dataset.v===v?"page":"false")});
   ["now","journal","col"].forEach(k=>$("v-"+k).classList.toggle("on",k===v));
   if(v==="col")renderCol();
-  if(v==="journal")renderJournal();
+  if(v==="journal")renderJournal({preserve:prev==="journal"});
   HOOKS.view.forEach(f=>{try{f(v)}catch(e){softFail("hook",e)}});
   // každá záložka si pamätá, kde si skončil; opakované ťuknutie = hore
   window.scrollTo({top:prev===v?0:(S.scroll[v]||0)});
+  if(v==="journal"&&prev!==v)logRestorePosition();
   if(v==="now")requestAnimationFrame(skySize);
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{haptic(8);if(document.startViewTransition&&S.view!==b.dataset.v&&!(typeof RM==="function"&&RM()))document.startViewTransition(()=>setView(b.dataset.v));else setView(b.dataset.v)});
