@@ -286,6 +286,17 @@ def collection_regressions(browser, errors):
         page.locator('#albumModes summary').click()
         page.locator('[data-htab="spec"]').click()
         page.locator('[data-m="sets"]').click()
+        page.evaluate("""() => {
+          const save={sets:COL.sets,month:COL.month,pts:COL.pts},old=WB;
+          try{
+            const testSets=SETS.slice(0,2);COL.sets=Object.fromEntries(SETS.filter(s=>!testSets.includes(s)).map(s=>[s.id,1]));
+            COL.month=monthKey();const original=setProg;setProg=s=>testSets.includes(s)?[true]:original(s);
+            try{waveBatchStart("fixture");setsCheck();
+              if(WB.items.filter(x=>x[0].startsWith("📚")).length!==2)throw Error("Chýba odmena za jednu zo sád");
+              const points=COL.pts;setsCheck();if(COL.pts!==points)throw Error("Dvojitá odmena za sadu");
+            }finally{setProg=original}
+          }finally{WB=old;Object.assign(COL,save);LS.set("ctl_col",COL)}
+        }""")
         summary = page.locator(".setRow[data-set-id] > summary").first
         summary.focus()
         page.keyboard.press("Enter")
@@ -500,6 +511,7 @@ def collection_regressions(browser, errors):
         assert page.locator("#editionDetail").is_visible()
         assert "42" in page.locator("#editionDetailFace").inner_text()
         assert "Airbus A320" in page.locator("#editionDetailProof").inner_text()
+        assert "29. 11. 2026" in page.locator("#editionDetailDate").inner_text()
         assert page.locator("#editionDetailFace img").get_attribute("src").split("?")[0].endswith("ed-advent2026.webp")
         page.keyboard.press("Escape")
         assert page.locator("#editionDetail").is_hidden()

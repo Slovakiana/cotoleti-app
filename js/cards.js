@@ -1050,10 +1050,14 @@ function setRows(mode){
       <div class="setSlots">${hid?"":pr.map((ok,i)=>s.t?`<button data-lk="${esc(s.t[i])}" class="${ok?"got":""}">${ok?"✅":"🔒"} ${esc(lab(ok,i))}</button>`:`<span class="${ok?"got":""}">${ok?"✅":"🔒"} ${esc(lab(ok,i))}</span>`).join("")}</div></details>`}).join("")}</div>`;
 }
 function setsCheck(a){
-  COL.sets=COL.sets||{};let msg=null;
-  for(const s of SETS){if(COL.sets[s.id])continue;if(setProg(s).every(Boolean)){const b=setReward(s);COL.sets[s.id]=Date.now();COL.pts+=b;msg=["📚 Kompletná sada: "+s.n,"+"+b+" bodov"+(s.alb==="hid"?" · odhalil si skrytú sadu!":"")]}}
-  const mk=monthKey();if(COL.month!==mk&&monthNew()>=MONTH_GOAL){COL.month=mk;COL.pts+=MONTH_BONUS;msg=msg||["🗓️ Mesačná výzva splnená!","+"+MONTH_BONUS+" bodov za "+MONTH_GOAL+" nové objavy"]}
-  if(msg){LS.set("ctl_col",COL);setTimeout(()=>{toast(msg[0],msg[1],"#ffcf4f");confetti(90)},typeof WB!=="undefined"&&WB?0:3600)}
+  COL.sets=COL.sets||{};const rewards=[];
+  for(const s of SETS){if(COL.sets[s.id])continue;if(setProg(s).every(Boolean)){const b=setReward(s);COL.sets[s.id]=Date.now();COL.pts+=b;rewards.push(["📚 Kompletná sada: "+s.n,"+"+b+" bodov"+(s.alb==="hid"?" · odhalil si skrytú sadu!":"")])}}
+  const mk=monthKey();if(COL.month!==mk&&monthNew()>=MONTH_GOAL){COL.month=mk;COL.pts+=MONTH_BONUS;rewards.push(["🗓️ Mesačná výzva splnená!","+"+MONTH_BONUS+" bodov za "+MONTH_GOAL+" nové objavy"])}
+  if(rewards.length){
+    LS.set("ctl_col",COL);
+    if(typeof WB!=="undefined"&&WB){for(const reward of rewards)WB.items.push(reward)}
+    else setTimeout(()=>{const [first,...rest]=rewards;toast(first[0],[first[1],...rest.map(r=>r.join(" · "))].join(" · "),"#ffcf4f");confetti(90)},3600);
+  }
 }
 /* 📅 edície „Bol som pri tom“ – číslované serverom, zmeškané sa nedajú doplniť */
 const EDS=[["advent2026","🕯️","Prvá adventná nedeľa 2026","29. 11. 2026","2026-11-28T23:00:00Z","2026-11-29T23:00:00Z"],["mikulas2026","🎅","Mikulášske lietadlo 2026","6. 12. 2026","2026-12-05T23:00:00Z","2026-12-06T23:00:00Z"],["lucia2026","🕯️","Lucia 2026","13. 12. 2026","2026-12-12T23:00:00Z","2026-12-13T23:00:00Z"],["zslnovrat2026","🌌","Zimný slnovrat 2026","21. 12. 2026 – najdlhšia noc","2026-12-20T23:00:00Z","2026-12-21T23:00:00Z"],["vianoce2026","🎄","Štedrý deň 2026","24. 12. 2026","2026-12-23T23:00:00Z","2026-12-24T23:00:00Z"],["santa2026","🛷","Santa 2026","24. 12. 2026 15:00–22:00 · zamávaj Santovým saniam","2026-12-24T14:00:00Z","2026-12-24T21:00:00Z"],["silvester2026","🎆","Posledné lietadlo 2026","31. 12. 2026 večer","2026-12-31T19:00:00Z","2026-12-31T23:00:00Z"],["novyrok2027","🥂","Prvé lietadlo 2027","1. 1. 2027","2026-12-31T23:00:00Z","2027-01-01T23:00:00Z"],["valentin2027","❤️","Valentínske lietadlo 2027","14. 2. 2027","2027-02-13T23:00:00Z","2027-02-14T23:00:00Z"],["rovnodennost2027","🌗","Jarná rovnodennosť 2027","20. 3. 2027","2027-03-19T23:00:00Z","2027-03-20T23:00:00Z"],["stefanik2027","⭐","Deň Štefánika 2027","4. 5. 2027","2027-05-03T22:00:00Z","2027-05-04T22:00:00Z"],["detom2027","🧒","Deň detí 2027","1. 6. 2027","2027-05-31T22:00:00Z","2027-06-01T22:00:00Z"],["slnovrat2027","☀️","Letný slnovrat 2027","21. 6. 2027","2027-06-20T22:00:00Z","2027-06-21T22:00:00Z"],["zatmenie2027","🌘","Zatmenie Slnka 2027","2. 8. 2027, 10:10–12:30 (do Slnka nepozeraj!)","2027-08-02T08:10:00Z","2027-08-02T10:30:00Z"],["perzeidy2027","🌠","Noc Perzeíd 2027","12./13. 8. 2027","2027-08-12T20:00:00Z","2027-08-13T02:00:00Z"],["snp2027","🇸🇰","Výročie SNP 2027","29. 8. 2027","2027-08-28T22:00:00Z","2027-08-29T22:00:00Z"],["halloween2027","🎃","Strašidelné lietadlo 2027","31. 10. 2027 po zotmení","2027-10-31T16:00:00Z","2027-10-31T23:00:00Z"]];
@@ -1107,12 +1111,14 @@ function openEdition(id){
   $("editionDetailProof").textContent=owned?(aircraft?"Získaná pri stretnutí · "+aircraft:"Získaná edícia"):
     Date.now()>=Date.parse(edition[5])?"Táto edícia sa už skončila.":
     id==="santa2026"?"Získava sa pri stretnutí so Santovými saňami.":"Získava sa overeným mávnutím počas edície.";
+  $("editionDetailDate").textContent=edition[3];
   if(!dialog.open)dialog.showModal();
 }
 function edHTML(){
   const owned=COL.ed||{};
   const shinyCount=Object.values(COL.types).filter(card=>card.shiny).length;
-  return `<div class="sets">${edCountdown()}</div>
+  const collected=EDS.filter(e=>owned[e[0]]).length;
+  return `<div class="sets">${edCountdown()}<p class="lookSub" style="grid-column:1/-1">Získané edície: ${collected}/${EDS.length} · Každá má vlastné obdobie získania.</p></div>
     <div class="editionGrid">${EDS.map(edition=>{
       const [id]=edition,record=owned[id];
       return `<button class="editionTile" type="button" data-open-edition="${id}">${editionCard(edition,record)}</button>`;

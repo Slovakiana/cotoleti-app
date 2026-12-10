@@ -168,14 +168,15 @@ function dailyEnsure(){
   return DAILY;
 }
 function dailyComplete(id){
-  const D=dailyEnsure();if(D.done[id])return;
+  const D=dailyEnsure(),x=DAILY_POOL.find(q=>q.id===id);if(!x||!D.ids.includes(id)||D.done[id])return;
   D.done[id]=Date.now();COL.pts+=10;
-  const x=DAILY_POOL.find(q=>q.id===id);
-  if(x&&x.ach)setTimeout(()=>grantAch(x.ach),1500);
-  toast("🎯 Výzva splnená! +10 bodov",x.n,"#6dffc7");confetti(40);ping("u");
+  if(x.ach){if(typeof WB!=="undefined"&&WB)grantAch(x.ach);else setTimeout(()=>grantAch(x.ach),1500)}
+  if(typeof WB!=="undefined"&&WB)WB.items.push(["🎯 "+x.n+" – splnené","+10 bodov"]);
+  else{toast("🎯 Výzva splnená! +10 bodov",x.n,"#6dffc7");confetti(40);ping("u")}
   if(D.ids.every(i=>D.done[i])){
     D.lastFull=D.date;const bonus=15+Math.min(D.streak||0,7);COL.pts+=bonus;
-    setTimeout(()=>{toast("🎉 Všetky 3 výzvy! +"+bonus+" bodov","Bonus za celý deň + séria","#ff4fd8");confetti(90)},typeof WB!=="undefined"&&WB?0:5600);
+    if(typeof WB!=="undefined"&&WB)WB.items.push(["🎉 Všetky 3 výzvy! +"+bonus+" bodov","Bonus za celý deň + séria"]);
+    else setTimeout(()=>{toast("🎉 Všetky 3 výzvy! +"+bonus+" bodov","Bonus za celý deň + séria","#ff4fd8");confetti(90)},5600);
   }
   LS.set("ctl_daily",D);LS.set("ctl_col",COL);renderDaily();if(S.view==="col")renderCol();
 }
@@ -266,10 +267,11 @@ function stampReward(D,W,got){
     for(const milestone of [5,7])if(D.wkRew[legacy][milestone])r[milestone]=1;
     delete D.wkRew[legacy];ch=true;
   }
-  if(got>=5&&!r[5]){r[5]=1;ch=true;if((D.freeze|0)<3)D.freeze=(D.freeze|0)+1;setTimeout(()=>toast("🗓️ 5 dní tento týždeň!","❄️ Zmrazenie série +1"),1200)}
+  if(got>=5&&!r[5]){r[5]=1;ch=true;if((D.freeze|0)<3)D.freeze=(D.freeze|0)+1;(typeof WB!=="undefined"&&WB?toast("🗓️ 5 dní tento týždeň!","❄️ Zmrazenie série +1"):setTimeout(()=>toast("🗓️ 5 dní tento týždeň!","❄️ Zmrazenie série +1"),1200))}
   if(got>=7&&!r[7]){r[7]=1;ch=true;COL.mi=(COL.mi|0)+100;const miss=CATALOG.map(c=>c[0]).filter(k=>typeTier(k)==="u"&&!(COL.types[k]&&COL.types[k].n));const g=miss[hash(k)%Math.max(1,miss.length)];
     if(g){COL.types[g]=COL.types[g]||{n:0,r:"u",name:catGuess(g).name,first:Date.now()};COL.types[g].gift={from:"Týždeň 7/7",t:Date.now()}}LS.set("ctl_col",COL);
-    setTimeout(()=>toast("🏆 Celý týždeň pod oblohou!","+100 míľ"+(g?" a kartička "+catGuess(g).name+" 🤝":"")),1500)}
+    const message="+100 míľ"+(g?" a kartička "+catGuess(g).name+" 🤝":"");
+    if(typeof WB!=="undefined"&&WB)toast("🏆 Celý týždeň pod oblohou!",message);else setTimeout(()=>toast("🏆 Celý týždeň pod oblohou!",message),1500)}
   for(const x of Object.keys(D.wkRew))if(x<W[0]&&Object.keys(D.wkRew).length>4)delete D.wkRew[x];
   if(ch)LS.set("ctl_daily",D)}
 // výzvy na zajtra (rovnaký výber ako dailyEnsure)
@@ -521,9 +523,9 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
 
 // jedna výmena výzvy denne (keď je výzva v tvojom okolí nesplniteľná)
 $("d-list").addEventListener("click",e=>{
-  const b=e.target.closest("[data-sw]");if(!b)return;const D=dailyEnsure();if(D.swapped)return;{const q=DAILY_POOL.find(q=>q.id===b.dataset.sw);if(q&&q.sp)return}
+  const b=e.target.closest("[data-sw]");if(!b)return;const D=dailyEnsure(),id=b.dataset.sw;if(D.swapped||!D.ids.includes(id)||D.done[id])return;{const q=DAILY_POOL.find(q=>q.id===id);if(!q||q.sp)return}
   const pool=DAILY_POOL.filter(q=>!q.sp&&!D.ids.includes(q.id));if(!pool.length)return;
-  const nw=pool[Math.floor(Math.random()*pool.length)];D.ids=D.ids.map(i=>i===b.dataset.sw?nw.id:i);D.swapped=1;LS.set("ctl_daily",D);renderDaily();haptic(8);toast("🔄 Nová výzva",nw.n);
+  const nw=pool[Math.floor(Math.random()*pool.length)];D.ids=D.ids.map(i=>i===id?nw.id:i);delete D.prog[id];delete D.prog[nw.id];D.swapped=1;LS.set("ctl_daily",D);renderDaily();haptic(8);$("dailyStatus").textContent="Nová výzva: "+nw.n;$("dailyStatus").focus({preventScroll:true});
 });
 
 /* ============ 🎨 špeciálne nátery a 🥇 prvé lety (zoznam zadáva majiteľ v /admin) ============ */

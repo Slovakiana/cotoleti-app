@@ -613,11 +613,14 @@ function renderCol(){
     // najprv 3 najbližšie (podľa postupu), potom získané; ostatné zamknuté až na požiadanie
     const ratio=x=>{try{const p=x.pr&&x.pr();return p&&p[1]?Math.min(1,p[0]/p[1]):0}catch(e){return 0}};
     const near=rest.filter(x=>ratio(x)>0).sort((a,b)=>ratio(b)-ratio(a)).slice(0,3),locked=rest.filter(x=>!near.includes(x));
-    const tile=x=>`<button type="button" class="${COL.ach[x.id]?"got":""}" data-ach="${x.id}"><i>${x.i}</i>${esc(x.n)}${COL.ach[x.id]?"":(x.h?`<small>${esc(x.h)}</small>`:"")+prog(x)}</button>`;
+    const tile=x=>`<button type="button" class="${COL.ach[x.id]?"got":""}" data-ach="${x.id}" aria-pressed="${S.achSelected===x.id}"><i>${x.i}</i>${esc(x.n)}${COL.ach[x.id]?"":(x.h?`<small>${esc(x.h)}</small>`:"")+prog(x)}</button>`;
     const head=t=>`<h3 class="achHead">${t}</h3>`;
-    $("c-ach").innerHTML=(near.length?head("Najbližšie k získaniu")+near.map(tile).join(""):"")+(got.length?head("Získané ("+got.length+")")+got.map(tile).join(""):"")
+    const achRoot=$("c-ach"),achFocus=achRoot.contains(document.activeElement)?document.activeElement.dataset.ach:null;
+    achRoot.innerHTML=(near.length?head("Najbližšie k získaniu")+near.map(tile).join(""):"")+(got.length?head("Získané ("+got.length+")")+got.map(tile).join(""):"")
       +(locked.length?(S.achAll?head("Zamknuté ("+locked.length+")")+locked.map(tile).join(""):`<button type="button" class="btn sec achAll" data-ach-all="1">Zobraziť všetky zamknuté (${locked.length}) ›</button>`):"");
-    $("c-achN").textContent=got.length+"/"+L.length}
+    $("c-achN").textContent=got.length+"/"+L.length;
+    if(achFocus)achRoot.querySelector(`[data-ach="${CSS.escape(achFocus)}"]`)?.focus({preventScroll:true});
+    renderAchDetail()}
   const order={l:0,r:1,u:2,c:3};
   if(typeof renderCards==="function"){renderCards();renderShow()}
   if(typeof renderSpotterIdentity==="function")renderSpotterIdentity();
@@ -1839,5 +1842,16 @@ if($("b-src"))$("b-src").onclick=()=>{haptic(8);fetchPlanes(true).then(srcRender
 HOOKS.view.push(v=>{if(v==="col")srcRender()});setInterval(()=>{if(S.view==="col"&&$("settings")&&$("settings").open)srcRender()},5000);
 
 // ťuk na odznak: ako ho získať / kedy si ho získal
-$("c-ach")&&$("c-ach").addEventListener("click",e=>{if(e.target.closest("[data-ach-all]")){S.achAll=true;haptic(6);renderCol();return}const d=e.target.closest("[data-ach]");if(!d)return;const x=ACH.find(q=>q.id===d.dataset.ach);if(!x)return;haptic(6);
-  toast(x.i+" "+x.n,COL.ach[x.id]?"Získaný "+new Date(COL.ach[x.id]).toLocaleDateString("sk-SK"):(x.h||"Zatiaľ zamknutý"))});
+function renderAchDetail(){
+  const el=$("achDetail"),x=ACH.find(q=>q.id===S.achSelected&&!(KID()&&q.soc));
+  if(!x){el.hidden=true;el.textContent="";return}
+  let progress="";try{const p=x.pr&&x.pr();if(p&&p[1]&&!COL.ach[x.id])progress=" · Pokrok "+Math.min(p[0],p[1])+"/"+p[1]}catch(e){}
+  el.hidden=false;el.textContent=x.i+" "+x.n+" · "+(COL.ach[x.id]?"Získaný "+new Date(COL.ach[x.id]).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"}):x.h||"Zatiaľ zamknutý")+progress;
+}
+$("c-ach")&&$("c-ach").addEventListener("click",e=>{
+  if(e.target.closest("[data-ach-all]")){S.achAll=true;haptic(6);renderCol();$("c-ach").querySelector("[data-ach]:not(.got)")?.focus({preventScroll:true});return}
+  const d=e.target.closest("[data-ach]");if(!d)return;
+  S.achSelected=S.achSelected===d.dataset.ach?null:d.dataset.ach;haptic(6);
+  for(const b of $("c-ach").querySelectorAll("[data-ach]"))b.setAttribute("aria-pressed",String(b.dataset.ach===S.achSelected));
+  renderAchDetail();
+});
