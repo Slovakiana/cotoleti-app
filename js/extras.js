@@ -1,16 +1,16 @@
 "use strict";
 /* ============ 👂 Pravdepodobný zdroj zvuku podľa radaru ============ */
 function shazam(){
-  $("shz").classList.add("on");
+  const modal=$("shz");modal.returnFocus=$("b-shazam");modal.classList.add("on");
   const result=$("shzRes");
   if(!S.pos||!S.loaded||S.failN||skyStale()){
     result.textContent="Na odhad treba polohu a čerstvé radarové údaje.";
     return;
   }
-  const candidates=enrich(Date.now()).filter(a=>a.alt!=null&&!a.ground&&!a.santa).map(a=>{
-    const distance=Math.hypot(a.dist,a.alt);
+  const candidates=enrich(Date.now()).filter(a=>a.alt!=null&&!a.ground&&!a.santa&&!a.priv&&!a.mil&&!a.emg).map(a=>{
+    const distance=Math.hypot(a.dist,a.alt-(S.pos.alt||0));
     return {a,distance,score:(a.alt<3000?2.5:1)/(distance*distance)};
-  }).filter(x=>x.distance<25000).sort((a,b)=>b.score-a.score);
+  }).filter(x=>x.distance>0&&x.distance<25000).sort((a,b)=>b.score-a.score);
   if(!candidates.length){
     result.textContent="Radar nevidí v dosahu vhodné lietadlo.";
     return;
@@ -22,11 +22,11 @@ function shazam(){
     <div class="big" style="font-size:30px">${esc(titleOf(a))}</div>
     <div class="sub">${esc(typeName(a,m))}${airlineOf(a)?" · "+esc(airlineOf(a)):""}</div>
     <div class="grid2" style="margin-top:10px"><div><b>${nf(distance/1000,1)} km</b><span>od teba</span></div><div><b>${nf(delay)} s</b><span>odhad času šírenia zvuku</span></div></div>
-    <div class="qbox">Zvuk, ktorý k tebe dorazí teraz, vyšiel z lietadla asi pred ${nf(delay)} sekundami.${travelled!=null?" Za ten čas lietadlo preletelo približne "+nf(travelled/1000,1)+" km.":""}</div>`;
+    <div class="qbox">Ak počuješ toto lietadlo, zvuk sa k tebe šíril asi ${nf(delay)} sekúnd.${travelled!=null?" Za ten čas lietadlo preletelo približne "+nf(travelled/1000,1)+" km.":""}</div>`;
   ping("u");
 }
 $("b-shazam").onclick=shazam;
-$("shzClose").onclick=()=>$("shz").classList.remove("on");
+$("shzClose").onclick=()=>closeModal($("shz"));
 
 /* ============ 🗺️ Mapa trasy ============ */
 let LMAP=null,LLAYER=null,leafletLoading=null,mapLoading=null,mapRequest=0;
@@ -106,28 +106,27 @@ async function openMap(){
   const a=S.top,pos=S.pos;
   if(!a||!pos){toast("Nič na mape","Počkaj, kým niečo preletí");return}
   const attempt=++mapRequest;
+  const modal=$("mapM");if(!modal.classList.contains("on"))modal.returnFocus=$("b-map");
   if(!await mapSetup(attempt,"Mapa letu",openMap))return;
   LLAYER.clearLayers();
-  const stale=skyStale(),cur=enrich(Date.now()).find(x=>x.hex===a.hex)||a,m=S.meta.get(a.hex)||{},rt=stale?null:catchRoute(a),pts=[[pos.lat,pos.lon],[cur.lat,cur.lon]];
-  L.circleMarker([pos.lat,pos.lon],{radius:7,color:"#6dffc7",fillColor:"#6dffc7",fillOpacity:.9}).bindTooltip("Ty",{permanent:true,direction:"bottom"}).addTo(LLAYER);
-  let info=titleOf(a)+" · "+typeName(a,m);
+  const stale=skyStale()||!navigator.onLine,cur=(stale?null:enrich(Date.now()).find(x=>x.hex===a.hex))||a,m=S.meta.get(a.hex)||{},rt=stale||a.priv?null:catchRoute(a),pts=[[pos.lat,pos.lon],[cur.lat,cur.lon]];
+  L.circleMarker([pos.lat,pos.lon],{radius:7,color:"#6dffc7",fillColor:"#6dffc7",fillOpacity:.9}).bindTooltip(S.manual?"Vybrané miesto":"Tvoja poloha",{permanent:true,direction:"bottom"}).addTo(LLAYER);
+  let info=titleOf(a)+" · "+typeName(a,m)+(stale?" · Posledná známa poloha":" · Živá poloha");
   if(rt&&[rt.origin?.latitude,rt.origin?.longitude,rt.destination?.latitude,rt.destination?.longitude].every(x=>x!=null&&Number.isFinite(Number(x)))){
     const o=[rt.origin.latitude,rt.origin.longitude],d=[rt.destination.latitude,rt.destination.longitude];
-    L.polyline(gcPath(o,[cur.lat,cur.lon]),{color:"#4fc3ff",weight:3}).addTo(LLAYER);
+    L.polyline(gcPath(o,[cur.lat,cur.lon]),{color:"#4fc3ff",weight:3,dashArray:"6 8"}).addTo(LLAYER);
     L.polyline(gcPath([cur.lat,cur.lon],d),{color:"#ff4fd8",weight:3,dashArray:"6 8"}).addTo(LLAYER);
     [[o,rt.origin],[d,rt.destination]].forEach(([p,ap])=>L.circleMarker(p,{radius:5,color:"#fff",fillOpacity:1}).bindTooltip(esc((ap.iata_code||"")+" "+citySk(ap.municipality||ap.name||"")),{permanent:true,direction:"top"}).addTo(LLAYER));
     pts.push(o,d);
-    const d1=distBear(o[0],o[1],cur.lat,cur.lon).d,d2=distBear(cur.lat,cur.lon,d[0],d[1]).d;
-    info+=` · ${citySk(rt.origin.municipality||rt.origin.name)||rt.origin.iata_code} → ${citySk(rt.destination.municipality||rt.destination.name)||rt.destination.iata_code} · prejdených ${nf(d1/(d1+d2)*100)} % · zostáva ${nf(d2/1000)} km`;
-    if(cur.spd)info+=` (asi ${Math.floor(d2/(cur.spd/3.6)/3600)} h ${Math.round(d2/(cur.spd/3.6)%3600/60)} min)`;
-  }else info+=stale?" · Posledná známa poloha":" · trasa nedostupná";
+    info+=` · Pravdepodobná trasa: ${citySk(rt.origin.municipality||rt.origin.name)||rt.origin.iata_code} → ${citySk(rt.destination.municipality||rt.destination.name)||rt.destination.iata_code}. Prerušované čiary označujú odhad, nie záznam preletu.`;
+  }else if(!stale)info+=" · Trasa nie je dostupná";
   const ic=L.divIcon({className:"",html:`<div style="font-size:26px;transform:rotate(${(cur.trk??0)-45}deg);filter:drop-shadow(0 0 6px #6dffc7)">✈️</div>`,iconSize:[30,30],iconAnchor:[15,15]});
   L.marker([cur.lat,cur.lon],{icon:ic}).addTo(LLAYER);
   $("mapInfo").textContent=info;
   fitGameMap(attempt,pts,{padding:[36,36],maxZoom:9});
 }
 $("b-map").onclick=openMap;
-$("mapClose").onclick=()=>$("mapM").classList.remove("on");
+$("mapClose").onclick=()=>closeModal($("mapM"));
 
 /* ============ 🎯 Denné výzvy ============ */
 const DAILY_POOL=[
@@ -420,31 +419,15 @@ HOOKS.view.push(v=>{if(v==="col"){renderDaily();renderDuel()}});
 /* ============ 📲 Inštalácia na plochu + offline ============ */
 let installEvt=null;
 const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-const visits=(LS.get("ctl_visits",0)|0)+1;LS.set("ctl_visits",visits);
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;if(!standalone()&&!LS.get("ctl_noinst",false)&&visits>=2){$("installBar").hidden=false;$("installTxt").textContent="📲 Pridať na plochu"}});
-// 🛟 iPhone v Safari: web, ktorý 7 dní neotvoríš, môže Safari zmazať aj so zbierkou – appka z plochy je v bezpečí
-function safariKeepHint(){
-  if(!isIOS()||standalone()||inApp)return;
-  const n=Object.values(COL.types||{}).filter(v=>v&&v.n>0).length;if(n<1)return;
-  const last=LS.get("ctl_keepHint",0)|0;if(Date.now()-last<3*86400e3)return;
-  LS.set("ctl_keepHint",Date.now());
-  setTimeout(()=>toast("🛟 Ochráň svoju zbierku ("+n+" "+pl(n,"kartička","kartičky","kartičiek")+")","iPhone môže stránku, ktorú 7 dní neotvoríš, zmazať aj so zbierkou. Pridaj si appku na plochu (Zdieľať ⬆️ → Pridať na plochu) – tam je v bezpečí.",null,9000),2500);
-  if(LS.get("ctl_noinst",false)&&Date.now()-(LS.get("ctl_noinstT",0)|0)>14*86400e3)LS.set("ctl_noinst",false);
-}
-// 💾 hráč v prehliadači (mimo iPhonu) s 10+ kartičkami: raz za 5 dní pripomeň zálohu, kým si ju 14 dní nestiahne
-function backupHint(){
-  if(isIOS()||standalone()||inApp||(typeof KID==="function"&&KID()))return;
-  if(typeof accountRollout!=="undefined"&&accountRollout!=="off")return; // e-mailová záloha (v167) má prednosť pred súborom
-  const n=Object.values(COL.types||{}).filter(v=>v&&v.n>0).length;if(n<10)return;
-  if(Date.now()-(LS.get("ctl_backupT",0)|0)<14*86400e3||Date.now()-(LS.get("ctl_backupHint",0)|0)<5*86400e3)return;
-  LS.set("ctl_backupHint",Date.now());
-  setTimeout(()=>toast("💾 Zálohuj si zbierku ("+n+" "+pl(n,"kartička","kartičky","kartičiek")+")","Nastavenia → Záloha zbierky. Alebo si pridaj appku na plochu."),6000);
-}
+LS.set("ctl_visits",(LS.get("ctl_visits",0)|0)+1);
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;installHint()});
 function installHint(){
-  safariKeepHint();backupHint();
-  if(standalone()||LS.get("ctl_noinst",false)||inApp||(visits<2&&(LS.get("ctl_waveN",0)|0)<3))return;
-  if(isIOS()){$("installBar").hidden=false;$("installTxt").textContent="📲 Na plochu"}
+  const enough=firstWaveComplete()||(LS.get("ctl_waveN",0)|0)>=3;
+  const show=!standalone()&&!LS.get("ctl_noinst",false)&&!inApp&&enough&&(isIOS()||!!installEvt);
+  $("installBar").hidden=!show;
+  if(show)$("installTxt").textContent="Pridať na plochu";
 }
+HOOKS.caught.push(()=>setTimeout(installHint,0));
 $("installTxt").onclick=async()=>{
   if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$("installBar").hidden=true}
   else installGuide();

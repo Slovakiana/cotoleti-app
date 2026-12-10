@@ -445,8 +445,6 @@ details summary{cursor:pointer}
 .monthly{grid-column:1/-1;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,rgba(255,79,216,.18),rgba(79,195,255,.14));font-size:calc(14px*var(--fs,1))}
 .monthly b{color:var(--c-white)}
 /* plávajúce Mávni a potiahnutie na obnovenie */
-#fabWave{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(var(--bot) + 86px);z-index:41;padding:12px 20px;border-radius:99px;background:linear-gradient(135deg,var(--c-accent-pink),var(--p-ff8a4f));color:var(--c-white);font-weight:700;font-size:calc(15px*var(--fs,1));box-shadow:0 10px 30px rgba(255,79,216,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,1,.3,1);max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0}
-#fabWave.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #ptr{position:fixed;top:calc(var(--top) + 8px);left:50%;transform:translate(-50%,-60px);z-index:60;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(14,18,40,.9);border:1px solid var(--gline);font-size:calc(18px*var(--fs,1));transition:transform .15s}
 #ptr.spin{animation:ptrspin .8s linear infinite}@keyframes ptrspin{to{rotate:360deg}}
 .seenBox{margin-top:12px;padding:10px 12px;border-radius:16px;background:rgba(5,10,30,.28);font-size:calc(13px*var(--fs,1));line-height:1.5;color:var(--c-white)}.seenBox small{color:rgba(255,255,255,.8)}
@@ -472,7 +470,6 @@ body:has(#onb.active) #toast{visibility:hidden}
 .atlasAll{margin-top:4px}
 .cardHint{margin:8px 2px 0;font-size:calc(14px*var(--fs,1));font-weight:700;color:var(--c-white);display:flex;gap:6px;flex-wrap:wrap}.cardHint:empty{display:none}.cardHint span{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid var(--gline)}.cardHint .new{background:rgba(255,79,216,.22);border-color:rgba(255,79,216,.5)}.cardHint .low{background:rgba(255,180,80,.16)}
 #shareM{z-index:96}body.kid .sr:has(#t-moment),body.kid .sr:has(#t-streakp),body.kid .sr:has(#t-leg){display:none!important}.cdPick button{position:relative}.cdPick button[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:12px;background:var(--c-action);color:var(--c-surface-1);font-weight:900;font-size:13px;display:grid;place-items:center}.cdPick button.dim{opacity:.4}.cdV{display:block;text-align:center;font-size:15px;font-weight:900;line-height:1.3;padding:3px 0 4px;background:rgba(0,0,0,.35)}.dyk{margin-top:10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.06);font-size:13px;line-height:1.4;text-align:left}.dyk small{display:block;opacity:.7;margin-top:2px}.whyChk{margin:6px 0;text-align:left;display:grid;gap:2px}.whyChk .no{color:#ff9a8a;font-weight:800}.whyChk .na{opacity:.45}.whyDet{margin-top:8px;text-align:left;opacity:.8}.whyDet summary{cursor:pointer;font-weight:700}body.kid .rep{display:none!important}
-#fabWave:not(.on){visibility:hidden}
 #toast{max-width:min(92vw,380px)}
 .tog{box-sizing:content-box;border:6.5px solid transparent;background-clip:padding-box;margin:-6.5px 0}
 .btn,.ghost{min-height:44px}#gSkip{padding:12px 16px}
@@ -485,7 +482,6 @@ body[data-sky=d] .pageHead p,body[data-sky=d] .kick,body[data-sky=d] .lbl,body[d
 body.kid .lgTabs [data-t=f],body.kid .lgTabs [data-t=d],body.kid .lgTabs [data-t=t],body.kid .sr:has(#nick){display:none!important}
 #b-cduel{background:rgba(255,255,255,.1)!important;color:var(--c-white)!important;border:1px solid var(--gline)!important}
 .onbInvite{margin:0 0 10px;padding:10px 12px;border-radius:16px;background:rgba(255,79,216,.18);border:1px solid rgba(255,79,216,.45);font-weight:700;font-size:calc(14px*var(--fs,1))}
-body:has(#fabWave.on) main.view{padding-bottom:calc(var(--bot) + 170px)}
 .shelf{display:flex;justify-content:center;gap:10px;margin:14px 0 4px;padding:14px 8px 10px;border-radius:20px;background:linear-gradient(#ffffff14,#ffffff05);border-top:1px solid #ffffff30;perspective:600px}
 .shelf button{flex:0 0 28%;border:0;background:none;padding:0;cursor:pointer}.shelf button:nth-child(1){transform:rotateY(12deg)}.shelf button:nth-child(3){transform:rotateY(-12deg)}.shelf button:nth-child(2){transform:scale(1.08)}
 .shelf .emp{aspect-ratio:200/280;border:2px dashed #ffffff30;border-radius:16px;display:grid;place-items:center;color:#ffffff66;font-size:12px}
@@ -698,7 +694,7 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 #stage{isolation:isolate}
 #radarWaveZone,#radarSelection{color:var(--c-text)}
 #firstWaveAction[data-primary="true"]{width:100%;min-height:44px;color:var(--c-surface-1);background:var(--c-action-soft);font-weight:800}
-#b-wave[hidden],#b-ar[hidden],#fabWave[hidden]{display:none!important}
+#b-wave[hidden],#b-ar[hidden]{display:none!important}
 .holoWrap.artWait [data-card-sil]{visibility:hidden}
 
 /* Redizajn 2027 · Fáza 2: moment na Love (body.ui2, stav v body[data-moment]) */
@@ -938,7 +934,7 @@ body:not(.gestureAllowed) #b-gesture{display:none}
 /* smer: kompaktný riadok (šípka je na radare), bez druhého riadku a ukazovateľa */
 body.ui2 #hero .dir{display:flex;align-items:center;gap:12px;padding:6px 10px;min-height:56px}
 body.ui2 #hero .dir .compass{width:44px;height:44px;flex:none}
-body.ui2 #hero .dir #h-lookSub,body.ui2 #hero .dir .gauge{display:none}
+body.ui2 #hero .dir .gauge{display:none}
 body.ui2 #hero .dir #h-look{font-size:calc(16px*var(--fs,1))}
 /* ===== Overhaul 2027: Hangár v troch blokoch ===== */
 #v-col details.hangarFixed>summary.collectionRow{pointer-events:none}
@@ -967,7 +963,7 @@ body[data-light="day"] #bg{background:var(--z-ground)}
 body[data-light="day"] .logRows,body[data-light="day"] .logPass,body[data-light="day"] .logFilters,body[data-light="day"] .hangarTabs,body[data-light="day"] nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--z-surface)}
 body[data-light="day"] .logTripHead{text-shadow:none}
 /* Mávni je vždy na dosah palca, keď je nad tebou lietadlo */
-body.ui2 #hero>.waveDock{position:sticky;bottom:calc(var(--bot,0px) + 96px);z-index:5;padding:8px;margin:0 -8px;border-radius:20px;background:var(--z-surface)}
+body.ui2 #hero>.waveDock{position:static;padding:8px;margin:0;border-radius:var(--r-chip);background:var(--z-surface)}
 #hero .waveDock>.acts{margin:0}
 body.ui2[data-moment="ticho"] #hero .waveDock>.wavePick{display:none}
 body.ui2[data-moment="ticho"] #hero>.waveDock:not(:has(>.tomorrowCard,>.firstWaveHint:not([hidden]),>.firstWaveAction:not([hidden]))){padding:0}

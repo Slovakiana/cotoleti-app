@@ -199,6 +199,18 @@ def radar_v180_regression(browser, stub, errors):
                   (el.id==="radarListBtn"||el.id==="b-wave"||el.id==="h-call"||el.id==="stage");
             }""")
 
+            page.evaluate(SET_RADAR, "near")
+            # Rovnaký smer aj akcia sú v toku stránky; testujeme zásah, nie iba rozmer.
+            page.locator("#compass").scroll_into_view_if_needed()
+            assert page.locator("#compass").evaluate("""e => {
+              const r=e.getBoundingClientRect();
+              return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+                && getComputedStyle($("waveDock")).position==="static";
+            }"""), "Klik na kompas nesmie chytiť Mávni ani kamera"
+            assert "Dá sa zamávať" in page.locator("#firstWaveHint").inner_text()
+            assert page.locator("#h-call").inner_text() not in ("QA1234","F0AA01")
+            assert "Pozri" in page.locator("#h-look").inner_text()
+            assert page.locator("#fabWave").count()==0
             # Otestovať ďalšie stavy iba raz. Všetky štyri rozloženia už
             # overili presah skutočných prvkov aj výber z prístupného zoznamu.
             if width == 390 and not big:

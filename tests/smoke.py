@@ -12,6 +12,7 @@ from hangar_mobile import hangar_mobile_regression
 from screen_polish import screen_polish_regression
 from short_sky_window import short_sky_window_regression
 from wave_feedback import wave_feedback_regression
+from radar_canvas_ux import radar_canvas_ux_regression
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -122,6 +123,7 @@ def home_regressions(browser, errors):
         assert page.evaluate("document.activeElement.parentNode.id") == "wavePick"
         page.keyboard.press("Escape")
         assert page.evaluate("document.activeElement.id") == "b-reactions"
+        page.evaluate("LS.set('ctl_waveN',3)")
         page.dispatch_event("body", "beforeinstallprompt", {"bubbles": True})
         page.locator("#b-installX").focus()
         page.keyboard.press("Enter")
@@ -129,7 +131,8 @@ def home_regressions(browser, errors):
         assert page.evaluate("document.activeElement.id") == "b-track"
 
         page.evaluate("""() => {
-          window.cameraRequests=[];window.stopped=[];
+          window.cameraRequests=[];window.stopped=[];window.compassRequests=0;
+          enableCompass=async()=>{compassRequests++;return false};
           navigator.mediaDevices.getUserMedia=(options)=>new Promise(resolve=>cameraRequests.push({options,resolve}));
           window.finishCamera=(i)=>{
             const stream=new MediaStream();
@@ -141,6 +144,9 @@ def home_regressions(browser, errors):
         page.locator("#b-ar").focus()
         page.keyboard.press("Enter")
         page.wait_for_function("() => cameraRequests.length === 1 && document.activeElement === $('arClose')")
+        assert page.evaluate("compassRequests === 0 && cameraRequests[0].options.audio === false")
+        page.locator("#arCompass").click()
+        page.wait_for_function("() => compassRequests === 1 && $('arCompassStatus').textContent.includes('nie je dostupný')")
         page.keyboard.press("Escape")
         page.evaluate("finishCamera(0)")
         page.wait_for_function("() => stopped.includes(0)")
@@ -173,6 +179,7 @@ def home_regressions(browser, errors):
         page.locator("#skyTools summary").click()
         page.locator("#b-shazam").click()
         assert "podľa radaru" in page.locator("#shzRes").inner_text().lower()
+        assert "mikrofón nepoužívame" in page.locator("#shz").inner_text().lower()
         assert page.evaluate("cameraRequests.length") == 3
         page.keyboard.press("Escape")
         page.locator("#b-reactions").click()
@@ -219,6 +226,8 @@ def home_regressions(browser, errors):
         page.locator("#b-track").click()
         page.locator("#trInput").fill("FR1234")
         page.locator("#trFriend").click()
+        assert page.evaluate("trackRequests.length === 0"), "globálne povolenie nezapína upozornenia pre konkrétny let"
+        page.locator("#trNotify").click()
         page.wait_for_function("() => trackRequests.length === 1")
         page.evaluate("finishTrack(0,false)")
         page.wait_for_function("() => $('trStatus').textContent.includes('nepodarilo')")
@@ -689,6 +698,7 @@ def main():
                 hangar_mobile_regression(b, stub, errs)
                 short_sky_window_regression(b, stub, errs)
                 wave_feedback_regression(b, stub, errs)
+                radar_canvas_ux_regression(b, stub, errs)
                 screen_polish_regression(b, stub, errs)
                 return_card_regression(b, stub, errs)
                 assert not errs, errs
@@ -950,6 +960,7 @@ def main():
                 const oldTop = S.top;
                 try {
                     S.top = selected;
+                    $("list").nearOrder=null; $("list").nearGroups=null; $("nearSheet").showModal();
                     SOC.waved["2000-01-01"+untouched.hex] = "👋";
                     renderList([selected, waved, untouched]);
                     const row = hex => $("list").querySelector('[data-hex="'+hex+'"]');
@@ -961,6 +972,7 @@ def main():
                         || row(untouched.hex).querySelector(".nearWaved"))
                         throw Error("Zoznam nerozlišuje dnešné mávnutie");
                 } finally {
+                    $("nearSheet").close();
                     delete SOC.waved[dayKey()+waved.hex];
                     delete SOC.waved["2000-01-01"+untouched.hex];
                     S.top = oldTop;
@@ -1540,6 +1552,7 @@ def main():
             hangar_mobile_regression(b, stub, errs)
             short_sky_window_regression(b, stub, errs)
             wave_feedback_regression(b, stub, errs)
+            radar_canvas_ux_regression(b, stub, errs)
             screen_polish_regression(b, stub, errs)
             return_card_regression(b, stub, errs)
             background_regressions(b, errs)

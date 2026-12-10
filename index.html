@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=185">
-<link rel="stylesheet" href="lib/app.css?v=185">
-<link rel="stylesheet" href="lib/journal.css?v=185">
-<link rel="stylesheet" href="lib/experience.css?v=185">
-<link rel="stylesheet" href="lib/brand.css?v=185">
+<link rel="stylesheet" href="lib/tokens.css?v=186">
+<link rel="stylesheet" href="lib/app.css?v=186">
+<link rel="stylesheet" href="lib/journal.css?v=186">
+<link rel="stylesheet" href="lib/experience.css?v=186">
+<link rel="stylesheet" href="lib/brand.css?v=186">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -142,7 +142,7 @@
 </div></div>
 <header id="top">
   <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><div class="logo" id="logo">Čo to letí?</div><button class="betaTag" id="betaTag" type="button" aria-label="Testovacia verzia – viac informácií">beta</button></div>
-  <div class="hdR"><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span id="radarPlaceLabel" aria-hidden="true">Miesto</span><span id="status" class="sr-only">Štartujem…</span></button></div>
+  <div class="hdR"><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span class="radarPlaceText"><span id="radarPlaceLabel" aria-hidden="true">Miesto</span><small id="radarPlaceMode" aria-hidden="true" hidden></small></span><span id="status" class="sr-only">Štartujem…</span></button></div>
 </header>
 <div class="modal" id="postcardM" role="dialog" aria-modal="true" aria-label="Pohľadnica z cieľa"><div class="mcard postcard">
   <div id="postcardBody"></div>
@@ -172,7 +172,7 @@
     </div>
     <canvas id="sky" role="img" aria-label="Radar čaká na polohu"></canvas>
     <button id="momentBar" type="button"></button>
-    <div class="radarCaption"><span id="radarSelection">Ťukni na lietadlo</span><span id="radarWaveZone"><i></i> Mávanie od 10° · blízko od 5°</span></div>
+    <div class="radarCaption"><span id="radarSelection">Ťukni na lietadlo</span><span id="radarWaveZone" hidden></span></div>
   </section>
 
   <section id="hero" class="glass">
@@ -184,14 +184,20 @@
     <p id="lowHint" class="lowHint" role="status" hidden></p>
 
     <div class="waveDock" id="waveDock">
+    <div class="dir" id="h-dir">
+      <button type="button" class="compass" id="compass" aria-label="Zapnúť kompas" aria-describedby="h-lookSub"><span class="n" id="compN" aria-hidden="true">S</span>
+        <svg viewBox="0 0 84 84" id="arrow" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6dffc7"/><stop offset="1" stop-color="#4fc3ff"/></linearGradient></defs><path d="M42 12 L56 52 L42 44 L28 52 Z" fill="url(#ag)"/></svg>
+      </button>
+      <div class="dirT"><b id="h-look">—</b><span id="h-lookSub"></span><div class="gauge"><i id="h-gauge"></i></div></div>
+    </div>
       <p class="firstWaveHint" id="firstWaveHint" hidden></p>
+      <button class="ghost firstWaveAction" id="firstWaveAction" type="button" hidden></button>
       <div class="acts">
         <button class="btn pri" id="b-wave" type="button" disabled><span id="waveLbl">👋 Mávni</span> <span class="n" id="waveN" style="display:none">0</span></button>
         <button class="btn sec" id="b-ar" type="button">Nájdi kamerou</button>
         <button class="btn sec" id="b-reactions" type="button" aria-controls="wavePick" aria-expanded="false" disabled>Reakcie</button>
       </div>
       <div class="wavePick" id="wavePick" role="group" aria-label="Reakcie na lietadlo"><button aria-label="Zamávať">👋</button><button aria-label="Srdce">❤️</button><button aria-label="Slovensko">🇸🇰</button><button aria-label="Oheň">🔥</button><button aria-label="Smiech">😂</button><button aria-label="Pozdrav">🫡</button><button data-mail="1" aria-label="Poslať pozdrav lietadlom">✉️</button></div>
-      <button class="ghost firstWaveAction" id="firstWaveAction" type="button" hidden></button>
     </div>
     <p class="lookSub waveNotice" id="waveNotice" role="status"></p>
     <p id="atlasOpportunity" hidden></p>
@@ -199,12 +205,6 @@
       <div class="waveHint" id="waveHint">Ďalší pozdrav vyber cez Reakcie.</div>
     <div class="waveInfo" id="waveInfo"></div>
     <div class="quip" id="h-quip"></div>
-    <div class="dir" id="h-dir">
-      <button type="button" class="compass" id="compass" aria-label="Zapnúť kompas – šípka ukáže smer k lietadlu"><span class="n" id="compN" aria-hidden="true">S</span>
-        <svg viewBox="0 0 84 84" id="arrow" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6dffc7"/><stop offset="1" stop-color="#4fc3ff"/></linearGradient></defs><path d="M42 12 L56 52 L42 44 L28 52 Z" fill="url(#ag)"/></svg>
-      </button>
-      <div class="dirT"><b id="h-look">—</b><span id="h-lookSub"></span><div class="gauge"><i id="h-gauge"></i></div></div>
-    </div>
     <div class="eta" id="h-eta"></div>
 
     <div class="msg" id="heroErr"></div>
@@ -212,13 +212,6 @@
   </section>
 
   </div>
-  <div class="chips">
-      <button class="chip glass" id="b-track">✈️ Sleduj let</button>
-      <div id="installBar" role="group" aria-label="Inštalácia" hidden>
-        <button class="chip glass" type="button" id="installTxt">📲 Na plochu</button>
-        <button class="chip glass" type="button" id="b-installX" aria-label="Zavrieť ponuku inštalácie">✕</button>
-      </div>
-    </div>
   <details class="waveFeedback more glass" id="waveFeedback" hidden>
     <summary class="collectionRow" id="waveFeedbackToggle"><span>Posledné mávnutie</span></summary>
     <div class="moreIn waveFeedbackBody">
@@ -240,11 +233,12 @@
     <div id="stampBox"></div>
     <p class="lookSub" id="dailyStatus" role="status" tabindex="-1"></p>
     <div id="d-list" style="margin-top:6px"></div>
+    <button class="ghost" id="skyNewsBtn" type="button" hidden>Novinky</button>
   </details>
 
   <section class="glass" id="trackCard">
     <div class="kick"><span id="trKick">Sleduješ let</span><span class="sp"></span><button id="trClose" aria-label="Prestať sledovať" style="font-size:calc(18px*var(--fs,1));color:var(--mut)">✕</button></div>
-    <div class="trTitle" id="trTitle">—</div>
+    <div class="trTitle" id="trTitle" tabindex="-1">—</div>
     <div class="trLine" id="trLine"></div>
     <div class="trEta" id="trEta"></div>
     <div class="frLine" id="trWaves"></div>
@@ -257,13 +251,13 @@
     <div class="moreIn">
       <p class="lookSub" id="flightDetailStatus" hidden></p>
     <div class="st3" id="h-st3" style="grid-template-columns:1fr 1fr">
-      <div><b id="g-alt">—</b><span id="g-altC">výška</span></div>
-      <div><b id="g-dist">—</b><span>od teba</span></div>
+      <div><b id="g-alt">—</b><span id="g-altC">výška letu</span></div>
+      <div><b id="g-dist">—</b><span id="g-distC">približne od teba vzduchom</span></div>
     </div>
       <div class="route" id="h-route">
         <div class="ap"><b id="r-o">—</b><span id="r-on"></span></div><div>✈️</div><div class="ap r"><b id="r-d">—</b><span id="r-dn"></span></div>
       </div>
-      <div class="wx" id="h-wx"></div>
+      <div class="wx" id="h-wx" aria-label="Podmienky na pozorovanie"></div>
       <div class="grid2">
         <div><b id="g-spd">—</b><span id="g-spdC">rýchlosť</span></div>
         <div><b id="g-trk">—</b><span id="g-trkC">letí smerom</span></div>
@@ -274,15 +268,29 @@
       <div class="links" id="h-links"></div>
     </div>
   </details>
+  <div class="chips skySecondary" id="skySecondary">
+      <button class="chip glass" id="b-track">Nájsť číslo letu</button>
+      <div id="installBar" role="group" aria-label="Inštalácia" hidden>
+        <button class="chip glass" type="button" id="installTxt">📲 Na plochu</button>
+        <button class="chip glass" type="button" id="b-installX" aria-label="Zavrieť ponuku inštalácie">✕</button>
+      </div>
+    </div>
+    <details class="radarKey">
+      <summary>Čítať radar</summary>
+      <p id="radarKeyHow">Stred znamená priamo nad tebou, okraj je obzor. Kruhy ukazujú uhol nad obzorom, nie vzdialenosť. Sever je hore.</p>
+      <p>Na kartičku sa dá zamávať od 10°, pri lietadle do 10 km už od 5°. Skutočná viditeľnosť závisí aj od počasia a prekážok. Bodky ukazujú odhad pohybu. Značka + znamená „Dá sa mávnuť“, ✓ „Dnes zamávané“.</p>
+    </details>
   <details class="more glass collectionGroup" id="skyTools">
-    <summary class="collectionRow"><span>Nástroje</span><small>zvuk · hlas</small></summary>
+    <summary class="collectionRow"><span>Nástroje</span><small>kompas · zvuk</small></summary>
     <div class="moreIn">
       <div class="journeyTools">
-        <button class="btn" id="b-shazam"><i>👂</i>Čo to hučí?</button>
+        <button class="btn" id="b-shazam"><i>👂</i>Odhadni zdroj zvuku</button>
         <button class="btn" id="b-voice"><i>🔇</i>Hlas</button>
       </div>
       <button class="btn wideB" id="b-soon" type="button" hidden>🔔 Pripomenúť odhadovaný prelet</button>
-      <button class="btn wideB" id="b-sound">🎵 Počúvaj oblohu</button>
+      <button class="btn wideB" id="skyLockStart" type="button" aria-controls="skyHud" aria-expanded="false">🧭 Zameraj smer lietadla</button>
+      <p class="lookSub" id="skyLockStatus" role="status" hidden></p>
+      <button class="btn wideB" id="b-sound" type="button" aria-pressed="false">🎵 Hudba podľa oblohy</button>
       <div class="sndNow" id="sndNow" hidden>
         <p class="sndMood" id="sndMood"></p>
         <ul class="sndBand" id="sndBand" aria-label="Práve hrá"></ul>
@@ -290,7 +298,7 @@
       </div>
     </div>
   </details>
-  <footer>Dáta: <a href="rules.html#zdroje">ADSB.lol (ODbL 1.0), Open‑Meteo a ďalšie zdroje</a>.<br>Orientačné údaje – nie na navigáciu. <a href="#" id="f-privacy">Súkromie</a> · <a href="rules.html">Pravidlá hry</a><br>🧪 <a href="#" id="f-beta">Testovacia verzia – napíš mi, čo nefunguje</a></footer>
+  <footer>Dáta: <a href="rules.html#zdroje">ADSB.lol (ODbL 1.0), Open‑Meteo a ďalšie zdroje</a>.<br>Orientačné údaje – nie na navigáciu. <a href="#" id="f-privacy">Súkromie</a> · <a href="rules.html">Pravidlá hry</a><br>🧪 <a href="#" id="f-beta">O testovacej verzii a spätná väzba</a></footer>
 </main>
 
 <dialog id="nearSheet" class="logSheet" aria-labelledby="nearSheetTitle">
@@ -571,8 +579,9 @@
 <div id="ar" role="dialog" aria-modal="true" aria-label="Nájdi lietadlo" data-overlay>
   <video id="arVid" playsinline muted autoplay></video>
   <canvas id="arCanvas"></canvas>
-  <div class="arTop"><button class="ghost" id="arAuto" aria-pressed="false">🎯 Auto-záber</button><button class="ghost" id="arClose" data-overlay-focus>✕ Zavrieť</button></div>
+  <div class="arTop"><button class="ghost" id="arAuto" aria-pressed="false">🎯 Auto-záber</button><button class="ghost" id="arCompass" type="button">Zapnúť smer</button><button class="ghost" id="arClose" data-overlay-focus>✕ Zavrieť</button></div>
   <div class="arHint" id="arHint">Namier mobil na oblohu</div>
+  <p class="arCompassStatus" id="arCompassStatus" role="status"></p>
   <p id="arCameraStatus" role="status" hidden></p>
   <div class="arCtl"><button class="ghost" id="arSnap" aria-label="Odfotiť">📷</button><button id="arRec" aria-label="Nahrávať video" aria-pressed="false" class="rec"><i></i></button><button class="ghost" id="arFlip" aria-label="Prepnúť na prednú kameru">🤳</button></div>
 </div>
@@ -598,11 +607,11 @@
 <div class="modal" id="trackM" role="dialog" aria-modal="true" aria-label="Sledovanie letu"><div class="mcard">
   <div class="lbl"><span>✈️ Sleduj let</span></div>
   <div class="trTitle" style="margin-top:12px">Ktorý let?</div>
-  <input class="field" id="trInput" aria-label="Číslo letu" placeholder="napr. FR1234 alebo W6 2201" autocapitalize="characters" autocorrect="off">
+  <input class="field" id="trInput" data-overlay-focus aria-label="Číslo letu" placeholder="napr. FR1234 alebo W6 2201" autocapitalize="characters" autocorrect="off">
   <input class="field" id="trLabel" aria-label="Meno cestujúceho alebo označenie letu" placeholder="Kto letí? (nepovinné, napr. Mama)" maxlength="30">
-  <div class="msg" id="trErr"></div>
+  <div class="msg" id="trErr" role="status"></div>
   <div class="trChoice">
-    <button id="trFriend">👀 Letí niekto blízky<small>Dáme ti vedieť, keď bude nad tebou – zamávaš mu</small></button>
+    <button id="trFriend">👀 Letí niekto blízky<small>Približnú polohu uvidíš tu. Upozornenie môžeš zapnúť zvlášť.</small></button>
     <button id="trMe">🧳 Letím ja<small>Pošli odkaz kamarátom, nech ti zamávajú. Po pristátí uvidíš, koľko ich bolo.</small></button>
   </div>
   <div class="acts"><button class="ghost" id="trCancel" style="flex:1">Zrušiť</button></div>
@@ -681,7 +690,6 @@
   </div>
   <div class="acts"><button class="btn ghost" id="repClose" style="flex:1">Zrušiť</button></div>
 </div></div>
-<button id="fabWave" aria-label="Mávni lietadlu">👋 Mávni</button>
 <div id="ptr" aria-hidden="true">✈️</div>
 <div id="nightTint" aria-hidden="true"></div>
 <div id="toast" class="glass" role="status" aria-live="polite"><b id="toastT"></b><span id="toastS"></span></div>
@@ -691,8 +699,9 @@
   <p id="shareTxt">Podrž prst na obrázku a ulož ho.</p>
   <div class="acts" style="width:100%;max-width:340px"><a class="solid" id="shareDl" download="co-to-leti.png" style="flex:1">⬇️ Stiahnuť</a><button class="ghost" id="shareClose" data-overlay-focus>Zavrieť</button></div>
 </div>
-<div class="modal" id="shz" role="dialog" aria-modal="true" aria-label="Čo to hučí?"><div class="mcard">
-  <div class="lbl"><span>👂 Čo to hučí?</span></div>
+<div class="modal" id="shz" role="dialog" aria-modal="true" aria-label="Odhad zdroja zvuku"><div class="mcard">
+  <div class="lbl"><span>👂 Odhad zdroja zvuku</span></div>
+  <p class="lookSub">Odhad podľa radaru; mikrofón nepoužívame.</p>
   <div id="shzRes" role="status"></div>
   <div class="acts"><button class="ghost" id="shzClose" style="flex:1">Zavrieť</button></div>
 </div></div>
@@ -790,34 +799,34 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=185"></script>
-<script src="js/ui.js?v=185"></script>
-<script src="js/ar.js?v=185"></script>
-<script src="js/space.js?v=185"></script>
-<script src="js/weather.js?v=185"></script>
-<script src="js/extras.js?v=185"></script>
-<script src="js/account.js?v=185"></script>
-<script src="js/social.js?v=185"></script>
-<script src="js/atlas.js?v=185"></script>
-<script src="js/wrapped.js?v=185"></script>
-<script src="js/push.js?v=185"></script>
-<script src="js/track.js?v=185"></script>
-<script src="js/towns.js?v=185"></script>
-<script src="js/catalog.js?v=185"></script>
-<script src="js/cards.js?v=185"></script>
-<script src="js/journal-model.js?v=185"></script>
-<script src="js/journal-share.js?v=185"></script>
-<script src="js/journal.js?v=185"></script>
-<script src="js/mail.js?v=185"></script>
-<script src="js/golden.js?v=185"></script>
-<script src="js/teams.js?v=185"></script>
-<script src="js/duel.js?v=185"></script>
-<script src="js/sound.js?v=185"></script>
-<script src="js/santa.js?v=185"></script>
-<script src="js/brand.js?v=185"></script>
-<script src="js/moment.js?v=185"></script>
-<script src="js/game.js?v=185"></script>
-<script src="js/avgeek.js?v=185"></script>
-<script src="js/main.js?v=185"></script>
+<script src="js/core.js?v=186"></script>
+<script src="js/ui.js?v=186"></script>
+<script src="js/ar.js?v=186"></script>
+<script src="js/space.js?v=186"></script>
+<script src="js/weather.js?v=186"></script>
+<script src="js/extras.js?v=186"></script>
+<script src="js/account.js?v=186"></script>
+<script src="js/social.js?v=186"></script>
+<script src="js/atlas.js?v=186"></script>
+<script src="js/wrapped.js?v=186"></script>
+<script src="js/push.js?v=186"></script>
+<script src="js/track.js?v=186"></script>
+<script src="js/towns.js?v=186"></script>
+<script src="js/catalog.js?v=186"></script>
+<script src="js/cards.js?v=186"></script>
+<script src="js/journal-model.js?v=186"></script>
+<script src="js/journal-share.js?v=186"></script>
+<script src="js/journal.js?v=186"></script>
+<script src="js/mail.js?v=186"></script>
+<script src="js/golden.js?v=186"></script>
+<script src="js/teams.js?v=186"></script>
+<script src="js/duel.js?v=186"></script>
+<script src="js/sound.js?v=186"></script>
+<script src="js/santa.js?v=186"></script>
+<script src="js/brand.js?v=186"></script>
+<script src="js/moment.js?v=186"></script>
+<script src="js/game.js?v=186"></script>
+<script src="js/avgeek.js?v=186"></script>
+<script src="js/main.js?v=186"></script>
 </body>
 </html>
