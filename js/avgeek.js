@@ -29,7 +29,7 @@ function avApply(){
 // text „kam pozrieť“: spotter = AZ/EL, jednoduché = slová
 function lookText(a,el){
   if(el>=75)return "Priamo nad tebou";
-  return `Pozri na ${dirL(a.bear)} · ${elevWords(el)}`;
+  return `Pozri na ${dirL(a.bear)} · ${el<15?"nízko":elevWords(el)}`;
 }
 function lookSubText(a){
   const bearing=S.heading!=null?"Kompas zapnutý":S.compassDenied?"Kompas nedostupný. Použi slovný smer.":"Kompas je voliteľný";
