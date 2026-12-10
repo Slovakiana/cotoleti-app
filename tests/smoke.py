@@ -282,7 +282,18 @@ def collection_regressions(browser, errors):
         page.wait_for_function("() => SOC.authVerified && S.loaded")
         page.locator('nav [data-v="col"]').click()
         page.wait_for_function("() => S.view === 'col'")
-
+        page.evaluate("""async () => {
+          openLeague("d",true);
+          const help=$("krajeCard").querySelector("[data-score-help]");
+          if(!help)throw Error("Chýba vysvetlenie ligy");
+          help.click();
+          if($("leagueDialog").open||!$("scoreHelp").open)throw Error("Prekrývajú sa okná ligy");
+          const closed=new Promise(resolve=>$("scoreHelp").addEventListener("close",resolve,{once:true}));
+          $("scoreHelpClose").click();await closed;
+          if(!$("leagueDialog").open||LG!=="d")throw Error("Návrat do ligy stratil záložku");
+          const leagueClosed=new Promise(resolve=>$("leagueDialog").addEventListener("close",resolve,{once:true}));
+          $("leagueClose").click();await leagueClosed;
+        }""")
         page.locator('#albumModes summary').click()
         page.locator('[data-htab="spec"]').click()
         page.locator('[data-m="sets"]').click()
@@ -1222,6 +1233,11 @@ def main():
                 }""", width)
             pg.set_viewport_size({"width": 390, "height": 844})
             pg.emulate_media(reduced_motion="reduce")
+            pg.evaluate("""() => {
+                const before=$("fx").children.length;
+                setView("now");confetti(90);
+                if($("fx").children.length!==before)throw Error("Obmedzenie pohybu nezastavilo konfety");
+            }""")
             pg.evaluate("""async () => {
                 const aircraft={hex:"aa123b",call:"QFA123",el:25,type:"B789"};
                 let complete;

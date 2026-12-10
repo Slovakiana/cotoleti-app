@@ -66,7 +66,9 @@ function renderAccountSettings() {
 }
 
 function openAccountDialog(mode) {
-  if (accountBusy || (mode === "link" && KID())) return;
+  if (accountBusy || (mode === "link" && KID())) return false;
+  const overlay=activeOverlay();
+  if (!accountDialog.open && ((overlay&&!(overlay.id==="onb"&&mode==="login")) || document.querySelector("dialog[open]"))) return false;
   accountMode = mode;
   accountChallenge = "";
   $("accountForm").hidden = mode === "choose";
@@ -81,13 +83,14 @@ function openAccountDialog(mode) {
     link: LS.get("ctl_account_guest", false) ? "Vytvoriť účet a uložiť zbierku" : "Zabezpečiť zbierku"
   }[mode];
   if (!accountDialog.open) accountDialog.showModal();
+  return true;
 }
 
 async function accountBeforeWave() {
   await refreshAccountStatus();
   if (!accountNeedsChoice()) return true;
   if (accountDialog.open) return false;
-  openAccountDialog("choose");
+  if(!openAccountDialog("choose"))return false;
   return new Promise(resolve => { accountChoiceResolve = resolve; });
 }
 
@@ -200,7 +203,7 @@ $("accountForm").onsubmit = async event => {
   accountBusy = true;
   $("accountContinue").disabled = true;
   $("accountClose").disabled = true;
-  $("accountMessage").textContent = "";
+  $("accountMessage").textContent = accountChallenge ? "Overujem kód…" : "Posielam kód…";
   try {
     const code = $("accountCode").value.replace(/\s/g, "");
     const body = accountChallenge

@@ -179,7 +179,7 @@ function iosTap(){
   if(!LS.get("ctl_iosHaptic",false))return;
   try{let l=$("iosHapticLbl");if(!l){l=document.createElement("label");l.id="iosHapticLbl";l.className="sr-only";l.innerHTML='<input type="checkbox" switch aria-hidden="true" tabindex="-1">';document.body.append(l)}l.click()}catch(e){}
 }
-function hapticP(p){haptic(p);if(!navigator.vibrate)iosTap()}
+function hapticP(p){if(S.vib===false||document.hidden)return;haptic(p);if(!navigator.vibrate)iosTap()}
 let AVG_AC=null;
 function blip(freq,dur=.08,type="sine",vol=.05){if(typeof SFX!=="undefined")SFX.play("tap")}
 const FXS={lock:()=>SFX.play("lock"),wave:()=>SFX.play("done"),rare:tier=>SFX.play("reward",tier),approach:()=>SFX.play("near")};

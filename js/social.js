@@ -373,8 +373,22 @@ function renderTeamsTop(){
 }
 $("teamTop").onclick=e=>{const b=e.target.closest("[data-rep]");if(b)reportName(b.dataset.rep,b)};
 // ⓘ jedno vysvetlenie troch počítadiel (body, mávnutia do ligy, atlasové body)
-document.addEventListener("click",e=>{if(!e.target.closest("[data-score-help]"))return;const d=$("scoreHelp");if(d&&!d.open)d.showModal()});
+let leagueHelpReturn=null;
+document.addEventListener("click",e=>{
+  const trigger=e.target.closest("[data-score-help]"),d=$("scoreHelp");
+  if(!trigger||d.open)return;
+  leagueHelpReturn=leagueDialog.open?{tab:LG,fromHangar:leagueFromHangar,trigger}:null;
+  if(leagueHelpReturn)leagueDialog.close();
+  d.showModal();
+});
 $("scoreHelpClose").onclick=()=>$("scoreHelp").close();
+$("scoreHelp").addEventListener("close",()=>{
+  const back=leagueHelpReturn;leagueHelpReturn=null;
+  if(!back||document.hidden||activeOverlay()||document.querySelector("dialog[open]"))return;
+  openLeague(back.tab,back.fromHangar);
+  if(back.trigger.isConnected)back.trigger.focus({preventScroll:true});
+  else $("leagueClose").focus({preventScroll:true});
+});
 function waveCanRetry(a,mine){
   return !!a&&!!mine&&(!COL.hex[a.hex]||(a.type&&missingTypeCatch(a.hex)))&&waveEl(a);
 }
