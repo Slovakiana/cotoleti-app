@@ -219,6 +219,9 @@ def radar_v180_regression(browser, stub, errors):
                 # Odošle sa iba do route fixture a skutočný kód uloží zápis.
                 page.evaluate("() => doWave('👋')")
                 page.wait_for_function("(hex) => COL.cx?.[hex]?.t && !!COL.types.A320?.ver", arg=NEAR)
+                page.locator("#cardM.on").wait_for(state="visible")
+                page.keyboard.press("Escape")
+                page.locator("#cardM.on").wait_for(state="hidden")
                 assert page.evaluate("() => !$('waveOpenLog').hidden")
                 assert page.locator("#waveOpenLog").is_hidden()
                 page.locator("#waveFeedbackToggle").tap()

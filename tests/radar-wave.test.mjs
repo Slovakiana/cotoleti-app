@@ -27,7 +27,7 @@ function harness({response={ok:true,ver:1,type:"A320"},status=200,offline=false,
     journalRemeet:(a,rx)=>events.remeet.push([a.el,rx]),
     gpsFresh:()=>gps,gpsWaitFresh:async()=>{gps=fix;return fix},skyStale:()=>gps&&staleOnFix,posR:()=>({la:48,lo:17}),
     withCollectionStorage:async f=>f(),storageCurrent:()=>true,adoptCurrentCollection:()=>true,lsFlush:()=>true,
-    renderHeroLive:n,clearWaveRewards:n,journalWaveReward:n,journalWaveLink:n});
+    renderRadarAvailability:n,radarViewState:()=>({mode:offline?"offline-queue":"ready"}),clearWaveRewards:n,journalWaveReward:n,journalWaveLink:n});
   vm.runInContext(part(core,"const WAVE_EL=","function distBear")+
     'function waveBatchStart(hex){WB={hex,items:[]}};function waveBatchEnd(){events.result.push(WB.result);WB=null;}'+
     'function tryCatch(a,serverVerified=false){if(!serverVerified&&!waveEl(a)||COL.hex[a.hex]&&!missingTypeCatch(a.hex))return false;'+

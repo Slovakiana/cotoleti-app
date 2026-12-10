@@ -1,0 +1,5 @@
+# Obloha v187: druhý audit
+- Pri prvom úlovku známeho typu na aktívnej Oblohe sa odhalenie otvorí raz. Použije existujúcu scénu, pri obmedzení pohybu rovno ukáže kartičku. Keď hráč už odišiel, má otvorený iný dialóg alebo je stránka skrytá, ostáva odhalenie v „Poslednom mávnutí“. Odmeny, ďalšie stroje typu a asynchrónna synchronizácia samy ďalšie okno neotvárajú.
+- Ručný výber nemení starý nízky let. Stav tlačidla vrátane offline, nízkeho letu a odosielania má jediného zapisovača. GPS hláška neprepisuje posledný výsledok. Reakcie sa zalamujú, zvislé posúvanie funguje aj nad radarom.
+- Nové lietadlá dopĺňame do otvoreného zoznamu bez výmeny zameraného tlačidla, odídené označujeme ako nedostupné. Poradie pri otvorení ostáva, zobrazený počet je živý.
+- Overiť v Chromium a WebKite: prvý typ s efektom, rovnaký typ bez okna, zapnuté obmedzenie pohybu, tri výsledky, nové riadky a fokus, GPS, offline text, sedem reakcií pri 320 px a 200 %. Samostatne na fyzickom iPhone: VoiceOver, existujúca ikona na ploche, snímače a skutočný push.

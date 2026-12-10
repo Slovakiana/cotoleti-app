@@ -392,11 +392,12 @@ $("scoreHelp").addEventListener("close",()=>{
 function waveCanRetry(a,mine){
   return !!a&&!!mine&&(!COL.hex[a.hex]||(a.type&&missingTypeCatch(a.hex)))&&waveEl(a);
 }
-function waveActionLabel(a){
-  const mine=a&&SOC.waved[dayKey()+a.hex],retry=waveCanRetry(a,mine);
-  const label=mine&&!retry?"✓ Zamávané":"👋 Mávni";
+function waveActionLabel(a,view=radarViewState(a)){
+  const mine=a&&SOC.waved[dayKey()+a.hex],retry=waveCanRetry(a,mine),done=!!mine&&!retry;
+  const label=SOC.inflight&&SOC.inflight===a?.hex?"Odosielam…":done?"✓ Zamávané":
+    view.mode==="offline-queue"?"Uložiť mávnutie":view.mode==="low"?"Mávni bez kartičky":retry?"Mávni pre kartičku":"👋 Mávni";
   if($("waveLbl").textContent!==label)$("waveLbl").textContent=label;
-  $("b-wave").classList.toggle("waved",!!mine&&!retry);
+  $("b-wave").classList.toggle("waved",done);
 }
 function waveMeasureOutcome(code,marker){
   if(marker&&typeof radarUseOutcome==="function")radarUseOutcome(code,marker);
@@ -409,7 +410,6 @@ function waveMeasuredResult(j){
   return "other";
 }
 function waveInfo(a){
-  waveActionLabel(a);
   if(!SOC.api){$("waveInfo").textContent="";return}
   if(!a){$("waveInfo").textContent="";$("waveN").style.display="none";return}
   const p=planeWaves(a.hex),mine=SOC.waved[dayKey()+a.hex];
@@ -428,7 +428,11 @@ HOOKS.heroStatic.push(a=>{waveInfo(a);cardHint(a)});
 // 📉 nízke lietadlo: zapamätaj si ho a ozvi sa, keď vystúpi nad 10°
 HOOKS.live.push(()=>{const w=SOC.lowWatch;if(!w)return;if(Date.now()-w.t>20*60e3){SOC.lowWatch=null;return}
   const p=S.list&&S.list.find(x=>x.hex===w.hex);if(!p)return;
-  if(waveEl(p)&&!COL.hex[p.hex]){SOC.lowWatch=null;S.pick=p.hex;try{tick(true)}catch(e){}toast("📈 "+(p.call||titleOf(p))+" je teraz "+Math.round(p.el)+"° nad tebou","Zamávaj – teraz už pôjde do zbierky 👋");haptic([40,40,40])}});
+  if(radarViewState(p).mode==="ready"&&!COL.hex[p.hex]){
+    SOC.lowWatch=null;
+    // Neber výber hráčovi. Keď stále sleduje tento let, názov Mávni sa už zmenil v renderi.
+    if(S.top?.hex===p.hex)haptic([40,40,40]);
+  }});
 // kam lietadlo doletí v najbližších 20 minútach (podľa kurzu a rýchlosti) → prvé veľké mesto pod ním
 function cardHint(a){
   const el=$("cardHint");
@@ -445,7 +449,7 @@ function cardHint(a){
   }
   if(el.textContent!==text)el.textContent=text;
 }
-HOOKS.live.push(()=>{waveActionLabel(S.top);cardHint(S.top)});
+HOOKS.live.push(()=>cardHint(S.top));
 
 function flyEmoji(e,fromEl){
   if(typeof RM==="function"&&RM())return;
@@ -499,7 +503,7 @@ async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
   if(!a.santa&&skyStale()){waveMeasureOutcome("stale",measureDay);showFirstWaveResult("Na mávnutie treba živé údaje. Obnov radar.","notice");return}
   const observation={time:Date.now(),pos:posR(),gps:gpsFresh(),measureDay};
   SOC.inflight=a.hex;SOC.waveHex=a.hex;
-  renderHeroLive(a);
+  renderRadarAvailability();
   $("waveResultCard").hidden=true;
   clearWaveRewards();
   journalWaveReward();
@@ -517,7 +521,7 @@ async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
       lsFlush();
     });
   }finally{
-    SOC.inflight=null;renderHeroLive(S.top);
+    SOC.inflight=null;renderRadarAvailability();
     if(typeof accountAfterWave==="function")accountAfterWave();
   }
 }
