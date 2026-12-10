@@ -557,7 +557,7 @@ function collectorVaultHTML(keys,owned){
   const special=all.filter(k=>collectorSpecial(k,owned[k]));
   return `<div class="collectorVault" style="grid-column:1/-1">
     <div class="vaultEyebrow">✦ TVOJ SÚKROMNÝ ATLAS</div>
-    <div class="vaultHeading"><div><strong>💎 Klenotnica</strong><small>Každé stretnutie má svoj príbeh. Tie výnimočné vystav na obdiv.</small></div><span class="vaultCounter">${special.length} ${pl(special.length,"klenot","klenoty","klenotov")}</span></div>
+    <div class="vaultHeading"><div><strong id="hangarVaultTitle" tabindex="-1" role="heading" aria-level="3">💎 Klenotnica</strong><small>Každé stretnutie má svoj príbeh. Tie výnimočné vystav na obdiv.</small></div><span class="vaultCounter">${special.length} ${pl(special.length,"klenot","klenoty","klenotov")}</span></div>
     <div class="vaultGoals">${goals.map(([got,target,label,sym])=>`<div class="vaultGoal ${got>=target?"done":""}"><span>${sym}</span><div><b>${esc(label)}</b><small>${got>=target?"✓ Splnené":got+"/"+target+" · zatiaľ neobjavené"}</small></div></div>`).join("")}</div>
   </div>`;
 }
@@ -654,7 +654,7 @@ function renderCards(){
   if(list.length>1&&typeof hangarSortHTML==="function"&&(atlasMode==="mine"||atlasMode==="miss"))
     root.insertAdjacentHTML("beforeend",'<div class="journeyAlbumSort">'+hangarSortHTML()+'</div>');
   if(more)root.insertAdjacentHTML("beforeend",`<button class="btn sec atlasAll" style="grid-column:1/-1" data-all="1">${atlasMode==="miss"?"Zobraziť chýbajúce typy":"Zobraziť všetky kartičky"} (${listCount}) ›</button>`);
-  if(atlasMode==="mine"&&mine.some(k=>owned[k].n))root.insertAdjacentHTML("beforeend",collectorHuntHTML());
+  if(atlasMode==="miss"&&mine.some(k=>owned[k].n))root.insertAdjacentHTML("beforeend",collectorHuntHTML());
   for(const set of root.querySelectorAll("details[data-set-id]"))set.open=openSets.has(set.dataset.setId);
   const next=focusSelector&&root.querySelector(focusSelector);
   if(next)next.focus({preventScroll:true});
@@ -764,9 +764,11 @@ function openCard(k,reveal,form,onReturn=null){
   const modal=$("cardM"),root=$("cardBig"),video=$("cardVideo"),share=$("cardShare"),r=typeTier(k);
   if(!modal.classList.contains("on"))modal.returnFocus=document.activeElement;
   $("cardCollection").hidden=!reveal;
+  $("cardCollection").textContent=collectorSpecial(k,v)?"Pozrieť v Klenotoch":"Pozrieť v Hangári";
   $("cardCollection").onclick=()=>{
     cardReturnAction=null;closeCard();
-    atlasMode="mine";atlasOpen=true;atlasRare=false;setView("col");
+    atlasMode=collectorSpecial(k,v)?"vault":"mine";atlasOpen=true;atlasRare=false;setView("col");
+    hangarTabSet(atlasMode==="vault"?"spec":"cards");
     const tile=$("c-types").querySelector('[data-k="'+CSS.escape(k)+'"]');
     if(tile){tile.scrollIntoView({block:"center"});requestAnimationFrame(()=>tile.focus({preventScroll:true}))}
   };
@@ -780,6 +782,8 @@ function openCard(k,reveal,form,onReturn=null){
     root.innerHTML=`<h2 class="cardHeadline" tabindex="-1">${esc(catGuess(k).name)}</h2>
       <div class="holoWrap ${r} ${v.shiny?"shiny":""} ${reveal&&!RM()?"reveal":""}">${cardSVG(k,shownCard(v),{id:"b"})}</div>
       ${typeof reveal==="string"&&reveal.startsWith("Nová hviezda")?`<p class="cardLevelReward" role="status">${esc(reveal.split(" · ")[0])} · ${cardLvl(v.n,k)}/4</p>`:""}
+      ${v.n&&collectorSpecial(k,v)?`<div class="hangarCardProof"><b>${esc(collectorTitle(k,v))}</b>
+      <span>${collectorProof(k,v).map(esc).join(" · ")}</span></div>`:""}
       ${relayStoryPanel(relay)}
       ${cardFormPicker(v)}
       <p class="cardIdentity">${v.ver?"✓ Overená":v.n?"Neoverená":"Darovaná kópia"}${v.n?" · "+esc(cardProgress(k,v)):""}</p>
@@ -816,7 +820,7 @@ function cardExtras(k,v){
   const verL=v.ver?`<div class="verOk">✓ Overená · v Atlase Slovenska${v.seq?" · č. "+v.seq+" na Slovensku":""}</div>`:v.n?`<div class="verNo">⏳ Zatiaľ neoverená, do Atlasu Slovenska sa neráta · <button data-why="1" style="display:inline;margin:0">🔎 Prečo?</button><div class="whyList" id="whyList"></div></div>`:"";
   let h=`<div class="cardInfo">${verL}${v.n?`<div class="lookSub" style="text-align:center">${stars(cardLvl(v.n,k))} · ${esc(cardProgress(k,v))}</div>`:""}<div class="lookSub" id="cardStat"></div>`;
   // tlačidlá hneď pod kartičkou (na malom displeji nie sú schované pod lištou)
-  if(v.n){h+=`<div class="cardBtns"><button class="btn sec" data-card-link="${esc(k)}">Zdieľať odkaz</button>`;const pin=(COL.show||[]).includes(k);h+=`<button class="btn sec" data-pin="${esc(k)}">${pin?"📌 Vo vitríne":"📌 Do vitríny"}</button>`;
+  if(v.n){h+=`<div class="cardBtns"><button class="btn sec" data-card-link="${esc(k)}">Zdieľať odkaz</button>`;const pin=COL.showManual&&(COL.show||[]).includes(k);h+=`<button class="btn sec" data-pin="${esc(k)}">${pin?"📌 Vo vitríne":"📌 Do vitríny"}</button>`;
     if(["c","u"].includes(r)&&(v.n|0)>=2&&!(typeof KID==="function"&&KID()))h+=v.ver?`<button class="btn sec" data-gift="${esc(k)}">🎁 Daruj kópiu</button>`:`<button class="btn sec" disabled title="Darovať sa dá len overená kartička">🎁 Daruj (po overení)</button>`;
     h+=`</div>${["c","u"].includes(r)&&v.n>=2&&v.ver&&!KID()?`<section class="lookSub" id="cardGiftPanel" hidden><p id="cardGiftStatus" role="status"></p><div id="cardGiftQR"></div><input id="cardGiftLink" type="url" aria-label="Odkaz na darček" readonly hidden><div class="acts"><button class="btn sec" id="cardGiftSend" type="button" hidden>Poslať odkaz</button><button class="btn sec" id="cardGiftNew" type="button" hidden>Ďalší darček</button></div></section>`:""}`}
   if(aircraft)h+=`<dl class="cardAircraft"><div><dt>Rozpätie</dt><dd>${nf(aircraft.span,1)} m</dd></div><div><dt>Dĺžka</dt><dd>${nf(aircraft.len,1)} m</dd></div>${aircraft.range==null?"":`<div><dt>Dolet</dt><dd>${nf(aircraft.range)} km</dd></div>`}<div><dt>Kapacita</dt><dd>${aircraft.seats?nf(aircraft.seats)+" "+pl(aircraft.seats,"miesto","miesta","miest"):"—"}</dd></div></dl>
@@ -858,9 +862,10 @@ $("cardBig").addEventListener("click",async e=>{
     renderShow();
     return;
   }
-  const pn=e.target.closest("[data-pin]");if(pn){const k=pn.dataset.pin;COL.show=showList();COL.showManual=true;const i=COL.show.indexOf(k);
-    if(i>=0)COL.show.splice(i,1);else{if(COL.show.length>=showSlots()){toast("🏛️ Vitrína je plná","Ďalšie miesto si odomkneš za míle ✈ v obchode");return}COL.show.push(k)}
-    LS.set("ctl_col",COL);pn.textContent=COL.show.includes(k)?"📌 Vo vitríne":"📌 Do vitríny";renderShow();haptic(10);return}
+  const pn=e.target.closest("[data-pin]");if(pn){const k=pn.dataset.pin;if(!COL.types[k]?.n)return;
+    const list=COL.showManual?showList():[],i=list.indexOf(k);
+    if(i>=0)list.splice(i,1);else{if(list.length>=showSlots()){toast("🏛️ Vitrína je plná","Najprv odopni niektorú kartičku.");return}list.push(k)}
+    COL.show=list;COL.showManual=true;LS.set("ctl_col",COL);pn.textContent=COL.show.includes(k)?"📌 Vo vitríne":"📌 Do vitríny";renderShow();haptic(10);return}
   const gf=e.target.closest("[data-gift]");if(gf)giftMake(gf.dataset.gift);
   if(e.target.closest("[data-why]"))whyShow();
 });
@@ -879,12 +884,12 @@ let LASTWAVE=null;
 HOOKS.caught.push((a,r,{upgrading})=>{
   const ty=a.type||"?",v=COL.types[ty];if(!v)return;
   const W=LASTWAVE&&LASTWAVE.hex===a.hex?LASTWAVE:null;let msg=null;
-  if(W&&W.shiny&&!v.shiny&&WB){WB.special="Lesklá kartička";WB.type=ty}
+  if(W&&W.shiny&&!v.shiny&&WB){WB.special="Lesklá kartička";WB.type=ty;WB.jewel="shiny"}
   if(W&&W.shiny){v.shinyN=(v.shinyN|0)+1;if(!v.shiny){v.shiny=Date.now();msg=["✨ LESKLÁ KARTIČKA!",(v.name||ty)+" – dnes je toto lietadlo lesklé pre všetkých, čo mu zamávajú"]}}
   if(W&&W.seq&&!v.seq)v.seq=W.seq;
   if(W&&(W.firstK||W.firstT)&&W.seq!==1){v.firstK=W.firstK?1:0;v.firstT=W.firstT?1:0}
   if(W&&W.ed&&edAdd(ty,W.ed)){
-    if(WB){WB.special=WB.special||W.ed.n;WB.type=ty}
+    if(WB){WB.special=WB.special||W.ed.n;WB.type=ty;WB.jewel=WB.jewel||"edition";WB.editionId=W.ed.id}
     msg=msg||["📅 Edícia: "+W.ed.n,"Tvoja kartička má číslo "+W.ed.no+" – bol si pri tom!"];
   }
   // Dochované formy patria k pôvodnému pozorovaniu, nie k neskoršiemu dohľadaniu typu.
@@ -1266,7 +1271,43 @@ const prestige=(k,v)=>RAR[typeTier(k)].p*(v.shiny?3:1)*(v.night?1.3:1)+cardLvl(v
 function showSlots(){return 1+((COL.shop||{}).slot2?1:0)+((COL.shop||{}).slot3?1:0)}
 function showList(){const own=Object.keys(COL.types).filter(k=>k!=="?"&&COL.types[k].n);let L=Array.isArray(COL.show)?COL.show.filter(k=>own.includes(k)):null;
   if(!L?.length&&!COL.showManual)L=own.sort((a,b)=>prestige(b,COL.types[b])-prestige(a,COL.types[a])).slice(0,showSlots());return (L||[]).slice(0,showSlots())}
+function hangarJewelDate(k,v){
+  return Math.max(Number(v.shiny)||0,Number(v.first)||0,...(collectorFormCount(v)>=3?Object.values(v.forms).map(x=>Number(x)||0):[]),...collectorEditions(k).map(x=>Number(x.t)||0));
+}
+function renderHangarSpotlight(){
+  const root=$("hangarSpotlight"),owned=COL.types,keys=Object.keys(owned).filter(k=>k!=="?"&&owned[k]?.n);
+  const jewels=keys.filter(k=>collectorSpecial(k,owned[k])).sort((a,b)=>hangarJewelDate(b,owned[b])-hangarJewelDate(a,owned[a]));
+  const manual=COL.showManual&&Array.isArray(COL.show)?COL.show.find(k=>keys.includes(k)):null;
+  const featured=manual||jewels[0]||keys.sort((a,b)=>(owned[b].first||0)-(owned[a].first||0))[0];
+  const newest=jewels[0],goal=collectorHuntModel(),set=collectionNextSet();
+  const active=root.contains(document.activeElement)?document.activeElement?.dataset.hAction:null;
+  const html=featured?`<p class="hangarEyebrow">${manual?"MÔJ VÝBER":newest?"VÝNIMOČNÝ ÚLOVOK":"POSLEDNÁ KARTIČKA"}</p>
+    <button type="button" class="hangarFeature" data-h-action="featured" data-type="${esc(featured)}" aria-label="${esc(catGuess(featured).name+" · "+collectorTitle(featured,owned[featured]))}">
+      <span class="hangarFeatureArt" aria-hidden="true">${cardSVG(featured,owned[featured],{id:"hangarHero",mini:true})}</span>
+      <span class="hangarFeatureCopy"><b>${esc(catGuess(featured).name)}</b><span>${esc(collectorTitle(featured,owned[featured]))}</span></span></button>
+    <div class="hangarActions"><button type="button" class="btn sec" data-h-action="vault">Klenoty (${jewels.length})</button>
+    ${manual&&newest&&manual!==newest?`<button type="button" class="btn sec" data-h-action="latest" data-type="${esc(newest)}">Najnovší klenot</button>`:""}</div>
+    ${goal?.k&&!owned[goal.k]?.n?`<button type="button" class="ghost hangarGoal" data-h-action="goal" data-type="${esc(goal.k)}">Môj cieľ: ${esc(catGuess(goal.k).name)}</button>`:
+      set?`<button type="button" class="ghost hangarGoal" data-h-action="goal" data-type="${esc(set.next)}">${esc(set.set.n)} · hľadaj ${esc(catGuess(set.next).name)}</button>`:""}`:
+    `<p class="hangarEyebrow">TVOJA PRVÁ KARTIČKA</p><p>Zamávaj skutočnému lietadlu na Oblohe. Keď získaš kartičku, nájdeš ju tu.</p>
+    <div class="hangarActions"><button type="button" class="btn pri" data-h-action="sky">Na Oblohu</button><button type="button" class="btn sec" data-h-action="vault">Klenoty (0)</button></div>`;
+  if(root.hangarHTML===html)return;
+  root.innerHTML=html;root.hangarHTML=html;
+  if(active)root.querySelector(`[data-h-action="${CSS.escape(active)}"]`)?.focus({preventScroll:true});
+}
+$("hangarSpotlight").onclick=e=>{
+  const b=e.target.closest("[data-h-action]");if(!b)return;
+  const action=b.dataset.hAction,k=b.dataset.type;
+  if(action==="sky"){setView("now");return}
+  if(action==="vault"){
+    atlasMode="vault";atlasRare=false;atlasOpen=false;hangarTabSet("spec");
+    const title=$("hangarVaultTitle");if(title){title.scrollIntoView({block:"start"});title.focus({preventScroll:true})}return;
+  }
+  if(action==="goal"&&k&&!COL.types[k]?.n){openLocked(k);return}
+  if(k&&COL.types[k]?.n)openCard(k);
+};
 function renderShow(){
+  renderHangarSpotlight();
   const el=$("showcase"),L=showList();
   const previous=el.contains(document.activeElement)?document.activeElement:null;
   el.hidden=!L.length&&!Object.values(COL.types).some(v=>v.n);

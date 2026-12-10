@@ -74,9 +74,8 @@ def player_journey_regression(browser, stub, errors, base="http://localhost:8799
             assert page.locator("#b-sound").is_visible()
 
             nav("col")
-            vertical_fit("#c-types [data-first-hunt]")
-            vertical_fit("#goLeague")
-            vertical_fit("#goAtlas")
+            vertical_fit('#hangarSpotlight [data-h-action=sky]')
+            assert page.evaluate("() => $('hangarSpotlight').compareDocumentPosition($('compRow')) & Node.DOCUMENT_POSITION_FOLLOWING")
             assert not page.locator("#showcase").is_visible()
             save_scene("4-prazdny-hangar")
             page.locator("#goLeague").tap()
@@ -98,6 +97,7 @@ def player_journey_regression(browser, stub, errors, base="http://localhost:8799
               window.scrollTo(0,0);
             }""")
             page.locator("#c-types .mini[data-k='A320']").wait_for(state="visible")
+            page.locator("#c-types .mini[data-k='A320']").evaluate("e=>e.scrollIntoView({block:'center'})")
             vertical_fit("#c-types .mini[data-k='A320']")
             save_scene("5-album")
             page.locator("#c-types .mini[data-k='A320']").tap()

@@ -19,6 +19,7 @@ function renderWaveRewards(items){
   }
   $("waveRewardDetails").hidden=false;
 }
+function waveJewelClear(){const b=$("waveJewel");b.hidden=true;b.onclick=null}
 function waveBatchStart(hex){WB={hex,items:[],caught:null,low:null};clearWaveRewards()}
 function waveBatchEnd(){
   const batch=WB;WB=null;
@@ -34,11 +35,26 @@ function waveBatchEnd(){
     const set=caught.newType?cardSetResult(caught.type):"";
     const status=[caught.newType?special:"",batch.result,set].filter(Boolean).join(" · ");
     showWaveCard(caught.type,title,caught.newType,status,batch.form,batch.notice,true);
+    if(!caught.newType&&batch.jewel)offerWaveJewel(batch,caught.type);
   }else if(special&&batch.type){
     showWaveCard(batch.type,special,false,batch.result,batch.form,batch.notice);
+    if(batch.jewel)offerWaveJewel(batch,batch.type);
   }else{
     showFirstWaveResult(batch.result==="Čaká na overenie"?batch.result:(caught?.type==="?"||missingTypeCatch(batch.hex))?UNKNOWN_TYPE_WAVE:batch.result||(batch.low!=null?"Dnes zamávané. Do zbierky až po stretnutí vyššie nad obzorom.":"Dnes zamávané."),batch.notice||batch.low!=null?"notice":"done");
   }
+}
+function offerWaveJewel(batch,type){
+  if(S.view!=="now"||!COL.types[type]?.n)return;
+  const b=$("waveJewel");
+  b.textContent=batch.jewel==="shiny"?"Nový klenot · Odhaliť lesklú kartičku":"Nový klenot · Odhaliť edíciu";
+  b.hidden=false;
+  b.onclick=()=>{
+    if(activeOverlay()||document.querySelector("dialog[open]"))return;
+    if(batch.jewel==="edition"&&EDS.some(e=>e[0]===batch.editionId)){openEdition(batch.editionId);return}
+    openCard(type,batch.special||"Nový klenot",batch.form,()=>{
+      if(S.view==="now"&&!b.hidden){b.textContent="Pozrieť klenot";b.focus({preventScroll:true})}
+    });
+  };
 }
 function showWaveCard(type,title,reveal,status="",form,notice=false,prioritize=false){
   const button=$("waveResultCard");
@@ -831,7 +847,7 @@ HOOKS.view.push(v=>{if(v==="now")renderRadarAvailability()});
 function showFirstWaveResult(text,state="done"){
   const result=$("firstWaveResult"),panel=$("waveFeedback"),notice=$("waveNotice");
   if(result.textContent!==text)result.textContent=text;
-  if(state==="busy"){panel.open=false;panel.hidden=true}
+  if(state==="busy"){waveJewelClear();panel.open=false;panel.hidden=true}
   else panel.hidden=!text;
   // Výsledok je v tlačidle „Zamávané“. Len problém či čakanie ukáž aj ako krátky text.
   notice.classList.toggle("sr-only",state==="done");

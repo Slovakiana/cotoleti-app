@@ -1197,3 +1197,20 @@ body.ui2 #hero .waveDock>.acts>#b-wave{white-space:normal;overflow-wrap:anywhere
   body.ui2 #v-now #stage{min-width:0;min-height:0;max-height:320px}
   body.ui2 #v-now #hero{min-width:0;min-height:0}
 }
+
+/* Hangár: vlastná kartička má prednosť pred súťažami. */
+.hangarSpotlight{margin-block:0 12px;padding:12px;border:1px solid var(--gline);border-radius:var(--r-card);background:var(--c-surface-1)}
+.hangarEyebrow{margin:0 0 8px;color:var(--c-gold-soft);font-weight:800;font-size:calc(11px * var(--fs,1));letter-spacing:.08em}
+.hangarFeature{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:44px;background:var(--c-surface-2);border:1px solid var(--gline);border-radius:var(--r-card);overflow:hidden;text-align:start;padding:8px;color:var(--c-text)}
+.hangarFeatureArt{display:block;min-width:0}.hangarFeatureArt svg{display:block;width:100%;height:auto}
+.hangarFeatureCopy{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.hangarFeatureCopy b{font-size:calc(18px * var(--fs,1));line-height:1.15}
+.hangarFeatureCopy span{color:var(--c-gold-soft);font-size:calc(12px * var(--fs,1))}
+.hangarActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.hangarActions button,.hangarGoal,#waveJewel{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.hangarGoal{margin-top:8px;text-align:start}
+.hangarCardProof{display:grid;gap:4px;padding:8px 12px;color:var(--c-gold-soft);overflow-wrap:anywhere}
+.hangarCardProof span{color:var(--c-text-2)}
+#hangarVaultTitle{scroll-margin-block-start:18px}
+#v-col #compRow{margin-top:8px}
+@media(max-width:350px){.hangarFeature{grid-template-columns:minmax(0,1fr)}.hangarFeatureArt{max-width:190px;width:100%;margin-inline:auto}}
