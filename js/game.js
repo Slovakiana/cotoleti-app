@@ -360,32 +360,64 @@ if(HOOKS.social)HOOKS.social.push(data=>{const n=data&&data.players7;document.bo
 function kidWeekApply(){document.body.classList.toggle("kidWeek",typeof KID==="function"&&!!KID())}
 kidWeekApply();setInterval(kidWeekApply,60000);
 
-/* ---------- „Upozorni ma“: lietadlo, ktoré appka predpovedá nad hráčom (stav Ticho) ---------- */
-function soonPlane(){
-  if(!S.pos||!S.list||typeof approach!=="function"||!navigator.onLine||S.failN||(typeof skyStale==="function"&&skyStale()))return null;
+/* ---------- Krátke okno pre civilný prelet ---------- */
+function shortSkyWindow(list,project,selected=null){
   let best=null;
-  for(const a of S.list){if(a.priv||a.mil||a.emg||a.santa||a.fade<1)continue;const p=approach(a);if(p&&p.t>90&&p.t<1500&&p.el!=null&&p.el>12&&(!best||p.t<best.p.t))best={a,p}}
+  for(const a of list){
+    // Pri ručnom výbere nevnucuj iný cieľ. Neprojektuj citlivé alebo nestabilné lety.
+    if((selected&&a.hex!==selected)||a.priv||isMil(a)||a.emg||a.santa||a.fade!==1||
+       !/^[a-z]{3}[0-9][a-z0-9]{0,4}$/i.test(a.call||"")||
+       ![a.posAge,a.spd,a.trk,a.bear,a.dist,a.alt].every(Number.isFinite)||
+       a.posAge<0||a.posAge>25000||a.spd<100||a.dist<=0||Math.abs(a.tr||0)>.5||Math.abs(a.vr||0)>700)continue;
+    const p=project(a);
+    if(!p||![p.t,p.d,p.el].every(Number.isFinite)||p.t<40||p.t>240||p.d>27000||p.el<18)continue;
+    // Smer pred najbližším bodom, nie za ním (pri lete cez zenit sa otočí o 180°).
+    const v=a.spd/3.6,t=Math.max(0,p.t-45);
+    const x=a.dist*Math.sin(rad(a.bear))+v*t*Math.sin(rad(a.trk));
+    const y=a.dist*Math.cos(rad(a.bear))+v*t*Math.cos(rad(a.trk));
+    if(!best||p.t<best.p.t||(p.t===best.p.t&&p.el>best.p.el))
+      best={a,p,bearing:Math.hypot(x,y)>500?(Math.atan2(x,y)*180/Math.PI+360)%360:a.bear};
+  }
   return best;
 }
+function soonPlane(view=radarViewState(S.top)){
+  if(view.feed!=="live"||(view.mode!=="low"&&view.mode!=="quiet")||view.liveOpportunity||
+     !S.pos||S.manual||!gpsFresh()||SOC.inflight)return null;
+  return shortSkyWindow(S.list||[],approach,S.pick);
+}
+function skyWindowCopy(s){
+  const n=Math.floor(s.p.t/60),time=n<1?"približne do 2 min":"asi o "+n+" až "+(n+1)+" min";
+  const name=CAT[s.a.type]?.name||TYPES[s.a.type]||"Lietadlo";
+  return "O chvíľu nad tebou: "+name+" "+time+". Pri prelete pozri na "+dirL(s.bearing)+". Čas je orientačný.";
+}
+function showShortSkyTarget(hex){
+  const s=soonPlane();
+  if(!s||s.a.hex!==hex){renderFirstWaveGuide(S.top);return}
+  skySelect(hex,false);
+  const look=$("h-look");
+  look.tabIndex=-1;
+  look.focus({preventScroll:true});
+  look.scrollIntoView({block:"nearest"});
+}
+// Pôvodná dobrovoľná pripomienka zostáva v Nástrojoch, nežiada povolenie pri výbere smeru.
 function soonRender(){
-  const b=$("b-soon");if(!b)return;
-  const m=document.body.dataset.moment,s=m==="ticho"||(m==="blizi"&&(!S.top||(S.top.el??0)<10))?soonPlane():null;
-  b.hidden=!s;document.body.classList.toggle("soonOn",!!s);if(!s)return;
-  b.textContent="🔔 Upozorni ma, keď priletí (o "+Math.max(1,Math.round(s.p.t/60))+" min)";
-  b.dataset.hex=s.a.hex;
+  const b=$("b-soon"),s=soonPlane();
+  b.hidden=!s||s.p.t<=90;
+  b.dataset.hex=s?.a.hex||"";
 }
 async function soonArm(){
-  const s=soonPlane();if(!s)return;
-  const at=Date.now()+Math.max(30e3,s.p.t*1000-60e3),what=(s.a.type&&CAT[s.a.type]?CAT[s.a.type].name:typeName(s.a,S.meta.get(s.a.hex))).slice(0,40),dir=typeof dirS==="function"?dirS(s.a.bear):"";
-  // v appke: zvonček minútu predtým (keď zostane otvorená)
-  clearTimeout(GAME.soonT);GAME.soonT=setTimeout(()=>{if(typeof SFX!=="undefined")SFX.play("soon");toast("✈️ O minútu nad tebou",what+(dir?" priletí zo smeru "+dir:"")+". Pozri hore!","#6dffc7");haptic([200,100,200]);ping("r")},at-Date.now());
+  const s=soonPlane();if(!s||s.p.t<=90||s.a.hex!==$("b-soon").dataset.hex)return;
+  const at=Date.now()+Math.max(30e3,s.p.t*1000-60e3),what=(CAT[s.a.type]?.name||TYPES[s.a.type]||"Lietadlo").slice(0,40),dir=dirS(s.bearing);
+  clearTimeout(GAME.soonT);GAME.soonT=setTimeout(()=>{if(typeof SFX!=="undefined")SFX.play("soon");toast("✈️ Prelet sa môže blížiť",what+(dir?" · "+dir:"")+". Pozri na radar.","#6dffc7");haptic([200,100,200])},at-Date.now());
   let pushed=false;
   try{if(!(typeof KID==="function"&&KID())&&(PUSH.on||await enablePush(false))){const r=await apiPost("/api/remind",{at,kind:"soon",what,dir});pushed=!!(r&&r.ok)}}catch(e){}
-  toast("🔔 Dám ti vedieť",pushed?"Minútu predtým ti príde upozornenie, aj keď appku zavrieš.":"Minútu predtým zazvoním v appke – nechaj ju otvorenú.");
+  toast("🔔 Dám ti vedieť",pushed?"Upozornenie príde pred odhadovaným preletom.":"Pred odhadovaným preletom zazvoním v appke – nechaj ju otvorenú.");
   haptic(12);
 }
-{const sub=document.querySelector("#hero .sub");if(sub&&!$("b-soon")){const b=document.createElement("button");b.type="button";b.id="b-soon";b.className="soonBtn";b.hidden=true;b.onclick=soonArm;(($("ritualLine")||sub)).after(b)}}
-for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>soonRender());
+$("b-soon").onclick=soonArm;
+HOOKS.live.push(()=>soonRender());
+HOOKS.view.push(v=>{if(v==="now")soonRender()});
+for(const event of ["online","offline"])window.addEventListener(event,soonRender.bind(null));
 
 // Jeden existujúci panel: prvý deň vysvetlí dôvod vrátiť sa, druhý deň vedie k radaru.
 function returnCardDay(day,caught){

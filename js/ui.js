@@ -668,7 +668,8 @@ async function radarRetry(){
   try{await fetchPlanes(true)}finally{radarRetryWorking=false;renderRadarHeader(S.top);renderFirstWaveGuide(S.top)}
 }
 function openRadarList(){const b=$("radarListBtn");if(b&&!b.hidden)b.click()}
-function firstWaveNext(a,intro=!firstWaveComplete(),view=radarViewState(a)){
+function firstWaveNext(a,intro=!firstWaveComplete(),view=radarViewState(a),window=typeof soonPlane==="function"?soonPlane(view):null){
+  if(window)return [skyWindowCopy(window),S.pick===window.a.hex?null:"Zobraziť lietadlo",()=>showShortSkyTarget(window.a.hex)];
   switch(view.mode){
     case "special":return []; // Sezónny variant má vlastný výsledok a pravidlá.
     case "location":return view.feed==="location-denied"?
@@ -690,8 +691,7 @@ function firstWaveNext(a,intro=!firstWaveComplete(),view=radarViewState(a)){
     case "alternate":return [a&&!a.emg&&a.el!=null&&a.el>=0?"Toto lietadlo je ešte nízko. Inému už môžeš zamávať.":"Na radare je vhodné lietadlo na mávnutie.","Vybrať vhodné lietadlo",selectFirstWaveTarget];
     case "low":return ["Toto lietadlo je ešte nízko. Na kartičku počkaj, kým bude vyššie, alebo vyber iné na radare."];
     case "quiet":{
-      const soon=typeof soonPlane==="function"?soonPlane():null;
-      const msg=soon?"Vhodný let sa možno priblíži približne o "+Math.max(1,Math.round(soon.p.t/60))+" min.":"Zatiaľ tu nie je lietadlo vhodné na mávnutie.";
+      const msg="Zatiaľ tu nie je lietadlo vhodné na mávnutie.";
       return S.list.some(p=>(p.el??-1)>0)?[msg,"Lietadlá v okolí",openRadarList]:
         [S.farRaw?.length?msg+" Siluety okolo radaru ukazujú, čo sa blíži.":msg,"Otvoriť Denník",()=>setView("journal")];
     }
@@ -701,15 +701,17 @@ function firstWaveNext(a,intro=!firstWaveComplete(),view=radarViewState(a)){
 }
 function renderFirstWaveGuide(a,view=radarViewState(a)){
   const hint=$("firstWaveHint"),button=$("firstWaveAction"),intro=!firstWaveComplete();
-  const [msg,label,action,waiting]=firstWaveNext(a,intro,view);
+  const window=typeof soonPlane==="function"?soonPlane(view):null;
+  const [msg,label,action,waiting]=firstWaveNext(a,intro,view,window);
+  $("waveDock").classList.toggle("skyWindow",!!window);
   const wave=$("b-wave"),ar=$("b-ar"),reactions=$("b-reactions");
   const hasPrimary=!!label;
-  const visibleWave=!!a&&(view.mode==="ready"||view.mode==="low"||view.mode==="offline-queue"||view.mode==="special");
-  wave.hidden=!visibleWave;wave.disabled=!view.allowWave;
+  const visibleWave=!window&&!!a&&(view.mode==="ready"||view.mode==="low"||view.mode==="offline-queue"||view.mode==="special");
+  wave.hidden=!visibleWave;wave.disabled=!!window||!view.allowWave;
   if(view.mode==="offline-queue")$("waveLbl").textContent="Uložiť mávnutie";
   else if(view.mode==="low")$("waveLbl").textContent="Mávni aj tak";
   else if(a&&typeof waveActionLabel==="function")waveActionLabel(a);
-  ar.hidden=!a||a.emg||view.feed!=="live"||view.mode==="city"||view.mode==="gps";
+  ar.hidden=!!window||!a||a.emg||view.feed!=="live"||view.mode==="city"||view.mode==="gps";
   reactions.hidden=!visibleWave||view.mode==="offline-queue";reactions.disabled=!view.allowWave;
   if(reactions.hidden||reactions.disabled)setWavePicker(false);
   if(hint.textContent!==(msg||""))hint.textContent=msg||"";
