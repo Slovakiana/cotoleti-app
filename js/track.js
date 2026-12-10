@@ -32,28 +32,25 @@ async function trPoll(){
     trRender();return;
   }
   TRK.failures=0;TRK.next=Date.now()+45000;
-  if(ac&&ac.alt_baro!=="ground"){
-    TRK.ac=normReadsb({ac:[ac]})[0];TRK.t=Date.now();
-    if(!track.seen)track.seen=Date.now();
-    track.hex=TRK.ac.hex;track.lastSeen=Date.now();track.landed=false;LS.set("ctl_track",track);
-  }else{
-    TRK.ac=null;
-    if(track.seen&&!track.landed&&(ac&&ac.alt_baro==="ground"||Date.now()-(track.lastSeen||0)>20*60e3)){
-      track.landed=Date.now();LS.set("ctl_track",track);trLanded();
-    }
+  const now=Date.now(),a=ac?normReadsb({ac:[ac]})[0]:null;
+  TRK.ac=a&&!a.priv&&!a.ground&&a.seenPos*1000<=TRACK_LIVE_AGE?a:null;TRK.t=now;
+  if(TRK.ac){
+    if(!track.seen)track.seen=now;
+    track.hex=a.hex;track.lastSeen=now;delete track.landed;LS.set("ctl_track",track);
+  }else if(a&&!a.priv&&a.ground&&a.seenPos*1000<=TRACK_LIVE_AGE&&track.hex===a.hex){
+    track.landed=now;LS.set("ctl_track",track);
   }
   trRender();
 }
 function trGeom(){
   const a=TRK.ac;if(!a||!S.pos)return null;
-  const age=Date.now()-TRK.t,stale=age>TRACK_LIVE_AGE;
-  const dt=stale?0:Math.max(0,Math.min(20,age/1000));let lat=a.lat,lon=a.lon;
+  const age=Math.max(0,Date.now()-TRK.t)+(a.seenPos||0)*1000,stale=age>TRACK_LIVE_AGE||!navigator.onLine;
+  const dt=stale?0:Math.max(0,Math.min(20,(Date.now()-TRK.t)/1000));let lat=a.lat,lon=a.lon;
   if(a.spd!=null&&a.trk!=null){const m=a.spd/3.6*dt;lat+=m*Math.cos(rad(a.trk))/111320;lon+=m*Math.sin(rad(a.trk))/(111320*Math.cos(rad(lat)))}
   const {d,b}=distBear(S.pos.lat,S.pos.lon,lat,lon);
   const g={...a,lat,lon,dist:d,bear:b,el:a.alt!=null?elev(d,a.alt,S.pos.alt):null};
   return {g,age,stale,ap:stale?null:approach(g)};
 }
-function trName(){return TR.label||TR.disp||TR.cs}
 function trRender(){
   const card=$("trackCard");
   if(!TR){card.classList.remove("on");return}
@@ -67,36 +64,29 @@ function trRender(){
   notify.hidden=!!hideNotify;
   notify.setAttribute("aria-disabled",String(TR_NOTICE.track===TR&&TR_NOTICE.pending));
   const notice=TR_NOTICE.track===TR?TR_NOTICE.text:"";
-  $("trStatus").textContent=notice;
+  if($("trStatus").textContent!==notice)$("trStatus").textContent=notice;
   $("trStatus").hidden=!notice;
   $("trShare").textContent=TR.me?"📤 Zamávajte mi!":"📤 Pošli odkaz";
-  if(TR.landed){
-    $("trLine").textContent="🛬 Lietadlo pristálo.";
+  if(TR.landed&&TR.landed>=TR.t&&Date.now()-TR.landed<5*60e3){
+    $("trLine").textContent="Poloha potvrdená radarom: lietadlo je na zemi.";
     $("trEta").textContent=w?`Počas letu ${TR.me?"ti":"mu"} ${zam(w)} ${nf(w)} ${ludia(w)} 🥹`:"";return;
   }
   const G=trGeom();
-  if(!G){$("trLine").textContent=TR.seen?"Lietadlo práve nevysiela polohu. Skúšam znova…":"Lietadlo ešte nevzlietlo alebo nevysiela polohu. Skúšam každú minútu.";$("trEta").textContent="";return}
+  if(!G){$("trLine").textContent=!navigator.onLine?"Si bez pripojenia. Živú polohu nevidíme.":!S.pos?"Na výpočet vzdialenosti vyber polohu alebo mesto.":"Živá poloha letu nie je dostupná. Skontrolujeme ju znova.";$("trEta").textContent="";return}
   const {g,ap,age,stale}=G,km=g.dist/1000;
   if(stale){
-    $("trLine").textContent=`Posledná známa poloha · pred ${Math.floor(age/60000)} min · ${nf(km)} km od teba`;
+    $("trLine").textContent=`Posledná známa poloha · pred ${Math.floor(age/60000)} min · ${nf(km)} km od ${S.manual?"vybraného miesta":"teba"}`;
     $("trEta").textContent="";
     return;
   }
-  $("trLine").textContent=`${nf(km)} km od teba · ${g.alt!=null?nf(g.alt/1000,1)+" km výška":""}${g.spd?" · "+nf(g.spd)+" km/h":""}`;
+  $("trLine").textContent=`Živá poloha · ${nf(km)} km od ${S.manual?"vybraného miesta":"teba"} · ${g.alt!=null?nf(g.alt/1000,1)+" km výška":""}${g.spd?" · "+nf(g.spd)+" km/h":""}`;
   let eta="";
-  if(km<30&&g.el>5)eta="🎉 Je nad tebou! Pozri na "+dirL(g.bear)+" a zamávaj 👋";
-  else if(ap&&ap.t>0&&ap.t<4*3600){const mins=Math.round(ap.t/60),dk=ap.d/1000;eta=dk<35?`⏱ Nad tebou o ~${mins>=60?Math.floor(mins/60)+" h "+(mins%60)+" min":mins+" min"}`:`Nepreletí priamo nad tebou – najbližšie ${nf(dk)} km o ~${mins} min`}
-  else if(ap&&ap.t<=0)eta="Už sa od teba vzďaľuje";
+  if(km<30&&g.el>5)eta="Teraz v okolí · približný smer: "+dirL(g.bear);
+  else if(ap&&ap.t>0&&ap.t<4*3600){
+    const mins=Math.max(1,Math.round(ap.t/60)),dk=ap.d/1000;
+    eta=`Odhad najbližšieho bodu pri súčasnom smere: ${nf(dk)} km o ~${mins>=60?Math.floor(mins/60)+" h "+(mins%60)+" min":mins+" min"}. Nie je to čas príletu.`;
+  }else if(ap&&ap.t<=0)eta="Podľa aktuálneho smeru sa vzďaľuje.";
   $("trEta").textContent=eta;
-  // je v dosahu appky → zvýrazni na oblohe
-  if(!TR.me&&TR.hex&&!TR.alerted&&!skyStale()&&S.list.find(a=>a.hex===TR.hex&&a.el>3)){
-    TR.alerted=1;LS.set("ctl_track",TR);S.pick=TR.hex;tick(true);
-    toast(`✈️ ${trName()} je nad tebou!`,"Zamávaj 👋 – ťukni na Mávni","#6dffc7");haptic([200,100,200,100,400]);confetti(70);
-  }
-}
-function trLanded(){
-  const w=TR.hex&&typeof planeWaves==="function"?planeWaves(TR.hex).total:0;
-  toast(`🛬 ${TR.me?"Si na zemi":trName()+" je na zemi"}!`,w?`Počas letu ${zam(w)} ${nf(w)} ${ludia(w)} 👋`:"Šťastný návrat","#6dffc7");
 }
 function trUnregister(cs){
   return apiPost("/api/track",{cs,off:1}).catch(()=>{});
@@ -135,17 +125,19 @@ async function trServer(track=TR,requestPermission=false){
   }
 }
 function trStart(cs,disp,label,me){
+  const before=TR;
+  if(before?.cs!==cs&&(before?.notifyConfirmed||before?.srv)&&SOC.api)trUnregister(before.cs);
   TR={cs,disp,label:label||"",me:!!me,t:Date.now()};LS.set("ctl_track",TR);TRK.ac=null;TRK.t=0;TRK.next=0;TRK.failures=0;
-  $("trackM").classList.remove("on");trRender();trPoll();
-  if(!me&&PUSH.on)trServer(TR);
-  setView("now");setTimeout(()=>$("trackCard").scrollIntoView({behavior:"smooth",block:"center"}),300);
+  const m=$("trackM"),wasOpen=m.classList.contains("on"),fromDetail=document.activeElement?.id==="trSelected";m.returnFocus=null;m.classList.remove("on");
+  trRender();trPoll();
+  if(wasOpen||fromDetail){$("trTitle").focus({preventScroll:true});$("trackCard").scrollIntoView({block:"nearest"})}
 }
-function trOpen(){$("trErr").textContent="";$("trackM").classList.add("on");setTimeout(()=>$("trInput").focus(),200)}
+function trOpen(trigger=$("b-track")){$("trErr").textContent="";$("trackM").returnFocus=trigger;$("trackM").classList.add("on")}
 function trSubmit(me){
   const raw=$("trInput").value,cs=toCallsign(raw);
   if(!cs){$("trErr").textContent="Zadaj číslo letu, napr. FR1234 (Ryanair), W6 2201 (Wizz Air) alebo OS 812.";return}
   trStart(cs,raw.toUpperCase().replace(/\s+/g," ").trim(),$("trLabel").value.trim(),me);
-  if(me)setTimeout(trShareLink,600);
+
 }
 async function trShareLink(){
   if(!TR)return;
@@ -155,13 +147,32 @@ async function trShareLink(){
   try{if(navigator.share){await navigator.share({title:"Čo to letí?",text,url});return}}catch(e){if(e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text+" "+url);toast("Odkaz skopírovaný 📋","Pošli ho kamarátom")}catch(e){prompt("Skopíruj odkaz:",url)}
 }
+function trSelectedCall(){
+  const a=S.top;
+  return a&&!a.priv&&!a.mil&&!a.emg&&!a.santa&&S.loaded&&!S.failN&&!skyStale()&&navigator.onLine?toCallsign(a.call):null;
+}
+{
+  const area=$("more")?.querySelector(".moreIn");
+  if(area){
+    const button=document.createElement("button");button.id="trSelected";button.type="button";button.className="btn sec";button.textContent="Sledovať tento let";button.hidden=true;
+    area.append(button);
+    const update=()=>{const cs=trSelectedCall();button.hidden=!cs;button.textContent=cs&&TR?.cs===cs?"Zobraziť sledovaný let":"Sledovať tento let"};
+    button.onclick=()=>{
+      const cs=trSelectedCall();if(!cs)return;
+      if(TR?.cs===cs){$("trTitle").focus();return}
+      if(TR){$("trInput").value=cs;$("trLabel").value="";trOpen(button);return}
+      trStart(cs,cs,"",false);
+    };
+    HOOKS.heroStatic?.push(update);HOOKS.live?.push(update);
+  }
+}
 $("b-track").onclick=()=>{haptic(8);if(TR&&!TR.landed){$("trackCard").scrollIntoView({behavior:"smooth",block:"center"});return}trOpen()};
-$("trFriend").onclick=()=>trSubmit(false);$("trMe").onclick=()=>trSubmit(true);$("trCancel").onclick=()=>$("trackM").classList.remove("on");
+$("trFriend").onclick=()=>trSubmit(false);$("trMe").onclick=()=>trSubmit(true);$("trCancel").onclick=()=>closeModal($("trackM"));
 $("trShare").onclick=trShareLink;
 $("trNotify").onclick=()=>trServer(TR,!PUSH.on);
 $("trClose").onclick=()=>{
   const track=TR;TR=null;TRK.ac=null;
-  LS.set("ctl_track",null);trRender();
+  LS.set("ctl_track",null);trRender();$("b-track").focus({preventScroll:true});
   if((track?.notifyConfirmed||track?.srv)&&SOC.api)trUnregister(track.cs);
 };
 // odkaz #let=…
@@ -172,7 +183,7 @@ function trFromHash(){
   try{n=n?encodeURIComponent((typeof safeNick==="function"?safeNick:(x=>x))(decodeURIComponent(n)).replace(/[<>\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,"").trim().slice(0,20)):""}catch(e){n=""}
   const cs=toCallsign(m[1])||m[1].toUpperCase();
   trStart(cs,cs,n?decodeURIComponent(n):"",false);
-  toast("👀 Sleduješ let "+(n?decodeURIComponent(n):cs),"Ťukni na „Upozorni ma“ a dám ti vedieť, keď bude nad tebou");
+
   try{history.replaceState(null,"",location.pathname)}catch(e){}
 }
 setInterval(()=>{if(TR&&!document.hidden){trRender();trPoll()}},5000);

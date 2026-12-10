@@ -58,7 +58,8 @@ def player_journey_regression(browser, stub, errors, base="http://localhost:8799
             page.locator('#cities [data-c="Bratislava"]').tap()
             page.wait_for_function("() => S.manual && S.loaded && !$('onb').offsetHeight")
             assert page.evaluate("window.positionCalls") == 0
-            assert "režim mesta" in page.locator("#radarState").inner_text()
+            assert page.locator("#radarState").inner_text() == "Naživo"
+            assert page.locator("#radarPlaceMode").inner_text() == "Mesto"
             assert "GPS" in page.locator("#firstWaveHint").inner_text()
             save_scene("2-bez-gps")
 

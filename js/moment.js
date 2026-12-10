@@ -39,7 +39,6 @@ function momentApply(){
 }
 if(UI2){
   document.body.classList.add("ui2");
-  const z=$("radarWaveZone");if(z)z.lastChild.textContent=" Zóna mávania";
   // reakcie: malé tlačidlo vedľa Mávni (podržanie Mávni funguje ďalej, toto je cesta pre klávesnicu a čítačku)
   const r=$("b-reactions");if(r){r.textContent="Reakcie";r.setAttribute("aria-label","Vybrať reakciu")}
   for(const k of ["live","heroStatic","caught"])if(HOOKS[k])HOOKS[k].push(()=>momentApply());
@@ -53,14 +52,17 @@ if(UI2){
 const NEWS=[];
 const toastCritical=(a,col)=>/^(⚠|❌|📵|🔒|🚫|📬|🔁|Kód|Bez |Chyba|Nepodarilo|Aktualiz|Offline|Účet)/.test(String(a||""))||/chyb|nepodar|offline|zlyhal/i.test(String(a||""))||col==="#ff4f6d"||col==="var(--red)";
 function newsRender(){
-  const chip=$("newsChip");if(!chip)return;
-  chip.hidden=!NEWS.length;chip.textContent="🔔 "+NEWS.length;
-  chip.setAttribute("aria-label",NEWS.length+" "+(NEWS.length===1?"novinka":NEWS.length<5?"novinky":"noviniek"));
+  const n=NEWS.length,label=n+" "+(n===1?"novinka":n<5?"novinky":"noviniek");
+  for(const id of ["newsChip","skyNewsBtn"]){
+    const chip=$(id);if(!chip)continue;
+    chip.hidden=!n;chip.textContent=id==="newsChip"?"🔔 "+n:"Novinky · "+n;
+    chip.setAttribute("aria-label",label);
+  }
 }
-function newsOpen(){
+function newsOpen(event){
   const m=$("newsM");if(!m)return;
   $("newsList").innerHTML=NEWS.slice().reverse().map(([a,b])=>`<li><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:""}</li>`).join("")||'<li class="lookSub">Žiadne novinky</li>';
-  m.returnFocus=document.activeElement;m.classList.add("on");$("newsClose").focus();
+  m.returnFocus=event?.currentTarget||document.activeElement;m.classList.add("on");$("newsClose").focus();
   NEWS.length=0;newsRender();
 }
 if(UI2&&typeof toast==="function"){
@@ -85,7 +87,7 @@ if($("t-sun"))$("t-sun").onclick=()=>{LS.set("ctl_sun",!LS.get("ctl_sun",false))
 sunApply();
 // teplo–zima: podľa kompasu povie slovami, či sa hráč otáča správne
 function warmWord(diff){return diff<15?"🔥 Pálí – teraz pozri hore":diff<45?"Teplo – ešte kúsok":diff<100?"Vlažno – otoč sa viac":"Zima – otoč sa dozadu"}
-let momentPrev="",warmHot=false;
+let momentPrev="";
 function momentFeedback(){
   if(!UI2)return;
   const st=document.body.dataset.moment||"",a=S.top,wave=$("b-wave");
@@ -97,12 +99,7 @@ function momentFeedback(){
     const stage=$("stage");if(stage&&!RM()){stage.classList.remove("zonePulse");void stage.offsetWidth;stage.classList.add("zonePulse")}
   }
   momentPrev=st;
-  if(a&&radarViewState(a).feed==="live"&&S.heading!=null&&(st==="nad"||st==="blizi")&&$("h-lookSub")){
-    const diff=Math.abs(((a.bear-S.heading)%360+540)%360-180);
-    $("h-lookSub").textContent=warmWord(diff);
-    if(diff<15&&!warmHot)haptic(20);
-    warmHot=diff<15;
-  }
+
 }
 // ⏳ lietadlo nízko nad obzorom: povedz to ešte pred mávnutím (do zbierky a Atlasu sa ráta od 10°, blízko od 5°)
 function lowHintText(a,soon){

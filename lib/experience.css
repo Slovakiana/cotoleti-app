@@ -295,3 +295,43 @@ button.collectionRow {
 #skyAlbum .skyComplete[open] > summary::after { transform:rotate(225deg); }
 #skyAlbum .skyComplete[open] > .skyAlbumGrid { margin-block-start:10px; }
 #skyAlbum:has(.skyComplete) { padding-block:4px; }
+
+
+/* Obloha: smer a akcie tvoria jeden blok, ktorý nikdy neleží nad radarom. */
+body[data-view="now"] #top .betaTag{display:none}
+body[data-view="now"] #top .brandLockup{min-width:0}
+body[data-view="now"] #top .logo{font-size:clamp(16px,5.9vw,28px)}
+#top .radarPlaceText{display:grid;min-width:0;text-align:start}
+#radarPlaceMode{font-size:calc(10px * var(--fs,1));color:var(--content-secondary);line-height:1.1}
+#radarPlaceMode[hidden],#hero #h-dir[hidden]{display:none}
+#hero .waveDock{display:grid;min-width:0;gap:7px;overflow-wrap:anywhere}
+#hero .waveDock>.dir{margin:0;min-width:0;background:var(--content-panel);border-radius:var(--r-chip)}
+#hero .dirT{min-width:0;flex:1}
+#hero #h-lookSub{display:block;color:var(--content-secondary);font-size:calc(12px * var(--fs,1))}
+#hero #h-call{font-size:clamp(20px,calc(28px * var(--fs,1)),44px);line-height:1.18;overflow-wrap:anywhere}
+#hero #h-type:empty{display:none}
+#hero .waveDock>#firstWaveAction{margin:0}
+#hero .waveDock>.firstWaveHint[data-intro="true"]{margin:0}
+#skySecondary+.radarKey{margin:6px 12px 12px}
+#v-now .radarKey{margin-inline:12px;padding:4px 12px;color:var(--content-secondary);overflow-wrap:anywhere}
+#v-now .radarKey>summary{min-height:44px;display:list-item;padding-block:10px;cursor:pointer}
+#v-now #skyNewsBtn{min-height:44px}
+#v-now nav button:focus-visible,#v-now button:focus-visible,#v-now summary:focus-visible{outline:2px solid var(--c-action);outline-offset:2px}
+
+/* Obloha: radar keys and an equivalent nearby-aircraft list. */
+.radarCaption :is(#radarPrev,#radarNext){display:grid;place-items:center}
+.radarCaption :is(#radarPrev,#radarNext) svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.radarCaption :is(#radarPrev,#radarNext):disabled{opacity:.45}
+.nearGuide,.nearEmpty{font-size:calc(13px*var(--fs,1));line-height:1.5;margin:6px 0 12px;overflow-wrap:anywhere}
+.nearGroup h3{margin:12px 0 3px;font-size:calc(13px*var(--fs,1));line-height:1.35;overflow-wrap:anywhere}
+#nearSheet #list button.row{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:4px;width:100%;margin:0 0 5px;padding:8px 10px;box-sizing:border-box;border:1px solid var(--gline);border-radius:12px;background:rgba(255,255,255,.05);color:var(--c-text);font:inherit;text-align:start;overflow-wrap:anywhere}
+#nearSheet #list button.row[aria-pressed=true]{border-color:var(--p-b6ffdf)}
+#nearSheet #list button.row[aria-disabled=true]{opacity:.64;cursor:default}
+#nearSheet #list .nearName{font-weight:750}
+#nearSheet #list :is(.nearPosition,.nearStatus){font-size:calc(12px*var(--fs,1));line-height:1.4}
+#nearSheet #list .nearWaved{margin:0}
+
+.arTop{flex-wrap:wrap}
+.arCompassStatus{position:absolute;top:calc(var(--top) + 115px);left:14px;right:14px;margin:0 auto;width:fit-content;max-width:calc(100% - 28px);padding:7px 12px;border-radius:12px;background:var(--c-surface-1);color:var(--c-text);text-align:center;overflow-wrap:anywhere}
+.arCompassStatus:empty{display:none}
+.spotterReadout > summary{min-height:44px;display:flex;align-items:center}

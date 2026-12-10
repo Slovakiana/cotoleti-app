@@ -136,7 +136,8 @@ def _select_city_without_gps(page):
     page.locator('#cities [data-c="Bratislava"]').tap()
     page.wait_for_function("() => S.manual && S.loaded && !$('onb').offsetHeight")
     assert page.evaluate("window.qaGpsCalls") == 0
-    assert "mesta" in page.locator("#radarState").inner_text().lower()
+    assert page.locator("#radarState").inner_text() == "Naživo"
+    assert page.locator("#radarPlaceMode").inner_text() == "Mesto"
     assert "GPS" in page.locator("#firstWaveHint").inner_text()
 
 
@@ -171,7 +172,7 @@ def radar_v180_regression(browser, stub, errors):
             page.wait_for_function("() => $('b-wave').getBoundingClientRect().height>0")
             warning = " ".join(page.locator(sel).inner_text().casefold() for sel in
                               ("#firstWaveHint", "#waveLbl", "#cardHint"))
-            assert "nízko" not in warning and "počkaj" not in warning, warning
+            assert "dá sa zamávať" in warning and "počkaj" not in warning, warning
             canvas_label = page.locator("#sky").get_attribute("aria-label").casefold()
             assert "vyššie ako 10" not in canvas_label, canvas_label
             _fit_actions(page)
@@ -199,6 +200,18 @@ def radar_v180_regression(browser, stub, errors):
                   (el.id==="radarListBtn"||el.id==="b-wave"||el.id==="h-call"||el.id==="stage");
             }""")
 
+            page.evaluate(SET_RADAR, "near")
+            # Rovnaký smer aj akcia sú v toku stránky; testujeme zásah, nie iba rozmer.
+            page.locator("#compass").evaluate("(el) => el.scrollIntoView({block: 'center'})")
+            assert page.locator("#compass").evaluate("""e => {
+              const r=e.getBoundingClientRect();
+              return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+                && getComputedStyle($("waveDock")).position==="static";
+            }"""), "Klik na kompas nesmie chytiť Mávni ani kamera"
+            assert "Dá sa zamávať" in page.locator("#firstWaveHint").inner_text()
+            assert page.locator("#h-call").inner_text() not in ("QA1234","F0AA01")
+            assert "Pozri" in page.locator("#h-look").inner_text()
+            assert page.locator("#fabWave").count()==0
             # Otestovať ďalšie stavy iba raz. Všetky štyri rozloženia už
             # overili presah skutočných prvkov aj výber z prístupného zoznamu.
             if width == 390 and not big:
@@ -256,7 +269,7 @@ def radar_v180_regression(browser, stub, errors):
                             assert net["waves"] == posted, "Offline mávnutie má čakať bez sieťového pokusu"
                             net["offline"] = False
                     else:
-                        assert "mesta" in badge and "dá sa mu zamávať" not in aria, (aria, badge)
+                        assert badge == "naživo" and page.locator("#radarPlaceMode").inner_text() == "Mesto" and "dá sa mu zamávať" not in aria, (aria, badge)
             print(f"✓ Radar v180: celé ovládače, blízka výnimka a výber klávesnicou ({width}px, veľké písmo={big})")
         finally:
             context.close()
