@@ -145,10 +145,14 @@ const JournalShare=(()=>{
       if(!blob?.size||blob.type!=="image/png")throw Error("png");
       if(active!==job||!view.el.open)return false;
       job.url=URL.createObjectURL(blob);
-      view.img.src=job.url;
+      // Safari (WebKit) skrytý obrázok nemusí načítať ani dekódovať – najprv ho ukážeme, potom počkáme na načítanie
+      const loaded=new Promise(r=>{view.img.onload=view.img.onerror=()=>r()});
       view.img.alt=alt;
-      // Safari (WebKit) môže decode() odmietnuť pri obrázku, ktorý je ešte skrytý – náhľad sa aj tak ukáže
-      if(typeof view.img.decode==="function")await view.img.decode().catch(()=>new Promise(r=>{if(view.img.complete)r();else{view.img.onload=view.img.onerror=()=>r()}}));
+      toggle(view.img,true,"block");
+      view.img.src=job.url;
+      if(view.img.complete===false)await Promise.race([loaded,new Promise(r=>setTimeout(r,5000))]);
+      view.img.onload=view.img.onerror=null;
+      if(typeof view.img.decode==="function")await view.img.decode().catch(()=>{});
       if(active!==job||!view.el.open)return false;
       if(typeof File==="function")job.file=new File([blob],name,{type:"image/png"});
       view.save.download=name;
