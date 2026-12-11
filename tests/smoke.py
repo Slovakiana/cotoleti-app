@@ -902,7 +902,7 @@ def main():
                     const preview=$("logShareSheet"),img=preview.querySelector("img"),save=preview.querySelector("[data-log-save-file]");
                     if(exported||!preview.open||img.hidden||save.download!=="moj-tyzden.png"||!save.href.startsWith("blob:"))
                       throw Error("Týždeň má ukázať súkromný lokálny náhľad pred zdieľaním");
-                    if(img.naturalWidth!==1080||img.naturalHeight!==1920)throw Error("PNG nemá formát príbehu");
+                    if(img.naturalWidth!==1080||img.naturalHeight!==1920)throw Error("PNG nemá formát príbehu "+img.naturalWidth+"x"+img.naturalHeight+" complete="+img.complete+" src="+String(img.currentSrc||img.src).slice(0,12));
                     preview.close();
                     $("wclose").click();
                 }finally{COL.cx=saved.cx;COL.types=saved.types;LOG=saved.log;S.lastKnown=saved.lastKnown;shareBlob=saved.share}
