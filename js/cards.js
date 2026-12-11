@@ -145,163 +145,165 @@ const FORM_FX=(()=>{let seed=11;const r=()=>(seed=(seed*16807)%2147483647)/21474
     w:`<g data-card-fx="w" fill="none" stroke="#e5fff5" stroke-width="2.6" stroke-linecap="round" opacity=".7">${n(7,(_,i)=>{const y=110+i*44,x=40+((i*71)%120);return `<path d="M${x} ${y}h${110+((i*53)%90)}c26 0 26-22 6-22"/>`})}</g>`
   }})();
 const CARD_ILLUSTRATIONS={
-  "F16:":"f16",
-  "F35:":"f35",
-  "GRIF:":"gripen",
-  "EUFI:":"gripen",
-  "C130:":"c130",
-  "C30J:":"c130",
-  "A139:":"aw139",
-  "A109:":"aw139",
-  "A169:":"aw139",
-  "A189:":"aw139",
-  "R22:":"robinson",
-  "R44:":"robinson",
-  "R66:":"robinson",
-  "A400:":"a400",
-  "C295:":"c295",
-  "C27J:":"c295",
-  "L39:":"l39",
-  "L159:":"l39",
-  "MI8:":"mi8",
-  "H60:":"h60",
-  "H47:":"chinook",
-  "D328:":"do328",
-  "W3:":"w3",
-  "M28:":"m28",
-  "A124:":"an124",
-  "FA7X:":"falcon",
-  "F900:":"falcon",
-  "AS50:":"heli",
-  "B06:":"heli",
-  "B429:":"b429",
-  "EC25:":"h225",
-  "MI24:":"mi24",
-  "K35R:":"kc135",
-  "R135:":"kc135",
-  "E3TF:":"e3",
-  "AN12:":"an12",
-  "E390:":"c390",
-  "A306:":"a306",
-  "Q4:":"globalhawk",
-  "P06T:":"p2006",
-  "F100:":"f100",
-  "DC6:":"dc6",
-  "BL13:":"blanik",
-  "L13S:":"blanik",
-  "SF34:":"regio",
-  "AN30:":"an30",
-  "UH1Y:":"uh1y",
-  "PC7:":"pc7",
-  "DA42:":"twin",
-  "PA34:":"twin",
-  "PZ04:":"wilga",
-  "AN2:":"an2",
-  "P28A:":"p28a",
-  "SR22:":"p28a",
-  "C208:":"c208",
-  "A3ST:":"beluga",
-  "A337:":"beluga",
-  "B779:":"b779",
-  "BE20:":"kingair",
-  "B350:":"kingair",
-  "BLCF:":"dreamlifter",
-  "TBM9:":"tbm",
-  "M600:":"tbm",
-  "CRJ2:":"crj",
-  "CRJ7:":"crj",
-  "CRJ9:":"crj",
-  "L410:":"l410",
-  "C172:":"c172",
-  "C152:":"c172",
-  "C140:":"c172",
-  "Z26:":"zlin",
-  "Z42:":"zlin",
-  "Z37:":"cmelak",
-  "Z37T:":"cmelak",
-  "SHRK:":"ul",
-  "WT9:":"ul",
-  "SD4:":"ul",
-  "MD11:":"md11",
-  "B752:":"b757",
-  "B734:":"b737c",
-  "B735:":"b737c",
-  "EC35:":"h135",
-  "EC45:":"h135",
-  "AT72:":"at76",
-  "B3XM:":"b39m",
-  "F2TH:":"bizjet",
-  "A359:":"a35k",
-  "C25B:":"bizjet",
-  "LJ60:":"bizjet",
-  "C5M:":"c5m",
-  "DV20:":"dv20",
-  "DA40:":"dv20",
-  "B762:":"b763",
-  "B763:":"b763",
-  "B764:":"b763",
-  "PC12:":"pc12",
-  "GLF5:":"bizjet",
-  "GLF6:":"bizjet",
-  "GA6C:":"bizjet",
-  "GA7C:":"bizjet",
-  "GLEX:":"bizjet",
-  "GL5T:":"bizjet",
-  "GL7T:":"bizjet",
-  "CL35:":"bizjet",
-  "C68A:":"bizjet",
-  "C680:":"bizjet",
-  "C56X:":"bizjet",
-  "C25A:":"bizjet",
-  "C510:":"bizjet",
-  "E55P:":"bizjet",
-  "E50P:":"bizjet",
-  "PC24:":"bizjet",
-  "A343:":"a343",
-  "A346:":"a343",
-  "IL76:":"il76",
-  "E190:":"e190",
-  "E195:":"e190",
-  "E290:":"e190",
-  "E295:":"e190",
-  "E75L:":"e190",
-  "B788:":"b789",
-  "B789:":"b789",
-  "B78X:":"b789",
-  "A332:":"a333",
-  "A333:":"a333",
-  "A338:":"a333",
-  "A339:":"a333",
-  "B772:":"b772",
-  "B77L:":"b772",
-  "BCS1:":"bcs3",
-  "BCS3:":"bcs3",
-  "C17:":"c17",
-  "A318:":"a318",
-  "A319:":"a319",
-  "A320:":"a320",
-  "A321:":"a321",
-  "A20N:":"a20n",
-  "A21N:":"a21n",
-  "A35K:":"a35k",
-  "A388:":"a388",
-  "B744:":"b744",
-  "B748:":"b748",
-  "B77W:":"b77w",
-  "B737:":"b737",
-  "B738:":"b738",
-  "B739:":"b739",
-  "B39M:":"b39m",
-  "B38M:":"b38m",
+  "CL60:":"cl60",
+  "LJ45:":"lj45",
+  "F16:":"f16-original",
+  "F35:":"f35-original",
+  "GRIF:":"grif",
+  "EUFI:":"eufi",
+  "C130:":"c130-original",
+  "C30J:":"c30j",
+  "A139:":"a139",
+  "A109:":"a109",
+  "A169:":"a169",
+  "A189:":"a189",
+  "R22:":"r22",
+  "R44:":"r44",
+  "R66:":"r66",
+  "A400:":"a400-original",
+  "C295:":"c295-original",
+  "C27J:":"c27j",
+  "L39:":"l39-original",
+  "L159:":"l159",
+  "MI8:":"mi8-original",
+  "H60:":"h60-original",
+  "H47:":"h47",
+  "D328:":"d328",
+  "W3:":"w3-original",
+  "M28:":"m28-original",
+  "A124:":"a124",
+  "FA7X:":"fa7x",
+  "F900:":"f900",
+  "AS50:":"as50",
+  "B06:":"b06",
+  "B429:":"b429-original",
+  "EC25:":"ec25",
+  "MI24:":"mi24-original",
+  "K35R:":"k35r",
+  "R135:":"r135",
+  "E3TF:":"e3tf",
+  "AN12:":"an12-original",
+  "E390:":"e390",
+  "A306:":"a306-original",
+  "Q4:":"q4",
+  "P06T:":"p06t",
+  "F100:":"f100-original",
+  "DC6:":"dc6-original",
+  "BL13:":"bl13",
+  "L13S:":"l13s",
+  "SF34:":"sf34",
+  "AN30:":"an30-original",
+  "UH1Y:":"uh1y-original",
+  "PC7:":"pc7-original",
+  "DA42:":"da42",
+  "PA34:":"pa34",
+  "PZ04:":"pz04",
+  "AN2:":"an2-original",
+  "P28A:":"p28a-original",
+  "SR22:":"sr22",
+  "C208:":"c208-original",
+  "A3ST:":"a3st",
+  "A337:":"a337",
+  "B779:":"b779-original",
+  "BE20:":"be20",
+  "B350:":"b350",
+  "BLCF:":"blcf",
+  "TBM9:":"tbm9",
+  "M600:":"m600",
+  "CRJ2:":"crj2",
+  "CRJ7:":"crj7",
+  "CRJ9:":"crj9",
+  "L410:":"l410-original",
+  "C172:":"c172-original",
+  "C152:":"c152",
+  "C140:":"c140",
+  "Z26:":"z26",
+  "Z42:":"z42",
+  "Z37:":"z37",
+  "Z37T:":"z37t",
+  "SHRK:":"shrk",
+  "WT9:":"wt9",
+  "SD4:":"sd4",
+  "MD11:":"md11-original",
+  "B752:":"b752",
+  "B734:":"b734",
+  "B735:":"b735",
+  "EC35:":"ec35",
+  "EC45:":"ec45",
+  "AT72:":"at72",
+  "B3XM:":"b3xm",
+  "F2TH:":"f2th",
+  "A359:":"a359",
+  "C25B:":"c25b",
+  "LJ60:":"lj60",
+  "C5M:":"c5m-original",
+  "DV20:":"dv20-original",
+  "DA40:":"da40",
+  "B762:":"b762",
+  "B763:":"b763-original",
+  "B764:":"b764",
+  "PC12:":"pc12-original",
+  "GLF5:":"glf5",
+  "GLF6:":"glf6",
+  "GA6C:":"ga6c",
+  "GA7C:":"ga7c",
+  "GLEX:":"glex",
+  "GL5T:":"gl5t",
+  "GL7T:":"gl7t",
+  "CL35:":"cl35",
+  "C68A:":"c68a",
+  "C680:":"c680",
+  "C56X:":"c56x",
+  "C25A:":"c25a",
+  "C510:":"c510",
+  "E55P:":"e55p",
+  "E50P:":"e50p",
+  "PC24:":"pc24",
+  "A343:":"a343-original",
+  "A346:":"a346",
+  "IL76:":"il76-original",
+  "E190:":"e190-original",
+  "E195:":"e195",
+  "E290:":"e290",
+  "E295:":"e295",
+  "E75L:":"e75l",
+  "B788:":"b788",
+  "B789:":"b789-original",
+  "B78X:":"b78x",
+  "A332:":"a332",
+  "A333:":"a333-original",
+  "A338:":"a338",
+  "A339:":"a339",
+  "B772:":"b772-original",
+  "B77L:":"b77l",
+  "BCS1:":"bcs1",
+  "BCS3:":"bcs3-original",
+  "C17:":"c17-original",
+  "A318:":"a318-original",
+  "A319:":"a319-original",
+  "A320:":"a320-original",
+  "A321:":"a321-original",
+  "A20N:":"a20n-original",
+  "A21N:":"a21n-original",
+  "A35K:":"a35k-original",
+  "A388:":"a388-original",
+  "B744:":"b744-original",
+  "B748:":"b748-original",
+  "B77W:":"b77w-original",
+  "B737:":"b737-original",
+  "B738:":"b738-original",
+  "B739:":"b739-original",
+  "B39M:":"b39m-original",
+  "B38M:":"b38m-original",
   "A388:n":"a388-n",
-  "AT43:":"at43",
-  "AT75:":"at75",
-  "AT76:":"at76",
-  "DH8D:":"dh8d",
+  "AT43:":"at43-original",
+  "AT75:":"at75-original",
+  "AT76:":"at76-original",
+  "DH8D:":"dh8d-original",
   "AT76:g":"at76-g",
   "AT76:z":"at76-z",
   "AT76:f":"at76-f",
-  "Z43:":"z43",
+  "Z43:":"z43-original",
   "Z43:h":"z43-h"
 };
 const FORM_POSES={
@@ -327,8 +329,12 @@ function cardCoverForm(v){
 const CARD_ALIAS={"E35L":"bizjet","E545":"bizjet","E550":"bizjet","E55P":"bizjet","BE40":"bizjet","PRM1":"bizjet","HA4T":"bizjet","H25B":"bizjet","H25C":"bizjet","C650":"bizjet","C750":"bizjet","C700":"bizjet","C25C":"bizjet","C525":"bizjet","C501":"bizjet","C550":"bizjet","C551":"bizjet","C560":"bizjet","FA10":"bizjet","FA20":"bizjet","FA50":"bizjet","FA8X":"bizjet","GLF4":"bizjet","GL6T":"bizjet","CL30":"bizjet","LJ31":"bizjet","LJ35":"bizjet","LJ40":"bizjet","LJ55":"bizjet","LJ70":"bizjet","LJ75":"bizjet","HDJT":"bizjet","SF50":"bizjet","G150":"bizjet","G280":"bizjet","ASTR":"bizjet","WW24":"bizjet","E135":"bizjet","E145":"bizjet","BE9L":"kingair","BE9T":"kingair","BE10":"kingair","BE30":"kingair","BE99":"kingair","BE1900":"kingair","B190":"kingair","PAY1":"kingair","PAY2":"kingair","PAY3":"kingair","PAY4":"kingair","MU2":"kingair","C425":"kingair","C441":"kingair","AC90":"kingair","AC95":"kingair","P180":"kingair","PA42":"kingair","P46T":"tbm","PA46":"tbm","TBM7":"tbm","TBM8":"tbm","TBM9":"tbm","EPIC":"tbm","KODI":"tbm","M500":"tbm","PC21":"tbm","C208":"c208","PC6T":"c208","C206":"c208","C207":"c208","C210":"c208","GA8":"c208","C150":"c172","C152":"c172","C162":"c172","C170":"c172","C172":"c172","C175":"c172","C177":"c172","C180":"c172","C182":"c172","C82R":"c172","C185":"c172","P210":"c172","SKRA":"c172","P28B":"p28a","P28R":"p28a","P28T":"p28a","P32R":"p28a","P32T":"p28a","PA32":"p28a","PA24":"p28a","PA38":"p28a","M20P":"p28a","M20T":"p28a","BE33":"p28a","BE35":"p28a","BE36":"p28a","BE23":"p28a","BE24":"p28a","SR20":"p28a","TB10":"p28a","TB20":"p28a","TB21":"p28a","AC11":"p28a","TOBA":"p28a","RV6":"p28a","RV7":"p28a","RV8":"p28a","RV9":"p28a","RV10":"p28a","DA40":"p28a","DA50":"p28a","G115":"p28a","CP10":"p28a","CP30":"p28a","MS89":"p28a","DA62":"twin","PA44":"twin","PA30":"twin","PA31":"twin","PA34":"twin","PA23":"twin","BE58":"twin","BE55":"twin","BE60":"twin","BE76":"twin","C310":"twin","C340":"twin","C414":"twin","C421":"twin","P68":"twin","AEST":"twin","EC30":"heli","EC20":"heli","AS55":"heli","AS50":"heli","B06":"heli","B407":"heli","B505":"heli","MD52":"heli","MD60":"heli","H500":"heli","A119":"heli","EN48":"heli","EN28":"heli","G2CA":"heli","BK17":"h135","EC35":"h135","EC45":"h135","H145":"h135","A109":"h135","AS65":"aw139","EC55":"aw139","EC75":"aw139","H160":"aw139","S76":"aw139","A139":"aw139","S92":"h225","AS32":"h225","EC25":"h225","NH90":"h225","B412":"uh1y","B212":"uh1y","UH1":"uh1y","H1":"uh1y","A310":"a306","A30B":"a306","A3ST":"a306","B733":"b737c","B734":"b737c","B735":"b737c","B736":"b737c","B37M":"b38m","B753":"b757","A342":"a343","A345":"a343","CRJX":"crj","CRJ1":"crj","E170":"e190","E175":"e190","E75S":"e190","E75L":"e190","AT45":"at43","AT46":"at43","AT73":"at76","DH8A":"dh8d","DH8B":"dh8d","DH8C":"dh8d","SB20":"regio","SF34":"regio","J328":"do328","F70":"f100","MD81":"f100","MD82":"f100","MD83":"f100","MD87":"f100","MD88":"f100","MD90":"f100","B712":"f100","DC93":"f100","DC95":"f100","DC10":"md11","IL78":"il76","C30J":"c130","L100":"c130","B78X":"b789","A332":"a333"};
 const CARD_FAMILY_ART={heli:"heli",rj:"bizjet",ga:"p28a",twinW:"b789"};
 // Tieto typy majú vlastné SVG profily (nejde o fotografie konkrétnych strojov).
-const BIZJET_PROFILES=new Set(["H25B","C25C","CL60","LJ45"]);
-function cardIllustration(code,form){
+const BIZJET_PROFILES=new Set(["H25B","C25C"]);
+function usesA350Pearl(code,form,shiny){
+  return !!shiny&&code==="A359"&&(!form||form==="n");
+}
+function cardIllustration(code,form,shiny){
+  if(usesA350Pearl(code,form,shiny))return "a359-shiny";
   if(BIZJET_PROFILES.has(code))return code.toLowerCase();
   const own=CARD_ILLUSTRATIONS[code+":"+form]||CARD_ILLUSTRATIONS[code+":"];
   if(own)return own;
@@ -339,15 +345,15 @@ function cardIllustration(code,form){
 // UX-04: v mriežke zbierky stačí náhľad 480 px (4× menej dát), plná ilustrácia len v detaile
 const FLIGHT_COPPER="flight-copper";
 function usesFlightCopper(code,form){return code==="A320"&&form==="g"}
-function cardArtURL(form,code,small){
+function cardArtURL(form,code,small,shiny){
   if(usesFlightCopper(code,form))return "lib/card-art/"+(small?"sm/":"")+FLIGHT_COPPER+".webp"+CARD_ART_REV;
   if(BIZJET_PROFILES.has(code))return "lib/aircraft-art/"+code.toLowerCase()+".svg"+CARD_ART_REV;
-  return "lib/card-art/"+(small?"sm/":"")+(cardIllustration(code,form)||(FORM_BG.has(form)?form:"classic"))+".webp"+CARD_ART_REV
+  return "lib/card-art/"+(small?"sm/":"")+(cardIllustration(code,form,shiny)||(FORM_BG.has(form)?form:"classic"))+".webp"+CARD_ART_REV
 }
 async function cardExportSVG(k,v,opt){
   let artHref="";
   try{
-    const response=await fetch(cardArtURL(cardCoverForm(v),catGuess(k).code),{signal:AbortSignal.timeout(3500)});
+    const response=await fetch(cardArtURL(cardCoverForm(v),catGuess(k).code,false,v.shiny),{signal:AbortSignal.timeout(3500)});
     if(response.ok){
       const blob=await response.blob();
       artHref=await new Promise((resolve,reject)=>{
@@ -392,8 +398,8 @@ function cardStars(level,id){
     ${stars}
     ${max?'<path d="m237 553 6 4m-7-10 7 4m144 2-6 4m7-10-7 4" fill="none" stroke="#ffe4a1" stroke-width="1.5"/>':""}`;
 }
-function cardFoil(id,scene){
-  if(scene)return `<g data-card-foil="scene" fill="none">
+function cardFoil(id,scene,pearl){
+  if(scene)return `<g data-card-foil="scene" fill="none" opacity="${pearl?.36:1}">
     <path d="M-4 340 215 65m-124 356L374 67m-118 356 162-199" stroke="url(#foil${id})" stroke-width="34" opacity=".24"/>
     <path d="M-4 340 215 65m-124 356L374 67m-118 356 162-199" stroke="url(#foil${id})" stroke-width="2" opacity=".64"/>
     <path d="M67 141v33m-16-16h32m271 144v32m-16-16h32" stroke="#fff7ff" stroke-width="2"/>
@@ -414,9 +420,10 @@ function cardFlightEngraving(r,form,shiny,moment){
 }
 function cardScene(k,v,id,form,ink,dark,metal,href,locked,small,moment){
   const c=catGuess(k);
-  const art=locked?"":href===undefined?cardArtURL(form,k,small):href;
-  const illustrated=!!(art&&cardIllustration(k,form)&&!usesFlightCopper(k,form));
-  const formTint=illustrated&&form&&!CARD_ILLUSTRATIONS[k+":"+form]?(FORM_ART[form]||{}).metal:"";
+  const pearl=usesA350Pearl(k,form,v.shiny);
+  const art=locked?"":href===undefined?cardArtURL(form,k,small,v.shiny):href;
+  const illustrated=!!(art&&cardIllustration(k,form,v.shiny)&&!usesFlightCopper(k,form));
+  const formTint=illustrated&&!pearl&&form&&!CARD_ILLUSTRATIONS[k+":"+form]?(FORM_ART[form]||{}).metal:"";
   const mirrored=!form&&!illustrated&&hash(k+"scene")%2===1;
   const pose=FORM_POSES[form]||{x:210,y:245,size:328,angle:[-34,-24,23,34][hash(k)%4],body:"#f8fcff"};
   const size=illustrated?220:pose.size,half=size/2;
@@ -434,7 +441,7 @@ function cardScene(k,v,id,form,ink,dark,metal,href,locked,small,moment){
     ${art?`<image href="${SVGE(art)}" x="17" y="72" width="386" height="348" preserveAspectRatio="xMidYMid ${illustrated?"meet":"slice"}"${mirrored?' transform="translate(420 0) scale(-1 1)"':""}/>`:""}
     <rect x="17" y="72" width="386" height="348" fill="${dark}" opacity="${illustrated||usesFlightCopper(k,form)?0:form?.10:.29}"/>
     ${formTint?`<rect data-card-tint="${form}" x="17" y="72" width="386" height="348" fill="${formTint}" opacity="${FORM_BG.has(form)?.34:.5}" style="mix-blend-mode:color"/>`:""}
-    ${!locked&&FORM_FX[form]?FORM_FX[form]:""}
+    ${!locked&&!pearl&&FORM_FX[form]?FORM_FX[form]:""}
     <rect x="17" y="72" width="386" height="348" fill="url(#shade${id})" opacity="${illustrated?.55:usesFlightCopper(k,form)?.72:1}"/>
     ${illustrated?"":`<g transform="translate(19 85) scale(.72 .93)">${collectorEditionArt(k,locked?null:v)}</g>`}
     <g fill="none" stroke="${ink}" stroke-opacity=".5">
@@ -442,7 +449,7 @@ function cardScene(k,v,id,form,ink,dark,metal,href,locked,small,moment){
       <path d="M34 199v100m-4-90h8m-8 20h8m-8 20h12m-12 20h8m-8 20h8m352-90v100m-4-90h8m-8 20h8m-8 20h8m-8 20h8m-8 20h8"/>
       ${form==="z"||locked?'<circle cx="210" cy="245" r="105" stroke-dasharray="3 8"/><circle cx="210" cy="245" r="122"/><path d="M210 96v28m0 242v30M61 245h28m242 0h28"/>':""}
     </g>
-    ${v.shiny?cardFoil(id,true):""}
+    ${v.shiny?cardFoil(id,true,pearl):""}
     <g color="${ink}">${locked?"":cardFlightEngraving(typeTier(k),form,!!v.shiny,moment)}</g>
     ${illustrated?"":silhouette}
     </g><path d="M17 72H374L403 101V407L390 420H17Z" fill="none" stroke="${ink}" stroke-opacity=".57"/>
@@ -485,7 +492,8 @@ function cardSVG(code,v,opt={}){
   const size=lean?Math.min(names.length===1?50:40,Math.floor(640/Math.max(...names.map(s=>s.length)))):Math.min(names.length===1?43:33,Math.floor(595/Math.max(...names.map(s=>s.length))));
   const level=v.n?cardLvl(v.n,key):0;
   const number=c.no?"№ "+String(c.no).padStart(3,"0"):key;
-  const description=[c.name,RAR[r].n,label,v.shiny?"Lesklá":"",level?"Hviezdy "+level+" zo 4":"",pr?pr[2]+" prestíž":"",relay?"Letová štafeta":""].filter(Boolean).join(" · ");
+  const trophy=!locked&&TROPHY.has(key);
+  const description=[c.name,RAR[r].n,trophy?"Trofej":null,label,v.shiny?"Lesklá":"",level?"Hviezdy "+level+" zo 4":"",pr?pr[2]+" prestíž":"",relay?"Letová štafeta":""].filter(Boolean).join(" · ");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 588" data-card-form="${form||"classic"}" data-card-tier="${r}" data-card-level="${level}" role="img" aria-label="${SVGE(description)}" font-family="Inter,system-ui,sans-serif">
   <defs>
     <linearGradient id="metal${id}" x2=".85" y2="1"><stop stop-color="${edge}"/><stop offset=".23" stop-color="${edgeMid}"/><stop offset=".44" stop-color="${edge}"/><stop offset=".67" stop-color="${edgeMid}"/><stop offset=".88" stop-color="${edge}"/><stop offset="1" stop-color="${edgeMid}"/></linearGradient>
@@ -498,6 +506,10 @@ function cardSVG(code,v,opt={}){
   ${!locked&&(v.shiny||["r","e","l"].includes(r))?`<rect data-card-engraved-edge="" x="15" y="15" width="390" height="558" rx="14" fill="none" stroke="${edge}" stroke-opacity=".42" stroke-width="1"/>`:""}
   ${lean?"":`<text x="27" y="42" fill="${ink}" font-size="19" font-weight="800" letter-spacing="2">ATLAS OBLOHY</text>
   <text x="27" y="60" fill="#f6f9ff" opacity=".8" font-size="13" font-weight="600" letter-spacing="1.5">${SVGE(number)}</text>`}
+  ${trophy?`<g data-card-trophy="">
+    <path d="M${lean?27:106} ${lean?28:46}h82l6 6v14h-88Z" fill="#201707" stroke="${tier.hue}" stroke-opacity=".72"/>
+    <text x="${lean?36:115}" y="${lean?43:61}" fill="${tier.hue}" font-size="13" font-weight="850" letter-spacing="1.3">TROFEJ</text>
+  </g>`:""}
   <path d="M291 23h94l10 10v27H291Z" fill="#080d19" stroke="${edge}" stroke-opacity=".60"/>
   <text x="342" y="50" text-anchor="middle" fill="${ink}" font-size="23" letter-spacing="1.5" font-weight="800">${SVGE(key)}</text>
   ${cardScene(key,v,id,form,ink,dark,metal,opt.artHref,locked,!!opt.mini,!!opt.moment)}
@@ -823,8 +835,8 @@ function cardFormPicker(v){
 // Ilustráciu si stiahni a dekóduj vopred. Kým nie je pripravená, náhradná kresba pod ňou je skrytá,
 // aby pri novej kartičke na chvíľu nezablikala pôvodná (vektorová) podoba.
 const CARD_ART_READY=new Map();
-function cardArtPreload(k,form){
-  const url=cardIllustration(k,form||"")?cardArtURL(form||"",k):"";
+function cardArtPreload(k,form,shiny){
+  const url=cardIllustration(k,form||"",shiny)?cardArtURL(form||"",k,false,shiny):"";
   if(!url)return null;
   if(CARD_ART_READY.has(url))return CARD_ART_READY.get(url);
   const img=new Image();img.src=url;
@@ -872,7 +884,7 @@ function openCard(k,reveal,form,onReturn=null,hangarSource="",revealKind="",onFr
   cardK=k;
   cardVisibleForm=hasCardForm(v,form)?form:cardCoverForm(v);
   modal.classList.remove("locked");
-  const art=cardArtPreload(k,cardVisibleForm);
+  const art=cardArtPreload(k,cardVisibleForm,v.shiny);
   const face=()=>{
     if(generation!==cardOpenGeneration||!modal.classList.contains("on"))return;
     const first=firstCatchNote(v),relay=cardRelay(k,v);
@@ -971,7 +983,7 @@ $("cardBig").addEventListener("click",async e=>{
     const wrap=$("cardBig").querySelector(".holoWrap");
     wrap.classList.remove("reveal");
     wrap.innerHTML=cardSVG(cardK,v);
-    cardArtGate(wrap,cardArtPreload(cardK,cardVisibleForm));
+    cardArtGate(wrap,cardArtPreload(cardK,cardVisibleForm,v.shiny));
     if(!RM())wrap.querySelector("svg").animate([{opacity:.55},{opacity:1}],{duration:240,easing:"ease-out"});
     for(const b of choice.parentElement.children)b.setAttribute("aria-pressed",String(b===choice));
     for(const tile of $("c-types").querySelectorAll(".mini[data-k]")){
@@ -1299,11 +1311,16 @@ function editionCard(edition,owned,preview=false){
   const art=illustrated?"lib/card-art/ed-"+id+".webp"+CARD_ART_REV:cardArtURL(scene);
   const now=Date.now();
   const status=owned?(owned.no>0?"Č. "+nf(owned.no):"Získaná"):({ended:"Ukončená",live:"Prebieha",between:"Medzi oknami",upcoming:"Pripravuje sa"})[editionWindowState(edition,now).phase];
-  return `<div class="editionCard${preview?" editionCardDetail":""}" style="--ed-ink:${ink};--ed-base:${base}" data-edition-card="${id}">
+  const timing=edition[6]?edition[6].length+" "+pl(edition[6].length,"okno","okná","okien"):dateLabel.split(" · ")[0];
+  return editionCardFace({id,name,ink,base,art,illustrated,detail:preview,caption:status+" · "+timing,
+    mark:illustrated?"":`<span class="editionIcon" aria-hidden="true">${icon}</span>`});
+}
+function editionCardFace({id,name,ink,base,art,illustrated,detail,caption,mark}){
+  return `<div class="editionCard${detail?" editionCardDetail":""}" style="--ed-ink:${ink};--ed-base:${base}" data-edition-card="${id}">
     <span class="editionLabel">BOL SOM PRI TOM</span>
-    <div class="editionArt${illustrated?" editionPainted":""}"><img src="${art}" alt="" loading="${preview?"eager":"lazy"}" width="386" height="310">
-      ${illustrated?"":`<span class="editionIcon" aria-hidden="true">${icon}</span>`}</div>
-    <div class="editionCaption"><strong>${esc(name)}</strong><small>${esc(status)} · ${esc(edition[6]?edition[6].length+" "+pl(edition[6].length,"okno","okná","okien"):dateLabel.split(" · ")[0])}</small></div>
+    <div class="editionArt${illustrated?" editionPainted":""}"><img src="${art}" alt="" loading="${detail?"eager":"lazy"}" width="386" height="310">
+      ${mark}</div>
+    <div class="editionCaption"><strong>${esc(name)}</strong><small>${esc(caption)}</small></div>
   </div>`;
 }
 function openEdition(id,rewardMeasure=false,onFrontVisible=null){

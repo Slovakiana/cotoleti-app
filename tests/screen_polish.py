@@ -41,7 +41,8 @@ def screen_polish_regression(browser, stub, errors, base="http://localhost:8799"
             image.scroll_into_view_if_needed()
             page.wait_for_function("(img) => img.complete && img.naturalWidth > 0", arg=image.element_handle())
             url = image.get_attribute("src")
-            assert re.search(rf"/{code.lower()}\.svg\?v=\d+$", url), url
+            extension = "svg" if code in ("H25B", "C25C") else "webp"
+            assert re.search(rf"/{code.lower()}\.{extension}\?v=\d+$", url), url
             urls.append(url)
         assert len(set(urls)) == 4, urls
         print("✓ Obloha: jedna otočná šípka; Hangár: štyri odlišné, načítané kresby")

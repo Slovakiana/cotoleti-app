@@ -323,10 +323,12 @@ function engineText(fam){return fam==="heli"?"vrtuľník":String(ENGINES[fam]||2
 function rarityPips(r){const n=(RORD[r]??0)+1;return `<i class="pips" aria-hidden="true">${"●".repeat(n)}${"○".repeat(5-n)}${r==="l"?"👑":""}</i>`}
 function hangarTile(k,v){
   const c=CAT[k],r=typeTier(k),own=!!v?.n,known=own||!!v,f=own?cardCoverForm(v):"",fi=f?FORMS.find(x=>x[0]===f):null;
-  const src=cardArtURL(f,catGuess(k).code,true);
+  const src=cardArtURL(f,catGuess(k).code,true,v?.shiny);
+  const rarity=known&&RORD[r]>=RORD.r?(TROPHY.has(k)?"Trofej":RAR[r].n):"";
   return `<span class="hTile ${r}${known?"":" miss"}${v?.shiny?" shiny":""}" data-card-form="${esc(f)}"><span class="hArt">${known?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`:'<b class="hGhost" aria-hidden="true">✈</b>'}</span>`+
     `<span class="hMeta"><b class="mono">${esc(k)}</b>${rarityPips(r)}${fi?`<span class="hForm" aria-hidden="true">${fi[1]}</span>`:""}${own&&!v.ver?'<span class="hPend" aria-hidden="true">⏳</span>':""}</span></span>`+
-    `<span class="hName">${known?esc(c?.name||catGuess(k).name):"Ešte chýba"}</span>`;
+    `<span class="hName">${known?esc(c?.name||catGuess(k).name):"Ešte chýba"}</span>`+
+    (rarity?`<span class="hRarity">${esc(rarity)}</span>`:"");
 }
 const HSORT=[["new","Nové"],["maker","Výrobca"],["rar","Vzácnosť"],["az","A–Z"]];
 function hangarSortKey(){const v=LS.get("ctl_hSort","new");return HSORT.some(x=>x[0]===v)?v:"new"}
