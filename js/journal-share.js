@@ -147,7 +147,8 @@ const JournalShare=(()=>{
       job.url=URL.createObjectURL(blob);
       view.img.src=job.url;
       view.img.alt=alt;
-      if(typeof view.img.decode==="function")await view.img.decode();
+      // Safari (WebKit) môže decode() odmietnuť pri obrázku, ktorý je ešte skrytý – náhľad sa aj tak ukáže
+      if(typeof view.img.decode==="function")await view.img.decode().catch(()=>new Promise(r=>{if(view.img.complete)r();else{view.img.onload=view.img.onerror=()=>r()}}));
       if(active!==job||!view.el.open)return false;
       if(typeof File==="function")job.file=new File([blob],name,{type:"image/png"});
       view.save.download=name;
