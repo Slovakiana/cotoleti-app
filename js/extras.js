@@ -283,7 +283,7 @@ function didYouKnow(){
   const miss=CATALOG.filter(x=>!(COL.types[x[0]]&&COL.types[x[0]].n)&&!TROPHY.has(x[0])&&x[10]);
   const pool=(miss.length?miss:CATALOG.filter(x=>x[10])),x=pool[hash(dayKey()+"dyk")%pool.length];if(!x)return "";
   const have=COL.types[x[0]]&&COL.types[x[0]].n;
-  return `<div class="dyk" data-dyk="${esc(x[0])}">💡 <b>Vieš, že…?</b> ${esc(x[1])}: ${esc(x[10])}${have?"":" <small>Zamávaj mu a kartička je tvoja.</small>"}</div>`}
+  return `<div class="dyk" data-dyk="${esc(x[0])}">💡 <b>Vieš, že…?</b> ${esc(x[1])}: ${esc(x[10])}${have?"":" <small>Tento typ ti v zbierke ešte chýba – keď poletí nad tebou, zamávaj mu.</small>"}</div>`}
 $("dailyStrip").onclick=()=>openCollectionSection("dailyBox");
 
 /* ============ ⚔️ Výzva pre kamaráta ============ */

@@ -384,7 +384,9 @@ function skyBg(){
   c.setLineDash([3,5]);c.strokeStyle="rgba(255,255,255,.26)";c.lineWidth=lw*.8;c.beginPath();c.arc(cx,cy,r45,0,7);c.stroke();
   c.strokeStyle="rgba(255,255,255,.14)";c.beginPath();c.arc(cx,cy,20/90*R,0,7);c.stroke();c.setLineDash([]);
   c.font="700 9px Inter, sans-serif";c.textAlign="left";c.textBaseline="middle";c.fillStyle="rgba(255,255,255,.38)";
-  c.fillText("45°",cx+3,cy-r45-6);c.fillText("70°",cx+3,cy-20/90*R-6);c.fillStyle="rgba(109,255,199,.75)";c.fillText("10°",cx+4,cy-r10+8);
+  // v199: bežný hráč vidí slová, Spotter stupne
+  const ringW=typeof dataSimple==="function"&&dataSimple();
+  c.fillText(ringW?"vysoko":"45°",cx+3,cy-r45-6);c.fillText(ringW?"nad hlavou":"70°",cx+3,cy-20/90*R-6);c.fillStyle="rgba(109,255,199,.75)";c.fillText(ringW?"od tu sa dá mávnuť":"10°",cx+4,cy-r10+8);
   // obzor
   c.strokeStyle=day?"rgba(255,255,255,.8)":"rgba(255,255,255,.45)";c.lineWidth=lw;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();
   // svetové strany mimo kruhu, vždy na rovnakom mieste
@@ -572,10 +574,11 @@ function skyFrame(){
     c.globalAlpha=1}
   // legenda: čo zaujímavé je práve na oblohe (nové typy a vzácnosti)
   if(!stale&&pts.length){const cnt={};let nw=0;for(const q of pts){if(q.waved)continue;if(q.isNew)nw++;if(RORD[q.r]>=1)cnt[q.r]=(cnt[q.r]||0)+1}
-    const items=[];if(nw)items.push(["✦ "+nw+" nov"+(nw===1?"ý":nw<5?"é":"ých"),"#ffcf4f"]);
-    for(const k of ["l","e","r","u"])if(cnt[k])items.push([RAR[k].s+" "+cnt[k],RAR[k].col]);
-    c.font="800 10px Inter, sans-serif";c.textAlign="left";c.textBaseline="middle";let lx=12;const ly=Math.max(14,cy-R-16);
-    for(const [t,col] of items){const w=c.measureText(t).width+12;if(lx+w>cx-12)break;c.globalAlpha=.9;c.fillStyle="rgba(5,8,15,.72)";c.beginPath();c.roundRect?c.roundRect(lx,ly-9,w,18,9):c.rect(lx,ly-9,w,18);c.fill();
+    const items=[];if(nw)items.push(["✦ "+nw+" "+pl(nw,"nový typ","nové typy","nových typov"),"#ffcf4f"]);
+    // v199: vzácnosť slovom, nie len symbolom
+    for(const k of ["l","e","r","u"])if(cnt[k])items.push([RAR[k].s+" "+cnt[k]+" "+{l:"legendárne",e:"epické",r:"vzácne",u:"nezvyčajné"}[k],RAR[k].col]);
+    c.font="800 10px Inter, sans-serif";c.textAlign="left";c.textBaseline="middle";let lx=12,ly=Math.max(14,cy-R-16),row=0;
+    for(const [t,col] of items){const w=c.measureText(t).width+12;if(lx+w>cx-12){if(row||lx===12)break;row=1;lx=12;ly+=22}c.globalAlpha=.9;c.fillStyle="rgba(5,8,15,.72)";c.beginPath();c.roundRect?c.roundRect(lx,ly-9,w,18,9):c.rect(lx,ly-9,w,18);c.fill();
       c.strokeStyle=col;c.globalAlpha=.6;c.lineWidth=1;c.stroke();c.globalAlpha=1;c.fillStyle=col;c.fillText(t,lx+6,ly+.5);lx+=w+5}
     c.globalAlpha=1}
   // dátové bloky (režim Spotter): vybrané + najviac 2 vzácne/zlaté, s odkazovou čiarou ako na radare riadenia letovej prevádzky
