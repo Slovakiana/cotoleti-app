@@ -24,6 +24,8 @@ jobs:
         run: node tests/journal_metrics.test.mjs && node tests/radar-metrics.test.mjs && node tests/radar-wave.test.mjs
       - name: Anonymné meranie Hangára
         run: node tests/hangar_metrics.test.mjs
+      - name: Anonymné meranie zberateľských ciest
+        run: node tests/collector-metrics.test.mjs
       - name: Šetrenie batérie na pozadí
         run: node tests/background.test.mjs
       - name: Prístupnosť mobilného rozhrania
@@ -55,7 +57,7 @@ jobs:
       - name: Dizajn systém (tokeny, rozpočet CSS)
         run: node tests/css_budget.test.mjs && node tests/moment.test.mjs && node tests/contrast.test.mjs && node tests/game.test.mjs && node tests/avgeek.test.mjs && node tests/journal.test.mjs && node tests/journal-model.test.mjs && node tests/journal-share.test.mjs && node tests/sound.test.mjs && node tests/radar.test.mjs
       - name: Formy kartičiek
-        run: node tests/forms.test.mjs
+        run: node tests/forms.test.mjs && node tests/form_hunt.test.mjs
       - name: Globálne názvy, kľúče, XSS, vzácnosti
         run: node tests/globals.test.mjs && node tests/keys.test.mjs && node tests/xss.test.mjs && node tests/tiers.test.mjs && node tests/route_fit.test.mjs
   appka-webkit:

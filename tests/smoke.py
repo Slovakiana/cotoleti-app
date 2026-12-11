@@ -6,12 +6,16 @@ from playwright.sync_api import sync_playwright
 from league_dialog import league_dialog_regression
 from account_erasure import account_erasure_regression
 from return_card import return_card_regression
+from form_hunt import form_hunt_regression
+from edition_archive import edition_archive_regression
 from player_journey import player_journey_regression
 from journal_journey import journal_journey_regression
 from journal_v188 import journal_v188
 from radar_journey_v180 import radar_v180_regression
 from hangar_mobile import hangar_mobile_regression
 from hangar_jewel import hangar_jewel
+from return_moments import return_moments_regression
+from reveals_pending import reveals_pending
 from screen_polish import screen_polish_regression
 from short_sky_window import short_sky_window_regression
 from wave_feedback import wave_feedback_regression
@@ -703,12 +707,16 @@ def main():
                 league_dialog_regression(b, stub, errs)
                 hangar_mobile_regression(b, stub, errs)
                 hangar_jewel(b, stub, errs)
+                return_moments_regression(b, stub, errs)
+                reveals_pending(b, stub, errs)
                 short_sky_window_regression(b, stub, errs)
                 wave_feedback_regression(b, stub, errs)
                 radar_canvas_ux_regression(b, stub, errs)
                 radar_second_audit(b, stub, errs)
                 screen_polish_regression(b, stub, errs)
                 return_card_regression(b, stub, errs)
+                form_hunt_regression(b, stub, errs)
+                edition_archive_regression(b, stub, errs)
                 assert not errs, errs
                 return
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
@@ -1560,12 +1568,16 @@ def main():
             league_dialog_regression(b, stub, errs)
             hangar_mobile_regression(b, stub, errs)
             hangar_jewel(b, stub, errs)
+            return_moments_regression(b, stub, errs)
+            reveals_pending(b, stub, errs)
             short_sky_window_regression(b, stub, errs)
             wave_feedback_regression(b, stub, errs)
             radar_canvas_ux_regression(b, stub, errs)
             radar_second_audit(b, stub, errs)
             screen_polish_regression(b, stub, errs)
             return_card_regression(b, stub, errs)
+            form_hunt_regression(b, stub, errs)
+            edition_archive_regression(b, stub, errs)
             background_regressions(b, errs)
             b.close()
     finally:

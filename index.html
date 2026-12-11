@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=190">
-<link rel="stylesheet" href="lib/app.css?v=190">
-<link rel="stylesheet" href="lib/journal.css?v=190">
-<link rel="stylesheet" href="lib/experience.css?v=190">
-<link rel="stylesheet" href="lib/brand.css?v=190">
+<link rel="stylesheet" href="lib/tokens.css?v=191">
+<link rel="stylesheet" href="lib/app.css?v=191">
+<link rel="stylesheet" href="lib/journal.css?v=191">
+<link rel="stylesheet" href="lib/experience.css?v=191">
+<link rel="stylesheet" href="lib/brand.css?v=191">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -202,7 +202,6 @@
     </div>
     <p class="lookSub waveNotice" id="waveNotice" role="status"></p>
     <p id="atlasOpportunity" hidden></p>
-    <button class="btn sec" id="waveJewel" type="button" hidden></button>
     <div class="cardHint" id="cardHint"></div>
       <div class="waveHint" id="waveHint">Ďalší pozdrav vyber cez Reakcie.</div>
     <div class="waveInfo" id="waveInfo"></div>
@@ -214,6 +213,12 @@
   </section>
 
   </div>
+  <section id="shortObserve" class="glass" aria-label="Krátke pozorovanie" hidden>
+    <button id="shortObserveAction" class="ghost" type="button" aria-controls="shortObserveTime">Pozoruj 2 minúty</button>
+    <p id="shortObserveTime" class="lookSub mono" hidden></p>
+    <p id="shortObserveStatus" class="lookSub" role="status"></p>
+  </section>
+  <section id="waveReveals" class="collectorReveals" aria-label="Nové kartičky na odhalenie" hidden></section>
   <details class="waveFeedback more glass" id="waveFeedback" hidden>
     <summary class="collectionRow" id="waveFeedbackToggle"><span>Posledné mávnutie</span></summary>
     <div class="moreIn waveFeedbackBody">
@@ -375,6 +380,12 @@
   <div class="hangarCol">
   <div class="journeyAlbumHead"><h2>Moje kartičky</h2></div>
   <section id="hangarSpotlight" class="hangarSpotlight" aria-label="Moje úlovky"></section>
+  <section id="hangarSkyWeek" class="glass" aria-labelledby="hangarSkyWeekTitle" hidden>
+    <h3 id="hangarSkyWeekTitle">Týždeň na mojej oblohe</h3>
+    <p class="lookSub" id="hangarSkyWeekPeriod"></p>
+    <p id="hangarSkyWeekSummary"></p>
+  </section>
+  <section id="hangarReveals" class="collectorReveals" aria-label="Kartičky čakajúce na odhalenie" hidden></section>
   <details id="albumModes" class="journeyAlbumModes">
   <summary class="collectionRow"><span>Zobraziť</span><small id="albumModeLabel">Kartičky</small></summary>
   <div class="hangarTabs" role="tablist" aria-label="Zbierka">
@@ -825,34 +836,35 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=190"></script>
-<script src="js/ui.js?v=190"></script>
-<script src="js/ar.js?v=190"></script>
-<script src="js/space.js?v=190"></script>
-<script src="js/weather.js?v=190"></script>
-<script src="js/extras.js?v=190"></script>
-<script src="js/account.js?v=190"></script>
-<script src="js/social.js?v=190"></script>
-<script src="js/atlas.js?v=190"></script>
-<script src="js/wrapped.js?v=190"></script>
-<script src="js/push.js?v=190"></script>
-<script src="js/track.js?v=190"></script>
-<script src="js/towns.js?v=190"></script>
-<script src="js/catalog.js?v=190"></script>
-<script src="js/cards.js?v=190"></script>
-<script src="js/journal-model.js?v=190"></script>
-<script src="js/journal-share.js?v=190"></script>
-<script src="js/journal.js?v=190"></script>
-<script src="js/mail.js?v=190"></script>
-<script src="js/golden.js?v=190"></script>
-<script src="js/teams.js?v=190"></script>
-<script src="js/duel.js?v=190"></script>
-<script src="js/sound.js?v=190"></script>
-<script src="js/santa.js?v=190"></script>
-<script src="js/brand.js?v=190"></script>
-<script src="js/moment.js?v=190"></script>
-<script src="js/game.js?v=190"></script>
-<script src="js/avgeek.js?v=190"></script>
-<script src="js/main.js?v=190"></script>
+<script src="js/core.js?v=191"></script>
+<script src="js/ui.js?v=191"></script>
+<script src="js/ar.js?v=191"></script>
+<script src="js/space.js?v=191"></script>
+<script src="js/weather.js?v=191"></script>
+<script src="js/extras.js?v=191"></script>
+<script src="js/account.js?v=191"></script>
+<script src="js/social.js?v=191"></script>
+<script src="js/atlas.js?v=191"></script>
+<script src="js/wrapped.js?v=191"></script>
+<script src="js/push.js?v=191"></script>
+<script src="js/track.js?v=191"></script>
+<script src="js/towns.js?v=191"></script>
+<script src="js/catalog.js?v=191"></script>
+<script src="js/cards.js?v=191"></script>
+<script src="js/journal-model.js?v=191"></script>
+<script src="js/journal-share.js?v=191"></script>
+<script src="js/journal.js?v=191"></script>
+<script src="js/mail.js?v=191"></script>
+<script src="js/golden.js?v=191"></script>
+<script src="js/teams.js?v=191"></script>
+<script src="js/duel.js?v=191"></script>
+<script src="js/sound.js?v=191"></script>
+<script src="js/santa.js?v=191"></script>
+<script src="js/brand.js?v=191"></script>
+<script src="js/moment.js?v=191"></script>
+<script src="js/game.js?v=191"></script>
+<script src="js/return-moments.js?v=191"></script>
+<script src="js/avgeek.js?v=191"></script>
+<script src="js/main.js?v=191"></script>
 </body>
 </html>

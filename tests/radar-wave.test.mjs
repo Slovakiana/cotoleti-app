@@ -7,7 +7,7 @@ const src=readFileSync(new URL("../js/social.js",import.meta.url),"utf8"),
 const part=(source,from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)));
 
 function harness({response={ok:true,ver:1,type:"A320"},status=200,offline=false,gps=true,fix=false,staleOnFix=false}={}){
-  const events={catch:[],remeet:[],metrics:[],queue:[],request:[],result:[]};
+  const events={catch:[],remeet:[],metrics:[],queue:[],request:[],result:[],type:[]};
   const els=new Map(),storage=new Map(),n=()=>{},d="2026-12-09";
   const $=id=>{if(!els.has(id))els.set(id,{textContent:"",style:{},dataset:{},classList:{contains:()=>false,toggle:n,add:n,remove:n}});return els.get(id)};
   const COL={hex:{},types:{},cx:{},pts:0}, S={manual:false,loaded:true,list:[]}, SOC={api:true,waved:{},local:{}};
@@ -16,7 +16,7 @@ function harness({response={ok:true,ver:1,type:"A320"},status=200,offline=false,
     HOOKS:{live:[],heroStatic:[]},CAT:{A320:{name:"Airbus A320"}},RM:()=>true,haptic:n,setWavePicker:n,
     grantAch:n,confetti:n,markFirstWaveVerified:n,renderFirstWaveGuide:n,betaStep:n,SFX:{play:n}, toast:n,ev:n,showWaveCard:(_t,msg)=>events.result.push(msg),
     showFirstWaveResult:msg=>events.result.push(msg),socPoll:n,setTimeout:n,errBeacon:n,nf:String,
-    routeOf:()=>({destination:{municipality:"Nitra"}}),planeType:a=>a.type,normalizeType:x=>x||"",
+    routeOf:()=>({destination:{municipality:"Nitra"}}),planeType:a=>a.type,normalizeType:x=>x||"",rememberWavePlaneType:(a,type)=>events.type.push([a.hex,type]),
     citySk:x=>x,planeWaves:()=>({total:0,emoji:{}}),esc:String,zam:n,ludia:n,
     missingTypeCatch:hex=>COL.cx[hex]?.ty==="?",cardProgress:()=>"",
     radarUseAttempt:()=>d,radarUseOutcome:(reason,day)=>events.metrics.push([reason,day]),
@@ -50,6 +50,7 @@ assert.match(a.$("cardHint").textContent,/Nová kartička/);
 await a.ctx.run("👋");
 assert.deepEqual(JSON.parse(JSON.stringify(a.events.catch)),[[7,true]],"serverovo overený blízky záznam sa uloží s pôvodnou eleváciou");
 assert.equal(a.COL.types.A320.ver,1);
+assert.deepEqual(a.events.type,[["00af12","A320"]],"successful wave shares server type with radar");
 assert.deepEqual(a.events.metrics,[["verified",a.d]]);
 assert.equal(a.COL.pts,1,"body za mávnutie iba raz");
 assert.deepEqual(a.events.result,["Spracúvam mávnutie…","Overené stretnutie"],"jeden priebeh a jeden výsledok");
@@ -93,3 +94,42 @@ const agedDuringFix=harness({gps:false,fix:true,staleOnFix:true});agedDuringFix.
 assert.equal(agedDuringFix.events.request.length,0);
 assert.deepEqual(agedDuringFix.events.metrics,[["stale",agedDuringFix.d]]);
 console.log("✓ Radar: hranice blízkej zóny, výzva, opakovaný stroj, serverová rezerva, čakajúce overenie a denné metriky");
+
+{
+  const req=[],rendered=[],S={meta:new Map(),top:null};
+  const route={destination:{municipality:"Nitra"}};
+  let now=1000;
+  let aircraft={mode_s:"123456",icao_type:"B77W"};
+  const model=vm.createContext({S,Date:{now:()=>now},announce:()=>{},renderHeroStatic:p=>rendered.push(p.type),
+    ROUTES:[{wrap:id=>id}],getJSON:async url=>{
+      req.push(url);
+      const response=url.includes("callsign=")?{flightroute:route,aircraft:{mode_s:"abcdef",icao_type:"B77W"}}:{aircraft};
+      return {j:{response}};
+    }});
+  vm.runInContext(part(core,"const T_ALIAS=","function normReadsb")+
+    part(core,"async function adsbdb(path)","/* ============ hlášky")+
+    "globalThis.load=loadMeta;globalThis.type=planeType;globalThis.remember=rememberWavePlaneType;",model);
+  const a={hex:"123456",call:"TST984",type:"",reg:"TEST"};
+  S.top=a;
+  await model.load(a);
+  assert.equal(model.type(a),"","neither callsign nor a mismatched Mode-S record supplies a type");
+  assert.equal(S.meta.get(a.hex).route,route);
+  await model.load(a);
+  assert.equal(req.length,1,"do not repeat metadata request during cooldown");
+  now+=120e3;
+  await model.load(a);
+  assert.match(req.at(-1),/aircraft\/123456$/,"after route-only result retry by exact Mode S without callsign");
+  assert.equal(S.meta.get(a.hex).route,route,"the known route survives type retry");
+  assert.equal(S.top.type,"B77W","matched metadata updates selected aircraft");
+
+  const b={hex:"aaaaaa",type:"",reg:"NEW"};
+  S.top=b;
+  model.remember(b,"A320");
+  assert.equal(rendered.at(-1),"A320","wave response updates the current heading immediately");
+  assert.equal(model.type(b),"A320","incoming snapshots without type preserve the short-lived result");
+  assert.equal(model.type({...b,type:"A21N"}),"A21N","typed radar feed wins");
+  assert.equal(model.type({...b,reg:"OTHER"}),"","changed registration does not reuse cached result");
+  assert.equal(model.type({...b,priv:true}),"","private plane does not reuse cached result");
+  now+=5*60e3;
+  assert.equal(model.type(b),"","wave type expires");
+}

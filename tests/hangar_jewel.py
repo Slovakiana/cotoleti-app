@@ -47,8 +47,10 @@ def hangar_jewel(browser,stub,errors,base="http://localhost:8799"):
             p.locator('#waveJewel').tap()
             p.locator('#cardBig h2').wait_for()
             assert p.locator('#cardCollection').is_visible()
+            p.locator("#cardBig .holoWrap svg").scroll_into_view_if_needed()
+            p.wait_for_function("() => COL.pendingReveals['shiny:A388']?.seen")
             p.keyboard.press('Escape')
-            p.wait_for_function("() => document.activeElement?.id==='waveJewel'")
+            p.wait_for_function("() => document.activeElement?.id==='waveFeedbackToggle'")
             assert p.evaluate("document.documentElement.scrollWidth===innerWidth")
             expected={"u:hangar_first_empty","u:hangar_album_seen","u:hangar_album_detail",
                       "u:hangar_feature_seen","u:hangar_feature_detail","u:hangar_vault_entry_seen",

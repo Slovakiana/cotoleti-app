@@ -60,10 +60,10 @@ def _wave_feedback_mobile(browser, stub, errors, base, width, font_scale):
             if i==0:
                 page.locator("#cardM.on").wait_for()
                 if font_scale==1:
-                    page.locator("#cardBig [data-guess-skip], #cardBig .cardBack, #cardBig .reveal").first.wait_for()
+                    page.locator("#cardBig [data-guess-skip], #cardBig .cardBack, #cardBig [data-reveal-kind]").first.wait_for()
                     skip=page.locator("#cardBig [data-guess-skip]")
                     if skip.count():skip.tap()
-                    page.locator("#cardBig .holoWrap.reveal").wait_for()
+                    page.locator("#cardBig .holoWrap[data-reveal-kind=first]").wait_for()
                 else:
                     page.locator("#cardBig .holoWrap:not(.reveal)").wait_for()
                 assert "Airbus A320" in page.locator("#cardBig h2").inner_text()

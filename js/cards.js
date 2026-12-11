@@ -337,7 +337,10 @@ function cardIllustration(code,form){
   try{return CARD_FAMILY_ART[catGuess(code).fam]||""}catch(e){return ""}
 }
 // UX-04: v mriežke zbierky stačí náhľad 480 px (4× menej dát), plná ilustrácia len v detaile
+const FLIGHT_COPPER="flight-copper";
+function usesFlightCopper(code,form){return code==="A320"&&form==="g"}
 function cardArtURL(form,code,small){
+  if(usesFlightCopper(code,form))return "lib/card-art/"+(small?"sm/":"")+FLIGHT_COPPER+".webp"+CARD_ART_REV;
   if(BIZJET_PROFILES.has(code))return "lib/aircraft-art/"+code.toLowerCase()+".svg"+CARD_ART_REV;
   return "lib/card-art/"+(small?"sm/":"")+(cardIllustration(code,form)||(FORM_BG.has(form)?form:"classic"))+".webp"+CARD_ART_REV
 }
@@ -399,10 +402,20 @@ function cardFoil(id,scene){
     <path d="m34 335 2.7 7.3 7.3 2.7-7.3 2.7-2.7 7.3-2.7-7.3-7.3-2.7 7.3-2.7Z" fill="url(#foil${id})"/>
     <text x="51" y="351" fill="#fff0ff" font-size="18" font-weight="850" letter-spacing="2">LESKLÁ</text>`;
 }
-function cardScene(k,v,id,form,ink,dark,metal,href,locked,small){
+// Podpis kartičky: čiara preletu a rytý horizont sú statické aj v exporte.
+function cardFlightEngraving(r,form,shiny,moment){
+  if(!moment&&!shiny&&form!=="g"&&!["r","e","l"].includes(r))return "";
+  return `<g aria-hidden="true" data-flight-engraving="" fill="none" stroke="currentColor">
+    <g opacity=".45"><path d="M66 129h108m72 0h108M73 135h66m142 0h66M90 141h34m172 0h34M181 129l29 14 29-14" stroke-width="1.6"/>
+    <path d="M156 121a68 68 0 0 1 108 0m-94-10 3 6m14-14 3 7m20-10v7m20-4-3 7m20 1-3 6" stroke-width="2"/></g>
+    <path data-flight-trace="" d="M46 331C109 326 130 280 187 268S275 245 369 177" pathLength="100" stroke-width="2" stroke-opacity=".58" stroke-linecap="round"/>
+    <circle cx="46" cy="331" r="3" stroke-opacity=".6"/><circle cx="369" cy="177" r="4" stroke-opacity=".65"/>
+  </g>`;
+}
+function cardScene(k,v,id,form,ink,dark,metal,href,locked,small,moment){
   const c=catGuess(k);
   const art=locked?"":href===undefined?cardArtURL(form,k,small):href;
-  const illustrated=!!(art&&cardIllustration(k,form));
+  const illustrated=!!(art&&cardIllustration(k,form)&&!usesFlightCopper(k,form));
   const formTint=illustrated&&form&&!CARD_ILLUSTRATIONS[k+":"+form]?(FORM_ART[form]||{}).metal:"";
   const mirrored=!form&&!illustrated&&hash(k+"scene")%2===1;
   const pose=FORM_POSES[form]||{x:210,y:245,size:328,angle:[-34,-24,23,34][hash(k)%4],body:"#f8fcff"};
@@ -419,10 +432,10 @@ function cardScene(k,v,id,form,ink,dark,metal,href,locked,small){
     <rect x="17" y="72" width="386" height="348" fill="url(#sky${id})"/>
     ${illustrated&&href===undefined?silhouette.replace("<g ","<g data-card-sil "):""}
     ${art?`<image href="${SVGE(art)}" x="17" y="72" width="386" height="348" preserveAspectRatio="xMidYMid ${illustrated?"meet":"slice"}"${mirrored?' transform="translate(420 0) scale(-1 1)"':""}/>`:""}
-    <rect x="17" y="72" width="386" height="348" fill="${dark}" opacity="${illustrated?0:form?.10:.29}"/>
+    <rect x="17" y="72" width="386" height="348" fill="${dark}" opacity="${illustrated||usesFlightCopper(k,form)?0:form?.10:.29}"/>
     ${formTint?`<rect data-card-tint="${form}" x="17" y="72" width="386" height="348" fill="${formTint}" opacity="${FORM_BG.has(form)?.34:.5}" style="mix-blend-mode:color"/>`:""}
     ${!locked&&FORM_FX[form]?FORM_FX[form]:""}
-    <rect x="17" y="72" width="386" height="348" fill="url(#shade${id})" opacity="${illustrated ? .55 : 1}"/>
+    <rect x="17" y="72" width="386" height="348" fill="url(#shade${id})" opacity="${illustrated?.55:usesFlightCopper(k,form)?.72:1}"/>
     ${illustrated?"":`<g transform="translate(19 85) scale(.72 .93)">${collectorEditionArt(k,locked?null:v)}</g>`}
     <g fill="none" stroke="${ink}" stroke-opacity=".5">
       <path d="M31 129v-40h30m298 0h9l19 18v22M31 366v38h30m298 0h28v-38"/>
@@ -430,6 +443,7 @@ function cardScene(k,v,id,form,ink,dark,metal,href,locked,small){
       ${form==="z"||locked?'<circle cx="210" cy="245" r="105" stroke-dasharray="3 8"/><circle cx="210" cy="245" r="122"/><path d="M210 96v28m0 242v30M61 245h28m242 0h28"/>':""}
     </g>
     ${v.shiny?cardFoil(id,true):""}
+    <g color="${ink}">${locked?"":cardFlightEngraving(typeTier(k),form,!!v.shiny,moment)}</g>
     ${illustrated?"":silhouette}
     </g><path d="M17 72H374L403 101V407L390 420H17Z" fill="none" stroke="${ink}" stroke-opacity=".57"/>
     ${locked?"":`<g fill="none" stroke="${COLLECTOR_TIER[typeTier(k)].hue}" stroke-opacity=".82">${TIER_ENGRAVING[typeTier(k)]}</g>`}`;
@@ -462,8 +476,8 @@ function cardSVG(code,v,opt={}){
   const ink=edition?.ink||tier.hue,metal=edition?.metal||FRAME[r][1],dark=edition?.dark||tier.low;
   const custom=!opt.mini&&FRAMES_SHOP[COL.frame];
   const prestige=v.n?cardPrestige(v.n,key):0,pr=prestige?PRESTIGE_LV[prestige-1]:null;
-  const edge=v.gold?"#ffcf67":pr?.[3]||custom?.[0]||tier.hue;
-  const edgeMid=pr?.[4]||custom?.[1]||FRAME[r][1];
+  const edge=v.gold?"#ffcf67":pr?.[3]||custom?.[0]||(form==="g"?"#FFDBAC":tier.hue);
+  const edgeMid=pr?.[4]||custom?.[1]||(form==="g"?"#B15F33":FRAME[r][1]);
   const label=form?FORMS.find(([k])=>k===form)[2]:locked?"Neulovená":v.gift&&!v.n?"Darovaná kópia":"Originál";
   // UI2: dlaždica v mriežke nesie len maľbu, kód, vzácnosť, hviezdy a väčší názov (zvyšok je v detaile)
   const lean=!!opt.mini&&typeof UI2!=="undefined"&&UI2;
@@ -481,11 +495,12 @@ function cardSVG(code,v,opt={}){
   <rect x="2" y="2" width="416" height="584" rx="26" fill="url(#${v.shiny?"foil":"metal"}${id})"/>
   <rect x="7" y="7" width="406" height="574" rx="21" fill="url(#stock${id})"/>
   <rect x="12" y="12" width="396" height="564" rx="16" fill="none" stroke="${edge}" stroke-opacity=".36"/>
+  ${!locked&&(v.shiny||["r","e","l"].includes(r))?`<rect data-card-engraved-edge="" x="15" y="15" width="390" height="558" rx="14" fill="none" stroke="${edge}" stroke-opacity=".42" stroke-width="1"/>`:""}
   ${lean?"":`<text x="27" y="42" fill="${ink}" font-size="19" font-weight="800" letter-spacing="2">ATLAS OBLOHY</text>
   <text x="27" y="60" fill="#f6f9ff" opacity=".8" font-size="13" font-weight="600" letter-spacing="1.5">${SVGE(number)}</text>`}
   <path d="M291 23h94l10 10v27H291Z" fill="#080d19" stroke="${edge}" stroke-opacity=".60"/>
   <text x="342" y="50" text-anchor="middle" fill="${ink}" font-size="23" letter-spacing="1.5" font-weight="800">${SVGE(key)}</text>
-  ${cardScene(key,v,id,form,ink,dark,metal,opt.artHref,locked,!!opt.mini)}
+  ${cardScene(key,v,id,form,ink,dark,metal,opt.artHref,locked,!!opt.mini,!!opt.moment)}
   ${form?`<path d="M17 372h32l17 17v31H17Z" fill="${dark}" stroke="${edge}"/>
   <g transform="translate(26 381)" fill="none" stroke="${edge}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${edition.mark}</g>`:""}
   ${cardTierStamp(r,locked)}
@@ -564,28 +579,74 @@ function collectorVaultHTML(keys,owned){
 
 
 /* 🎯 Osobný cieľ: cieľ je lokálny, nie náhodne pridelená exkluzívna edícia. */
-function collectorHuntKey(){return LS.get("ctl_collectorHunt","")}
+const huntFormInfo=form=>(form==="n"||form==="g")?FORMS.find(([key])=>key===form):null;
+function skyFormMet(form,sun,el){
+  if(!Number.isFinite(sun))return false;
+  return form==="n"?sun<-6&&el>=20:form==="g"&&sun>-4&&sun<6;
+}
+function collectorHuntKey(){const slot=LS.get("ctl_collectorHunt","");return typeof slot==="string"?slot.split(":")[0]:""}
 function collectorHuntModel(){
-  const k=collectorHuntKey(),v=COL.types[k],c=CAT[k];
-  if(!c||TROPHY.has(k))return {k:"",done:false,name:"",tier:""};
-  return {k,done:!!(v&&v.n),name:c.name,tier:RAR[typeTier(k)].n};
+  const slot=LS.get("ctl_collectorHunt",""),[k,form,...extra]=typeof slot==="string"?slot.split(":"):[],v=COL.types[k],c=CAT[k];
+  const info=huntFormInfo(form);
+  if(!c||TROPHY.has(k)||extra.length||(form!==undefined&&(!info||!v?.n)))return {k:"",done:false,name:"",tier:""};
+  return {k,form:info?.[0]||"",rule:info?.[3]||"",done:info?hasCardForm(v,info[0]):!!v?.n,name:c.name+(info?" · "+info[2]:""),tier:RAR[typeTier(k)].n};
+}
+function collectorFormHuntEligible(k,v){
+  // Kópia darovanej karty ani špeciálna trofej nie je vlastné miestne stretnutie.
+  return !!(CAT[k]&&!TROPHY.has(k)&&v?.n&&(v.fp||LS.get("ctl_seenT",{})[k]));
+}
+function collectorFormHuntHTML(k,v){
+  if(!collectorFormHuntEligible(k,v))return "";
+  const hunt=collectorHuntModel(),active=hunt.k===k&&hunt.form;
+  const options=["n","g"].filter(form=>!hasCardForm(v,form));
+  if(!options.length&&!active)return "";
+  return `<section class="cardFormHunt" aria-label="Osobný lov formy">
+    <strong>${active?(hunt.done?"✓ Forma získaná":"🎯 Môj cieľ")+": "+esc(hunt.name):"Hľadať ďalšiu formu"}</strong>
+    <div class="acts">${options.map(form=>{
+      const [,icon,name,rule]=huntFormInfo(form),picked=active===form;
+      return `<button type="button" class="btn sec" data-hunt-form-pick="${form}" ${picked?'disabled': 'data-collector-use="hunt"'} aria-label="${esc((picked?"Môj cieľ: ":"Hľadať ")+name+" · "+rule)}">${icon} ${picked?"Hľadáš: ":"Hľadať: "}${name}</button>`;
+    }).join("")}${active?'<button type="button" class="ghost" data-hunt-form-clear>Zrušiť cieľ</button>':""}</div>
+    ${options.length?'<p class="lookSub">Formu získaš stretnutím s ďalším strojom tohto typu pri správnych podmienkach. Nový cieľ nahradí predošlý.</p>':""}
+  </section>`;
+}
+function refreshCollectorFormHunt(focus=""){
+  const root=$("cardBig");
+  const section=root.querySelector(".cardFormHunt");
+  if(section)section.outerHTML=collectorFormHuntHTML(cardK,COL.types[cardK]);
+  if(focus)(root.querySelector(focus)||root.querySelector(".cardFormHunt button:not(:disabled)")||root.querySelector("h2"))?.focus({preventScroll:true});
+  if(S.view==="col")renderCards();
+  if(typeof collectorUseObserve==="function")collectorUseObserve(root);
+  renderHangarSpotlight();
+  renderCollectorHuntHome();
 }
 function collectorHuntHTML(){
   const m=collectorHuntModel();
-  if(!m.k||m.done){
+  if(!m.k||(m.done&&!m.form)){
     const goal=collectionNextSet();
     if(goal)return `<div class="huntPanel" style="grid-column:1/-1"><b>${esc(goal.set.n)} · ${goal.got}/${goal.set.t.length}</b><button class="ghost" data-hunt-open="${esc(goal.next)}">Hľadaj ${esc(CAT[goal.next].name)}</button></div>`;
     return '<div class="huntPanel" style="grid-column:1/-1"><b>Vyber si ďalší cieľ</b><button class="ghost" data-m="miss">Pozrieť chýbajúce kartičky</button></div>';
   }
-  return `<div class="huntPanel" style="grid-column:1/-1"><b>Osobný cieľ · ${esc(m.name)}</b><div class="huntActs"><button class="ghost" data-hunt-open="${esc(m.k)}">Detail cieľa</button><button class="ghost" data-hunt-clear="1">Zrušiť</button></div></div>`;
+  return `<div class="huntPanel" style="grid-column:1/-1"><b>${m.form?(m.done?"✓ Forma získaná":"Osobný cieľ · forma chýba"):"Osobný cieľ"} · ${esc(m.name)}</b><div class="huntActs"><button class="ghost" data-hunt-open="${esc(m.k)}">Detail cieľa</button><button class="ghost" data-hunt-clear="1">Zrušiť</button></div></div>`;
 }
 
 
 /* 🔭 Živý osobný lov: žiadny umelý výskyt, iba dáta z aktuálneho radaru. */
+// Bežný typový cieľ ostáva v Hangári; aktívna forma používa rovnakú kartu pri radare.
+const huntHomeOrigin=document.createComment("huntHomeOrigin");
+$("huntHome").before(huntHomeOrigin);
 function collectorHuntLiveModel(){
   const m=collectorHuntModel();
   if(!m.k)return {kind:"empty",title:"Vyber si vysnívanú kartičku",detail:"V Atlase otvor Chýbajú a vyber typ, ktorý chceš stretnúť.",k:""};
-  if(m.done)return {kind:"done",title:"🏆 Získané: "+m.name,detail:"Tvoja trofej už je v zbierke. Pozri si ju alebo vyber nový cieľ.",k:m.k};
+  if(m.done)return {kind:"done",title:"🏆 Získané: "+m.name,detail:m.form?"Forma je v Hangári. Môžeš si ju pozrieť alebo vybrať nový cieľ.":"Tvoja trofej už je v zbierke. Pozri si ju alebo vyber nový cieľ.",k:m.k,form:m.form};
+  if(m.form){
+    const live=S.pos&&S.rawT&&S.loaded&&!S.failN&&!S.manual&&!SOC.inflight&&navigator.onLine&&!skyStale()&&gpsFresh();
+    const sun=live&&typeof SPACE!=="undefined"?SPACE.sunAlt():null;
+    const close=Array.isArray(S.list)&&live?S.list.filter(a=>planeType(a)===m.k&&firstWaveEligible(a)&&
+      !COL.hex?.[a.hex]&&!SOC.waved[dayKey()+a.hex]&&skyFormMet(m.form,sun,a.el))
+      .sort((a,b)=>Number(b.hex===S.pick)-Number(a.hex===S.pick)||b.el-a.el)[0]:null;
+    if(close)return {kind:"near",title:"Teraz máš šancu na formu",detail:m.name+" · "+Math.round(close.el)+"° nad obzorom. Podmienky na radare sedia, prelet sa môže zmeniť.",k:m.k,form:m.form,hex:close.hex};
+    return {kind:"waiting",title:"🔭 Čakáš na formu: "+m.name,detail:(S.manual?"Šancu môže radar ukázať pri hre s GPS.":!live?"Keď bude radar živý a GPS pripravené, ukážeme vhodný prelet.":"Radar teraz nevidí vhodný nový stroj. Podmienka: "+m.rule+"."),k:m.k,form:m.form};
+  }
   const list=S.loaded&&!S.lastKnown&&!S.failN&&navigator.onLine&&!S.manual&&Array.isArray(S.list)?S.list:[];
   const close=list.filter(a=>a.type===m.k&&!a.emg&&!a.santa&&waveEl(a)&&!SOC.waved[dayKey()+a.hex]).sort((a,b)=>(b.el||0)-(a.el||0))[0];
   if(close)return {kind:"near",title:"🚨 Tvoj cieľ je na oblohe!",detail:m.name+" · "+Math.round(close.el)+"° nad obzorom. Otvor lietadlo a zamávaj.",k:m.k,hex:close.hex};
@@ -593,17 +654,46 @@ function collectorHuntLiveModel(){
 }
 function renderCollectorHuntHome(){
   const root=$("huntHome");if(!root)return;
-  const m=collectorHuntLiveModel();root.dataset.state=m.kind;
-  root.hidden=m.kind!=="near";
-  $("huntHomeTitle").textContent=m.title;$("huntHomeDetail").textContent=m.detail;
-  const b=$("huntHomeGo");b.textContent=m.kind==="near"?"✈️ Ukáž lietadlo":m.kind==="done"?"🏆 Pozri kartičku":m.kind==="empty"?"🃏 Vyber v Atlase":"🎯 Detail cieľa";
+  const m=collectorHuntLiveModel();
+  root.dataset.state=m.kind;
+  root.hidden=m.kind!=="near"&&!m.form;
+  if(m.form&&!root.hasAttribute("data-form-hunt")){
+    root.dataset.formHunt=m.form;
+    root.classList.remove("ui2Off");
+    $("waveFeedback").before(root);
+  }else if(m.form)root.dataset.formHunt=m.form;
+  else if(root.hasAttribute("data-form-hunt")){
+    delete root.dataset.formHunt;
+    huntHomeOrigin.after(root);
+  }
+  const title=$("huntHomeTitle"),detail=$("huntHomeDetail"),b=$("huntHomeGo");
+  const canShow=m.kind==="near"&&(!m.form||!S.pick||S.pick===m.hex);
+  if(title.textContent!==m.title)title.textContent=m.title;
+  if(detail.textContent!==m.detail)detail.textContent=m.detail;
+  const label=canShow?"✈️ Ukáž lietadlo":m.kind==="done"?"🏆 Pozri kartičku":m.kind==="empty"?"🃏 Vyber v Atlase":"🎯 Detail cieľa";
+  if(b.textContent!==label)b.textContent=label;
+  if(m.form&&m.kind==="near"){
+    if(!b.dataset.collectorUse){
+      b.dataset.collectorUse="form";
+      if(typeof collectorUseObserve==="function")collectorUseObserve(root);
+    }
+  }else delete b.dataset.collectorUse;
 }
 HOOKS.live.push(renderCollectorHuntHome);
-HOOKS.view.push(v=>{if(v==="now")renderCollectorHuntHome()});
+HOOKS.view.push(v=>{if(v==="now"){renderCollectorHuntHome();if(typeof collectorUseObserve==="function")collectorUseObserve($("huntHome"))}});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden||typeof collectorUseObserve!=="function")return;
+  if(S.view==="now")collectorUseObserve($("huntHome"));
+  if($("cardM").classList.contains("on"))collectorUseObserve($("cardBig"));
+});
 $("huntHomeGo").onclick=()=>{
   const m=collectorHuntLiveModel();
-  if(m.kind==="near"&&m.hex){S.pick=m.hex;try{tick(true)}catch(e){}$("hero").scrollIntoView({behavior:"smooth",block:"start"});return}
-  if(m.kind==="done"&&m.k){openCard(m.k);return}
+  if(m.kind==="near"&&m.hex&&(!m.form||!S.pick||S.pick===m.hex)){
+    if(m.form){if(S.pick!==m.hex)skySelect(m.hex,false)}
+    else{S.pick=m.hex;try{tick(true)}catch(e){}}
+    $("hero").scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"});return;
+  }
+  if(m.k&&(m.done||m.form)){openCard(m.k,false,m.done?m.form:undefined);return}
   if(m.kind==="waiting"&&m.k){openLocked(m.k);return}
   atlasMode="miss";atlasOpen=false;document.querySelector('nav [data-v="col"]')?.click();
 };
@@ -618,7 +708,7 @@ function renderCards(){
   const root=$("c-types"),focused=root.contains(document.activeElement)?document.activeElement:null;
   const choices=["data-k","data-m","data-hsort","data-alb","data-lk","data-hunt-open","data-hunt-clear","data-first-hunt","data-all","data-open-edition"];
   const attr=choices.find(key=>focused?.hasAttribute(key));
-  const focusSelector=focused?.matches(".atlasMore > summary")?".atlasMore > summary":attr?`[${attr}="${CSS.escape(focused.getAttribute(attr))}"]`:
+  const focusSelector=focused?.matches(".editionArchive > summary")?".editionArchive > summary":focused?.matches(".atlasMore > summary")?".atlasMore > summary":attr?`[${attr}="${CSS.escape(focused.getAttribute(attr))}"]`:
     (focused?.matches("summary")&&focused.parentElement.dataset.setId?`[data-set-id="${CSS.escape(focused.parentElement.dataset.setId)}"] > summary`:null);
   const openSets=new Set([...root.querySelectorAll("details[data-set-id][open]")].map(el=>el.dataset.setId));
   const owned=COL.types,ownedKeys=Object.keys(owned).filter(k=>k!=="?"),inCat=ownedKeys.filter(k=>inSeries(k)&&owned[k].n).length,tot=CATALOG.filter(c=>!TROPHY.has(c[0])).length;
@@ -667,7 +757,7 @@ $("c-types").onclick=e=>{
   if(e.target.closest("[data-first-hunt]")){setView("now");return}
   const hs=e.target.closest("[data-hsort]");if(hs){LS.set("ctl_hSort",hs.dataset.hsort);atlasOpen=atlasOpen||hs.dataset.hsort==="maker";renderCards();return}
   const choose=e.target.closest("[data-hunt-open]");if(choose){const k=choose.dataset.huntOpen;if(COL.types[k]&&COL.types[k].n)openCard(k);else openLocked(k);return}
-  if(e.target.closest("[data-hunt-clear]")){LS.set("ctl_collectorHunt","");renderCards();renderCollectorHuntHome();return}
+  if(e.target.closest("[data-hunt-clear]")){LS.set("ctl_collectorHunt","");renderCards();renderHangarSpotlight();renderCollectorHuntHome();return}
   const tb=e.target.closest("button[data-m]");if(tb){atlasMode=tb.dataset.m;atlasRare=false;renderCards();$("c-types").querySelector('.atTabs [data-m="'+atlasMode+'"]')?.focus({preventScroll:true});return}
   const ab=e.target.closest("[data-alb]");if(ab){albumSel=ab.dataset.alb;renderCards();$("c-types").querySelector('[data-alb="'+albumSel+'"]')?.focus({preventScroll:true});return}
   if(e.target.closest("[data-all]")){atlasOpen=true;renderCards();$("c-types").querySelectorAll(".mini")[6]?.focus();return}
@@ -760,12 +850,16 @@ function closeCard(){
   $("cardShare").style.display="";$("cardVideo").hidden=true;
   if(back)back();
 }
-function openCard(k,reveal,form,onReturn=null,hangarSource=""){
+function openCard(k,reveal,form,onReturn=null,hangarSource="",revealKind="",onFrontVisible=null){
+  const moment=["first","shiny","form"].includes(revealKind)?revealKind:"";
   const v=COL.types[k];if(!v)return;
   const generation=++cardOpenGeneration;cardReturnAction=onReturn;
   if(typeof renderAtlasCardResult==="function")renderAtlasCardResult(k);
   const modal=$("cardM"),root=$("cardBig"),video=$("cardVideo"),share=$("cardShare"),r=typeTier(k);
-  if(!modal.classList.contains("on"))modal.returnFocus=document.activeElement;
+  if(!modal.classList.contains("on")){
+    modal.returnFocus=document.activeElement;
+    modal.scrollTop=0;
+  }
   $("cardCollection").hidden=!reveal;
   $("cardCollection").textContent=collectorSpecial(k,v)?"Pozrieť v Klenotoch":"Pozrieť v Hangári";
   $("cardCollection").onclick=()=>{
@@ -783,22 +877,29 @@ function openCard(k,reveal,form,onReturn=null,hangarSource=""){
     if(generation!==cardOpenGeneration||!modal.classList.contains("on"))return;
     const first=firstCatchNote(v),relay=cardRelay(k,v);
     root.innerHTML=`<h2 class="cardHeadline" tabindex="-1">${esc(catGuess(k).name)}</h2>
-      <div class="holoWrap ${r} ${v.shiny?"shiny":""} ${reveal&&!RM()?"reveal":""}">${cardSVG(k,shownCard(v),{id:"b"})}</div>
+      <div class="holoWrap ${r} ${v.shiny?"shiny":""} ${reveal&&!moment&&!RM()?"reveal":""}"${moment?` data-reveal-kind="${moment}"`:""}>${cardSVG(k,shownCard(v),{id:"b",moment})}</div>
       ${typeof reveal==="string"&&reveal.startsWith("Nová hviezda")?`<p class="cardLevelReward" role="status">${esc(reveal.split(" · ")[0])} · ${cardLvl(v.n,k)}/4</p>`:""}
       ${v.n&&collectorSpecial(k,v)?`<div class="hangarCardProof"><b>${esc(collectorTitle(k,v))}</b>
       <span>${collectorProof(k,v).map(esc).join(" · ")}</span></div>`:""}
       ${relayStoryPanel(relay)}
       ${cardFormPicker(v)}
+      ${collectorFormHuntHTML(k,v)}
       <p class="cardIdentity">${v.ver?"✓ Overená":v.n?"Neoverená":"Darovaná kópia"}${v.n?" · "+esc(cardProgress(k,v)):""}</p>
       ${first&&v.n?`<p class="cardFirstCatch">${esc(first)}</p>`:""}
       <details class="cardDetails"><summary>Údaje o kartičke</summary>${collectorDossier(k,v)}${cardExtras(k,v)}</details>`;
     const wrap=root.querySelector(".holoWrap");
     cardArtGate(wrap,art);
+    if(onFrontVisible){
+      const active=()=>generation===cardOpenGeneration&&modal.classList.contains("on");
+      const mounted=()=>watchRevealFront(wrap.querySelector("svg"),active,onFrontVisible);
+      if(art&&!art.done)art.p.then(mounted);else mounted();
+    }
     if(v.n&&hangarSource==="premiumReveal"){
       const opened=()=>{if(generation===cardOpenGeneration&&modal.classList.contains("on")&&wrap.isConnected&&wrap.querySelector("svg"))hangarUseResult("premiumReveal")};
       if(art&&!art.done)art.p.then(opened);else opened();
     }
     hangarUseObserve(root);
+    if(typeof collectorUseObserve==="function")collectorUseObserve(root);
     share.style.visibility="";share.style.display=v.n?"":"none";
     video.hidden=!vidOK()||!v.n;
     cardStat(k);
@@ -810,11 +911,11 @@ function openCard(k,reveal,form,onReturn=null,hangarSource=""){
   modal.classList.add("on");bindTilt();
   if(!reveal||RM()){face();return}
   share.style.display="none";video.hidden=true;
-  // 🎮 nová kartička: najprv hádanka siluety (js/game.js), potom odhalenie
-  if(typeof reveal==="string"&&reveal.startsWith("Nová kartička")&&typeof cardGuessScene==="function"){
-    const ready=()=>art&&!art.done?Promise.race([art.p,new Promise(r=>setTimeout(r,1600))]):Promise.resolve();
-    if(cardGuessScene(root,k,r,()=>ready().then(()=>{if(generation===cardOpenGeneration&&modal.classList.contains("on")&&root.querySelector(".guessScene"))face()})))return;
+  // Pri už zapnutej tipovačke ponechaj otázku, po preskočení ukáž predok bez čakania na obrázok.
+  if((moment==="first"||typeof reveal==="string"&&reveal.startsWith("Nová kartička"))&&typeof cardGuessScene==="function"){
+    if(cardGuessScene(root,k,r,()=>{if(generation===cardOpenGeneration&&modal.classList.contains("on")&&root.querySelector(".guessScene"))face()}))return;
   }
+  if(moment){face();return}
   root.innerHTML=`<div class="revealScene ${r}"><button type="button" class="cardBack ${r}"><b aria-hidden="true">✈</b><span>Odhaliť kartičku</span></button></div>`;
   const back=root.querySelector(".cardBack");
   // otočenie počká na ilustráciu (najviac ~1,6 s), aby sa nová kartička ukázala hneď celá
@@ -850,6 +951,16 @@ async function cardStat(k){
     el.innerHTML=(j.own?`🇸🇰 Na Slovensku ju ${j.own>=2&&j.own<=4?"majú":"má"} ${nf(j.own)} ${pl(j.own,"spotter","spotteri","spotterov")}${j.players?" ("+String(pct).replace(".",",")+" %)":""}`:"🇸🇰 Na Slovensku ju ešte nikto nemá overenú – buď prvý!")+(j.kraj?(()=>{const kp=Math.round(j.kraj.own/j.kraj.players*1000)/10,KN=(typeof KRAJ!=="undefined"&&KRAJ[j.kraj.k]?KRAJ[j.kraj.k][2]:j.kraj.k);return `<br>📍 ${esc(KN)} kraj: ${String(kp).replace(".",",")} % zberateľov${kp<5&&kp<pct?" – <b>u vás vzácna 🔥</b>":kp>pct*2?" – u vás bežná":""}`})():"")+(j.first?`<br>🧭 Objaviteľ: <b>${esc(typeof KID==="function"&&KID()?"Spotter":j.first.nick)}</b>${j.first.town?" · "+esc(j.first.town):""} · ${new Date(j.first.t).toLocaleDateString("sk-SK")}`:"")}catch(e){}
 }
 $("cardBig").addEventListener("click",async e=>{
+  const huntPick=e.target.closest("[data-hunt-form-pick]"),huntClear=e.target.closest("[data-hunt-form-clear]");
+  if(huntPick||huntClear){
+    const k=cardK,v=COL.types[k],form=huntPick?.dataset.huntFormPick;
+    if(huntPick&&(!huntFormInfo(form)||!collectorFormHuntEligible(k,v)||hasCardForm(v,form)||huntPick.disabled))return;
+    if(huntClear&&collectorHuntModel().k!==k)return;
+    LS.set("ctl_collectorHunt",huntPick?k+":"+form:"");
+    refreshCollectorFormHunt(huntPick?"[data-hunt-form-clear]":"");
+    if(huntPick&&typeof collectorUseHuntChosen==="function")collectorUseHuntChosen();
+    return;
+  }
   const choice=e.target.closest("[data-card-form-choice]");
   if(choice){
     const v=COL.types[cardK],key=choice.dataset.cardFormChoice;
@@ -906,10 +1017,11 @@ HOOKS.caught.push((a,r,{upgrading})=>{
   }
   // Dochované formy patria k pôvodnému pozorovaniu, nie k neskoršiemu dohľadaniu typu.
   if(upgrading){LS.set("ctl_col",COL);return}
-  v.forms=v.forms||{};const sa=typeof SPACE!=="undefined"?SPACE.sunAlt():null,c=COL.cx&&COL.cx[a.hex],fm=v.forms,got=[];
+  v.forms=v.forms||{};
+  const sa=Object.hasOwn(a,"formSun")?a.formSun:typeof SPACE!=="undefined"?SPACE.sunAlt():null,c=COL.cx&&COL.cx[a.hex],fm=v.forms,got=[];
   const met=[],set=(k)=>{met.push(k);if(!fm[k]){fm[k]=Date.now();got.push(FORMS.find(f=>f[0]===k))}};
-  if(sa!=null&&sa<-6&&a.el>=20)set("n");
-  if(sa!=null&&sa>-4&&sa<6)set("g");
+  const goal=collectorHuntModel();
+  for(const form of ["n","g"])if(skyFormMet(form,sa,a.el))set(form);
   if(a.el>=80)set("z");
   if(c&&c.dc==="SK")set("h");
   try{if(WX&&WX.data&&WX.data.current&&WX.data.current.temperature_2m<0)set("f")}catch(e){}
@@ -933,6 +1045,11 @@ HOOKS.caught.push((a,r,{upgrading})=>{
   if(v.gift&&v.n===1){v.gift.done=1;COL.pts+=5;msg=msg||["🤝 Splnený sľub!",(v.name||ty)+" – darovaná kartička je teraz celá tvoja · +5 b"]}
   if(!CAT[ty]&&!v.offset){v.offset=1;msg=msg||["⭐ Mimo série!",(v.name||ty)+" – typ, ktorý nie je ani v atlase"]}
   LS.set("ctl_col",COL);
+  if(goal.k===ty&&goal.form&&!goal.done&&got.some(([key])=>key===goal.form)){
+    if(WB){WB.form=goal.form;WB.formHunt=true;}
+    renderCollectorHuntHome();
+    if(typeof collectorUseFormCompleted==="function")collectorUseFormCompleted();
+  }
   if(msg){if(WB)WB.items.push(msg);else setTimeout(()=>toast(msg[0],msg[1],"#ff4fd8"),3500)}
 });
 $("cardBig").addEventListener("click",async event=>{
@@ -1022,7 +1139,16 @@ const HID_SETS=[
   {id:"h_quad",i:"✉️",n:"Štvorlístok",d:"Štyri motory, štyri typy.",alb:"hid",b:50,t:["A388","B744","B748","A343","A346"].slice(0,4)},
 ];
 const SETS=[...SETS_T,...AL_SETS,...CT_SETS,...REC_SETS,...HID_SETS];
-const ALBUMS=[["typ","Typy"],["rec","Rekordy"],["hid","Skryté"]];
+const FORM_SETS=[
+  {id:"sky_night",i:"🌙",n:"Nočné krídla",d:"Formu Noc získaj na dvoch rôznych typoch.",steps:[{keys:["n"],count:1,l:"Noc na prvom type"},{keys:["n"],count:2,l:"Noc na druhom type"}]},
+  {id:"sky_gold",i:"🌅",n:"Zlaté krídla",d:"Formu Zlatá hodinka získaj na dvoch rôznych typoch.",steps:[{keys:["g"],count:1,l:"Zlatá hodinka na prvom type"},{keys:["g"],count:2,l:"Zlatá hodinka na druhom type"}]},
+  {id:"sky_twilight",i:"🌗",n:"Od zlata po noc",d:"Získaj obe formy na tom istom type.",steps:[{keys:["n","g"],count:1,l:"Noc aj Zlatá hodinka na jednom type"}]}
+];
+function formSetProgress(set){
+  const cards=Object.entries(COL.types).filter(([k,v])=>k!=="?"&&!TROPHY.has(k)&&v?.n);
+  return set.steps.map(({keys,count})=>cards.filter(([,v])=>keys.every(key=>hasCardForm(v,key))).length>=count);
+}
+const ALBUMS=[["typ","Typy"],["form","Formy"],["rec","Rekordy"],["hid","Skryté"]];
 let albumSel="typ";
 // koľko slotov sady je splnených
 function setProg(s){
@@ -1060,7 +1186,7 @@ function monthHTML(){
 }
 function setsHTML(){
   const tabs=`<div class="albums" style="grid-column:1/-1">${ALBUMS.map(([a,l])=>{
-    const list=SETS.filter(s=>s.alb===a),done=list.filter(s=>COL.sets?.[s.id]).length;
+    const list=a==="form"?FORM_SETS:SETS.filter(s=>s.alb===a),done=list.filter(s=>a==="form"?formSetProgress(s).every(Boolean):COL.sets?.[s.id]).length;
     return `<button class="${albumSel===a?"on":""}" data-alb="${a}" aria-pressed="${albumSel===a}">${l}<small>${done}/${list.length}</small></button>`;
   }).join("")}</div>`;
   return tabs+setRows(albumSel);
@@ -1085,6 +1211,12 @@ function setCover(set){
   return `<span class="setCover" style="--set-ink:${ink}" aria-hidden="true">${illustration}</span>`;
 }
 function setRows(mode){
+  if(mode==="form")return `<div class="sets">${FORM_SETS.map(set=>{
+    const progress=formSetProgress(set),got=progress.filter(Boolean).length,done=got===progress.length;
+    return `<details class="setRow ${done?"done":""}" data-set-id="${set.id}"><summary class="setSummary">
+      <span class="si" aria-hidden="true">${set.i}</span><span class="sn">${set.n}<small>${set.d}</small></span><span class="sp">${done?"✓ "+got+"/"+progress.length:got+"/"+progress.length} <span aria-hidden="true">›</span></span></summary>
+      <div class="setSlots">${set.steps.map(({l},i)=>`<span class="${progress[i]?"got":""}">${progress[i]?"✅":"🔒"} ${l}</span>`).join("")}</div></details>`;
+  }).join("")}</div>`;
   const list=SETS.filter(s=>s.alb===mode);
   return `<div class="sets">${list.map(s=>{const pr=setProg(s),h=pr.filter(Boolean).length,dn=!!COL.sets?.[s.id],hid=s.alb==="hid"&&!dn&&h===0;
     const lab=(x,i)=>s.t?(CAT[s.t[i]]?CAT[s.t[i]].name:s.t[i]):s.slots[i].l;
@@ -1105,10 +1237,42 @@ function setsCheck(a){
 const EDS=[["advent2026","🕯️","Prvá adventná nedeľa 2026","29. 11. 2026","2026-11-28T23:00:00Z","2026-11-29T23:00:00Z"],["mikulas2026","🎅","Mikulášske lietadlo 2026","6. 12. 2026","2026-12-05T23:00:00Z","2026-12-06T23:00:00Z"],["lucia2026","🕯️","Lucia 2026","13. 12. 2026","2026-12-12T23:00:00Z","2026-12-13T23:00:00Z"],["zslnovrat2026","🌌","Zimný slnovrat 2026","21. 12. 2026 – najdlhšia noc","2026-12-20T23:00:00Z","2026-12-21T23:00:00Z"],["vianoce2026","🎄","Štedrý deň 2026","24. 12. 2026","2026-12-23T23:00:00Z","2026-12-24T23:00:00Z"],["santa2026","🛷","Santa 2026","24. 12. 2026 15:00–22:00 · zamávaj Santovým saniam","2026-12-24T14:00:00Z","2026-12-24T21:00:00Z"],["silvester2026","🎆","Posledné lietadlo 2026","31. 12. 2026 večer","2026-12-31T19:00:00Z","2026-12-31T23:00:00Z"],["novyrok2027","🥂","Prvé lietadlo 2027","1. 1. 2027","2026-12-31T23:00:00Z","2027-01-01T23:00:00Z"],["valentin2027","❤️","Valentínske lietadlo 2027","14. 2. 2027","2027-02-13T23:00:00Z","2027-02-14T23:00:00Z"],["rovnodennost2027","🌗","Jarná rovnodennosť 2027","20. 3. 2027","2027-03-19T23:00:00Z","2027-03-20T23:00:00Z"],["stefanik2027","⭐","Deň Štefánika 2027","4. 5. 2027","2027-05-03T22:00:00Z","2027-05-04T22:00:00Z"],["detom2027","🧒","Deň detí 2027","1. 6. 2027","2027-05-31T22:00:00Z","2027-06-01T22:00:00Z"],["slnovrat2027","☀️","Letný slnovrat 2027","21. 6. 2027","2027-06-20T22:00:00Z","2027-06-21T22:00:00Z"],["zatmenie2027","🌘","Zatmenie Slnka 2027","2. 8. 2027, 10:10–12:30 (do Slnka nepozeraj!)","2027-08-02T08:10:00Z","2027-08-02T10:30:00Z"],["perzeidy2027","🌠","Noc Perzeíd 2027","12./13. 8. 2027","2027-08-12T20:00:00Z","2027-08-13T02:00:00Z"],["snp2027","🇸🇰","Výročie SNP 2027","29. 8. 2027","2027-08-28T22:00:00Z","2027-08-29T22:00:00Z"],["halloween2027","🎃","Strašidelné lietadlo 2027","31. 10. 2027 po zotmení","2027-10-31T16:00:00Z","2027-10-31T23:00:00Z"]];
 // zapíše edíciu zo servera (živé mávnutie, odložené z fronty aj synchronizácia); true = nová
 function edAdd(ty,ed){if(!ed||!ed.id)return false;COL.ed=COL.ed||{};if(COL.ed[ed.id])return false;COL.ed[ed.id]={n:ed.n,no:ed.no|0,t:Date.now(),ty:ty||""};LS.set("ctl_col",COL);return true}
-// práve prebiehajúca alebo najbližšia edícia (bez santa – tú dáva Santa, nie server)
-function edNext(now=Date.now()){return EDS.find(e=>!e[0].startsWith("santa")&&Date.parse(e[5])>now)||null}
-function edCountdown(){const e=edNext();if(!e)return "";const now=Date.now(),f=Date.parse(e[4]),live=now>=f,dd=Math.ceil((f-now)/864e5),hh=Math.ceil((f-now)/36e5),g=(COL.ed||{})[e[0]];
-  return `<div class="setRow ${live?"done":""}" style="grid-column:1/-1"><span class="si">${e[1]}</span><span class="sn">${live?(g?"Máš ju! Edícia "+e[2]+(g.no?" · č. "+g.no:""):"PRÁVE TERAZ: "+e[2]):"Najbližšia edícia: "+e[2]}<small>${live?(g?"Ďalšia edícia príde čoskoro":"Zamávaj ktorémukoľvek lietadlu nad tebou (GPS, aspoň 10°) a dostaneš číslovanú kartičku"):hh<=48?"začína o "+hh+" "+pl(hh,"hodinu","hodiny","hodín"):"o "+dd+" "+pl(dd,"deň","dni","dní")+" · "+e[3]}</small></span><span class="sp">${live?(g?"✅":"⏳"):"📅"}</span></div>`}
+// Voliteľná siedma položka je zoznam polootvorených UTC okien tej istej edície.
+function editionWindowState(edition,now=Date.now()){
+  let live=false,next=Infinity,started=false;
+  for(const [from,to] of edition[6]||[[edition[4],edition[5]]]){
+    const start=Date.parse(from),end=Date.parse(to);
+    if(!(start<end))continue;
+    if(now>=start){started=true;if(now<end)live=true}
+    else next=Math.min(next,start);
+  }
+  return live?{phase:"live"}:Number.isFinite(next)?{phase:started?"between":"upcoming",next}:{phase:"ended"};
+}
+const editionTimeFormat=new Intl.DateTimeFormat("sk-SK",{timeZone:"Europe/Bratislava",day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"});
+function editionTimingLabel(edition){
+  if(!edition[6])return edition[3];
+  return edition[6].map(pair=>pair.map(value=>editionTimeFormat.format(Date.parse(value))).join(" – ")).join(" · ")+" (čas na Slovensku)";
+}
+// Bez Santa – jeho čas a odmena patria samostatnej vianočnej hre.
+function edNext(now=Date.now(),editions=EDS){
+  let soon=null,at=Infinity;
+  for(const edition of editions){
+    if(edition[0].startsWith("santa"))continue;
+    const state=editionWindowState(edition,now);
+    if(state.phase==="live")return edition;
+    if(state.next<at){soon=edition;at=state.next}
+  }
+  return soon;
+}
+function edCountdown(){
+  const now=Date.now(),e=edNext(now);if(!e)return "";
+  const state=editionWindowState(e,now),live=state.phase==="live",gap=state.phase==="between",g=(COL.ed||{})[e[0]];
+  const hh=Math.ceil((state.next-now)/36e5),dd=Math.ceil((state.next-now)/864e5);
+  const title=live?(g?"Máš ju! Edícia ":"PRÁVE TERAZ: ")+e[2]+(g?.no?" · č. "+g.no:""):(gap?"Ďalšie okno: ":"Najbližšia edícia: ")+e[2];
+  const description=live?(g?"Z tejto edície môžeš získať len jednu kartičku.":"Overené mávnutie počas edície môže priniesť číslovanú kartičku."):
+    hh<=48?"začína približne o "+hh+" "+pl(hh,"hodinu","hodiny","hodín"):"začína približne o "+dd+" "+pl(dd,"deň","dni","dní");
+  return `<div class="setRow ${live?"done":""}" style="grid-column:1/-1"><span class="si">${e[1]}</span><span class="sn">${esc(title)}<small>${esc(description)}</small></span><span class="sp">${live?(g?"✅":"⏳"):"📅"}</span></div>`;
+}
 // Každá edícia má vlastné farby a scénu. Ilustrované položky používajú samostatný WebP.
 const EDITION_DESIGN={
   advent2026:["#fff1a3","#193c36","n",true],
@@ -1134,47 +1298,63 @@ function editionCard(edition,owned,preview=false){
   const [ink,base,scene,illustrated]=EDITION_DESIGN[id]||["#b7d2ff","#27395c","classic"];
   const art=illustrated?"lib/card-art/ed-"+id+".webp"+CARD_ART_REV:cardArtURL(scene);
   const now=Date.now();
-  const status=owned?(owned.no>0?"Č. "+nf(owned.no):"Získaná"):now>=Date.parse(edition[5])?"Ukončená":now>=Date.parse(edition[4])?"Prebieha":"Pripravuje sa";
+  const status=owned?(owned.no>0?"Č. "+nf(owned.no):"Získaná"):({ended:"Ukončená",live:"Prebieha",between:"Medzi oknami",upcoming:"Pripravuje sa"})[editionWindowState(edition,now).phase];
   return `<div class="editionCard${preview?" editionCardDetail":""}" style="--ed-ink:${ink};--ed-base:${base}" data-edition-card="${id}">
     <span class="editionLabel">BOL SOM PRI TOM</span>
     <div class="editionArt${illustrated?" editionPainted":""}"><img src="${art}" alt="" loading="${preview?"eager":"lazy"}" width="386" height="310">
       ${illustrated?"":`<span class="editionIcon" aria-hidden="true">${icon}</span>`}</div>
-    <div class="editionCaption"><strong>${esc(name)}</strong><small>${esc(status)} · ${esc(dateLabel.split(" · ")[0])}</small></div>
+    <div class="editionCaption"><strong>${esc(name)}</strong><small>${esc(status)} · ${esc(edition[6]?edition[6].length+" "+pl(edition[6].length,"okno","okná","okien"):dateLabel.split(" · ")[0])}</small></div>
   </div>`;
 }
-function openEdition(id,rewardMeasure=false){
+function openEdition(id,rewardMeasure=false,onFrontVisible=null){
   const edition=EDS.find(e=>e[0]===id);
   if(!edition)return;
   const dialog=$("editionDetail"),owned=COL.ed?.[id];
   $("editionDetailTitle").textContent=edition[2];
-  $("editionDetailFace").innerHTML=editionCard(edition,owned,true);
+  const editionFace=$("editionDetailFace");
+  editionFace.toggleAttribute("data-edition-reveal",!!(owned&&onFrontVisible));
+  editionFace.innerHTML=editionCard(edition,owned,true);
   const caught=owned?.ty;
   const aircraft=caught==="SLEIGH"?"Santove sane":caught&&caught!=="?"?catGuess(caught).name:"";
+  const state=editionWindowState(edition);
   $("editionDetailProof").textContent=owned?(aircraft?"Získaná pri stretnutí · "+aircraft:"Získaná edícia"):
-    Date.now()>=Date.parse(edition[5])?"Táto edícia sa už skončila.":
-    id==="santa2026"?"Získava sa pri stretnutí so Santovými saňami.":"Získava sa overeným mávnutím počas edície.";
-  $("editionDetailDate").textContent=edition[3];
+    state.phase==="ended"?"Táto edícia sa skončila a už sa nedá získať.":
+    id==="santa2026"?"Získava sa pri stretnutí so Santovými saňami.":
+    state.phase==="between"?"Ďalšia možnosť získať túto edíciu bude v nasledujúcom okne.":
+    "Získava sa overeným mávnutím počas edície.";
+  $("editionDetailDate").textContent=editionTimingLabel(edition);
   if(!dialog.open)dialog.showModal();
-  if(rewardMeasure&&owned){
+  if((rewardMeasure||onFrontVisible)&&owned){
     const image=$("editionDetailFace").querySelector("img");
-    const opened=()=>{if(image?.isConnected&&image.naturalWidth>0&&dialog.open)hangarUseResult("premiumReveal")};
+    const opened=()=>{if(image?.isConnected&&image.naturalWidth>0&&dialog.open){
+      watchRevealFront(image,()=>dialog.open,()=>{
+        if(rewardMeasure)hangarUseResult("premiumReveal");
+        if(onFrontVisible)onFrontVisible();
+      });
+    }};
     if(image?.complete)opened();else image?.addEventListener("load",opened,{once:true});
   }
 }
 function edHTML(){
-  const owned=COL.ed||{};
+  const owned=COL.ed||{},now=Date.now();
   const shinyCount=Object.values(COL.types).filter(card=>card.shiny).length;
-  const collected=EDS.filter(e=>owned[e[0]]).length;
-  return `<div class="sets">${edCountdown()}<p class="lookSub" style="grid-column:1/-1">Získané edície: ${collected}/${EDS.length} · Každá má vlastné obdobie získania.</p></div>
-    <div class="editionGrid">${EDS.map(edition=>{
-      const [id]=edition,record=owned[id];
-      return `<button class="editionTile" type="button" data-open-edition="${id}">${editionCard(edition,record)}</button>`;
-    }).join("")}</div>
+  const collected=EDS.filter(e=>owned[e[0]]);
+  const scheduled=EDS.filter(e=>!owned[e[0]]&&editionWindowState(e,now).phase!=="ended");
+  const missed=EDS.filter(e=>!owned[e[0]]&&editionWindowState(e,now).phase==="ended");
+  const grid=items=>`<div class="editionGrid">${items.map(edition=>{
+    const [id]=edition;
+    return `<button class="editionTile" type="button" data-open-edition="${id}">${editionCard(edition,owned[id])}</button>`;
+  }).join("")}</div>`;
+  const archOpen=$("c-types").querySelector(".editionArchive")?.open;
+  return `<div class="sets">${edCountdown()}<p class="lookSub" style="grid-column:1/-1">Získané edície: ${collected.length} · Každá má vlastné obdobie získania.</p></div>
+    ${collected.length?`<h3 class="lookSub" style="grid-column:1/-1">Moje získané edície</h3>${grid(collected)}`:""}
+    ${scheduled.length?`<h3 class="lookSub" style="grid-column:1/-1">Prebiehajúce a plánované</h3>${grid(scheduled)}`:""}
+    ${missed.length?`<details class="editionArchive" style="grid-column:1/-1"${archOpen?" open":""}><summary>Archív nezískaných edícií (${missed.length})</summary><p class="lookSub">Tieto edície sa skončili a už sa nedajú získať.</p>${grid(missed)}</details>`:""}
     <p class="lookSub" style="grid-column:1/-1">✨ Približne 1 zo 70 lietadiel je lesklé. Pri vzácnejších typoch je šanca vyššia, pri legendárnych až 1 z 10.
       ${shinyCount?"Máš "+shinyCount+" "+pl(shinyCount,"lesklú","lesklé","lesklých")+".":"Zatiaľ nemáš žiadnu lesklú kartičku."}</p>`;
 }
-// pri otvorení appky: dnes je edícia → jedno upozornenie denne
-setTimeout(()=>{try{const e=edNext(),now=Date.now();if(!e||now<Date.parse(e[4])||(COL.ed||{})[e[0]]||LS.get("ctl_edHint","")===e[0])return;LS.set("ctl_edHint",e[0]);toast(e[1]+" Dnes je edícia: "+e[2],"Zamávaj ktorémukoľvek lietadlu a získaš číslovanú kartičku „Bol som pri tom“","#ffcf4f")}catch(x){}},9000);
+// Krátky tip iba pri naozaj otvorenom okne; maximálne raz na ID edície.
+setTimeout(()=>{try{const e=edNext(),now=Date.now();if(!e||editionWindowState(e,now).phase!=="live"||(COL.ed||{})[e[0]]||LS.get("ctl_edHint","")===e[0])return;LS.set("ctl_edHint",e[0]);toast(e[1]+" Dnes je edícia: "+e[2],"Overené mávnutie počas edície môže priniesť číslovanú kartičku „Bol som pri tom“.","#ffcf4f")}catch(x){}},9000);
 // opakovaný úlovok toho istého typu zvyšuje úroveň kartičky
 HOOKS.caught.push(a=>{
   const v=COL.types[a.type||"?"];if(!v)return;
@@ -1208,7 +1388,7 @@ function openLocked(k){
     <p style="margin:12px 0 6px;line-height:1.45">💡 ${esc(c.fact)}</p>
     <p class="lookSub" style="margin:0">🔭 ${hint}</p>
     ${(()=>{const ls=lastSeenType(k);return ls?`<p class="lookSub" style="margin:8px 0 0">👀 Naposledy nad tebou: ${ls}</p>`:""})()}
-    <div class="acts" style="margin-top:8px"><button class="btn ${collectorHuntKey()===k?"sec":"pri"}" data-hunt-pick="${esc(k)}">${collectorHuntKey()===k?"🎯 Toto je môj cieľ":"🎯 Chcem získať túto kartičku"}</button></div>
+    <div class="acts" style="margin-top:8px"><button class="btn ${(collectorHuntKey()===k&&!collectorHuntModel().form)?"sec":"pri"}" data-hunt-pick="${esc(k)}">${(collectorHuntKey()===k&&!collectorHuntModel().form)?"🎯 Toto je môj cieľ":"🎯 Chcem získať túto kartičku"}</button></div>
     <details class="cardDetails"><summary>Ďalšie možnosti</summary>
     ${["c","u"].includes(r)&&!(typeof KID==="function"&&KID())?`<div class="acts" style="margin-top:8px"><button class="btn sec" data-ask="${esc(k)}">🤝 Popros kamaráta o kópiu</button></div>`:""}
     <div class="acts" style="margin-top:8px"><button class="btn ${typeWatched(k)?"sec":"pri"}" data-watch="${esc(k)}">${typeWatched(k)?"🔔 Upozorním ťa – zrušiť":"🔔 Upozorni ma, keď poletí nado mnou"}</button></div></details>
@@ -1229,7 +1409,7 @@ function openSharedCard(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",openSharedCard,{once:true});
 else openSharedCard();
 addEventListener("hashchange",openSharedCard);
-$("cardBig").addEventListener("click",e=>{const b=e.target.closest("[data-hunt-pick]");if(!b)return;const k=b.dataset.huntPick;if(!CAT[k]||TROPHY.has(k))return;LS.set("ctl_collectorHunt",k);b.textContent="🎯 Toto je môj cieľ";b.classList.remove("pri");b.classList.add("sec");if(atlasMode==="mine"||atlasMode==="miss")renderCards();renderCollectorHuntHome();toast("🎯 Osobný cieľ: "+CAT[k].name,"Cieľ uložený na tomto zariadení. Môžeš zapnúť aj upozornenie na prelet.");});
+$("cardBig").addEventListener("click",e=>{const b=e.target.closest("[data-hunt-pick]");if(!b)return;const k=b.dataset.huntPick;if(!CAT[k]||TROPHY.has(k))return;LS.set("ctl_collectorHunt",k);b.textContent="🎯 Toto je môj cieľ";b.classList.remove("pri");b.classList.add("sec");if(atlasMode==="mine"||atlasMode==="miss")renderCards();renderHangarSpotlight();renderCollectorHuntHome();toast("🎯 Osobný cieľ: "+CAT[k].name,"Cieľ uložený na tomto zariadení. Môžeš zapnúť aj upozornenie na prelet.");});
 
 /* 🎬 6-sekundové video s odhalením kartičky (na TikTok/Reels/stories), bez hudby */
 function vidOK(){return typeof MediaRecorder!=="undefined"&&!!HTMLCanvasElement.prototype.captureStream}
@@ -1304,7 +1484,7 @@ function renderHangarSpotlight(){
       <span class="hangarFeatureCopy"><b>${esc(catGuess(featured).name)}</b><span>${esc(collectorTitle(featured,owned[featured]))}</span></span></button>
     <div class="hangarActions"><button type="button" class="btn sec" data-hangar-use="hangar_vault_entry_seen" data-h-action="vault">Klenoty (${jewels.length})</button>
     ${manual&&newest&&manual!==newest?`<button type="button" class="btn sec" data-h-action="latest" data-type="${esc(newest)}">Najnovší klenot</button>`:""}</div>
-    ${goal?.k&&!owned[goal.k]?.n?`<button type="button" class="ghost hangarGoal" data-h-action="goal" data-type="${esc(goal.k)}">Môj cieľ: ${esc(catGuess(goal.k).name)}</button>`:
+    ${goal?.k&&(goal.form||!goal.done)?`<button type="button" class="ghost hangarGoal" data-h-action="goal" data-type="${esc(goal.k)}">${goal.done?"✓ Forma získaná":goal.form?"Môj cieľ · forma chýba":"Môj cieľ"}: ${esc(goal.name)}</button>`:
       set?`<button type="button" class="ghost hangarGoal" data-h-action="goal" data-type="${esc(set.next)}">${esc(set.set.n)} · hľadaj ${esc(catGuess(set.next).name)}</button>`:""}`:
     `<p class="hangarEyebrow" data-hangar-use="hangar_first_empty">TVOJA PRVÁ KARTIČKA</p><p>Zamávaj skutočnému lietadlu na Oblohe. Keď získaš kartičku, nájdeš ju tu.</p>
     <div class="hangarActions"><button type="button" class="btn pri" data-h-action="sky">Na Oblohu</button><button type="button" class="btn sec" data-hangar-use="hangar_vault_entry_seen" data-h-action="vault">Klenoty (0)</button></div>`;
@@ -1322,7 +1502,11 @@ $("hangarSpotlight").onclick=e=>{
     atlasMode="vault";atlasRare=false;atlasOpen=false;hangarTabSet("spec");
     const title=$("hangarVaultTitle");if(title){title.scrollIntoView({block:"start"});title.focus({preventScroll:true});if(measured)hangarUseResult("vaultShortcut")}return;
   }
-  if(action==="goal"&&k&&!COL.types[k]?.n){openLocked(k);return}
+  if(action==="goal"&&k){
+    const goal=collectorHuntModel();
+    if(goal.k===k&&goal.form){openCard(k,false,goal.done?goal.form:undefined);return}
+    if(!COL.types[k]?.n){openLocked(k);return}
+  }
   if(k&&COL.types[k]?.n)openCard(k,false,undefined,null,(action==="featured"||action==="latest")&&hangarUseClicked(b,"feature",e)?"feature":"");
 };
 document.addEventListener("visibilitychange",()=>{

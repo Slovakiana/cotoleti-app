@@ -502,6 +502,8 @@ async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
   // Povolenie účtu alebo získanie GPS môže trvať dlhšie než živá snímka.
   if(!a.santa&&skyStale()){waveMeasureOutcome("stale",measureDay);showFirstWaveResult("Na mávnutie treba živé údaje. Obnov radar.","notice");return}
   const observation={time:Date.now(),pos:posR(),gps:gpsFresh(),measureDay};
+  // Lokálna podmienka formy patrí k tejto snímke, nie k času odpovede servera.
+  const formSun=S.pos&&typeof SPACE!=="undefined"?SPACE.sunAlt(observation.time):null;
   SOC.inflight=a.hex;SOC.waveHex=a.hex;
   renderRadarAvailability();
   $("waveResultCard").hidden=true;
@@ -517,7 +519,7 @@ async function doWave(e){if(typeof SFX!=="undefined")SFX.play("wave");
         return;
       }
       SOC.waved=LS.get("ctl_waved",{});
-      await doWave1(e,{...a},observation);
+      await doWave1(e,{...a,formSun},observation);
       lsFlush();
     });
   }finally{
@@ -541,7 +543,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
       let outcome="Mávnutie uložené v zariadení.";
       const retryBody={hex:a.hex,emoji:e,...observation.pos,gps:observation.gps,nick:LS.get("ctl_nick",""),call:a.call||"",type:a.type||"",t:observation.time};
       try{const r=await apiPost("/api/wave",retryBody);const j=await r.json().catch(()=>({}));
-        if(r.ok&&j.ok)a.type=normalizeType(j.type)||a.type;
+        if(r.ok&&j.ok){const type=normalizeType(j.type);rememberWavePlaneType(a,type);a.type=type||a.type}
         const accepted=r.ok&&j.ok,verified=accepted&&(j.ver===true||j.ver===1);
         LASTWAVE=accepted?{hex:a.hex,...j}:null;waveBatchStart(a.hex);tryCatch(a,verified);
         if(verified){const v=COL.types[a.type];if(v){v.ver=1;if(j.seq&&!v.seq)v.seq=j.seq;LS.set("ctl_col",COL)}}
@@ -608,7 +610,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     {const cur=planeWaves(a.hex),em={...cur.emoji};em[e]=(em[e]||0)+1;SOC.local[a.hex]={total:cur.total+1,emoji:em};if(S.top?.hex===a.hex)waveInfo(S.top)}
     LASTWAVE=null;credit();measure(queued?"pending":"other");fin(queued?"Čaká na overenie":"Uložené v tomto zariadení",true);return}
   // server pozná typ z overených dát – kartička dostane ten istý typ, aby sedelo overenie
-  a.type=normalizeType(j.type)||a.type;
+  const type=normalizeType(j.type);rememberWavePlaneType(a,type);a.type=type||a.type;
   LASTWAVE={hex:a.hex,...j};
   markVerifiedWave(j);
   // Overenie servera má prednosť pred lokálnou snímkou, nameraná výška v Denníku ostáva nezmenená.
@@ -792,9 +794,14 @@ async function flushWq(){
         if(response?.ok&&j.ok){
           const verifiedType=normalizeType(j.type);
           if(verifiedType&&missingTypeCatch(b.hex)){
+            const first=!COL.types[verifiedType]?.n;
             const c=COL.cx[b.hex];
             tryCatch({hex:b.hex,type:verifiedType,call:b.call,el:Math.max(10,c.el||0),mil:!!c.mil});
             type=verifiedType;
+            if(first&&typeof revealRegister==="function"){
+              const id=revealRegister("first",type,"",b.t);
+              if(id)revealObtainedInPage.add(id);
+            }
           }else if(verifiedType&&verifiedType===COL.cx?.[b.hex]?.ty){
             type=verifiedType;
           }
@@ -807,9 +814,15 @@ async function flushWq(){
           }
           if(card&&j.shiny&&!card.shiny){
             card.shiny=Date.now();
-            if(card.n)special="Lesklá kartička";
+            if(card.n){
+              special="Lesklá kartička";
+              if(typeof offerWaveJewel==="function")offerWaveJewel({jewel:"shiny"},type);
+            }
           }
-          if(j.ed&&edAdd(type,j.ed)&&card?.n)special=special||j.ed.n;
+          if(j.ed&&edAdd(type,j.ed)&&card?.n){
+            special=special||j.ed.n;
+            if(typeof offerWaveJewel==="function")offerWaveJewel({editionId:j.ed.id},type);
+          }
           if(!j.dup)try{waveRewards(j,{hex:b.hex,type})}catch(e){softFail("wave",e)}
           LS.set("ctl_col",COL);
           if(!lsFlush()){retry=30000;break}
@@ -822,6 +835,7 @@ async function flushWq(){
   finally{SOC.flushing=false}
 
   if(retry)scheduleWaveQueue(retry);
+  if(typeof renderPendingReveals==="function")renderPendingReveals();
   if(!results.length)return;
   if(SOC.data?.mission)setTimeout(socPoll,800);
   if(S.view==="col")renderCol();

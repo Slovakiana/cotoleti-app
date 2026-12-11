@@ -1219,3 +1219,37 @@ body.ui2 #hero .waveDock>.acts>#b-wave{white-space:normal;overflow-wrap:anywhere
 #forgetText{display:block;width:100%;min-height:44px;box-sizing:border-box;margin:.35rem 0 .6rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--txt);font-size:16px}
 #forgetDialog .logSheetActs button{min-height:44px}
 #forgetText:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* Kartičkový moment: obmedzený na práve otvorenú kartu, žiadny efekt v mriežke. */
+#cardM .holoWrap[data-reveal-kind]{isolation:isolate;animation:collection-arrive var(--collection-beat,.64s) cubic-bezier(.19,.75,.32,1) both;}
+#cardM .holoWrap[data-reveal-kind="shiny"]{--collection-beat:.85s;}
+#cardM .holoWrap[data-reveal-kind="form"]{--collection-beat:.72s;}
+#cardM .holoWrap[data-reveal-kind] [data-flight-trace]{stroke-dasharray:100;animation:collection-trace var(--collection-beat,.64s) ease-out both;}
+#cardM .holoWrap[data-reveal-kind]::after{inset:13% 5% 29%;background:linear-gradient(112deg,transparent 35%,#fff5 49%,transparent 62%);mix-blend-mode:screen;animation:collection-reflection var(--collection-beat,.64s) ease-out both;pointer-events:none;}
+#cardM .holoWrap[data-reveal-kind="form"]::after{background:linear-gradient(176deg,transparent 48%,#ffd29470 57%,transparent 66%);}
+#cardM .holoWrap.l:not([data-reveal-kind])::after{animation:none;}
+#cardM .holoWrap[data-reveal-kind].artWait [data-card-sil]{visibility:visible;}
+#cardM .holoWrap[data-reveal-kind].artWait svg image{opacity:0;}
+#editionDetailFace[data-edition-reveal] .editionCard{animation:collection-arrive .78s cubic-bezier(.19,.75,.32,1) both;}
+#editionDetailFace[data-edition-reveal] .editionCaption{animation:collection-stamp .85s ease-out both;}
+@keyframes collection-arrive{0%{transform:translateY(6px) scale(.97)}100%{transform:none}}
+@keyframes collection-trace{0%{stroke-dashoffset:100}100%{stroke-dashoffset:0}}
+@keyframes collection-reflection{0%{transform:translateX(-90%);opacity:0}34%{opacity:.55}100%{transform:translateX(85%);opacity:0}}
+@keyframes collection-stamp{0%,55%{transform:translateY(3px);opacity:.73}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  #cardM .holoWrap[data-reveal-kind],#cardM .holoWrap[data-reveal-kind] [data-flight-trace],#cardM .holoWrap[data-reveal-kind]::after,
+  #editionDetailFace[data-edition-reveal] .editionCard,#editionDetailFace[data-edition-reveal] .editionCaption{animation:none;transform:none;}
+  #cardM .holoWrap[data-reveal-kind]::after{opacity:0;}
+}
+
+.collectorReveals{display:grid;gap:8px;margin:10px 0;}
+.collectorReveals[hidden]{display:none;}
+.collectorReveals h2{margin:0;color:var(--mut);font-size:.77rem;letter-spacing:.08em;text-transform:uppercase;}
+.collectorRevealAction{width:100%;min-height:44px;text-align:start;overflow-wrap:anywhere;white-space:normal;}
+.collectorRevealAction[data-kind="shiny"]{border-color:var(--c-accent-pink);}
+.collectorRevealAction[data-kind="edition"]{border-color:var(--c-gold);}
+.collectorReveals details button{margin-top:7px;}
+.collectorReveals summary{cursor:pointer;min-height:44px;display:flex;align-items:center;}
+.cardFormHunt{display:grid;gap:7px;margin:12px auto;width:100%;max-width:360px;}
+.cardFormHunt button,.huntHome[data-form-hunt] button{min-height:44px;white-space:normal;}
+.huntHome[data-form-hunt]{margin:8px 0;padding:10px 12px;}

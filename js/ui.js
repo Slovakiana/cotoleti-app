@@ -19,7 +19,142 @@ function renderWaveRewards(items){
   }
   $("waveRewardDetails").hidden=false;
 }
-function waveJewelClear(){const b=$("waveJewel");b.hidden=true;b.onclick=null}
+// Odhalenia patria k zbierke, takže zdieľajú jej profil, zámok a zálohu.
+const revealSeenInPage=new Set(), revealObtainedInPage=new Set(), revealSeenTelemetry=new Map();
+const revealKinds=new Set(["first","shiny","edition","form"]);
+let revealRetryTimer=null;
+function revealRetryWrite(delay=750){
+  if(revealRetryTimer!==null||document.hidden||!storageCurrent())return;
+  revealRetryTimer=setTimeout(()=>{
+    revealRetryTimer=null;
+    if(document.hidden||!storageCurrent()||!LSP.has("ctl_col"))return;
+    withCollectionStorage(lsFlush).then(ok=>{if(!ok)revealRetryWrite(Math.min(delay*2,30000))})
+      .catch(()=>revealRetryWrite(Math.min(delay*2,30000)));
+  },delay);
+}
+
+const revealPredicate=(id,r)=>typeof r?.type==="string"&&/^[A-Z0-9]{2,12}$/.test(r.type)&&
+  revealKinds.has(r.kind)&&Number.isFinite(r.at)&&r.at>0&&id===revealKey(r.kind,r.type,r.detail);
+function revealKey(kind,type,detail=""){return kind==="edition"?kind+":"+detail:kind+":"+type+(detail?":"+detail:"")}
+function revealRegister(kind,type,detail="",at=Date.now(),form="",premium=false){
+  const entry={kind,type,detail,at,form,premium},id=revealKey(kind,type,detail);
+  if(!storageCurrent()||!COL.types[type]?.n||!revealPredicate(id,entry))return "";
+  if((kind==="edition"&&(!/^[a-z0-9]{1,40}$/.test(detail)||!COL.ed?.[detail]))||
+     (kind==="form"&&(!hasCardForm(COL.types[type],detail))))return "";
+  if(!collectionObject(COL.pendingReveals))COL.pendingReveals={};
+  if(!Object.hasOwn(COL.pendingReveals,id)){
+    COL.pendingReveals[id]=entry;
+    LS.set("ctl_col",COL);revealRetryWrite();
+  }
+  return !COL.pendingReveals[id]?.seen&&!revealSeenInPage.has(id)?id:"";
+}
+function revealPending(){
+  return Object.entries(COL.pendingReveals||{}).filter(([id,r])=>revealPredicate(id,r)&&!r.seen&&!revealSeenInPage.has(id)&&
+    COL.types[r.type]?.n&&(r.kind!=="edition"||Object.hasOwn(COL.ed||{},r.detail))&&
+    (r.kind!=="form"||hasCardForm(COL.types[r.type],r.detail))).sort((a,b)=>b[1].at-a[1].at);
+}
+function revealsCommitted(merged){
+  // Hook až po úspešnom zápise. Staré obnovené odmeny znovu nemeriame.
+  for(const [id,r] of Object.entries(merged.pendingReveals||{})){
+    if(!revealPredicate(id,r))continue;
+    if(revealObtainedInPage.delete(id)&&typeof collectorUseObtained==="function")collectorUseObtained(r.at);
+    if(r.seen&&revealSeenTelemetry.has(id)){
+      const at=revealSeenTelemetry.get(id);revealSeenTelemetry.delete(id);
+      if(typeof collectorUseRevealed==="function")collectorUseRevealed(at);
+    }
+  }
+}
+function revealMounted(id,entry,source){
+  if(!storageCurrent()||S.view!==source||document.hidden||COL.pendingReveals?.[id]?.seen||revealSeenInPage.has(id))return;
+  revealSeenInPage.add(id);
+  COL.pendingReveals[id]={...entry,seen:Date.now()};
+  if(entry.kind!=="first"||entry.premium)revealSeenTelemetry.set(id,entry.at);
+  LS.set("ctl_col",COL);revealRetryWrite();
+  renderPendingReveals();
+}
+// Až po prvom skutočne viditeľnom obrázku; skrytá záložka ani rub kartičky nestačí.
+function watchRevealFront(node,active,after){
+  if(!after||!node)return;
+  let observer;
+  const stop=()=>{observer?.disconnect();document.removeEventListener("visibilitychange",paint)};
+  function paint(){
+    if(!node.isConnected||!active()||!storageCurrent()){stop();return}
+    if(document.hidden)return;
+    const r=node.getBoundingClientRect();
+    if(r.width&&r.height&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&
+       getComputedStyle(node).visibility!=="hidden"){
+      stop();after();
+    }
+  }
+  if(typeof IntersectionObserver==="function"){observer=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting)||!active()||!node.isConnected)requestAnimationFrame(paint);
+  });observer.observe(node)}
+  document.addEventListener("visibilitychange",paint);
+  requestAnimationFrame(()=>requestAnimationFrame(paint));
+  // Discard detached attempts even in browsers that do not report the final intersection.
+  setTimeout(stop,60000);
+}
+function revealOpen(id,button,automatic=false,event){
+  const entry=COL.pendingReveals?.[id],source=S.view;
+  if(!storageCurrent()||!revealPredicate(id,entry)||entry.seen||revealSeenInPage.has(id)||!COL.types[entry.type]?.n||
+     !["now","col"].includes(source)||document.hidden||activeOverlay()||document.querySelector("dialog[open]")||
+     (automatic&&(entry.kind!=="first"||source!=="now")))return false;
+  const measured=source==="now"&&entry.kind!=="first"&&button&&typeof hangarUseClicked==="function"&&hangarUseClicked(button,"premiumReveal",event);
+  const mounted=()=>revealMounted(id,entry,source);
+  if(entry.kind==="edition"){openEdition(entry.detail,!!measured,mounted);return true}
+  const title=entry.kind==="first"?"Nová kartička":entry.kind==="shiny"?"Lesklá kartička":"Nová forma";
+  openCard(entry.type,title,entry.kind==="form"?entry.detail:entry.form,()=>{
+    if(S.view!==source)return;
+    const fallback=source==="col"?$("hangarSpotlight")?.querySelector("button"):automatic?$("cardM").returnFocus:$("waveFeedbackToggle");
+    if(button?.isConnected&&!button.hidden)button.focus({preventScroll:true});
+    else if(fallback?.getClientRects().length)fallback.focus({preventScroll:true});
+    else if(source==="now")$("radarListBtn")?.focus({preventScroll:true});
+  },measured?"premiumReveal":"",entry.kind,mounted);
+  if(automatic)$("cardM").returnFocus=$("b-wave").hidden?$("radarListBtn"):$("b-wave");
+  return true;
+}
+function renderPendingReveals(){
+  const entries=revealPending();
+  for(const [id,limit] of [["waveReveals",2],["hangarReveals",3]]){
+    const root=$(id);
+    if(!root)continue;
+    const signature=JSON.stringify(entries.map(([key,r])=>[key,r.at]));
+    if(root.revealSignature===signature)continue;
+    root.revealSignature=signature;
+    root.replaceChildren();
+    root.hidden=!entries.length;
+    if(!entries.length)continue;
+    const heading=document.createElement("h2");heading.textContent="Čaká na odhalenie";root.append(heading);
+    const add=([key,r],i)=>{const b=document.createElement("button");b.type="button";b.className="btn sec collectorRevealAction";
+      if(i===0&&id==="waveReveals")b.id="waveJewel";
+      b.dataset.kind=r.kind;
+      if(r.kind!=="first")b.dataset.hangarUse="hangar_reveal_offer";
+      const title=r.kind==="shiny"?"lesklú kartičku":r.kind==="edition"?"novú edíciu":r.kind==="form"?"novú formu":"novú kartičku";
+      const label=r.kind==="edition"?COL.ed?.[r.detail]?.n:catGuess(r.type).name;
+      b.textContent=["Odhaliť "+title,label].filter(Boolean).join(" · ")+" ›";
+      b.addEventListener("click",event=>revealOpen(key,b,false,event));return b};
+    for(const [i,row] of entries.slice(0,limit).entries())root.append(add(row,i));
+    if(entries.length>limit){const more=document.createElement("details"), summary=document.createElement("summary");
+      summary.textContent="Ďalšie kartičky ("+(entries.length-limit)+")";more.append(summary);
+      for(const row of entries.slice(limit))more.append(add(row,-1));root.append(more);}
+    if(typeof hangarUseObserve==="function")hangarUseObserve(root);
+  }
+}
+function offerWaveJewel(batch,type){
+  const pendingKind=batch.jewel;
+  if(pendingKind==="shiny"){
+    const id=revealRegister("shiny",type,"",Number(COL.types[type]?.shiny)||Date.now(),batch.form);
+    if(id)revealObtainedInPage.add(id);
+  }
+  if(batch.editionId){
+    const id=revealRegister("edition",type,batch.editionId,Number(COL.ed?.[batch.editionId]?.t)||Date.now());
+    if(id)revealObtainedInPage.add(id);
+  }
+}
+HOOKS.view.push(renderPendingReveals);
+document.addEventListener("DOMContentLoaded",renderPendingReveals,{once:true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderPendingReveals();revealRetryWrite()}});
+addEventListener("storage",e=>{if(e.key==="ctl_col")queueMicrotask(renderPendingReveals)});
 function waveBatchStart(hex){WB={hex,items:[],caught:null,low:null};clearWaveRewards()}
 function waveBatchEnd(){
   const batch=WB;WB=null;
@@ -30,34 +165,34 @@ function waveBatchEnd(){
   journalWaveLink(batch.logKey);
   const caught=batch.caught;
   const special=batch.special;
+  const type=caught?.type||batch.type;
+  let first="";
+  if(caught?.newType&&type!=="?"){
+    const shiny=batch.jewel==="shiny";
+    first=revealRegister("first",type,"",shiny?Number(COL.types[type]?.shiny)||Date.now():Date.now(),batch.form,shiny);
+    if(first&&shiny)revealObtainedInPage.add(first);
+  }
+  if(type){
+    // Pri novom lesklom type je lesk už na prednej strane tej istej karty.
+    offerWaveJewel({...batch,jewel:first&&batch.jewel==="shiny"?"":batch.jewel},type);
+    if(!first&&!batch.jewel&&batch.form&&batch.formHunt){
+      const id=revealRegister("form",type,batch.form,Date.now());
+      if(id)revealObtainedInPage.add(id);
+    }
+  }
+  renderPendingReveals();
   if(caught&&caught.type!=="?"){
     const title=caught.newType?"Nová kartička: "+caught.name:special||cardCatchProgress(caught.type,COL.types[caught.type]);
     const set=caught.newType?cardSetResult(caught.type):"";
     const status=[caught.newType?special:"",batch.result,set].filter(Boolean).join(" · ");
-    showWaveCard(caught.type,title,caught.newType,status,batch.form,batch.notice,true);
-    if(!caught.newType&&batch.jewel)offerWaveJewel(batch,caught.type);
+    showWaveCard(caught.type,title,false,status,batch.form,batch.notice,first);
   }else if(special&&batch.type){
     showWaveCard(batch.type,special,false,batch.result,batch.form,batch.notice);
-    if(batch.jewel)offerWaveJewel(batch,batch.type);
   }else{
     showFirstWaveResult(batch.result==="Čaká na overenie"?batch.result:(caught?.type==="?"||missingTypeCatch(batch.hex))?UNKNOWN_TYPE_WAVE:batch.result||(batch.low!=null?"Dnes zamávané. Do zbierky až po stretnutí vyššie nad obzorom.":"Dnes zamávané."),batch.notice||batch.low!=null?"notice":"done");
   }
 }
-function offerWaveJewel(batch,type){
-  if(S.view!=="now"||!COL.types[type]?.n)return;
-  const b=$("waveJewel");
-  b.textContent=batch.jewel==="shiny"?"Nový klenot · Odhaliť lesklú kartičku":"Nový klenot · Odhaliť edíciu";
-  b.hidden=false;b.dataset.hangarUse="hangar_reveal_offer";hangarUseObserve(b.parentElement);
-  b.onclick=e=>{
-    if(activeOverlay()||document.querySelector("dialog[open]"))return;
-    const measured=hangarUseClicked(b,"premiumReveal",e);
-    if(batch.jewel==="edition"&&EDS.some(e=>e[0]===batch.editionId)){openEdition(batch.editionId,measured);return}
-    openCard(type,batch.special||"Nový klenot",batch.form,()=>{
-      if(S.view==="now"&&!b.hidden){b.textContent="Pozrieť klenot";b.focus({preventScroll:true})}
-    },measured?"premiumReveal":"");
-  };
-}
-function showWaveCard(type,title,reveal,status="",form,notice=false,prioritize=false){
+function showWaveCard(type,title,reveal,status="",form,notice=false,pendingId=""){
   const button=$("waveResultCard");
   showFirstWaveResult([title,status].filter(Boolean).join(" · "),notice?"notice":"done");
   button.hidden=false;
@@ -75,9 +210,9 @@ function showWaveCard(type,title,reveal,status="",form,notice=false,prioritize=f
     });
     if(automatic){const wave=$("b-wave");$("cardM").returnFocus=wave.hidden?$("radarListBtn"):wave}
   };
-  button.onclick=()=>open();
-  // Iba prvý úlovok typu z aktívneho mávnutia; neskoré odmeny ani fronta okno neotvárajú.
-  if(prioritize&&reveal)open(true);
+  button.onclick=()=>{if(!pendingId||!revealOpen(pendingId,button))open()};
+  // Neskoré odmeny sa nikdy nepokúsia o automatické okno.
+  if(pendingId)revealOpen(pendingId,button,true);
 }
 function toast(a,b,col){
   if(WB){WB.items.push([a,b,col]);return}
@@ -848,7 +983,7 @@ HOOKS.view.push(v=>{if(v==="now")renderRadarAvailability()});
 function showFirstWaveResult(text,state="done"){
   const result=$("firstWaveResult"),panel=$("waveFeedback"),notice=$("waveNotice");
   if(result.textContent!==text)result.textContent=text;
-  if(state==="busy"){waveJewelClear();panel.open=false;panel.hidden=true}
+  if(state==="busy"){panel.open=false;panel.hidden=true}
   else panel.hidden=!text;
   // Výsledok je v tlačidle „Zamávané“. Len problém či čakanie ukáž aj ako krátky text.
   notice.classList.toggle("sr-only",state==="done");
@@ -1441,7 +1576,8 @@ const RADAR_FIRST_KEYS=RADAR_VIEW_CODES.map(k=>"radar_first_"+k);
 const RADAR_USE_KEYS=[...RADAR_FIRST_KEYS,"radar_opportunity","radar_attempt","radar_attempt_after_opportunity",...RADAR_OUTCOME_CODES.map(k=>"radar_result_"+k)];
 const HANGAR_FIRST_KEYS=["hangar_first_empty","hangar_first_owned"];
 const HANGAR_USE_KEYS=[...HANGAR_FIRST_KEYS,"hangar_album_seen","hangar_album_detail","hangar_feature_seen","hangar_feature_detail","hangar_vault_entry_seen","hangar_vault_open","hangar_vault_cards_seen","hangar_vault_detail","hangar_reveal_offer","hangar_reveal_art","hangar_pin_seen","hangar_pin_saved"];
-const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare",...JOURNAL_USE_KEYS,...RADAR_USE_KEYS,...HANGAR_USE_KEYS]);
+const COLLECTOR_USE_KEYS=["collector_obtained","collector_revealed","collector_delayed_open","collector_hunt_seen","collector_hunt_chosen","collector_form_seen","collector_form_completed"];
+const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare",...JOURNAL_USE_KEYS,...RADAR_USE_KEYS,...HANGAR_USE_KEYS,...COLLECTOR_USE_KEYS]);
 const usageDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Bratislava",year:"numeric",month:"2-digit",day:"2-digit"});
 function useMark(k,after="",unless=[]){
   try{
@@ -1452,7 +1588,7 @@ function useMark(k,after="",unless=[]){
     u.s[k]=1;
     LS.set("ctl_use",u);
     // Pri nedostupnom úložisku neposielame párované udalosti bez lokálneho odlíšenia.
-    if(JOURNAL_USE_KEYS.includes(k)||RADAR_USE_KEYS.includes(k)||HANGAR_USE_KEYS.includes(k)){
+    if(JOURNAL_USE_KEYS.includes(k)||RADAR_USE_KEYS.includes(k)||HANGAR_USE_KEYS.includes(k)||COLLECTOR_USE_KEYS.includes(k)){
       const saved=LS.get("ctl_use",null);
       if(saved?.d!==td||!saved.s?.[k])return;
     }
@@ -1538,6 +1674,42 @@ function hangarUseClicked(node,kind,event){
   // K stlačeniu môže prísť pred callbackom pozorovateľa alebo na ďalšej karte v mriežke.
   hangarUseExposure(HANGAR_USE_PAIRS[kind][1]);
   return true;
+}
+// Získať a odhaliť sa páruje iba v rovnaký miestny deň; dátum a identita kartičky neodchádzajú.
+function collectorUseAwardDay(earnedAt,now){
+  return Number.isFinite(earnedAt)&&earnedAt>0&&earnedAt<=now?usageDate.format(new Date(earnedAt)):"";
+}
+function collectorUseObtained(earnedAt){
+  const now=Date.now();
+  if(collectorUseAwardDay(earnedAt,now)===usageDate.format(new Date(now)))useMark("collector_obtained");
+}
+function collectorUseRevealed(earnedAt){
+  if(document.hidden)return;
+  const now=Date.now(), earned=collectorUseAwardDay(earnedAt,now);
+  if(!earned)return;
+  if(earned===usageDate.format(new Date(now)))useMark("collector_revealed","collector_obtained");
+  else useMark("collector_delayed_open");
+}
+function collectorUseHuntOpportunity(){if(!document.hidden)useMark("collector_hunt_seen")}
+function collectorUseHuntChosen(){if(!document.hidden)useMark("collector_hunt_chosen","collector_hunt_seen")}
+function collectorUseFormOpportunity(){if(!document.hidden)useMark("collector_form_seen")}
+function collectorUseFormCompleted(){useMark("collector_form_completed","collector_form_seen")}
+const collectorUseObservers=new WeakMap();
+function collectorUseObserve(root){
+  if(!root||typeof IntersectionObserver!=="function")return;
+  collectorUseObservers.get(root)?.disconnect();
+  const targets=root.querySelectorAll("[data-collector-use]");
+  if(!targets.length)return;
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      const target=entry.target;
+      if(!entry.isIntersecting||entry.intersectionRatio<.5||!root.contains(target))continue;
+      if(target.dataset.collectorUse==="hunt")collectorUseHuntOpportunity();
+      if(target.dataset.collectorUse==="form")collectorUseFormOpportunity();
+    }
+  },{threshold:.5});
+  collectorUseObservers.set(root,observer);
+  for(const target of targets)observer.observe(target);
 }
 HOOKS.view.push(v=>useMark("v_"+v));
 if(typeof IntersectionObserver==="function"){
