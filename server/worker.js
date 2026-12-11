@@ -190,7 +190,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v195";
+const VERSION = "v196";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -531,7 +531,7 @@ export class Sky extends DurableObject {
     ticket.done=true;ticket.id="";
     return json({ok:true,pid});
   }
-  flags() { try { return {santaPush: true, sunWave: true, social: "full", hideMil: false, ...JSON.parse(this.getMeta("flags") || "{}")}; } catch (e) { return {santaPush: true, sunWave: true, social: "full"}; } }
+  flags() { try { return {santaPush: true, sunWave: true, edPush: true, social: "full", hideMil: false, ...JSON.parse(this.getMeta("flags") || "{}")}; } catch (e) { return {santaPush: true, sunWave: true, social: "full"}; } }
   // upozornenie majiteľovi na Telegram (max 1× za 6 h pre daný typ)
   async alert(kind, text) {
     const e = this.env; if (!e.TG_TOKEN || !e.TG_CHAT) return;
@@ -1412,6 +1412,21 @@ export class Sky extends DurableObject {
       this.setMeta("sunwave", d);
       for (const s of this.sql.exec("SELECT id FROM subs WHERE moment=1").toArray()) this.notify(s.id, "🌊 O 5 minút mávame všetci", "Nedeľná vlna o 18:00. Pomôž svojmu kraju vyhrať.", "./");
     }
+    // 📅 ráno (od 9:00) v deň edície „Bol som pri tom“ – raz za edíciu; 19. 12. pripomienka Santovho letu
+    if (F.edPush && skH >= 9 && skH <= 20) {
+      const ev = EVENTS.find(e => now >= Date.parse(e.from) && now < Date.parse(e.to));
+      if (ev && this.getMeta("edpush") !== ev.id) {
+        this.setMeta("edpush", ev.id);
+        const name = ev.n.replace(/ \d{4}$/, ""), last = ev.id.startsWith("silvester") ? "Platí len do polnoci." : "Platí len dnes.";
+        const body = ev.id.startsWith("vianoce") ? "Zamávaj lietadlu a môžeš získať číslovanú kartičku. O 15:00 vzlieta Santa 🎅" : "Zamávaj lietadlu a môžeš získať číslovanú kartičku. " + last;
+        for (const s of this.sql.exec("SELECT id FROM subs").toArray()) this.notify(s.id, "📅 Dnes edícia " + name, body, "./");
+      }
+      const md = new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Bratislava", month: "2-digit", day: "2-digit"}).format(dt);
+      if (md === "12-19" && skH >= 10 && this.getMeta("santasoon") !== String(dt.getUTCFullYear())) {
+        this.setMeta("santasoon", dt.getUTCFullYear());
+        for (const s of this.sql.exec("SELECT id FROM subs").toArray()) this.notify(s.id, "🎅 O 5 dní letí Santa", "Pozri, kedy preletí nad tvojím mestom, a pošli to rodine.", "./");
+      }
+    }
     // 🔥 séria v ohrození: séria z appky (≥ 3 dni), včera mával, dnes ešte nie – hodinu pred jeho obvyklým časom mávania (8–20 h), inak o 19:00
     if (skH >= 8 && skH <= 20 && this.getMeta("streakH") !== d + ":" + skH) {
       this.setMeta("streakH", d + ":" + skH);
@@ -2177,7 +2192,7 @@ export class Sky extends DurableObject {
         this.setMeta("mission_goal", b.missionGoal);
         return json({ok: true, missionGoal: b.missionGoal, currentGoal: this.ensureMissionWeek(week)});
       }
-      if (b.flags && typeof b.flags === "object") this.setMeta("flags", JSON.stringify({santaPush: b.flags.santaPush !== false, sunWave: b.flags.sunWave !== false, social: b.flags.social === "min" ? "min" : "full", hideMil: b.flags.hideMil === true}));
+      if (b.flags && typeof b.flags === "object") this.setMeta("flags", JSON.stringify({santaPush: b.flags.santaPush !== false, sunWave: b.flags.sunWave !== false, edPush: b.flags.edPush !== false, social: b.flags.social === "min" ? "min" : "full", hideMil: b.flags.hideMil === true}));
       // OPS-05: záložka obnovy pred rizikovou zmenou (Durable Object vie obnoviť databázu k tomuto bodu)
       if (b.bookmark === true && this.ctx.storage.getCurrentBookmark) {
         const bm = await this.ctx.storage.getCurrentBookmark(), list = JSON.parse(this.getMeta("bookmarks") || "[]");
@@ -2656,7 +2671,7 @@ details.controls>summary{font-size:1.1rem;font-weight:700;cursor:pointer}details
 </form>
 </section>
 <label>🎅 Santa push 24. 12.<select id="sp"><option value="1">zapnutý</option><option value="0">vypnutý</option></select></label>
-<label>🌊 Nedeľná vlna<select id="sw"><option value="1">zapnutá</option><option value="0">vypnutá</option></select></label><label>🫡 Vojenské lety<select id="hm"><option value="0">zobraziť</option><option value="1">skryť (napäté obdobie)</option></select></label><label>🛟 Sociálne funkcie<select id="so"><option value="full">plné</option><option value="min">šetriaci režim</option></select></label>
+<label>📅 Ráno v deň edície a 19. 12. o Santovi<select id="ep"><option value="1">zapnuté</option><option value="0">vypnuté</option></select></label><label>🌊 Nedeľná vlna<select id="sw"><option value="1">zapnutá</option><option value="0">vypnutá</option></select></label><label>🫡 Vojenské lety<select id="hm"><option value="0">zobraziť</option><option value="1">skryť (napäté obdobie)</option></select></label><label>🛟 Sociálne funkcie<select id="so"><option value="full">plné</option><option value="min">šetriaci režim</option></select></label>
 <button id="f">💾 Uložiť vypínače</button>
 <label for="missionGoal">Cieľ týždennej misie Slovenska (0 = vypnutá, -1 = automaticky podľa počtu hráčov)</label>
 <p>Po začiatku týždňa zmena cieľa platí od ďalšieho pondelka. Nula misiu pozastaví ihneď.</p>
@@ -2823,7 +2838,7 @@ $("s").onclick=async()=>{
  if(!r.ok){status.textContent="Server odpovedal chybou "+r.status+": "+(j.error||"neznáma");return}
  render(j);status.textContent="";startLive();
  }catch(e){status.textContent="Spojenie so serverom zlyhalo. Skús obnoviť stránku."}};
-$("f").onclick=async()=>{o.textContent="…";const r=await fetch("/api/admin",{method:"POST",headers:H(),body:JSON.stringify({flags:{santaPush:$("sp").value==="1",sunWave:$("sw").value==="1",social:$("so").value,hideMil:$("hm").value==="1"}})});o.textContent=JSON.stringify(await r.json(),null,1)};
+$("f").onclick=async()=>{o.textContent="…";const r=await fetch("/api/admin",{method:"POST",headers:H(),body:JSON.stringify({flags:{santaPush:$("sp").value==="1",sunWave:$("sw").value==="1",edPush:$("ep").value==="1",social:$("so").value,hideMil:$("hm").value==="1"}})});o.textContent=JSON.stringify(await r.json(),null,1)};
 const A=async x=>{const r=await fetch("/api/admin",{method:"POST",headers:H(),body:JSON.stringify({...x,key:$("k").value})});return r.json()};
 $("missionSave").onclick=async()=>{
   const input=$("missionGoal"), status=$("missionStatus");

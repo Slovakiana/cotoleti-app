@@ -1231,3 +1231,19 @@ await t("Správca: výmaz jedného účtu, presný náhľad, rovnaké meno nie j
   finally{Date.now=now}
   assert.equal((await call("/api/mydata",{id:idB,tok:other.tok})).s,200);
 });
+await t("ranné upozornenie v deň edície a 19. 12. o Santovi – raz, dá sa vypnúť", async () => {
+  const id="edpushplayerfixture12345678";
+  db.prepare("INSERT OR REPLACE INTO subs(id, sub, moment, t) VALUES(?, '{}', 0, ?)").run(id, Date.now());
+  const now=Date.now,notify=sky.notify,seen=[];
+  sky.notify=(who,title,body)=>{if(who===id)seen.push(title+" | "+body)};
+  try{
+    Date.now=()=>Date.parse("2026-12-13T07:30:00Z");await sky.cron();
+    Date.now=()=>Date.parse("2026-12-13T08:30:00Z");await sky.cron();
+    assert.deepEqual(seen,["📅 Dnes edícia Lucia | Zamávaj lietadlu a môžeš získať číslovanú kartičku. Platí len dnes."]);
+    Date.now=()=>Date.parse("2026-12-19T09:10:00Z");await sky.cron();await sky.cron();
+    assert.equal(seen.filter(s=>s.startsWith("🎅 O 5 dní letí Santa")).length,1);
+    seen.length=0;sky.setMeta("flags",JSON.stringify({edPush:false}));
+    Date.now=()=>Date.parse("2026-12-21T09:00:00Z");await sky.cron();
+    assert.equal(seen.filter(s=>s.includes("edícia")).length,0,"vypnuté v administrácii");
+  }finally{Date.now=now;sky.notify=notify;sky.setMeta("flags","{}");db.prepare("DELETE FROM subs WHERE id=?").run(id)}
+});
