@@ -879,6 +879,7 @@ body[data-light="day"] .dataStrip span{background:var(--z-raised);border-color:v
 .hForm,.hPend{font-size:calc(11px*var(--fs,1))}
 .hName{display:block;margin:5px 2px 2px;font-weight:700;font-size:calc(12px*var(--fs,1));line-height:1.25;color:var(--c-text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .hTile.miss+.hName{color:var(--mut)}
+.hRarity{display:block;margin:0 2px 3px;color:var(--c-text);font-size:calc(10px * var(--fs,1));font-weight:750}
 .hSort{display:flex;gap:6px;margin:10px 0 0;overflow-x:auto}
 .hSort button{flex:none;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--gline);background:transparent;color:var(--c-text);font-weight:700;font-size:calc(13px*var(--fs,1))}
 .hSort button.on{background:var(--c-action);color:var(--c-on-action);border-color:var(--c-action)}

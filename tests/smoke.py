@@ -1034,7 +1034,7 @@ def main():
                 if (form()!=="g" || golden.getAttribute("aria-pressed")!=="true"
                     || LS.get("ctl_col",{}).types.B738.coverForm!=="g"
                     // typ s ilustráciou: ilustrácia ostáva, forma sa prejaví tónom (v108)
-                    || !root.querySelector(".holoWrap image").getAttribute("href").includes("/b738.webp")
+                    || !root.querySelector(".holoWrap image").getAttribute("href").includes("/b738-original.webp")
                     || !root.querySelector('.holoWrap [data-card-tint="g"]'))
                     throw Error("Výber formy nezmenil ilustráciu alebo sa neuložil");
                 if (root.querySelector('[data-card-form-choice="z"]'))throw Error("Zamknutá forma sa dá vybrať");

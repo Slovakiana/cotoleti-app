@@ -346,3 +346,12 @@ body[data-view="now"] #top .logo{font-size:clamp(16px,5.9vw,28px)}
 #hangarSkyWeek{margin:0 0 12px;padding:10px 12px;border-radius:var(--r-chip);background:var(--z-surface);overflow-wrap:anywhere}
 #hangarSkyWeek h3{margin:0;font:750 calc(14px*var(--fs,1))/1.3 var(--body)}
 #hangarSkyWeek p{margin:2px 0 0;font-size:calc(13px*var(--fs,1))}
+
+.editionArt:has(.editionSeal) img{object-fit:cover}
+.editionSeal{
+  display:grid;place-items:center;position:absolute;inset:auto 11px 11px auto;width:clamp(39px,19%,68px);aspect-ratio:1;
+  border:3px double var(--ed-ink);border-radius:50%;color:var(--ed-base);
+  background:linear-gradient(145deg,var(--ed-ink),var(--c-gold-soft) 39%,var(--ed-ink) 57%,var(--ed-base) 140%);
+  box-shadow:inset 0 0 0 2px var(--ed-base),0 3px 8px var(--ed-base);
+}
+.editionSeal svg{width:53%;filter:drop-shadow(0 1px var(--c-white))}
