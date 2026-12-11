@@ -1256,3 +1256,7 @@ body.ui2 #hero .waveDock>.acts>#b-wave{white-space:normal;overflow-wrap:anywhere
 .huntHome[data-form-hunt]{margin:8px 0;padding:10px 12px;}
 /* v195: sviatočný pás na Oblohe – jedna správa naraz */
 .seasonLine{width:100%;margin:12px 0 0;justify-content:center;white-space:normal;text-align:center}
+/* v199: odborné skratky (FL, kt) len v režime Spotter */
+body.dataSimple #spotLine{display:none}
+/* v199: Nástroje vyzerajú ako tlačidlá, nie ako text */
+#skyTools .moreIn .btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;min-height:48px;margin-top:8px}
