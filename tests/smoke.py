@@ -56,7 +56,7 @@ def home_regressions(browser, errors):
     switches = {"empty": False, "kid_fail": True}
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                               geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"])
-    ctx.route("**/*", stub)
+    ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
 
     def hello(route):
         request = json.loads(route.request.post_data)
@@ -256,7 +256,7 @@ def home_regressions(browser, errors):
 def kid_onboarding_regressions(browser):
     for saved_choice in (None, True):
         ctx = browser.new_context(viewport={"width": 390, "height": 844})
-        ctx.route("**/*", stub)
+        ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
         received = []
 
         def hello(route):
@@ -294,7 +294,7 @@ def collection_regressions(browser, errors):
     headers = {"access-control-allow-origin": "*"}
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, timezone_id="UTC",
                               geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"])
-    ctx.route("**/*", stub)
+    ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
     ctx.add_init_script("localStorage.setItem('ctl_onb','1')")
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append("PAGEERROR Zbierka " + str(e)))
@@ -559,7 +559,7 @@ def background_regressions(browser, errors):
     ctx = browser.new_context(viewport={"width": 390, "height": 844},
                               geolocation={"latitude": 48.15, "longitude": 17.11},
                               permissions=["geolocation"], service_workers="block")
-    ctx.route("**/*", stub)
+    ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
     ctx.add_init_script("localStorage.setItem('ctl_onb','1');localStorage.setItem('ctl_kid','false')")
     url = "http://localhost:8799/index.html"
 
@@ -721,7 +721,7 @@ def main():
                 return
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                                 geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"])
-            ctx.route("**/*", stub)
+            ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
             pg = ctx.new_page()
             pg.on("pageerror", lambda e: errs.append("PAGEERROR " + str(e)))
             pg.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
@@ -1378,7 +1378,7 @@ def main():
             # Prezývka sa ukladá samostatne, ešte pred prvým mávnutím.
             nick_ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
                                      geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"])
-            nick_ctx.route("**/*", stub)
+            nick_ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
             profile = {"name": "Spotter", "managed": False, "kid": False}
             nick_ctx.route("**/api/hello", lambda route: route.fulfill(json={
                 "tok": "test-nick-token", "pid": "test-profile", "fk": "test-key", "epoch": 0, "nickname": profile
@@ -1430,7 +1430,7 @@ def main():
             # Nový prehliadač najprv načíta pozvánku bez registrácie a potom obnoví ten istý účet.
             account_ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
                                         user_agent="Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile WhatsApp/2.25.2")
-            account_ctx.route("**/*", stub)
+            account_ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
             account_ctx.route("**/api/account/status", lambda route: route.fulfill(json={"rollout": "public"},
                               headers={"access-control-allow-origin": "*"}))
             old_id = "v2existingaccountfixture1234"
@@ -1477,7 +1477,7 @@ def main():
             account_ctx.close()
             atlas_ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
                                       geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"])
-            atlas_ctx.route("**/*", stub)
+            atlas_ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
             rank = {"sc": 40, "rank": 24, "n": 8, "gap": 3}
             def serve_atlas(route):
                 data = json.loads(route.request.post_data or "{}")
@@ -1513,7 +1513,7 @@ def main():
             print("✓ Atlas SR z Lovu aj Zbierky, najbližší súper a okamžitý posun po overenom type")
             brand_ctx = b.new_context(viewport={"width": 320, "height": 660}, is_mobile=True,
                                        geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"])
-            brand_ctx.route("**/*", stub)
+            brand_ctx.route(lambda url: url.startswith(("http://", "https://")), stub)
             brand_page = brand_ctx.new_page()
             brand_page.on("pageerror", lambda e: errs.append("PAGEERROR značka " + str(e)))
             brand_page.goto("http://localhost:8799/index.html")
