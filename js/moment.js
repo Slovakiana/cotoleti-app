@@ -35,7 +35,7 @@ function momentApply(){
   if(document.body.dataset.moment!==st)document.body.dataset.moment=st;
   // „Dnešný cieľ“: na Oblohe najviac jedna veľká karta (advent má prednosť pred osobným cieľom)
   const advent=$("adventCard"),hunt=$("huntHome");
-  if(advent&&hunt)hunt.classList.toggle("ui2Off",!advent.hidden);
+  if(advent&&hunt)hunt.classList.toggle("ui2Off",!advent.hidden&&!hunt.hasAttribute("data-form-hunt"));
 }
 if(UI2){
   document.body.classList.add("ui2");

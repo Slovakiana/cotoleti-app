@@ -88,6 +88,12 @@ const EVENTS = [
   {id: "snp2027", n: "Výročie SNP 2027", from: "2027-08-28T22:00:00Z", to: "2027-08-29T22:00:00Z"},
   {id: "halloween2027", n: "Strašidelné lietadlo 2027", from: "2027-10-31T16:00:00Z", to: "2027-10-31T23:00:00Z"},
 ];
+// Každá edícia má jeden kľúč bez ohľadu na počet jej polootvorených okien.
+// Pri prípadnom prekrývaní rôznych edícií zachovávame poradie v EVENTS.
+function eventEditionAt(time, events = EVENTS) {
+  return events.find(event => (event.windows || [[event.from, event.to]]).some(([from, to]) =>
+    time >= Date.parse(from) && time < Date.parse(to))) || null;
+}
 // SNAPSHOT_AGE: čerstvosť polohy na overenie mávnutia. Radar pre klienta je živý do 45 s,
 // jednotlivé lietadlo do 90 s (klient ho dopočítava sám), ako posledná známa obloha do 2 min.
 const SNAPSHOT_AGE = 30e3, RADAR_PREVIEW_AGE = 120e3, RADAR_LIVE_AGE = 45e3, RADAR_PLANE_AGE = 90e3;
@@ -144,7 +150,8 @@ const RADAR_RESULT_CODES = ["verified", "pending", "low", "gps", "stale", "other
 const RADAR_USE_STEPS = [...RADAR_VIEW_CODES.map(k => "radar_first_" + k), "radar_opportunity", "radar_attempt", "radar_attempt_after_opportunity", ...RADAR_RESULT_CODES.map(k => "radar_result_" + k)];
 const JOURNAL_USE_STEPS = ["journal_first_empty", "journal_first_filled", "journal_history_seen", "journal_list_entry", "journal_pass_seen", "journal_pass_open", "journal_preview_ready", "journal_map_failed"];
 const HANGAR_USE_STEPS = ["hangar_first_empty", "hangar_first_owned", "hangar_album_seen", "hangar_album_detail", "hangar_feature_seen", "hangar_feature_detail", "hangar_vault_entry_seen", "hangar_vault_open", "hangar_vault_cards_seen", "hangar_vault_detail", "hangar_reveal_offer", "hangar_reveal_art", "hangar_pin_seen", "hangar_pin_saved"];
-const USE_STEPS = new Set(["active", "v_now", "v_journal", "v_col", "league", "national_atlas", "competition_seen", "league_open", "league_loaded", "atlas_open", "atlas_loaded", "radar_ready", "radar_eligible", "ar", "sound", "record", "wave", "share", "card", "track", "gift", "wrapped", "pass", "entry", "tripshare", ...JOURNAL_USE_STEPS, ...RADAR_USE_STEPS, ...HANGAR_USE_STEPS].map(k => "u:" + k));
+const COLLECTOR_USE_STEPS = ["collector_obtained", "collector_revealed", "collector_delayed_open", "collector_hunt_seen", "collector_hunt_chosen", "collector_form_seen", "collector_form_completed"];
+const USE_STEPS = new Set(["active", "v_now", "v_journal", "v_col", "league", "national_atlas", "competition_seen", "league_open", "league_loaded", "atlas_open", "atlas_loaded", "radar_ready", "radar_eligible", "ar", "sound", "record", "wave", "share", "card", "track", "gift", "wrapped", "pass", "entry", "tripshare", ...JOURNAL_USE_STEPS, ...RADAR_USE_STEPS, ...HANGAR_USE_STEPS, ...COLLECTOR_USE_STEPS].map(k => "u:" + k));
 const EV_STEPS = new Set(["open", "onboard", "gps_ok", "gps_deny", "manual", "wave1", "catch1", "catch5", "day2", "day7", "install", "push_ok", "share", "ref_join", "verified"]);
 const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), {status: s, headers: {...CORS, "Content-Type": "application/json", "Cache-Control": "no-store", ...h}});
 const cleanHex = h => String(h || "").toLowerCase().replace(/[^0-9a-f~]/g, "").slice(0, 8);
@@ -183,7 +190,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v190";
+const VERSION = "v191";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -1126,6 +1133,16 @@ export class Sky extends DurableObject {
       journalPair("premiumReveal", hc("reveal_art"), hc("reveal_offer")),
       journalPair("pinSaved", hc("pin_saved"), hc("pin_seen")),
     ];
+    const collectorKeys = COLLECTOR_USE_STEPS.map(k => "ev_u_" + k);
+    const collectorObserved = days.filter(row => collectorKeys.some(key => row[key] > 0));
+    const collectorWindow = {start: dayAgo(range - 1), end: today, days: range, firstObserved: collectorObserved.at(-1)?.day ?? null};
+    const cl = k => sum("ev_u_collector_" + k, range);
+    const collectorUsage = [
+      journalPair("sameDayReveal", cl("revealed"), cl("obtained")),
+      {metric: "delayedReveal", completed: cl("delayed_open"), eligible: null, percent: null},
+      journalPair("huntChosen", cl("hunt_chosen"), cl("hunt_seen")),
+      journalPair("formCompleted", cl("form_completed"), cl("form_seen")),
+    ];
     const rc = k => ev["u:radar_" + k] || 0;
     const radarFirst = RADAR_VIEW_CODES.reduce((n, k) => n + rc("first_" + k), 0);
     const radarUsage = [
@@ -1140,7 +1157,7 @@ export class Sky extends DurableObject {
     const radar = {ageSec: sn ? Math.max(0, Math.floor((now - sn.t) / 1000)) : null, provider: sn?.provider || null, intervalSec: Math.round(this.radarInterval() / 1000),
       sources: this.radarSources().map(i => { const st = this.radarStatus(i); return {name: ADSB_NAMES[i], today: st.count, limit: this.radarLimit(i), status: st.status || null}; })};
     let dbBytes = null; try { dbBytes = this.ctx.storage.sql?.databaseSize ?? null; } catch (e) {}
-    return {generated: new Date(now).toISOString(), today, range, kpi, metrics, days, cohorts, segments, hours, weekdays, regions, towns, types, planes, reasons, reasonGroups, emoji, funnel, usage, journal, radarUsage, hangarUsage, hangarWindow, platforms, versions, sig, errors, radar, dbBytes,
+    return {generated: new Date(now).toISOString(), today, range, kpi, metrics, days, cohorts, segments, hours, weekdays, regions, towns, types, planes, reasons, reasonGroups, emoji, funnel, usage, journal, radarUsage, hangarUsage, hangarWindow, collectorUsage, collectorWindow, platforms, versions, sig, errors, radar, dbBytes,
       users: kpi.users, pushSubs: kpi.pushSubs, teams: kpi.teams};
   }
   // Snímku obnovuje časovač; dotaz klienta ju obnoví len vtedy, keď časovač zaspal.
@@ -1277,6 +1294,16 @@ export class Sky extends DurableObject {
       return {drop: true};
     } catch (error) { return {}; }
     finally { clearTimeout(timer); }
+  }
+  awardEdition(event, id, type, now) {
+    const read = () => this.row("SELECT no FROM edcatch WHERE ev=? AND id=?", event.id, id);
+    let award = read();
+    if (!award) {
+      const no = ((this.row("SELECT MAX(no) AS m FROM edcatch WHERE ev=?", event.id) || {}).m || 0) + 1;
+      this.sql.exec("INSERT OR IGNORE INTO edcatch(ev, id, no, type, t) VALUES(?, ?, ?, ?, ?)", event.id, id, no, type, now);
+      award = read();
+    }
+    return award ? {id: event.id, n: event.n, no: award.no} : null;
   }
   notify(id, title, body, url = "./", force = false, expires = Date.now() + 15 * 60e3, source = null) {
     if(source&&!this.row("SELECT 1 AS x FROM ids WHERE id=?",source))return false;
@@ -1982,12 +2009,8 @@ export class Sky extends DurableObject {
           this.sql.exec("INSERT OR IGNORE INTO mission_waves(week, id, day, hex) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM ids WHERE id=?)",
             missionWeek, id, this.day(te), hex, id);
         }
-        const ev = EVENTS.find(e => te >= Date.parse(e.from) && te < Date.parse(e.to));
-        if (ev) {
-          const h = this.row("SELECT no FROM edcatch WHERE ev=? AND id=?", ev.id, id);
-          if (h) ed = {id: ev.id, n: ev.n, no: h.no};
-          else { const no = ((this.row("SELECT MAX(no) AS m FROM edcatch WHERE ev=?", ev.id) || {}).m || 0) + 1; this.sql.exec("INSERT OR IGNORE INTO edcatch(ev, id, no, type, t) VALUES(?, ?, ?, ?, ?)", ev.id, id, no, ty, now); ed = {id: ev.id, n: ev.n, no}; }
-        }
+        const ev = eventEditionAt(te);
+        if (ev) ed = this.awardEdition(ev, id, ty, now);
       }
       if (!seen) {
         const town = league ? dd.town : "";
@@ -2614,7 +2637,8 @@ details.controls>summary{font-size:1.1rem;font-weight:700;cursor:pointer}details
 <section class="panel" id="t-feat"><h2>Funkcie a zariadenia</h2><p class="note">Jedno zariadenie sa ráta najviac raz za deň a funkciu, ale za týždeň môže prispieť viackrát. Niektoré počty znamenajú otvorenie či pokus, nie úspech. Liga a Atlas Slovenska sa začínajú rátať od v176 po zobrazení obsahu alebo potvrdeného prázdneho stavu. Predchádzajúce merania o nich nič nehovoria.</p><div id="feat" class="chart-grid"></div>
 <h3>Denník od v179</h3><p class="note">Súčet za 7 kalendárnych dní vrátane dneška. Počty sú dni zariadení. Pomer sa nezobrazí bez základu alebo ak je počet vyšší než základ. Vytvorenie náhľadu nie je potvrdenie odoslania.</p><div id="journalMetrics"></div>
 <h3>Obloha od v180</h3><p class="note">Prvý stav a výsledky za 7 kalendárnych dní vrátane dneška. Počítame dni zariadení, nie hráčov ani všetky pokusy. V priebehu jedného dňa môže zariadenie zaznamenať viac druhov výsledku, podiely sa preto nesčítavajú.</p><div id="radarUsage"></div>
-<h3>Hangár</h3><p class="note" id="hangarWindow"></p><p class="note">Podľa vybraného obdobia: dni zariadení, nie unikátni hráči ani návratnosť. Základ je viditeľná kartička, skratka alebo priamo použitý prvok. Podiel bez základu alebo pri vyššom počte než základe nezobrazujeme.</p><div id="hangarUsage"></div></section>
+<h3>Hangár</h3><p class="note" id="hangarWindow"></p><p class="note">Podľa vybraného obdobia: dni zariadení, nie unikátni hráči ani návratnosť. Základ je viditeľná kartička, skratka alebo priamo použitý prvok. Podiel bez základu alebo pri vyššom počte než základe nezobrazujeme.</p><div id="hangarUsage"></div>
+<h3>Zberateľské cesty</h3><p class="note" id="collectorWindow"></p><p class="note">Dni zariadení, nie hráči ani počet kartičiek. Páry sa rátajú v rovnaký bratislavský deň. Neskoršie odhalenia uvádzame samostatne, bez započítania do podielu. Dnešok nie je uzavretý.</p><div id="collectorUsage"></div></section>
 <section class="panel" id="t-tech"><h2>Technika</h2><div id="tech" class="chart-grid"></div></section>
 <section class="panel" id="t-days"><h2>Po dňoch</h2><p class="note">Dnešok ešte nie je uzavretý. CSV obsahuje aj technické počítadlá.</p><div id="daysTbl"></div><details class="raw"><summary>Technické údaje (JSON)</summary><pre id="statsRaw"></pre></details></section>
 </section>
@@ -2655,9 +2679,11 @@ const L={active:"Aktívni hráči",newPlayers:"Noví hráči",returning:"Vracaj�
 const U={active:"Otvorili appku",v_now:"Otvorenie Oblohy",v_journal:"Otvorenie Denníka",v_col:"Otvorenie Hangára",league:"Zobrazená Liga",national_atlas:"Zobrazený Atlas Slovenska",competition_seen:"Viditeľné skratky Liga a Atlas",league_open:"Ťuknutie na skratku Liga",league_loaded:"Načítaná Liga zo skratky",atlas_open:"Ťuknutie na skratku Atlas",atlas_loaded:"Načítaný Atlas zo skratky",radar_ready:"Načítaný živý radar",radar_eligible:"Na radare vhodné lietadlo s GPS",ar:"Pokus o otvorenie kamery (AR)",sound:"Spustenie Počúvaj oblohu",record:"Pokus o nahrávanie hudby",wave:"Pokus o mávnutie",share:"Otvorenie zdieľania obrázka",card:"Detail kartičky",track:"Sledovanie letu",gift:"Darček",wrapped:"Týždenný súhrn",pass:"Pas / album",entry:"Záznam v denníku",tripshare:"Pokus o zdieľanie výpravy",journal_first_empty:"Denník: prvé otvorenie bez záznamov",journal_first_filled:"Denník: prvé otvorenie so záznamami",journal_history_seen:"Denník: zobrazená história",journal_list_entry:"Denník: otvorený záznam zo zoznamu",journal_pass_seen:"Denník: viditeľná skratka pasu",journal_pass_open:"Denník: pas otvorený zo skratky",journal_preview_ready:"Denník: vytvorený náhľad výpravy",journal_map_failed:"Denník: mapu sa nepodarilo načítať",ios:"iPhone / iPad",android:"Android",other:"Iné zariadenie",pwa:"Z plochy (appka)",web:"V prehliadači"};
 const J={firstEmpty:"Prvé otvorenie bez záznamov / všetky klasifikované",entryFromList:"Otvorený záznam zo zoznamu / zobrazená história",passFromShortcut:"Pas otvorený zo skratky / zobrazená skratka",previewReady:"Vytvorený náhľad výpravy",mapFailed:"Mapu sa nepodarilo načítať"};
 const R={first_location:"Prvý stav: bez použiteľnej polohy",first_gps:"Prvý stav: čaká na GPS",first_city:"Prvý stav: režim mesta",first_ready:"Prvý stav: vhodný let",first_quiet:"Prvý stav: bez vhodného letu",first_stale:"Prvý stav: posledné známe dáta",first_unavailable:"Prvý stav: radar nedostupný alebo offline",attempt_after_opportunity:"Pokus po zobrazení vhodného letu / dni s príležitosťou",opportunity:"Deň s príležitosťou zamávať",attempt:"Pokus o mávnutie",result_verified:"Overené / dni s pokusom",result_pending:"Čaká na overenie / dni s pokusom",result_low:"Príliš nízko / dni s pokusom",result_gps:"Poloha nebola k dispozícii / dni s pokusom",result_stale:"Neaktuálne dáta / dni s pokusom",result_other:"Iný výsledok / dni s pokusom"};
-const usageLabel=k=>U[k]||R[k.replace(/^radar_/,"")]||HU[k.replace(/^hangar_/,"")]||k;
+const usageLabel=k=>U[k]||R[k.replace(/^radar_/,"")]||HU[k.replace(/^hangar_/,"")]||CU[k.replace(/^collector_/,"")]||k;
 const HG={firstEmpty:"Prvý videný stav bez vlastnej kartičky / všetky klasifikované",albumDetail:"Detail z albumu / videná vlastná kartička v albume",featureDetail:"Detail z úvodu Hangára / videná vystavená kartička",vaultOpening:"Klenotnica otvorená z hlavnej skratky / videná skratka",vaultDetail:"Detail z Klenotnice / videný klenot v mriežke",premiumReveal:"Zobrazená kartička / videná ponuka odhaliť klenot po mávnutí",pinSaved:"Uložené ručné pripnutie / videná dostupná možnosť pripnúť"};
 const HU={first_empty:"Videný prvý stav bez vlastnej kartičky",first_owned:"Videný prvý stav s vlastnou kartičkou",album_seen:"Videná vlastná kartička v albume",album_detail:"Otvorený detail z albumu",feature_seen:"Videná vystavená kartička",feature_detail:"Otvorený detail z úvodu Hangára",vault_entry_seen:"Videná hlavná skratka Klenotnice",vault_open:"Otvorená Klenotnica z hlavnej skratky",vault_cards_seen:"Videný klenot v mriežke",vault_detail:"Otvorený detail z Klenotnice",reveal_offer:"Videná ponuka odhaliť nový klenot",reveal_art:"Skutočne zobrazená kartička po odhalení",pin_seen:"Videná možnosť ručne pripnúť",pin_saved:"Uložené ručné pripnutie"};
+const CG={sameDayReveal:"Odhalenie v deň získania / získané odmeny",delayedReveal:"Neskoršie odhalenie (bez podielu)",huntChosen:"Vybraný osobný lov / videná možnosť výberu",formCompleted:"Dokončená forma / videná príležitosť"};
+const CU={obtained:"Získaná odmena",revealed:"Odhalené v deň získania",delayed_open:"Odhalené v neskorší deň",hunt_seen:"Videná možnosť osobného lovu",hunt_chosen:"Vybraný osobný lov",form_seen:"Videná príležitosť na formu",form_completed:"Dokončená forma po videnej príležitosti"};
 const F={open:"Otvorenie",onboard:"Prešiel úvodom",gps_ok:"Povolil polohu",gps_deny:"Zamietol polohu",manual:"Ručná poloha",wave1:"Prvé mávnutie",catch1:"Prvé lietadlo",catch5:"5 lietadiel",day2:"Návrat 2. deň",day7:"Návrat po týždni",install:"Pridal na plochu",push_ok:"Zapol upozornenia",share:"Zdieľal",ref_join:"Prišiel cez pozvánku",verified:"Overené mávnutie"};
 const KP=[["users","Hráči celkom","všetky herné účty"],["dau","Aktívni dnes","otvorili appku dnes"],["wau","Aktívni za 7 dní",""],["mau","Aktívni za 30 dní",""],["stickiness","Lepivosť","dnes / 30 dní (DAU/MAU)","%"],["newToday","Noví dnes",""],["new7","Noví za 7 dní",""],["new30","Noví za 30 dní",""],["wavesToday","Ligové mávnutia dnes",""],["waves7","Ligové mávnutia za 7 dní",""],["wavesAll","Ligové mávnutia celkom",""],["wavers7","Mávajúci za 7 dní","aspoň 1 mávnutie"],["wavesPerWaver7","Mávnutí na hráča","za 7 dní, len mávajúci"],["activeToWaver7","Aktívni, čo mávli","za 7 dní","%"],["verified7","Overené mávnutia","za 7 dní","%"],["collectors","Zberatelia","majú lietadlo v zbierke"],["cardOwners","Majú kartičku",""],["pushSubs","Odbery upozornení",""],["pushMoment","Odber Spoločného momentu",""],["emailAccounts","Účty so zálohou e-mailom",""],["nicknames","Hráči s prezývkou",""],["teams","Tímy",""],["teamMembers","Členovia tímov",""],["friendPairs","Dvojice kamarátov",""],["tracks","Sledované lety",""],["referrals","Prišli cez pozvánku",""],["giftsMade","Darčeky vytvorené",""],["giftsUsed","Darčeky prijaté",""],["streak7plus","Séria 7+ dní","aktívne série"]];
 const table=(cols,rows)=>{const t=el("table");const h=el("tr");cols.forEach(c=>h.append(el("th",{scope:"col",text:c[1]})));t.append(el("thead",null,h));const b=el("tbody");rows.forEach(r=>{const tr=el("tr");cols.forEach(c=>tr.append(el("td",{text:c[2]?c[2](r[c[0]],r):nf(r[c[0]])})));b.append(tr)});t.append(b);return el("div",{cls:"tbl",tabindex:"0",role:"region","aria-label":cols.map(c=>c[1]).join(", ")},t)};
@@ -2718,6 +2744,11 @@ function render(j){REP=j;
  $("hangarUsage").replaceChildren(hu.some(r=>r.completed||r.eligible)
   ?table([["metric","Ukazovateľ",v=>HG[v]||v],["completed","Počet"],["eligible","Základ"],["percent","Podiel",pc]],hu)
   :el("p",{cls:"note",text:"Zatiaľ bez nameraných udalostí Hangára."}));
+ const cu=j.collectorUsage||[],cw=j.collectorWindow;
+ $("collectorWindow").textContent=cw?"Obdobie "+cw.start+" až "+cw.end+". "+(cw.firstObserved?"Prvé zaznamenané meranie v tomto období: "+cw.firstObserved+".":"V tomto období zatiaľ nie sú zberateľské merania."):"";
+ $("collectorUsage").replaceChildren(cu.some(r=>r.completed||r.eligible)
+  ?table([["metric","Ukazovateľ",v=>CG[v]||v],["completed","Počet"],["eligible","Základ"],["percent","Podiel",pc]],cu)
+  :el("p",{cls:"note",text:"Zatiaľ bez nameraných zberateľských ciest."}));
  const rd=j.radar||{};
  $("tech").replaceChildren(el("div",{cls:"kpis"},el("div",{cls:"kpi"},el("span",{text:"Vek snímky radaru"}),el("b",{text:rd.ageSec==null?"–":rd.ageSec+" s"}),el("small",{text:"zdroj "+(rd.provider||"–")+", obnova "+(rd.intervalSec||"–")+" s"})),el("div",{cls:"kpi"},el("span",{text:"Veľkosť databázy"}),el("b",{text:j.dbBytes?(j.dbBytes/1048576).toFixed(1).replace(".",",")+" MB":"–"}))),
   table([["name","Zdroj ADS-B"],["today","Dotazy dnes"],["limit","Denný limit"],["status","Posledný stav"]],rd.sources||[]),
@@ -2742,6 +2773,8 @@ function csvText(j){const k=j.kpi;return "﻿"+[
  ...sect("Obloha (dni zariadení, 7 dní)",(j.radarUsage||[]).map(r=>({...r,label:R[r.metric]||r.metric})),["metric","label","completed","eligible","percent"]),
  ...sect("Obdobie merania Hangára",j.hangarWindow?[j.hangarWindow]:[],["start","end","days","firstObserved"]),
  ...sect("Hangár (dni zariadení, zvolené obdobie)",(j.hangarUsage||[]).map(r=>({...r,label:HG[r.metric]||r.metric})),["metric","label","completed","eligible","percent"]),
+ ...sect("Obdobie zberateľských ciest",j.collectorWindow?[j.collectorWindow]:[],["start","end","days","firstObserved"]),
+ ...sect("Zberateľské cesty (dni zariadení, zvolené obdobie)",(j.collectorUsage||[]).map(r=>({...r,label:CG[r.metric]||r.metric})),["metric","label","completed","eligible","percent"]),
  ...sect("Prevádzka (14 dní)",j.sig),...sect("Chyby (14 dní)",j.errors),...sect("Radar",(j.radar&&j.radar.sources)||[])
 ].join(NL)}
 const csvFile=()=>new File([csvText(REP)],"cotoleti-statistiky-"+REP.today+"-"+REP.range+"d.csv",{type:"text/csv"});

@@ -127,6 +127,7 @@ function flushCollection(value){
   collectionRaw=written;collectionBase=JSON.parse(written);
   if(collectionOwner===COL&&written!==value)replaceCollectionModel(merged);
   if(collectionOwner===COL&&typeof hangarPinCommitted==="function")hangarPinCommitted(merged);
+  if(collectionOwner===COL&&typeof revealsCommitted==="function")revealsCommitted(merged);
   return true;
 }
 function adoptCurrentCollection(){
@@ -352,10 +353,26 @@ function aircraftMeta(a){
   const ac=!a.priv&&S.meta.get(a.hex)?.ac;
   if(/^[0-9a-f]{6}$/i.test(a.hex)&&String(ac?.mode_s||"").toLowerCase()===a.hex.toLowerCase())return ac;
 }
-function planeType(a){
-  const ac=aircraftMeta(a);
+const WAVE_PLANE_TYPES=new Map();
+function metadataPlaneType(ac){
   // GLID označuje ľubovoľný vetroň. BL13 je kód kartičky, keď databáza potvrdí model.
-  return normalizeType(a.type)||normalizeType(ac?.icao_type)||(/^L[ -]?13A?\s+BLAN[IÍ]K$/i.test(String(ac?.type||"").trim())?"BL13":"");
+  return normalizeType(ac?.icao_type)||(/^L[ -]?13A?\s+BLAN[IÍ]K$/i.test(String(ac?.type||"").trim())?"BL13":"");
+}
+function planeType(a){
+  const found=!a.priv&&WAVE_PLANE_TYPES.get(a.hex);
+  const recent=found&&found.until>Date.now()&&!(a.reg&&found.reg&&a.reg!==found.reg)?found.type:"";
+  return normalizeType(a.type)||recent||metadataPlaneType(aircraftMeta(a));
+}
+// Odpoveď úspešného /api/wave číta typ z overenej snímky servera, nie z payloadu klienta.
+function rememberWavePlaneType(a,type){
+  if(a.priv||!type||!/^[0-9a-f]{6}$/.test(a.hex))return;
+  if(WAVE_PLANE_TYPES.size>=128&&!WAVE_PLANE_TYPES.has(a.hex))WAVE_PLANE_TYPES.delete(WAVE_PLANE_TYPES.keys().next().value);
+  WAVE_PLANE_TYPES.set(a.hex,{type,reg:a.reg,until:Date.now()+5*60e3});
+  const top=S.top;
+  if(top?.hex===a.hex&&!top.priv&&!top.type){
+    const type=planeType(top);
+    if(type){S.top={...top,type};renderHeroStatic(S.top)}
+  }
 }
 function normReadsb(j){
   return (j.ac||j.aircraft||[]).filter(a=>a&&/^~?[a-f0-9]{6}$/i.test(a.hex||"")&&
@@ -528,23 +545,25 @@ function loadMeta(a){
   const previous=S.meta.get(a.hex);
   const changedCall=call&&previous?.call!==undefined&&previous.call!==call;
   if(previous?.pending)return changedCall?previous.pending.then(()=>loadMeta(a)):previous.pending;
-  if(previous&&!changedCall&&(!previous.retryAt||Date.now()<previous.retryAt))return Promise.resolve();
-  const pending=fetchMeta({...a,call});
-  S.meta.set(a.hex,{pending,call,ac:previous?.ac});
+  if(previous&&!changedCall&&(!previous.retryAt||Date.now()<previous.retryAt||previous.route&&planeType(a)))return Promise.resolve();
+  const cached=!changedCall?previous:null;
+  const pending=fetchMeta({...a,call},cached);
+  S.meta.set(a.hex,{pending,call,ac:previous?.ac,route:cached?.route});
   return pending;
 }
-async function fetchMeta(a){
-  const m={ac:S.meta.get(a.hex)?.ac||null,route:null,call:a.call};
-  const r1=await adsbdb("aircraft/"+a.hex+(a.call?"?callsign="+encodeURIComponent(a.call):""));
+async function fetchMeta(a,cached){
+  const m={ac:S.meta.get(a.hex)?.ac||null,route:cached?.route||null,call:a.call};
+  // Ak synchronizácia našla iba trasu, ďalší pokus žiada samostatne presný identifikátor.
+  const r1=await adsbdb("aircraft/"+a.hex+(a.call&&!m.route?"?callsign="+encodeURIComponent(a.call):""));
   if(r1&&typeof r1==="object"){
     if(String(r1.aircraft?.mode_s||"").toLowerCase()===a.hex.toLowerCase()){
       m.ac=r1.aircraft;
       S.meta.get(a.hex).ac=m.ac;
     }
-    m.route=r1.flightroute||null;
+    m.route=m.route||r1.flightroute||null;
   }
   if(!m.route&&a.call){const r2=await adsbdb("callsign/"+encodeURIComponent(a.call));if(r2&&typeof r2==="object")m.route=r2.flightroute||null}
-  if(!r1&&!m.route)m.retryAt=Date.now()+120e3;
+  if(!planeType(a)||!r1&&!m.route)m.retryAt=Date.now()+120e3;
   S.meta.set(a.hex,m);
   if(S.meta.size>600){for(const [hex,entry] of S.meta){if(!entry.pending&&hex!==a.hex)S.meta.delete(hex);if(S.meta.size<=400)break}}
   if(S.top?.hex===a.hex){
@@ -606,7 +625,8 @@ try{for(const [o,nw] of Object.entries(T_ALIAS)){const v=COL.types&&COL.types[o]
 try{if(!COL.v7){const tg=new Set(Object.values(T_ALIAS)),cnt={};for(const c of Object.values(COL.cx||{})){const ty=T_ALIAS[c&&c.ty]||(c&&c.ty);if(ty)cnt[ty]=(cnt[ty]||0)+1}
   for(const ty of tg){const v=COL.types&&COL.types[ty];if(v&&cnt[ty]&&v.n>cnt[ty])v.n=cnt[ty]}COL.v7=1;LS.set("ctl_col",COL)}}catch(e){}
 // iná karta/okno zmenilo zbierku -> načítaj, nech sa navzájom neprepisujú
-addEventListener("storage",e=>{if(e.key==="ctl_col"&&e.newValue){try{const v=JSON.parse(e.newValue);for(const k of ["hex","types","pts","ach","n","om","cx","albums","mi","ed","lvlB","lvlFloor","lvlSeen","firstVerified"])if(k in v)COL[k]=v[k];if(S.view==="col"&&typeof renderCol==="function")renderCol();if(S.view==="journal"&&typeof renderJournal==="function")renderJournal()}catch(x){}}});
+addEventListener("storage",e=>{if(e.key==="ctl_col"&&e.newValue){try{const v=JSON.parse(e.newValue);for(const k of ["hex","types","pts","ach","n","om","cx","albums","mi","ed","lvlB","lvlFloor","lvlSeen","firstVerified"])if(k in v)COL[k]=v[k];
+  if(v.pendingReveals)COL.pendingReveals=mergeCollectionValue(collectionBase?.pendingReveals,COL.pendingReveals,v.pendingReveals,["pendingReveals"]);if(S.view==="col"&&typeof renderCol==="function")renderCol();if(S.view==="journal"&&typeof renderJournal==="function")renderJournal()}catch(x){}}});
 const ACH=[
   {id:"first",i:"🐣",n:"Prvé stretnutie",h:"Zamávaj prvému lietadlu (aspoň 10° nad obzorom)",c:()=>COL.n>=1,pr:()=>[COL.n,1]},
   {id:"ten",i:"🔟",n:"Desiatka",h:"Zamávaj 10 lietadlám",c:()=>COL.n>=10,pr:()=>[COL.n,10]},
