@@ -68,7 +68,7 @@
 
 ## Prevádzkové meranie
 
-A/B meranie a analytický lievik sú vypnuté. Staršie klienty dostanú pri volaní `/api/ev` úspešnú odpoveď bez zápisu. Počítadlo prevádzkových chýb ukladá kategórie `hello`, `wave`, `storage` a `runtime`.
+A/B meranie je vypnuté. `/api/ev` zapisuje povolené udalosti ako denné súčty bez ID hráča, polohy a IP v tabuľke udalostí. Jednorazové počty zariadení nie sú konverzie. Použitie funkcie je denný súčet za prehliadač alebo inštaláciu, nie počet jedinečných hráčov za týždeň. Liga a Atlas Slovenska sa počítajú od v176 až pri zobrazení obsahu alebo potvrdeného prázdneho stavu. Ligové mávnutia a všetky evidované mávnutia nie sú rovnaký ukazovateľ. `/admin` počíta prvé overené mávnutia do 24 h a návraty iba pre úplne pozorované obdobia z existujúcich herných záznamov. Počítadlo prevádzkových chýb používa povolené kategórie, nie voľný text.
 
 ## Pilot Letová štafeta
 

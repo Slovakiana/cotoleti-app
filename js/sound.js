@@ -270,8 +270,7 @@ function sndStop(){
 /* ---------- panel „Práve hrá“ ---------- */
 function sndUpdate(){
   if(!SND.ctx)return;bandWatch();
-  const pl=bandPlanes(),n=pl.length,word=n===1?"hudobník":n<5?"hudobníci":"hudobníkov";
-  $("b-sound").textContent=n?`🎵 Hrá ${n} ${word} · stop`:"🎵 Obloha hrá ticho · stop";
+  const pl=bandPlanes(),n=pl.length;
   $("sndNow").hidden=false;
   $("sndMood").textContent=`Nálada: ${BAND.MOOD[SND.mood]} · tempo ${SND.bpm}${SND.lift?" · vrchol skladby ✨":""}`;
   $("sndBand").innerHTML=n?pl.slice(0,6).map((v,i)=>{const a=v.a,I=BAND.INST[v.inst];
@@ -366,5 +365,5 @@ function musicBed(ctx,dest,t0,dur){
   const w=ctx.createBufferSource(),wb=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),wd=wb.getChannelData(0);for(let j=0;j<wd.length;j++)wd[j]=(Math.random()*2-1)*Math.sin(Math.PI*j/wd.length);
   w.buffer=wb;const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.Q.value=.7;bp.frequency.setValueAtTime(250,t0+3);bp.frequency.exponentialRampToValueAtTime(2200,t0+6);const wg=ctx.createGain();wg.gain.value=.18;w.connect(bp).connect(wg).connect(fx.in);w.start(t0+3);
 }
-$("b-sound").onclick=()=>{haptic(8);if(SND.on){sndStop();$("b-sound").textContent="🎵 Počúvaj oblohu"}else{sndStart();toast("🎵 Obloha hrá","Každé lietadlo je hudobník. Najlepšie v slúchadlách 🎧")}};
+$("b-sound").onclick=()=>{haptic(8);if(SND.on)sndStop();else sndStart();$("b-sound").setAttribute("aria-pressed",String(SND.on));$("b-sound").textContent=SND.on?"⏹ Zastaviť hudbu podľa oblohy":"🎵 Hudba podľa oblohy"};
 $("b-sndRec").onclick=sndRecord;

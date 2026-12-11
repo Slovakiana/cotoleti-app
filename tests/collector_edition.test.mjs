@@ -50,11 +50,27 @@ for(const [key,asset] of illustrations){
   assert.equal(readFileSync(new URL("../"+file,import.meta.url)).toString("ascii",8,12),"WEBP");
 }
 // forma bez vlastnej ilustrácie: ilustrácia typu (forma sa naznačí tónom); typ bez ilustrácie: pozadie formy
-assert.equal(vm.runInContext('cardArtURL("n","B738")',ctx),"lib/card-art/b738.webp?v=test");
+assert.equal(vm.runInContext('cardArtURL("n","B738")',ctx),"lib/card-art/b738-original.webp?v=test");
 assert.equal(vm.runInContext('cardArtURL("n","ZZZZ")',ctx),"lib/card-art/n.webp?v=test");
+const profiledCodes=vm.runInContext("[...BIZJET_PROFILES]",ctx);
+assert.ok(profiledCodes.includes("H25B")&&profiledCodes.includes("C25C"));
+const jetProfiles=profiledCodes.map(code=>{
+  const file="lib/aircraft-art/"+code.toLowerCase()+".svg";
+  for(const form of ["","n","z"]){
+    for(const mini of [false,true]) assert.equal(vm.runInContext(`cardArtURL("${form}","${code}",${mini})`,ctx),file+"?v=test");
+  }
+  assert.ok(sw.includes('"'+file+'"'),`Profil ${code} má fungovať aj offline`);
+  const svg=readFileSync(new URL("../"+file,import.meta.url),"utf8");
+  assert.match(svg,/<svg .*viewBox=/);
+  return svg.match(/<path d="([^"]+)" fill="url\(#skin\)"/)[1];
+});
+assert.equal(new Set(jetProfiles).size,profiledCodes.length,"každý SVG profil má vlastnú siluetu");
 const catalog=readFileSync(new URL("../js/catalog.js",import.meta.url),"utf8");
 ctx.TYPES={};
 vm.runInContext(catalog,ctx);
+const originals=vm.runInContext('CATALOG.map(([code])=>CARD_ILLUSTRATIONS[code+":"])',ctx);
+assert.ok(originals.every(Boolean),"každý typ Série 1 má samostatnú maľbu");
+assert.equal(new Set(originals).size,originals.length,"typy Série 1 nezdieľajú základnú maľbu");
 const section=(from,to)=>src.slice(src.indexOf(from),src.indexOf(to,src.indexOf(from)));
 vm.runInContext(section("const SETS_T=","// album Chvosty"),ctx);
 vm.runInContext(section("const SET_COVERS=","function setCover("),ctx);

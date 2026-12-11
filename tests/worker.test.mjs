@@ -624,6 +624,61 @@ await t("neúspešný cron sa odlíši od posledného úspechu a scheduled odmie
   await assert.rejects(work,/cron HTTP 503/);
 });
 
+await t("dashboard: súvisiace výškové dôvody sa zoskupia bez straty počtov", () => {
+  const now=Date.parse("2030-12-09T12:00:00Z");
+  const add=db.prepare("INSERT INTO wavewhy(id,t,ok,why) VALUES(?,?,?,?)");
+  db.exec("SAVEPOINT dashboard_reasons");
+  try{
+    add.run("dash-reason",now-1000,0,"nízko nad obzorom (0°)");
+    add.run("dash-reason",now-1000,0,"nízko nad obzorom (7,2°)");
+    add.run("dash-reason",now-1000,0,"poloha nebola z čerstvej GPS");
+    const j=sky.adminReport(now,7);
+    assert.deepEqual(j.reasonGroups,[{why:"Nízko nad obzorom",n:2},{why:"poloha nebola z čerstvej GPS",n:1}]);
+    assert.equal(j.reasons.length,3);
+  }finally{db.exec("ROLLBACK TO dashboard_reasons; RELEASE dashboard_reasons")}
+});
+await t("dashboard: aktivácia má rovnaký menovateľ a ráta len overené mávnutia do 24 h", () => {
+  const now=Date.parse("2030-12-09T12:00:00Z"), H=3600000;
+  const ids = [["dash-verified",48],["dash-offline",50],["dash-at24",52],["dash-too-new",10],["dash-too-old",169]];
+  const ins=db.prepare("INSERT INTO ids(id,t,iph) VALUES(?,?,?)");
+  const check=db.prepare("INSERT INTO wavewhy(id,t,ok) VALUES(?,?,?)");
+  db.exec("SAVEPOINT dashboard_activation");
+  try{
+    for(const [id,h] of ids) ins.run(id,now-h*H,"");
+    check.run("dash-verified",now-47*H,1);
+    check.run("dash-verified",now-46*H,1);
+    check.run("dash-offline",now-49*H,0);
+    check.run("dash-at24",now-28*H,1);
+    check.run("dash-too-new",now-9*H,1);
+    check.run("dash-too-old",now-167*H,1);
+    assert.deepEqual(sky.adminReport(now,7).metrics.activation24,{completed:1,eligible:3,percent:33.3});
+  }finally{db.exec("ROLLBACK TO dashboard_activation; RELEASE dashboard_activation")}
+});
+await t("dashboard: neúplné a expirované okná návratnosti sa nerátajú; deň pri zmene času sedí", () => {
+  const now=Date.parse("2030-04-04T10:00:00Z");
+  const ins=db.prepare("INSERT INTO ids(id,t,iph) VALUES(?,?,?)");
+  const seen=db.prepare("INSERT INTO seen(day,id) VALUES(?,?)");
+  const reg=(id,date)=>ins.run(id,Date.parse(date),"");
+  db.exec("SAVEPOINT dashboard_retention");
+  try{
+    // 31. marca 2030 prechádza Bratislava na letný čas: deň má 23 h.
+    assert.equal(sky.dayStart("2030-04-01")-sky.dayStart("2030-03-31"),23*3600000);
+    reg("dash-late", "2030-03-31T21:59:59Z");
+    reg("dash-midnight", "2030-03-31T22:00:00Z");
+    reg("dash-yesterday", "2030-04-03T08:00:00Z");
+    reg("dash-old", "2030-03-01T10:00:00Z");
+    seen.run("2030-04-01","dash-late");
+    seen.run("2030-04-04","dash-yesterday"); // dnes ešte nie je uzavretý
+    assert.equal(sky.dayRow("2030-03-31",now).newPlayers,1);
+    assert.equal(sky.dayRow("2030-04-01",now).newPlayers,1);
+    const j=sky.adminReport(now,7), c=j.cohorts[0];
+    assert.deepEqual([c.size,c.d1Returned,c.d1Eligible,c.d1],[3,1,2,50]);
+    assert.deepEqual([c.d2_7Eligible,c.d2_7],[0,null]);
+    assert.equal(j.days[0].d1Back,null);
+    assert.deepEqual(j.metrics.returnNextDay,{completed:1,eligible:2,percent:50});
+  }finally{db.exec("ROLLBACK TO dashboard_retention; RELEASE dashboard_retention")}
+});
+
 await t("štatistiky len s kľúčom", async () => {
   assert.equal((await call("/api/stats")).s, 401);
   assert.equal((await call("/api/stats?key=tajne")).s, 401); // kľúč v adrese už neplatí
@@ -646,10 +701,14 @@ await t("štatistiky len s kľúčom", async () => {
   // počítadlá používania: denný súčet, platforma a verzia bez ID
   await call("/api/ev", {step: "u:active", p: "ios", m: "pwa", v: "144"}, "7.7.7.7");
   await call("/api/ev", {step: "u:ar"}, "7.7.7.7");
+  await call("/api/ev", {step: "u:league"}, "7.7.7.7");
+  await call("/api/ev", {step: "u:national_atlas"}, "7.7.7.7");
   await call("/api/ev", {step: "u:<script>"}, "7.7.7.7");
   const r90 = await (await W.fetch(new Request("https://x/api/stats", {method: "POST", headers: {"x-admin-key": "tajne"}, body: JSON.stringify({range: 90})}), env)).json();
   assert.equal(r90.days.length, 90);
   assert.equal(r90.usage.find(u => u.key === "ar").n, 1);
+  assert.equal(r90.usage.find(u => u.key === "league").n, 1);
+  assert.equal(r90.usage.find(u => u.key === "national_atlas").n, 1);
   assert.equal(r90.platforms.find(u => u.key === "ios").n, 1);
   assert.equal(r90.versions.find(u => u.key === "144").n, 1);
   assert.ok(!r90.usage.some(u => u.key.includes("<")));
@@ -676,7 +735,38 @@ await t("zmazanie údajov zruší aj token", async () => {
   const exported = await call("/api/mydata", {id: A, tok: ha.tok});
   assert.equal(exported.j.streaks[0].n, 8);
   assert.equal(exported.j.duelres[0].direction, "sent");
+  sky.setMeta("fo:"+ha.pid,JSON.stringify([hb.pid]));
+  sky.setMeta("fo:"+ha.pid+":wk","2026-11-23");
+  sky.setMeta("fo:"+hb.pid,JSON.stringify([ha.pid,hc.pid]));
+  sky.seenBy=new Map([[A,{}],[B,{}]]);sky.mayorC=new Map([["test",{id:A}]]);
+  const receipt=db.prepare("INSERT INTO maildeliv(mid,town,k,t,recipient) VALUES(?,?,?,?,?)");
+  const mine=98001, theirs=98002;
+  db.prepare("INSERT INTO maildel(mid,id) VALUES(?,?)").run(mine,A);
+  receipt.run(mine,"Miesto A","BA",Date.now(),A);
+  receipt.run(mine,"Starý nezaradený","BA",Date.now(),null);
+  receipt.run(mine,"Miesto B","TT",Date.now(),B);
+  receipt.run(theirs,"Mesto bez súvisu","PO",Date.now(),null);
+  const marker="vymazanie-fixture";
+  db.prepare("INSERT INTO relay_waves(id,hex,t,other,partner) VALUES(?,?,?,?,?)").run(B,marker,Date.now(),"ZA",A);
+  db.prepare("INSERT INTO msgs(id,title,source) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,source=excluded.source").run(B,marker,A);
+  const queue=db.prepare("INSERT INTO queue(id,title,source) VALUES(?,?,?)");
+  queue.run(B,marker,A);queue.run(C,marker,B);
+  const sum=db.prepare("SELECT COUNT(*) c FROM funnel").get().c;
+  const before=await call("/api/mydata",{id:B,tok:hb.tok});
+  assert.equal(before.s,200);
+  assert.ok(!JSON.stringify(before.j).includes(A),"export neposiela cudzí súkromný identifikátor");
   assert.equal((await call("/api/forget", {id: A, tok: ha.tok})).s, 200);
+  assert.deepEqual(db.prepare("SELECT town FROM maildeliv WHERE mid IN (?,?) ORDER BY mid").all(mine,theirs).map(r=>r.town),["Miesto B","Mesto bez súvisu"]);
+  const relay=db.prepare("SELECT other,partner FROM relay_waves WHERE id=? AND hex=?").get(B,marker);
+  assert.equal(relay.other,"");assert.equal(relay.partner,"");
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM msgs WHERE source=?").get(A).c,0);
+  assert.deepEqual(db.prepare("SELECT source FROM queue WHERE title=?").all(marker).map(r=>r.source),[B]);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM funnel").get().c,sum);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM ids WHERE id=?").get(B).c,1);
+  assert.ok(!sky.getMeta("fo:"+ha.pid)&&!sky.getMeta("fo:"+ha.pid+":wk"));
+  assert.deepEqual(JSON.parse(sky.getMeta("fo:"+hb.pid)),[hc.pid]);
+  assert.equal(sky.seenBy.has(A),false);assert.equal(sky.seenBy.has(B),true);
+  assert.equal(sky.mayorC.size,0);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM ids WHERE id=?").get(A).c, 0);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM streaks WHERE id=?").get(A).c, 0);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM duelres WHERE src=?").get(A).c, 0);
@@ -984,8 +1074,14 @@ await t("e-mail pripojí pôvodný účet, obnoví zálohu a neprenesie účty a
     assert.equal((await call(backupPath, {id,tok:a.tok,rev:1,backup:snapshot})).s, 409);
     assert.deepEqual((await call("/api/mydata", {id,tok:a.tok})).j.zalohaZbierky.ctl_col.pts, 43);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM player_accounts WHERE id=?").get(id).n, 1);
-    await call("/api/forget", {id,tok:a.tok});
+    const pending=await ask("login"), pendingCode=outbox.at(-1).text.match(/\d{8}/)[0];
+    assert.equal((await call("/api/forget", {id,tok:a.tok})).s,200);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM player_accounts WHERE id=?").get(id).n, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM account_codes WHERE challenge=?").get(pending.j.challenge).n,0);
+    assert.equal((await reply("login",pending.j.challenge,{},pendingCode)).s,400);
+    assert.equal((await call(backupPath,{id,tok:a.tok,rev:2,backup:snapshot})).s,401);
+    assert.equal((await call("/api/forget",{id,tok:a.tok})).s,200);
+    assert.equal((await call("/api/mydata",{id:other,tok:b.tok})).s,200);
   } finally {
     for (const key of ["ACCOUNT_FROM","RESEND_API_KEY","ACCOUNT_ROLLOUT","ACCOUNT_PILOT_EMAILS"]) delete sky.env[key];
     Object.assign(sky.env, oldEnv);
@@ -1104,3 +1200,34 @@ await (async () => {
   assert.ok(!kinds.some(k => /heslo|evil/.test(k)), kinds.join(","));
   console.log("✓ tiché chyby bez voľného textu");
 })();
+
+await t("Správca: výmaz jedného účtu, presný náhľad, rovnaké meno nie je identita",async()=>{
+  const idA="v2"+"admEraseAlpha0000000000001", idB="v2"+"admEraseBravo0000000000002";
+  const epoch=Number(sky.getMeta("player_reset_epoch")||0), first=(await call("/api/hello",{id:idA,epoch},"7.7.71.1")).j, other=(await call("/api/hello",{id:idB,epoch},"7.7.71.2")).j;
+  assert.ok(first.pid&&other.pid);
+  for(const [id,a] of [[idA,first],[idB,other]]) assert.equal((await call("/api/nick",{id,tok:a.tok,nick:"Test pilot"})).s,200);
+  const admin=(body)=>call("/api/admin",{key:"tajne",...body},"7.7.71.3");
+  const email="cotoleti-fixture@example.test";
+  db.prepare("INSERT INTO player_accounts(id,email_key,backup) VALUES (?,?,?)").run(idA,await sky.accountDigest("acct-email:"+email),"{}");
+  assert.equal((await call("/api/admin",{erasePlayer:"prepare",target:first.pid})).s,401);
+  assert.equal((await admin({erasePlayer:"prepare",target:"Test pilot"})).s,400);
+  const p=(await admin({erasePlayer:"prepare",target:email.toUpperCase()})).j;
+  assert.equal(p.account.pid,first.pid);
+  assert.doesNotMatch(JSON.stringify(p),new RegExp(idA+"|"+email));
+  const second=(await admin({erasePlayer:"prepare",target:other.pid})).j;
+  assert.equal(second.account.pid,other.pid);
+  assert.equal((await admin({erasePlayer:"execute",nonce:p.nonce,confirm:"ZMAZAŤ "+other.pid})).s,400);
+  assert.equal((await call("/api/mydata",{id:idA,tok:first.tok})).s,200);
+  const cmd={erasePlayer:"execute",nonce:p.nonce,confirm:"ZMAZAŤ "+first.pid};
+  assert.deepEqual((await admin(cmd)).j,{ok:true,pid:first.pid});
+  assert.deepEqual((await admin(cmd)).j,{ok:true,pid:first.pid});
+  assert.equal((await call("/api/mydata",{id:idA,tok:first.tok})).s,401);
+  assert.equal((await call("/api/hello",{id:idA,tok:first.tok,epoch})).s,401);
+  assert.equal((await call("/api/mydata",{id:idB,tok:other.tok})).s,200);
+  assert.equal((await admin({erasePlayer:"prepare",target:email})).s,404);
+  assert.equal(db.prepare("SELECT nick FROM nicks WHERE id=?").get(idB).nick,"Test pilot");
+  const now=Date.now;
+  try{Date.now=()=>second.expires+1000;assert.equal((await admin({erasePlayer:"execute",nonce:second.nonce,confirm:"ZMAZAŤ "+other.pid})).s,400)}
+  finally{Date.now=now}
+  assert.equal((await call("/api/mydata",{id:idB,tok:other.tok})).s,200);
+});

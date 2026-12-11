@@ -19,7 +19,13 @@ jobs:
       - name: Verzie súborov sedia
         run: node tests/version.test.mjs
       - name: Testy servera (súťaže, bezpečnosť)
-        run: node tests/worker.test.mjs
+        run: node tests/worker.test.mjs && node tests/account-erasure.test.mjs
+      - name: Anonymné meranie Denníka
+        run: node tests/journal_metrics.test.mjs && node tests/radar-metrics.test.mjs && node tests/radar-wave.test.mjs
+      - name: Anonymné meranie Hangára
+        run: node tests/hangar_metrics.test.mjs
+      - name: Anonymné meranie zberateľských ciest
+        run: node tests/collector-metrics.test.mjs
       - name: Šetrenie batérie na pozadí
         run: node tests/background.test.mjs
       - name: Prístupnosť mobilného rozhrania
@@ -49,9 +55,9 @@ jobs:
       - name: Rodinné profily (server)
         run: node tests/family.test.mjs
       - name: Dizajn systém (tokeny, rozpočet CSS)
-        run: node tests/css_budget.test.mjs && node tests/moment.test.mjs && node tests/contrast.test.mjs && node tests/game.test.mjs && node tests/avgeek.test.mjs && node tests/journal.test.mjs && node tests/sound.test.mjs && node tests/radar.test.mjs
+        run: node tests/css_budget.test.mjs && node tests/moment.test.mjs && node tests/contrast.test.mjs && node tests/game.test.mjs && node tests/avgeek.test.mjs && node tests/journal.test.mjs && node tests/journal-model.test.mjs && node tests/journal-share.test.mjs && node tests/sound.test.mjs && node tests/radar.test.mjs
       - name: Formy kartičiek
-        run: node tests/forms.test.mjs
+        run: node tests/forms.test.mjs && node tests/form_hunt.test.mjs
       - name: Globálne názvy, kľúče, XSS, vzácnosti
         run: node tests/globals.test.mjs && node tests/keys.test.mjs && node tests/xss.test.mjs && node tests/tiers.test.mjs && node tests/route_fit.test.mjs
   appka-webkit:
@@ -67,6 +73,11 @@ jobs:
           python-version: "3.12"
       - name: Playwright WebKit
         run: pip install playwright==1.63.0 && python -m playwright install --with-deps webkit
+      - name: Kľúčová cesta hráča vo WebKite
+        env:
+          BROWSER: webkit
+          PLAYER_JOURNEY_ONLY: "1"
+        run: python tests/smoke.py
       - name: Dymový test v WebKite
         env:
           BROWSER: webkit

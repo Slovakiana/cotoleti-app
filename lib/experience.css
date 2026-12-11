@@ -5,22 +5,16 @@
   --content-secondary: var(--c-text-2);
   --content-gutter: clamp(12px, 2.5vw, 28px);
   --content-width: 1160px;
-  --feedback-panel: var(--c-surface-2);
-  --feedback-line: var(--c-action-soft);
 }
 body.n-red {
   --content-panel: var(--p-25161a);
   --content-line: #62424a;
   --content-secondary: #efd1d1;
-  --feedback-panel: var(--p-25161a);
-  --feedback-line: var(--p-deaaa1);
 }
 body.n-warm {
   --content-panel: var(--p-25161a);
   --content-line: var(--p-6a5f39);
   --content-secondary: var(--p-e5d7b8);
-  --feedback-panel: var(--p-47351c);
-  --feedback-line: var(--p-e0bb83);
 }
 
 #v-col {
@@ -119,7 +113,10 @@ button.collectionRow {
   border-width: 0 2px 2px 0;
   transform: rotate(-45deg);
 }
-#v-col details > summary.collectionRow::after { transform: rotate(45deg); }
+/* Ponechaj jedinú grafickú šípku; details.more priraďovalo navyše znak ›. */
+#v-now details.more > summary.collectionRow::after,
+#v-col details > summary.collectionRow::after { content: ""; transform: rotate(45deg); }
+#v-now details.more[open] > summary.collectionRow::after,
 #v-col details[open] > summary.collectionRow::after { transform: rotate(225deg); }
 #v-col .collectionGroup[open] { padding-bottom: 12px; }
 #v-col #settings { margin: 14px 0 0; }
@@ -138,16 +135,16 @@ button.collectionRow {
 #hero .acts #b-wave { flex: 2; }
 #hero .acts #b-ar { flex: 1; }
 #hero .acts :is(#b-wave,#b-ar), #v-now .chips button { min-height: 44px; }
-.waveFeedback:has(#firstWaveResult:not(:empty)) {
-  margin-block: 8px;
-  padding: 8px 10px;
-  background: var(--feedback-panel);
-  border-inline-start: 2px solid var(--feedback-line);
-  border-radius: 8px;
-}
-.waveFeedback #firstWaveResult { margin: 0; }
-.waveFeedback .firstWaveAction:not([hidden]) { min-height: 44px; }
-.waveFeedback #atlasWaveResult { margin-bottom: 4px; }
+/* Výsledok nesmie ovládať radar: pod ním je len ručne otvárateľný riadok. */
+#waveFeedback[hidden] { display: none; }
+#waveFeedback { margin-block: 8px; }
+#waveFeedback > summary { min-height: 44px; }
+.waveFeedbackBody { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.waveFeedbackBody #firstWaveResult { margin: 0; }
+.waveFeedbackBody button:not([hidden]) { min-height: 44px; }
+.waveFeedbackBody #waveOpenLog { border-color: var(--c-action); color: var(--c-action); }
+.waveNotice:empty { margin: 0; }
+#hero .waveNotice { order: 6; overflow-wrap: anywhere; }
 
 .journalActivity {
   margin: 14px 0;
@@ -218,6 +215,7 @@ button.collectionRow {
   appearance:none;display:block;width:100%;min-width:0;padding:0;border:0;border-radius:16px;
   background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;
 }
+.editionArchive>summary{min-height:44px;padding:10px 0;cursor:pointer;overflow-wrap:anywhere}
 .editionTile:focus-visible{outline:3px solid var(--c-white);outline-offset:3px}
 .editionCard{
   display:grid;height:100%;grid-template-rows:auto auto 1fr;overflow:hidden;
@@ -254,3 +252,106 @@ button.collectionRow {
 .adventGrid button:disabled{opacity:.35}
 @keyframes adv{50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.adventGrid button.ready{animation:none}}
+
+/* Hangár: pri zväčšení textu sa zmenší počet stĺpcov, nie dotykové ciele. */
+#atlasSection > .lbl { display:flex; flex-wrap:wrap; gap:4px 8px; }
+#atlasSection .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc((100% - 16px) / 3), calc(70px * var(--fs, 1)))), 1fr));
+}
+#c-types > *, #c-types .hBtn, #c-types .hMeta, #c-types .atTabs button { min-width:0; }
+#c-types .hMeta { flex-wrap:wrap; }
+#c-types .hName { display:block; overflow-wrap:anywhere; }
+#c-types .hMeta b, #c-types .atTabs button, #c-types .hSort button,
+#c-types .atlasAll, #c-types [data-hunt-open], #skyAlbum .skySlot { overflow-wrap:anywhere; white-space:normal; }
+#c-types .hSort button { max-width:100%; min-width:44px; }
+#c-types .atTabs button { flex:1 1 36%; }
+#c-types #atlasExtras, #c-types .atlasCountNote { margin:4px 0; overflow-wrap:anywhere; }
+#skyAlbum .skyAlbumTitle { flex-wrap:wrap; overflow-wrap:anywhere; }
+#skyAlbum .skyAlbumTitle > span { min-width:0; }
+#skyAlbum .skyAlbumGrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc((100% - 6px) / 2), calc(98px * var(--fs, 1)))), 1fr));
+}
+#skyAlbum .skyComplete > summary {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  align-content:center;
+  min-height:44px;
+  margin:0;
+  cursor:pointer;
+  list-style:none;
+  padding-inline-end:4px;
+}
+#skyAlbum .skyComplete > summary::-webkit-details-marker { display:none; }
+#skyAlbum .skyComplete > summary > small { margin-inline-start:auto; }
+#skyAlbum .skyComplete > summary::after {
+  content:"";
+  flex:none;
+  inline-size:8px;
+  block-size:8px;
+  border:solid var(--content-secondary);
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+#skyAlbum .skyComplete[open] > summary::after { transform:rotate(225deg); }
+#skyAlbum .skyComplete[open] > .skyAlbumGrid { margin-block-start:10px; }
+#skyAlbum:has(.skyComplete) { padding-block:4px; }
+
+
+/* Obloha: smer a akcie tvoria jeden blok, ktorý nikdy neleží nad radarom. */
+body[data-view="now"] #top .betaTag{display:none}
+body[data-view="now"] #top .brandLockup{min-width:0}
+body[data-view="now"] #top .logo{font-size:clamp(16px,5.9vw,28px)}
+#top .radarPlaceText{display:grid;min-width:0;text-align:start}
+#radarPlaceMode{font-size:calc(10px * var(--fs,1));color:var(--content-secondary);line-height:1.1}
+#radarPlaceMode[hidden],#hero #h-dir[hidden]{display:none}
+#hero .waveDock{display:grid;min-width:0;gap:7px;overflow-wrap:anywhere}
+#hero .waveDock>.dir{margin:0;min-width:0;background:var(--content-panel);border-radius:var(--r-chip)}
+#hero .dirT{min-width:0;flex:1}
+#hero #h-lookSub{display:block;color:var(--content-secondary);font-size:calc(12px * var(--fs,1))}
+#hero #h-call{font-size:clamp(20px,calc(28px * var(--fs,1)),44px);line-height:1.18;overflow-wrap:anywhere}
+#hero #h-type:empty{display:none}
+#hero .waveDock>#firstWaveAction{margin:0}
+#hero .waveDock>.firstWaveHint[data-intro="true"]{margin:0}
+#skySecondary+.radarKey{margin:6px 12px 12px}
+#v-now .radarKey{margin-inline:12px;padding:4px 12px;color:var(--content-secondary);overflow-wrap:anywhere}
+#v-now .radarKey>summary{min-height:44px;display:list-item;padding-block:10px;cursor:pointer}
+#v-now #skyNewsBtn{min-height:44px}
+#v-now nav button:focus-visible,#v-now button:focus-visible,#v-now summary:focus-visible{outline:2px solid var(--c-action);outline-offset:2px}
+
+/* Obloha: radar keys and an equivalent nearby-aircraft list. */
+.radarCaption :is(#radarPrev,#radarNext){display:grid;place-items:center}
+.radarCaption :is(#radarPrev,#radarNext) svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.radarCaption :is(#radarPrev,#radarNext):disabled{opacity:.45}
+.nearGuide,.nearEmpty{font-size:calc(13px*var(--fs,1));line-height:1.5;margin:6px 0 12px;overflow-wrap:anywhere}
+.nearGroup h3{margin:12px 0 3px;font-size:calc(13px*var(--fs,1));line-height:1.35;overflow-wrap:anywhere}
+#nearSheet #list button.row{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:4px;width:100%;margin:0 0 5px;padding:8px 10px;box-sizing:border-box;border:1px solid var(--gline);border-radius:12px;background:rgba(255,255,255,.05);color:var(--c-text);font:inherit;text-align:start;overflow-wrap:anywhere}
+#nearSheet #list button.row[aria-pressed=true]{border-color:var(--p-b6ffdf)}
+#nearSheet #list button.row[aria-disabled=true]{opacity:.64;cursor:default}
+#nearSheet #list .nearName{font-weight:750}
+#nearSheet #list :is(.nearPosition,.nearStatus){font-size:calc(12px*var(--fs,1));line-height:1.4}
+#nearSheet #list .nearWaved{margin:0}
+
+.arTop{flex-wrap:wrap}
+.arCompassStatus{position:absolute;top:calc(var(--top) + 115px);left:14px;right:14px;margin:0 auto;width:fit-content;max-width:calc(100% - 28px);padding:7px 12px;border-radius:12px;background:var(--c-surface-1);color:var(--c-text);text-align:center;overflow-wrap:anywhere}
+.arCompassStatus:empty{display:none}
+.spotterReadout > summary{min-height:44px;display:flex;align-items:center}
+
+/* Krátke pozorovanie nemení hierarchiu akcií pod radarom. */
+#shortObserve{padding:10px 12px;margin:10px 0;border-radius:var(--r-chip);background:var(--z-surface);overflow-wrap:anywhere}
+#shortObserve .ghost{min-height:44px;max-width:100%;font-size:calc(14px*var(--fs,1));white-space:normal}
+#shortObserve p{margin:6px 0 0}
+#shortObserve p:empty{margin:0}
+#shortObserveTime{font-weight:800;color:var(--c-text)}
+#hangarSkyWeek{margin:0 0 12px;padding:10px 12px;border-radius:var(--r-chip);background:var(--z-surface);overflow-wrap:anywhere}
+#hangarSkyWeek h3{margin:0;font:750 calc(14px*var(--fs,1))/1.3 var(--body)}
+#hangarSkyWeek p{margin:2px 0 0;font-size:calc(13px*var(--fs,1))}
+
+.editionArt:has(.editionSeal) img{object-fit:cover}
+.editionSeal{
+  display:grid;place-items:center;position:absolute;inset:auto 11px 11px auto;width:clamp(39px,19%,68px);aspect-ratio:1;
+  border:3px double var(--ed-ink);border-radius:50%;color:var(--ed-base);
+  background:linear-gradient(145deg,var(--ed-ink),var(--c-gold-soft) 39%,var(--ed-ink) 57%,var(--ed-base) 140%);
+  box-shadow:inset 0 0 0 2px var(--ed-base),0 3px 8px var(--ed-base);
+}
+.editionSeal svg{width:53%;filter:drop-shadow(0 1px var(--c-white))}

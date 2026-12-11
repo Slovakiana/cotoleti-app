@@ -62,10 +62,13 @@ function renderAccountSettings() {
   const warn = accountRollout === "public" && !linked && !child && accountCards() >= 3;
   $("b-gear")?.classList.toggle("dot", warn);
   $("accountSettings").classList.toggle("warn", warn);
+  if(linked||child||accountRollout!=="public")$("waveBackupOffer").hidden=true;
 }
 
 function openAccountDialog(mode) {
-  if (accountBusy || (mode === "link" && KID())) return;
+  if (accountBusy || (mode === "link" && KID())) return false;
+  const overlay=activeOverlay();
+  if (!accountDialog.open && ((overlay&&!(overlay.id==="onb"&&mode==="login")) || document.querySelector("dialog[open]"))) return false;
   accountMode = mode;
   accountChallenge = "";
   $("accountForm").hidden = mode === "choose";
@@ -80,13 +83,14 @@ function openAccountDialog(mode) {
     link: LS.get("ctl_account_guest", false) ? "Vytvoriť účet a uložiť zbierku" : "Zabezpečiť zbierku"
   }[mode];
   if (!accountDialog.open) accountDialog.showModal();
+  return true;
 }
 
 async function accountBeforeWave() {
   await refreshAccountStatus();
   if (!accountNeedsChoice()) return true;
   if (accountDialog.open) return false;
-  openAccountDialog("choose");
+  if(!openAccountDialog("choose"))return false;
   return new Promise(resolve => { accountChoiceResolve = resolve; });
 }
 
@@ -105,11 +109,9 @@ function accountAfterWave() {
   renderAccountSettings();
   if (!due) return;
   LS.set("ctl_account_offer", (Number(LS.get("ctl_account_offer", 0)) | 0) | due | (due & 2 ? 1 : 0));
-  setTimeout(() => {
-    if (!accountDialog.open && !document.querySelector(".modal.on, dialog[open]")) openAccountDialog("link");
-    else toast("🔒 Zabezpeč si zbierku", "Stačí e-mail, žiadne heslo · +50 míľ. Nájdeš to v ⚙️ → Účet.");
-  }, 2500);
+  $("waveBackupOffer").hidden=false;
 }
+$("waveBackupOffer").onclick=()=>openAccountDialog("link");
 
 function readAccountBackup() {
   lsFlush();
@@ -201,7 +203,7 @@ $("accountForm").onsubmit = async event => {
   accountBusy = true;
   $("accountContinue").disabled = true;
   $("accountClose").disabled = true;
-  $("accountMessage").textContent = "";
+  $("accountMessage").textContent = accountChallenge ? "Overujem kód…" : "Posielam kód…";
   try {
     const code = $("accountCode").value.replace(/\s/g, "");
     const body = accountChallenge

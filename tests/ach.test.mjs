@@ -18,13 +18,13 @@ const ids = new Set(defs.map(d => d.id));
 
 // 2) udelenia: grantAch("x") + nepriame (DAILY_POOL ach:"x" → grantAch(x.ach), STREAK_MS [b,"x"] → grantAch(ms[1]))
 const grants = new Map(); const g = (id, w) => grants.set(id, [...(grants.get(id) || []), w]);
-for (const f of files) for (const m of src[f].matchAll(/grantAch\("([^"]+)"\)/g)) g(m[1], f + ":" + lineOf(src[f], m.index));
+for (const f of files) for (const m of src[f].matchAll(/grantAch\("([^"]+)"(?:,\{quiet:true\})?\)/g)) g(m[1], f + ":" + lineOf(src[f], m.index));
 const ex = src["extras.js"];
 if (/grantAch\(x\.ach\)/.test(ex)) for (const m of ex.matchAll(/\bach:"([^"]+)"/g)) g(m[1], "extras.js:" + lineOf(ex, m.index) + " (DAILY_POOL)");
 if (/grantAch\(ms\[1\]\)/.test(ex)) { const sm = ex.match(/const STREAK_MS=\{([^;]*)\};/); assert.ok(sm, "extras.js: STREAK_MS sa zmenil – uprav test");
   for (const m of sm[1].matchAll(/\d+:\[\d+,"([^"]+)"\]/g)) g(m[1], "extras.js (STREAK_MS)"); }
 // ostatné dynamické volania (grantAch(premenná)) – test ich nepozná, musia sa doplniť ručne
-const dyn = []; for (const f of files) for (const m of src[f].matchAll(/grantAch\((?!"|id\))([^)]*)\)/g)) if (!/^(x\.ach|ms\[1\]|x\.id)$/.test(m[1])) dyn.push(f + ":" + lineOf(src[f], m.index) + " " + m[1]);
+const dyn = []; for (const f of files) for (const m of src[f].matchAll(/grantAch\((?!"|id(?:,|\)))([^)]*)\)/g)) if (!/^(x\.ach|ms\[1\]|x\.id)$/.test(m[1])) dyn.push(f + ":" + lineOf(src[f], m.index) + " " + m[1]);
 
 const err = [];
 // duplicitné id

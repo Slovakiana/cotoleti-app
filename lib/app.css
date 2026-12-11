@@ -336,8 +336,7 @@ body.moment #top{opacity:0;pointer-events:none}
 .post .f{font-size:calc(15px*var(--fs,1));color:#6b4a2a}
 .post .via{margin-top:12px;font-size:calc(13px*var(--fs,1));color:var(--p-8a6a4a)}
 /* liga */
-.lgTabs{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.lgTabs::-webkit-scrollbar{display:none}
-.lgTabs button{white-space:nowrap}
+.lgTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr));gap:6px;margin-top:10px;min-width:0}
 body.kid #friendsBox,body.kid #teamCard,body.kid #b-duel,body.kid #duel,body.kid #tmInvite,body.kid #duelFr,body.kid [data-mail],body.kid #pushAsk,body.kid #postReply,body.kid #trNotify{display:none!important}
 .wideB{width:100%;margin-top:10px;min-height:48px;justify-content:center}
 .inappBar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:120;padding:12px 44px 12px 14px;border-radius:20px;font-size:calc(13px*var(--fs,1));line-height:1.4;display:flex;flex-direction:column;gap:2px}
@@ -350,7 +349,7 @@ body.kid #friendsBox,body.kid #teamCard,body.kid #b-duel,body.kid #duel,body.kid
 #nightTint{position:fixed;inset:0;pointer-events:none;z-index:9999;mix-blend-mode:multiply;display:none}
 body.n-warm #nightTint{display:block;background:rgb(235,185,150)}
 body.n-red #nightTint{display:block;background:rgb(255,45,25)}
-.lgTabs button{flex:1;padding:8px;border-radius:12px;font-size:calc(13px*var(--fs,1));background:rgba(255,255,255,.06);border:1px solid var(--gline);color:var(--mut)}
+.lgTabs button{min-width:0;min-height:44px;padding:7px 4px;border-radius:var(--r-chip);font-size:calc(12px*var(--fs,1));white-space:normal;overflow-wrap:anywhere;background:rgba(255,255,255,.06);border:1px solid var(--gline);color:var(--mut)}
 .lgTabs button.on{background:rgba(255,255,255,.16);color:var(--c-white)}
 /* súboj kartičiek */
 .cdRow{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:12px}
@@ -446,8 +445,6 @@ details summary{cursor:pointer}
 .monthly{grid-column:1/-1;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,rgba(255,79,216,.18),rgba(79,195,255,.14));font-size:calc(14px*var(--fs,1))}
 .monthly b{color:var(--c-white)}
 /* plávajúce Mávni a potiahnutie na obnovenie */
-#fabWave{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(var(--bot) + 86px);z-index:41;padding:12px 20px;border-radius:99px;background:linear-gradient(135deg,var(--c-accent-pink),var(--p-ff8a4f));color:var(--c-white);font-weight:700;font-size:calc(15px*var(--fs,1));box-shadow:0 10px 30px rgba(255,79,216,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,1,.3,1);max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0}
-#fabWave.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #ptr{position:fixed;top:calc(var(--top) + 8px);left:50%;transform:translate(-50%,-60px);z-index:60;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(14,18,40,.9);border:1px solid var(--gline);font-size:calc(18px*var(--fs,1));transition:transform .15s}
 #ptr.spin{animation:ptrspin .8s linear infinite}@keyframes ptrspin{to{rotate:360deg}}
 .seenBox{margin-top:12px;padding:10px 12px;border-radius:16px;background:rgba(5,10,30,.28);font-size:calc(13px*var(--fs,1));line-height:1.5;color:var(--c-white)}.seenBox small{color:rgba(255,255,255,.8)}
@@ -473,20 +470,18 @@ body:has(#onb.active) #toast{visibility:hidden}
 .atlasAll{margin-top:4px}
 .cardHint{margin:8px 2px 0;font-size:calc(14px*var(--fs,1));font-weight:700;color:var(--c-white);display:flex;gap:6px;flex-wrap:wrap}.cardHint:empty{display:none}.cardHint span{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid var(--gline)}.cardHint .new{background:rgba(255,79,216,.22);border-color:rgba(255,79,216,.5)}.cardHint .low{background:rgba(255,180,80,.16)}
 #shareM{z-index:96}body.kid .sr:has(#t-moment),body.kid .sr:has(#t-streakp),body.kid .sr:has(#t-leg){display:none!important}.cdPick button{position:relative}.cdPick button[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:12px;background:var(--c-action);color:var(--c-surface-1);font-weight:900;font-size:13px;display:grid;place-items:center}.cdPick button.dim{opacity:.4}.cdV{display:block;text-align:center;font-size:15px;font-weight:900;line-height:1.3;padding:3px 0 4px;background:rgba(0,0,0,.35)}.dyk{margin-top:10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.06);font-size:13px;line-height:1.4;text-align:left}.dyk small{display:block;opacity:.7;margin-top:2px}.whyChk{margin:6px 0;text-align:left;display:grid;gap:2px}.whyChk .no{color:#ff9a8a;font-weight:800}.whyChk .na{opacity:.45}.whyDet{margin-top:8px;text-align:left;opacity:.8}.whyDet summary{cursor:pointer;font-weight:700}body.kid .rep{display:none!important}
-#fabWave:not(.on){visibility:hidden}
 #toast{max-width:min(92vw,380px)}
 .tog{box-sizing:content-box;border:6.5px solid transparent;background-clip:padding-box;margin:-6.5px 0}
-.btn,.ghost{min-height:44px}#lgTabs button{min-height:40px}#gSkip{padding:12px 16px}
+.btn,.ghost{min-height:44px}#gSkip{padding:12px 16px}
 .kidLbl{display:flex;min-height:44px;align-items:flex-start;gap:10px;text-align:left;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px 12px;margin-top:10px}.kidLbl input{margin:2px 0 0!important;flex:none}#onbKid{width:22px;height:22px}#noGps{padding:12px 8px}
 .pageHead{position:relative}.gearBtn{position:absolute;right:0;bottom:40px;width:44px;height:44px;border-radius:50%;font-size:20px;display:grid;place-items:center;color:inherit;cursor:pointer}
 .gOpts{flex-direction:row!important;flex-wrap:wrap}.gOpts button{flex:1 1 30%;padding:10px 8px!important;font-size:calc(14px*var(--fs,1))!important;text-align:center!important;min-height:44px}
 body[data-sky=d] .glass,body[data-sky=g] .glass{background:linear-gradient(180deg,rgba(8,16,48,.42),rgba(8,16,48,.28))}
 body[data-sky=d] .pageHead p,body[data-sky=d] .kick,body[data-sky=d] .lbl,body[data-sky=d] .lookSub,body[data-sky=g] .lookSub,body[data-sky=d] .sub{color:rgba(255,255,255,.94);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .newTag{display:inline-block;font:800 10px/1 var(--body);letter-spacing:.06em;padding:3px 6px;border-radius:6px;background:var(--c-accent-pink);color:var(--c-white);vertical-align:2px}
-.lgTabs{flex-wrap:nowrap!important;overflow:visible!important}body.kid .lgTabs [data-t=f],body.kid .lgTabs [data-t=d],body.kid .lgTabs [data-t=t],body.kid .sr:has(#nick){display:none!important}
+body.kid .lgTabs [data-t=f],body.kid .lgTabs [data-t=d],body.kid .lgTabs [data-t=t],body.kid .sr:has(#nick){display:none!important}
 #b-cduel{background:rgba(255,255,255,.1)!important;color:var(--c-white)!important;border:1px solid var(--gline)!important}
 .onbInvite{margin:0 0 10px;padding:10px 12px;border-radius:16px;background:rgba(255,79,216,.18);border:1px solid rgba(255,79,216,.45);font-weight:700;font-size:calc(14px*var(--fs,1))}
-body:has(#fabWave.on) main.view{padding-bottom:calc(var(--bot) + 170px)}
 .shelf{display:flex;justify-content:center;gap:10px;margin:14px 0 4px;padding:14px 8px 10px;border-radius:20px;background:linear-gradient(#ffffff14,#ffffff05);border-top:1px solid #ffffff30;perspective:600px}
 .shelf button{flex:0 0 28%;border:0;background:none;padding:0;cursor:pointer}.shelf button:nth-child(1){transform:rotateY(12deg)}.shelf button:nth-child(3){transform:rotateY(-12deg)}.shelf button:nth-child(2){transform:scale(1.08)}
 .shelf .emp{aspect-ratio:200/280;border:2px dashed #ffffff30;border-radius:16px;display:grid;place-items:center;color:#ffffff66;font-size:12px}
@@ -515,7 +510,6 @@ body:has(#fabWave.on) main.view{padding-bottom:calc(var(--bot) + 170px)}
 @media (prefers-reduced-motion:reduce){.holoWrap.l::after,.cardBack{animation:none!important}}
 .shopRow .btn{flex:0 0 auto;min-width:86px;padding:8px 12px}
 .atTabs button{font-size:calc(13px*var(--fs,1))!important;padding:7px 11px!important;min-height:44px!important}
-#lgTabs button{font-size:calc(12px*var(--fs,1));padding:7px 4px;min-height:44px;flex:1 1 auto}
 .atTabs{display:flex;flex-wrap:wrap;gap:6px}.atTabs button{flex:1 1 auto}
 .verOk,.verNo{text-align:center;font-weight:800;font-size:calc(14px*var(--fs,1));padding:7px 10px;border-radius:12px;margin:8px 0}.verOk{background:rgba(109,255,199,.14);color:var(--c-action-soft)}.verNo{background:rgba(255,190,90,.12);color:var(--c-gold-soft);font-weight:600}
 .lgTabs .lgX{display:none}.lgTabs.more .lgX{display:inline-flex}
@@ -608,9 +602,10 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 .atlasExplain{margin:4px 0 12px;font-size:calc(14px*var(--fs,1));line-height:1.45;color:var(--mut)}.atlasExplain .linkBtn{display:inline;margin:0 0 0 4px}
 #atlasScope{margin:0 0 12px}.compRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.compRow .compWide{grid-column:1/-1}.compRow .atlas-entry{margin:0}.lgSub{margin:10px 0 0}.lgSub[hidden]{display:none}.lgRules .linkBtn{margin:8px 0 0;text-align:left}
 .scoreHelp{margin:12px 0}.scoreHelp dt{font-weight:800;margin-top:12px}.scoreHelp dd{margin:4px 0 0;line-height:1.45;color:var(--mut)}
-#atlasRankDialog h2,#atlasRankDialog h3,#leagueDialog h2{margin:0 0 8px}
-.atlas-rank-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.atlas-rank-head button{min-height:44px}
+#atlasRankDialog h3{margin:0 0 8px}
+.atlas-rank-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-bottom:8px}
+.atlas-rank-head h2{margin:0;min-width:0;overflow-wrap:anywhere}
+.atlas-rank-head button{min-width:44px;min-height:44px;white-space:normal}
 .atlas-rank-list{list-style:none;padding:0;margin:0 0 16px}
 .atlas-rank-list li{display:flex;align-items:center;gap:9px;padding:8px 6px;border-bottom:1px solid #ffffff20}
 .atlas-rank-list li[data-me]{border-radius:8px;background:#a9f0cc18;font-weight:700}
@@ -644,6 +639,7 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 .cardAircraft dd{margin:4px 0 0;font-weight:700}
 .cardDetails>summary{cursor:pointer;min-height:44px;padding:12px 0;text-align:center}
 .firstWaveHint{margin:8px 0 0;font-size:calc(13px*var(--fs,1));line-height:1.4;color:var(--mut2)}
+.firstWaveHint[data-intro="true"]{margin:8px 0;padding:8px 10px;border-inline-start:3px solid var(--c-action);background:var(--z-surface);border-radius:8px;color:var(--c-text)}
 .firstWaveAction{min-height:44px;margin-top:4px}
 .weeklyMission h2{font-size:calc(18px*var(--fs,1));margin:0 0 6px}
 .weeklyMission .compPulseDetail{margin:6px 0 0}
@@ -687,7 +683,9 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 #stage:has(#momentBar.on) .radarState{visibility:hidden}
 .holoWrap.reveal svg [data-level-star="earned"]:not(:has(+ [data-level-star="earned"])){animation:cardStarGlow .56s ease-out both}
 @keyframes cardStarGlow{0%{opacity:.3}45%{opacity:1;filter:drop-shadow(0 0 6px var(--c-gold-soft))}100%{opacity:1}}
-.relayProof{margin:9px 0;padding:8px 12px;border:1px solid #efc27270;border-radius:12px;color:var(--c-gold-pale);background:#33261960;font:700 12px/1.4 var(--body)}
+.relayProof{display:grid;gap:4px;margin:9px 0;padding:10px 12px;border:1px solid #efc27270;border-radius:12px;color:var(--c-gold-pale);background:#33261960;font-size:calc(13px*var(--fs,1));line-height:1.4;overflow-wrap:anywhere}
+.relayProof b{font-size:calc(15px*var(--fs,1))}
+.relayProof p{margin:0}
 @media(max-height:660px){#stage{height:292px!important;min-height:0!important}}
 @media(prefers-reduced-motion:reduce){.holoWrap.reveal svg [data-level-star]{animation:none!important}}
 #map.leaflet-container{background:var(--c-surface-1)}
@@ -696,20 +694,19 @@ body.moment #top{opacity:1!important;pointer-events:auto!important}
 #stage{isolation:isolate}
 #radarWaveZone,#radarSelection{color:var(--c-text)}
 #firstWaveAction[data-primary="true"]{width:100%;min-height:44px;color:var(--c-surface-1);background:var(--c-action-soft);font-weight:800}
-#b-wave[hidden],#b-ar[hidden],#fabWave[hidden]{display:none!important}
+#b-wave[hidden],#b-ar[hidden]{display:none!important}
 .holoWrap.artWait [data-card-sil]{visibility:hidden}
 
 /* Redizajn 2027 · Fáza 2: moment na Love (body.ui2, stav v body[data-moment]) */
 body.ui2 #waveHint,body.ui2 #v-now .ui2Off{display:none}
-body.ui2 #hero .acts #b-reactions{flex:0 0 52px;padding-inline:0;font-size:calc(20px*var(--fs,1))}
 body.ui2 #hero{display:flex;flex-direction:column}
 body.ui2 #hero>*{order:6}
 body.ui2 #hero>.kick{order:1}
 body.ui2 #hero>.big{order:2}
 body.ui2 #hero>.sub,body.ui2 #hero>#h-position-age,body.ui2 #hero>#guess{order:3}
 body.ui2 #hero>#h-dir,body.ui2 #hero>#h-eta{order:4}
-body.ui2 #hero>.acts{order:5}
-body.ui2[data-moment="ticho"] #hero>.acts{display:none}
+body.ui2 #hero>.waveDock{order:5}
+body.ui2[data-moment="ticho"] #hero .waveDock>.acts{display:none}
 body.ui2[data-moment="nad"] #hero .acts #b-wave{flex:3 1 0}
 body.ui2[data-moment="nad"] #b-wave{min-height:56px;font-size:calc(18px*var(--fs,1))}
 body.ui2[data-moment="blizi"] #b-ar{background:var(--c-action);color:var(--c-on-action);border:0}
@@ -734,7 +731,7 @@ body.ui2[data-moment="blizi"] #hero .acts #b-wave:not(.waved){background-image:l
 @media(prefers-reduced-motion:reduce){#stage.zonePulse::after{display:none}}
 
 /* oprava v128: hlavná akcia pri starých dátach (Obnoviť radar) patrí hneď pod smer, nie pod Atlas */
-body.ui2 #hero>#firstWaveHint,body.ui2 #hero>#firstWaveAction{order:5}
+.waveDock>.firstWaveHint{margin:0 0 6px}.waveDock>.firstWaveHint[data-intro="true"]{margin:0 0 6px;padding:4px 8px}
 /* hlavička na úzkom displeji: keď svieti séria, nechaj len značku, aby sa logo neprekrývalo s kapsulami */
 @media(max-width:440px){#top:has(#streakChip:not([hidden])) .logo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 #top .brandLockup{flex:0 1 auto;min-width:0}
@@ -775,7 +772,7 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 .journalPostcards{margin:16px 12px;padding:16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--gline)}
 .journalPostcards h2{margin:0 0 8px;font-size:calc(16px*var(--fs,1))}
 .journalPostcards ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.journalPostcards li{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;align-items:center}
+.journalPostcards [data-postcard]{width:100%;min-height:44px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center;text-align:left;overflow-wrap:anywhere}
 .journalPostcards li span{grid-row:span 2;font-size:calc(22px*var(--fs,1))}
 .journalPostcards li small{color:var(--mut);font-size:calc(12px*var(--fs,1))}
 .walkCard{padding:16px;border:1px solid rgba(109,255,199,.4)}
@@ -789,13 +786,12 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 .ritualLine{margin:6px 0 0;display:grid;gap:4px;font-size:calc(13px*var(--fs,1));color:var(--mut)}
 .ritualLine[hidden]{display:none}
 body.ui2 #hero>.ritualLine{order:3}
-body.fewPlayers #compPulse,body.fewPlayers #krajeCard,body.fewPlayers #hero>#atlasQuick,body.fewPlayers #atlasCollection{display:none}
+body.fewPlayers #compPulse,body.fewPlayers #community #krajeCard,body.fewPlayers #hero>#atlasQuick{display:none}
 body.kidWeek #top #streakChip{display:none}
 #goldChip.goldOn{border-color:var(--c-gold);background:rgba(255,207,79,.16);color:var(--c-gold-soft);font-weight:800}
-.soonBtn{margin:10px 0 0;min-height:48px;padding:10px 16px;border-radius:99px;background:var(--c-action);color:var(--c-on-action);font-weight:800;font-size:calc(15px*var(--fs,1));border:0}
-.soonBtn[hidden]{display:none}
-body.ui2 #hero>.soonBtn{order:4}
-body.ui2.soonOn[data-moment="blizi"] #b-ar{background:rgba(255,255,255,.1);color:var(--c-white);border:1px solid var(--gline)}
+#b-soon[hidden]{display:none}
+#hero .skyWindow #firstWaveHint{font-weight:700;color:var(--c-text)}
+#hero .skyWindow + #b-gesture{display:none}
 .huntLayout>#walkCard{grid-column:1/-1}
 
 /* ✈️ 2. iterácia pre AvGeekov (js/avgeek.js) */
@@ -854,7 +850,6 @@ body.ui2:not(.dataSimple)[data-moment="nad"] #hero>.skyLockBtn,body.ui2:not(.dat
 .hudClose{position:absolute;top:calc(var(--top,0px) + 16px);right:16px;width:48px;height:48px;border-radius:99px;border:1px solid rgba(109,255,199,.4);background:transparent;color:var(--c-target)}
 body[data-light="night"] .skyHud .hudGrid{stroke:rgba(255,181,71,.25)}
 /* palec: v stave Nad tebou je Mávni prilepené nad spodnou lištou */
-body.ui2[data-moment="nad"] #hero>.acts{position:sticky;bottom:calc(var(--bot,0px) + 96px);z-index:5;padding:8px;margin:0 -8px;border-radius:20px;background:var(--z-surface)}
 body.ui2[data-moment="nad"] #hero .acts .btn{min-height:56px}
 /* Night Radar a Daylight High-Contrast */
 body[data-light="night"] #nightTint{display:none}
@@ -884,6 +879,7 @@ body[data-light="day"] .dataStrip span{background:var(--z-raised);border-color:v
 .hForm,.hPend{font-size:calc(11px*var(--fs,1))}
 .hName{display:block;margin:5px 2px 2px;font-weight:700;font-size:calc(12px*var(--fs,1));line-height:1.25;color:var(--c-text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .hTile.miss+.hName{color:var(--mut)}
+.hRarity{display:block;margin:0 2px 3px;color:var(--c-text);font-size:calc(10px * var(--fs,1));font-weight:750}
 .hSort{display:flex;gap:6px;margin:10px 0 0;overflow-x:auto}
 .hSort button{flex:none;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--gline);background:transparent;color:var(--c-text);font-weight:700;font-size:calc(13px*var(--fs,1))}
 .hSort button.on{background:var(--c-action);color:var(--c-on-action);border-color:var(--c-action)}
@@ -927,20 +923,6 @@ body.ui2 #hero{min-height:300px}
 #hero .waveHint,#hero .cardHint,#hero .waveInfo,#hero.golden .rar{display:none}
 body:not(.gestureAllowed) #b-gesture{display:none}
 #hero.golden{outline:0;border-color:var(--gline);box-shadow:var(--gshadow)}
-/* jedno tlačidlo Mávni; reakcie sú jeho ▾ časť (alebo podržanie) */
-body.ui2 #hero .acts{display:grid;grid-template-columns:1fr 48px auto;gap:0 8px}
-body.ui2 #hero .acts>#b-wave{order:0}body.ui2 #hero .acts>#b-reactions{order:1}body.ui2 #hero .acts>#b-ar{order:2}
-body.ui2 #hero .acts>#b-wave{border-radius:99px 0 0 99px;min-height:56px}
-body.ui2 #hero .acts>#b-reactions{margin-left:-8px;border-radius:0 99px 99px 0;min-height:56px;font-size:0;background:var(--c-action);color:var(--c-on-action);border-left:1px solid rgba(0,0,0,.2)}
-body.ui2 #hero .acts>#b-reactions::after{content:"▾";font-size:calc(18px*var(--fs,1))}
-body.ui2 #hero .acts>#b-reactions:disabled{opacity:.5}
-body.ui2 #hero .acts>#b-ar{min-height:56px;padding-inline:16px}
-/* výsledok mávnutia: jeden panel zdola nad lištou */
-body.ui2 #hero .waveFeedback{display:none}
-body.ui2 #hero .waveFeedback.show{display:grid;gap:8px;position:fixed;left:12px;right:12px;bottom:calc(var(--bot,0px) + 88px);z-index:60;max-width:520px;margin:0 auto;padding:16px 16px 14px;border-radius:24px;background:var(--z-overlay);border:1px solid var(--gline);box-shadow:0 -10px 40px rgba(0,0,0,.45);animation:fbIn var(--dur-2) var(--ease-sheet)}
-@keyframes fbIn{from{transform:translateY(24px);opacity:0}}
-.fbClose{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:99px;background:transparent;color:var(--mut);font-size:calc(22px*var(--fs,1))}
-body.ui2 #hero .waveFeedback #firstWaveResult{padding-right:40px;font-size:calc(15px*var(--fs,1))}
 /* zoznam okolia v paneli */
 #nearSheet #nearCard{margin:0;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #nearSheet #nearCard .lbl{display:none}
@@ -950,11 +932,10 @@ body.ui2 #hero .waveFeedback #firstWaveResult{padding-right:40px;font-size:calc(
 /* „Dnes“ v Hangári */
 .todayRow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .todayRow .chip{min-height:44px}
-@media(prefers-reduced-motion:reduce){body.ui2 #hero .waveFeedback.show{animation:none}}
 /* smer: kompaktný riadok (šípka je na radare), bez druhého riadku a ukazovateľa */
 body.ui2 #hero .dir{display:flex;align-items:center;gap:12px;padding:6px 10px;min-height:56px}
 body.ui2 #hero .dir .compass{width:44px;height:44px;flex:none}
-body.ui2 #hero .dir #h-lookSub,body.ui2 #hero .dir .gauge{display:none}
+body.ui2 #hero .dir .gauge{display:none}
 body.ui2 #hero .dir #h-look{font-size:calc(16px*var(--fs,1))}
 /* ===== Overhaul 2027: Hangár v troch blokoch ===== */
 #v-col details.hangarFixed>summary.collectionRow{pointer-events:none}
@@ -983,7 +964,20 @@ body[data-light="day"] #bg{background:var(--z-ground)}
 body[data-light="day"] .logRows,body[data-light="day"] .logPass,body[data-light="day"] .logFilters,body[data-light="day"] .hangarTabs,body[data-light="day"] nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--z-surface)}
 body[data-light="day"] .logTripHead{text-shadow:none}
 /* Mávni je vždy na dosah palca, keď je nad tebou lietadlo */
-body.ui2 #hero>.acts{position:sticky;bottom:calc(var(--bot,0px) + 96px);z-index:5;padding:8px;margin:0 -8px;border-radius:20px;background:var(--z-surface)}
+body.ui2 #hero>.waveDock{position:static;padding:8px;margin:0;border-radius:var(--r-chip);background:var(--z-surface)}
+#hero .waveDock>.acts{margin:0}
+body.ui2[data-moment="ticho"] #hero .waveDock>.wavePick{display:none}
+body.ui2[data-moment="ticho"] #hero>.waveDock:not(:has(>.tomorrowCard,>.firstWaveHint:not([hidden]),>.firstWaveAction:not([hidden]))){padding:0}
+body.ui2 #hero .waveDock>.acts:not(:has(>button:not([hidden]))){display:none}
+/* Na nízkom telefóne musí mať dok vnútri karty priestor zastaviť nad navigáciou. */
+@media(max-width:420px) and (max-height:740px){
+  body.ui2[data-moment="nad"] #stage{
+    --wave-room:clamp(322px,calc(322px * var(--fs,1)),400px);
+    max-height:max(248px,calc(100vh - var(--wave-room)));
+    max-height:max(248px,calc(100dvh - var(--wave-room)))
+  }
+}
+
 /* denné výzvy sú v „Cieľ dňa“ – čip by ich duplikoval */
 /* Hangár: denné úlohy sú na Oblohe, tu len odkaz „🎯 Výzvy 0/3 ›“ */
 /* ===== Radar na celú šírku (telefón): väčší kruh = lietadlá sa dajú trafiť prstom ===== */
@@ -998,7 +992,7 @@ body.dataSimple .radarCaption .dataSource:not([data-q="guess"]),body.dataSimple 
 #radarListBtn #radarStepTxt{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 /* kamera „Nájdi“ má prednosť: nič ju neprekryje (oznámenie ide hore, výsledok a HUD sa skryjú) */
 body:has(#ar.on) #toast{bottom:auto;top:calc(var(--top,0px) + 70px)}
-body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
+body:has(#ar.on) #skyHud{display:none}
 .updBar{position:fixed;left:50%;top:calc(var(--top,0px) + 10px);transform:translateX(-50%);z-index:94;max-width:min(92vw,380px);min-height:44px;padding:10px 16px;border-radius:99px;font-weight:700;font-size:calc(14px*var(--fs,1));color:var(--txt)}.updBar[hidden]{display:none}
 .lowHint{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:calc(14px*var(--fs,1));line-height:1.4;color:var(--mut)}.lowHint[hidden]{display:none}.fileBtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 #toast{pointer-events:none}#toast.on{pointer-events:auto}
@@ -1013,11 +1007,9 @@ body:has(#ar.on) #hero .waveFeedback.show,body:has(#ar.on) #skyHud{display:none}
 .sndBand li.lead b{color:var(--c-action)}
 #b-sndRec{min-height:48px}
 #b-sndRec.on{border-color:var(--c-bad);color:var(--c-text)}
-/* tlačidlo Mávni nesmie zakryť nič: upozornenia sú hore, výsledok mávnutia nad plávajúcim aj prilepeným tlačidlom */
-body:has(#fabWave.on) #hero .waveFeedback.show,body.ui2[data-moment="nad"] #hero .waveFeedback.show{bottom:calc(var(--bot,0px) + 168px)}
 /* Hangár (audit v152): nastavenia len pod ozubeným kolieskom, album a rebríček len v Kartičkách, kompaktný profil */
 #v-col #settings:not([open]){display:none}
-#v-col[data-htab="spec"] #atlasCollection,#v-col[data-htab="spec"] #skyAlbum{display:none}
+#v-col[data-htab="spec"] #skyAlbum{display:none}
 #v-col #c-seen{display:none}
 .st3b.st2{grid-template-columns:repeat(2,1fr)}
 .st3b .mileBtn{margin:0;width:auto}
@@ -1044,15 +1036,13 @@ body:has(#fabWave.on) #hero .waveFeedback.show,body.ui2[data-moment="nad"] #hero
 .locCard .btn{width:100%}
 .locCard .linkBtn{margin-top:10px}
 
-/* prvý deň (menej ako 3 kartičky): len radar, Mávni a zbierka */
-body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,body.newbie #todayRow,body.newbie .hangarTabs,body.newbie #achBox,body.newbie .collectionOverview,body.newbie #compRow,body.newbie #streakChip{display:none}
-.newbieHint{margin:0 0 12px;padding:10px 14px;border-radius:16px;background:var(--z-raised);border:1px solid var(--gline);color:var(--mut);font-size:calc(13px*var(--fs,1))}
 /* 🌅 Zajtra ťa čaká */
-.tomorrowCard{position:relative;margin-top:12px}
-.tomorrowCard h2{margin:0 0 8px;font:800 calc(18px*var(--fs,1))/1.3 var(--disp)}
-.tomorrowCard ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.tomorrowCard li{display:flex;gap:10px;font-size:calc(14px*var(--fs,1));line-height:1.35}
-.tomorrowCard .fbClose{position:absolute;top:10px;right:12px}
+/* Návrat je krátky riadok pri akcii, nie ďalšia vysoká karta. */
+.tomorrowCard{display:flex;align-items:center;gap:4px;justify-content:space-between;margin:4px 0 0;padding:0 2px;color:var(--c-text-2)}
+.tomorrowCard h2{flex:1 1 0;min-width:0;margin:0;font:700 calc(13px*var(--fs,1))/1.25 var(--body);overflow-wrap:anywhere}
+.tomorrowCard .linkBtn{flex:0 0 auto;min-height:44px;margin:0;font-size:calc(13px*var(--fs,1));padding:4px 5px}
+.tomorrowCard [data-tomorrow-radar]{max-width:42%;white-space:normal;text-align:center}
+.tomorrowCard [data-tomorrow-x]{width:44px;font-size:calc(20px*var(--fs,1))}
 /* Hangár: 5 záložiek sa zmestí aj na 320 px */
 .hangarTabs button{padding:0 10px}
 @media (max-width:380px){.hangarTabs{gap:0;padding:3px}.hangarTabs button{padding:0 5px;font-size:calc(12px*var(--fs,1));letter-spacing:-.01em}}
@@ -1079,3 +1069,188 @@ body.newbie nav [data-v="journal"],body.newbie #dailyBox,body.newbie #walkChip,b
 /* v175: štítok testovacej verzie pri logu */
 .betaTag{pointer-events:auto;margin-left:6px;padding:2px 7px;border-radius:99px;border:1px solid var(--c-warn);color:var(--c-warn);font-size:calc(11px*var(--fs,1));font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:transparent;line-height:1.4;flex:none}
 #top .brandLockup{align-items:center}
+
+/* Cesta hráča: pokojný album, stále ciele a dostupné sekundárne ovládanie. */
+.journeyAlbumHead{margin:0 0 8px}
+.journeyAlbumHead h2{margin:0;font:800 calc(20px * var(--fs,1))/1.2 var(--body);color:var(--c-text)}
+#compRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+#compRow .atlas-entry{min-height:44px;min-width:0;padding:7px 8px}
+#compRow .atlas-entry span{min-width:0;overflow-wrap:anywhere}
+#compRow .atlas-entry strong{font-size:calc(13px * var(--fs,1))}
+#compRow .atlas-entry small{font-size:calc(11px * var(--fs,1));line-height:1.25}
+.hangarTabs{display:flex;flex-wrap:wrap;justify-content:flex-start;border-radius:12px}
+.hangarTabs button{flex:1 0 auto;min-width:44px}
+.journeyEmpty{grid-column:1/-1;background:var(--z-raised);border-radius:12px;padding:12px;color:var(--c-text)}
+.journeyEmpty strong,.journeyEmpty span{display:block}
+.journeyEmpty span{margin:4px 0 8px;color:var(--mut)}
+.journeyEmpty button,.journeyTools button,#skyTools summary,#hangarEvents summary{min-height:44px}
+.journeyTools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px;margin-bottom:8px}
+#skyTools{margin:12px}
+#hangarEvents .todayRow{display:flex;flex-wrap:wrap}
+#friendsBox #goInvite{margin:6px 0 10px;width:100%}
+#v-col .spotterIdentity{margin:6px 0 10px}
+#v-journal .logFeed{margin-bottom:12px}
+#v-journal .journalFold summary{min-height:44px}
+#v-now,#v-col,#v-journal{scroll-margin-bottom:calc(var(--bot,0px) + 72px)}
+
+.journeyAlbumModes{margin:0 0 8px}
+.journeyAlbumModes > summary.collectionRow{min-height:44px;padding-inline:8px}
+.journeyAlbumModes > .hangarTabs{margin-bottom:8px}
+#v-col .hangarCol #atlasSection{padding:10px}
+#v-col .hangarCol .atlasTop{margin-bottom:1px}
+#v-col .hangarCol .atlasTop > .xp:first-child{margin:4px 0}
+.journeyAlbumSort{grid-column:1/-1}
+#v-col #c-types .hSort{flex-wrap:wrap}
+@media (max-width:360px){body[data-view="col"] #betaTag,body[data-view="journal"] #betaTag{display:none}}
+
+/* Obloha: samostatné tlačidlá s rovnakými rohmi a medzerou.
+   Primárne mávnutie má vlastný riadok; poradie preberáme z HTML. */
+body.ui2 #hero .waveDock>.acts{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+body.ui2 #hero .waveDock>.acts>button{
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  padding:6px 8px;
+  min-height:44px;
+  border-radius:var(--r-chip);
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.2;
+}
+body.ui2 #hero .waveDock>.acts>#b-wave{
+  grid-column:1/-1;
+  min-height:48px;
+}
+body.ui2 #hero .waveDock>.acts>.sec{font-size:calc(14px*var(--fs,1))}
+body.ui2 #hero .waveDock>.acts>#b-reactions:disabled{opacity:.5}
+body.ui2 #hero .waveDock>.acts:has(#b-reactions[hidden])>#b-ar{grid-column:1/-1}
+#radarListBtn{
+  min-width:44px;
+  max-width:min(48%,180px);
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.18;
+  padding:4px 8px;
+}
+.radarCaption #radarSelection{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#nearSheet #list .row{min-height:44px}
+#nearSheet #list .row:focus-visible,
+#radarListBtn:focus-visible,
+#hero .waveDock button:focus-visible{
+  outline:2px solid var(--c-action);
+  outline-offset:-2px;
+}
+#onb .cta,#onb .linkBtn,
+#placeM button,#locM button,.posBtns button{
+  min-height:44px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#onb #noGps{
+  width:100%;
+  max-width:360px;
+  border:1px solid var(--gline);
+  border-radius:12px;
+}
+#onb .onbStory,#onb .onbArtwork{min-width:0}
+#onb .onbStory p{overflow-wrap:anywhere}
+@media(max-width:420px) and (max-height:740px){
+  body.ui2[data-moment="nad"] #stage,
+  body.ui2[data-moment="blizi"] #stage{
+    --wave-room:clamp(380px,calc(380px * var(--fs,1)),480px);
+    max-height:max(228px,calc(100vh - var(--wave-room)));
+    max-height:max(228px,calc(100dvh - var(--wave-room)));
+  }
+}
+.radarStatusLine{min-width:0;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px}
+.radarStatusLine .radarState{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#radarFreshness{color:var(--c-text-2);background:var(--c-surface-1);border-radius:8px;padding:4px 6px;font-size:calc(11px*var(--fs,1));overflow-wrap:anywhere}
+#radarFreshness[hidden]{display:none}
+#statusPill{min-height:44px}
+#radarPlaceLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+/* v181: jednotné, čitateľné výsledky v detailoch a bezpečná výška panela */
+#waveRewardDetails,#cardGiftPanel,#achDetail,#shopStatus:not(:empty),#dailyStatus:not(:empty){padding:12px;border:1px solid var(--gline);border-radius:var(--r-chip);background:var(--c-surface-1);color:var(--c-text);overflow-wrap:anywhere;text-align:start}
+#waveRewardSummary{min-height:44px;display:list-item;padding-block:10px;cursor:pointer;font-weight:600}
+#waveRewardList{padding-inline-start:20px;margin-block:0 8px}
+#waveRewardList li+li{margin-top:8px}
+#cardGiftLink{width:100%;max-width:100%;min-height:44px;box-sizing:border-box}
+#cardGiftQR svg{display:block;width:100%;height:auto}
+#showcaseM button,#cardGiftPanel button{min-height:44px}
+
+/* v187: radar remains usable when its labels grow. */
+#radarGpsNotice:empty{display:none}
+#radarGpsNotice{margin:0;overflow-wrap:anywhere}
+#nearLiveCount{margin:0 0 6px;font-variant-numeric:tabular-nums}
+#hero .wavePick.on{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px;max-width:100%;margin-inline:0}
+#hero .wavePick button{min-width:44px;min-height:44px}
+body.ui2 #hero .waveDock>.acts>#b-wave{white-space:normal;overflow-wrap:anywhere}
+#sky{touch-action:pan-y}
+@media (max-height:520px) and (orientation:landscape) and (min-width:550px){
+  body.ui2 #v-now .huntLayout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:12px}
+  body.ui2 #v-now #stage{min-width:0;min-height:0;max-height:320px}
+  body.ui2 #v-now #hero{min-width:0;min-height:0}
+}
+
+/* Hangár: vlastná kartička má prednosť pred súťažami. */
+.hangarSpotlight{margin-block:0 12px;padding:12px;border:1px solid var(--gline);border-radius:var(--r-card);background:var(--c-surface-1)}
+.hangarEyebrow{margin:0 0 8px;color:var(--c-gold-soft);font-weight:800;font-size:calc(11px * var(--fs,1));letter-spacing:.08em}
+.hangarFeature{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:44px;background:var(--c-surface-2);border:1px solid var(--gline);border-radius:var(--r-card);overflow:hidden;text-align:start;padding:8px;color:var(--c-text)}
+.hangarFeatureArt{display:block;min-width:0}.hangarFeatureArt svg{display:block;width:100%;height:auto}
+.hangarFeatureCopy{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.hangarFeatureCopy b{font-size:calc(18px * var(--fs,1));line-height:1.15}
+.hangarFeatureCopy span{color:var(--c-gold-soft);font-size:calc(12px * var(--fs,1))}
+.hangarActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.hangarActions button,.hangarGoal,#waveJewel{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.hangarGoal{margin-top:8px;text-align:start}
+.hangarCardProof{display:grid;gap:4px;padding:8px 12px;color:var(--c-gold-soft);overflow-wrap:anywhere}
+.hangarCardProof span{color:var(--c-text-2)}
+#hangarVaultTitle{scroll-margin-block-start:18px}
+#v-col #compRow{margin-top:8px}
+@media(max-width:350px){.hangarFeature{grid-template-columns:minmax(0,1fr)}.hangarFeatureArt{max-width:190px;width:100%;margin-inline:auto}}
+
+/* Potvrdenie výmazu: použiteľný cieľ aj bez priblíženia po otvorení klávesnice iOS. */
+#forgetText{display:block;width:100%;min-height:44px;box-sizing:border-box;margin:.35rem 0 .6rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--txt);font-size:16px}
+#forgetDialog .logSheetActs button{min-height:44px}
+#forgetText:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* Kartičkový moment: obmedzený na práve otvorenú kartu, žiadny efekt v mriežke. */
+#cardM .holoWrap[data-reveal-kind]{isolation:isolate;animation:collection-arrive var(--collection-beat,.64s) cubic-bezier(.19,.75,.32,1) both;}
+#cardM .holoWrap[data-reveal-kind="shiny"]{--collection-beat:.85s;}
+#cardM .holoWrap[data-reveal-kind="form"]{--collection-beat:.72s;}
+#cardM .holoWrap[data-reveal-kind] [data-flight-trace]{stroke-dasharray:100;animation:collection-trace var(--collection-beat,.64s) ease-out both;}
+#cardM .holoWrap[data-reveal-kind]::after{inset:13% 5% 29%;background:linear-gradient(112deg,transparent 35%,#fff5 49%,transparent 62%);mix-blend-mode:screen;animation:collection-reflection var(--collection-beat,.64s) ease-out both;pointer-events:none;}
+#cardM .holoWrap[data-reveal-kind="form"]::after{background:linear-gradient(176deg,transparent 48%,#ffd29470 57%,transparent 66%);}
+#cardM .holoWrap.l:not([data-reveal-kind])::after{animation:none;}
+#cardM .holoWrap[data-reveal-kind].artWait [data-card-sil]{visibility:visible;}
+#cardM .holoWrap[data-reveal-kind].artWait svg image{opacity:0;}
+#editionDetailFace[data-edition-reveal] .editionCard{animation:collection-arrive .78s cubic-bezier(.19,.75,.32,1) both;}
+#editionDetailFace[data-edition-reveal] .editionCaption{animation:collection-stamp .85s ease-out both;}
+@keyframes collection-arrive{0%{transform:translateY(6px) scale(.97)}100%{transform:none}}
+@keyframes collection-trace{0%{stroke-dashoffset:100}100%{stroke-dashoffset:0}}
+@keyframes collection-reflection{0%{transform:translateX(-90%);opacity:0}34%{opacity:.55}100%{transform:translateX(85%);opacity:0}}
+@keyframes collection-stamp{0%,55%{transform:translateY(3px);opacity:.73}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  #cardM .holoWrap[data-reveal-kind],#cardM .holoWrap[data-reveal-kind] [data-flight-trace],#cardM .holoWrap[data-reveal-kind]::after,
+  #editionDetailFace[data-edition-reveal] .editionCard,#editionDetailFace[data-edition-reveal] .editionCaption{animation:none;transform:none;}
+  #cardM .holoWrap[data-reveal-kind]::after{opacity:0;}
+}
+
+.collectorReveals{display:grid;gap:8px;margin:10px 0;}
+.collectorReveals[hidden]{display:none;}
+.collectorReveals h2{margin:0;color:var(--mut);font-size:.77rem;letter-spacing:.08em;text-transform:uppercase;}
+.collectorRevealAction{width:100%;min-height:44px;text-align:start;overflow-wrap:anywhere;white-space:normal;}
+.collectorRevealAction[data-kind="shiny"]{border-color:var(--c-accent-pink);}
+.collectorRevealAction[data-kind="edition"]{border-color:var(--c-gold);}
+.collectorReveals details button{margin-top:7px;}
+.collectorReveals summary{cursor:pointer;min-height:44px;display:flex;align-items:center;}
+.cardFormHunt{display:grid;gap:7px;margin:12px auto;width:100%;max-width:360px;}
+.cardFormHunt button,.huntHome[data-form-hunt] button{min-height:44px;white-space:normal;}
+.huntHome[data-form-hunt]{margin:8px 0;padding:10px 12px;}

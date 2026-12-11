@@ -2,7 +2,8 @@
 // Safari 15.0–15.3 (staršie iPhony) nepozná Object.hasOwn – náhrada (nález ESLint, kontrola kompatibility)
 if(!Object.hasOwn)Object.hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 // adresa servera appky – jediné miesto, ktoré treba zmeniť pri vlastnej doméne
-const DEFAULT_PROXY="https://cotoleti-app.radovan-kudela.workers.dev";
+const IS_WORKER_PREVIEW=location.hostname.endsWith("-cotoleti-app.radovan-kudela.workers.dev");
+const DEFAULT_PROXY=IS_WORKER_PREVIEW?location.origin:"https://cotoleti-app.radovan-kudela.workers.dev";
 // 🤖 prehliadač ovládaný programom (kontroly kvality, testy) – nič neposiela do štatistík ani hlásení chýb
 const ROBOT=!!navigator.webdriver||/HeadlessChrome|Lighthouse|sitespeed|PTST/i.test(navigator.userAgent||"");
 // anonymné hlásenie chyby (len krátky kód), z robotov nič
@@ -125,6 +126,8 @@ function flushCollection(value){
   if(!lsWrite("ctl_col",written))return false;
   collectionRaw=written;collectionBase=JSON.parse(written);
   if(collectionOwner===COL&&written!==value)replaceCollectionModel(merged);
+  if(collectionOwner===COL&&typeof hangarPinCommitted==="function")hangarPinCommitted(merged);
+  if(collectionOwner===COL&&typeof revealsCommitted==="function")revealsCommitted(merged);
   return true;
 }
 function adoptCurrentCollection(){
@@ -301,8 +304,8 @@ function enrich(now){
     if(a.ground)continue;
     const age=now-(a.positionAt||S.rawT),valid=planeValidMs(a);
     let dt,fade=1,frozen=false;
-    if(age<=valid)dt=Math.max(0,age/1000);
-    else if(S.lastKnown){dt=0;frozen=true} // posledná známa obloha – lietadlo ostane tam, kde ho naposledy videli
+    if(S.lastKnown||(typeof navigator!=="undefined"&&!navigator.onLine)){dt=0;frozen=true}
+    else if(age<=valid)dt=Math.max(0,age/1000); // posledná známa obloha – lietadlo ostane tam, kde ho naposledy videli
     else if(age<=valid+RADAR_FADE){dt=valid/1000;fade=Math.max(0,1-(age-valid)/RADAR_FADE)}
     else continue;
     let {lat,lon,alt,trk}=deadReckon(a,dt);
@@ -350,10 +353,26 @@ function aircraftMeta(a){
   const ac=!a.priv&&S.meta.get(a.hex)?.ac;
   if(/^[0-9a-f]{6}$/i.test(a.hex)&&String(ac?.mode_s||"").toLowerCase()===a.hex.toLowerCase())return ac;
 }
-function planeType(a){
-  const ac=aircraftMeta(a);
+const WAVE_PLANE_TYPES=new Map();
+function metadataPlaneType(ac){
   // GLID označuje ľubovoľný vetroň. BL13 je kód kartičky, keď databáza potvrdí model.
-  return normalizeType(a.type)||normalizeType(ac?.icao_type)||(/^L[ -]?13A?\s+BLAN[IÍ]K$/i.test(String(ac?.type||"").trim())?"BL13":"");
+  return normalizeType(ac?.icao_type)||(/^L[ -]?13A?\s+BLAN[IÍ]K$/i.test(String(ac?.type||"").trim())?"BL13":"");
+}
+function planeType(a){
+  const found=!a.priv&&WAVE_PLANE_TYPES.get(a.hex);
+  const recent=found&&found.until>Date.now()&&!(a.reg&&found.reg&&a.reg!==found.reg)?found.type:"";
+  return normalizeType(a.type)||recent||metadataPlaneType(aircraftMeta(a));
+}
+// Odpoveď úspešného /api/wave číta typ z overenej snímky servera, nie z payloadu klienta.
+function rememberWavePlaneType(a,type){
+  if(a.priv||!type||!/^[0-9a-f]{6}$/.test(a.hex))return;
+  if(WAVE_PLANE_TYPES.size>=128&&!WAVE_PLANE_TYPES.has(a.hex))WAVE_PLANE_TYPES.delete(WAVE_PLANE_TYPES.keys().next().value);
+  WAVE_PLANE_TYPES.set(a.hex,{type,reg:a.reg,until:Date.now()+5*60e3});
+  const top=S.top;
+  if(top?.hex===a.hex&&!top.priv&&!top.type){
+    const type=planeType(top);
+    if(type){S.top={...top,type};renderHeroStatic(S.top)}
+  }
 }
 function normReadsb(j){
   return (j.ac||j.aircraft||[]).filter(a=>a&&/^~?[a-f0-9]{6}$/i.test(a.hex||"")&&
@@ -375,7 +394,7 @@ const SOURCES=[
 const MYPROXY=DEFAULT_PROXY;
 // odkazy na zdieľanie idú cez server -> pekný náhľad v Messengeri/WhatsAppe, potom presmerujú do appky
 // r= kto zdieľal (anonymné verejné id) -> meriame, ako sa appka šíri
-const SHARE_BASE="https://cotoleti.app"; // pekné odkazy na novej adrese (v167); API ostáva na workers.dev
+const SHARE_BASE=IS_WORKER_PREVIEW?location.origin:"https://cotoleti.app"; // pekné odkazy na novej adrese (v167); API ostáva na workers.dev
 function shareUrl(kind,data,q=""){
   try{const p=typeof PID!=="undefined"?PID:"";if(/^[A-Za-z0-9]{16}$/.test(p)&&!(typeof KID==="function"&&KID())&&!/(^|&)r=/.test(q))q=(q?q+"&":"")+"r="+p}catch(e){}
   return SHARE_BASE+"/s/"+kind+"/"+data+(q?"?"+q:"");
@@ -526,23 +545,25 @@ function loadMeta(a){
   const previous=S.meta.get(a.hex);
   const changedCall=call&&previous?.call!==undefined&&previous.call!==call;
   if(previous?.pending)return changedCall?previous.pending.then(()=>loadMeta(a)):previous.pending;
-  if(previous&&!changedCall&&(!previous.retryAt||Date.now()<previous.retryAt))return Promise.resolve();
-  const pending=fetchMeta({...a,call});
-  S.meta.set(a.hex,{pending,call,ac:previous?.ac});
+  if(previous&&!changedCall&&(!previous.retryAt||Date.now()<previous.retryAt||previous.route&&planeType(a)))return Promise.resolve();
+  const cached=!changedCall?previous:null;
+  const pending=fetchMeta({...a,call},cached);
+  S.meta.set(a.hex,{pending,call,ac:previous?.ac,route:cached?.route});
   return pending;
 }
-async function fetchMeta(a){
-  const m={ac:S.meta.get(a.hex)?.ac||null,route:null,call:a.call};
-  const r1=await adsbdb("aircraft/"+a.hex+(a.call?"?callsign="+encodeURIComponent(a.call):""));
+async function fetchMeta(a,cached){
+  const m={ac:S.meta.get(a.hex)?.ac||null,route:cached?.route||null,call:a.call};
+  // Ak synchronizácia našla iba trasu, ďalší pokus žiada samostatne presný identifikátor.
+  const r1=await adsbdb("aircraft/"+a.hex+(a.call&&!m.route?"?callsign="+encodeURIComponent(a.call):""));
   if(r1&&typeof r1==="object"){
     if(String(r1.aircraft?.mode_s||"").toLowerCase()===a.hex.toLowerCase()){
       m.ac=r1.aircraft;
       S.meta.get(a.hex).ac=m.ac;
     }
-    m.route=r1.flightroute||null;
+    m.route=m.route||r1.flightroute||null;
   }
   if(!m.route&&a.call){const r2=await adsbdb("callsign/"+encodeURIComponent(a.call));if(r2&&typeof r2==="object")m.route=r2.flightroute||null}
-  if(!r1&&!m.route)m.retryAt=Date.now()+120e3;
+  if(!planeType(a)||!r1&&!m.route)m.retryAt=Date.now()+120e3;
   S.meta.set(a.hex,m);
   if(S.meta.size>600){for(const [hex,entry] of S.meta){if(!entry.pending&&hex!==a.hex)S.meta.delete(hex);if(S.meta.size<=400)break}}
   if(S.top?.hex===a.hex){
@@ -604,7 +625,8 @@ try{for(const [o,nw] of Object.entries(T_ALIAS)){const v=COL.types&&COL.types[o]
 try{if(!COL.v7){const tg=new Set(Object.values(T_ALIAS)),cnt={};for(const c of Object.values(COL.cx||{})){const ty=T_ALIAS[c&&c.ty]||(c&&c.ty);if(ty)cnt[ty]=(cnt[ty]||0)+1}
   for(const ty of tg){const v=COL.types&&COL.types[ty];if(v&&cnt[ty]&&v.n>cnt[ty])v.n=cnt[ty]}COL.v7=1;LS.set("ctl_col",COL)}}catch(e){}
 // iná karta/okno zmenilo zbierku -> načítaj, nech sa navzájom neprepisujú
-addEventListener("storage",e=>{if(e.key==="ctl_col"&&e.newValue){try{const v=JSON.parse(e.newValue);for(const k of ["hex","types","pts","ach","n","om","cx","albums","mi","ed","lvlB","lvlFloor","lvlSeen"])if(k in v)COL[k]=v[k];if(S.view==="col"&&typeof renderCol==="function")renderCol();if(S.view==="journal"&&typeof renderJournal==="function")renderJournal()}catch(x){}}});
+addEventListener("storage",e=>{if(e.key==="ctl_col"&&e.newValue){try{const v=JSON.parse(e.newValue);for(const k of ["hex","types","pts","ach","n","om","cx","albums","mi","ed","lvlB","lvlFloor","lvlSeen","firstVerified"])if(k in v)COL[k]=v[k];
+  if(v.pendingReveals)COL.pendingReveals=mergeCollectionValue(collectionBase?.pendingReveals,COL.pendingReveals,v.pendingReveals,["pendingReveals"]);if(S.view==="col"&&typeof renderCol==="function")renderCol();if(S.view==="journal"&&typeof renderJournal==="function")renderJournal()}catch(x){}}});
 const ACH=[
   {id:"first",i:"🐣",n:"Prvé stretnutie",h:"Zamávaj prvému lietadlu (aspoň 10° nad obzorom)",c:()=>COL.n>=1,pr:()=>[COL.n,1]},
   {id:"ten",i:"🔟",n:"Desiatka",h:"Zamávaj 10 lietadlám",c:()=>COL.n>=10,pr:()=>[COL.n,10]},
@@ -671,15 +693,17 @@ function catchRoute(a){
   return route;
 }
 function journalRouteFields(route){
+  const dst=route?.destination,la=dst?.latitude,lo=dst?.longitude;
+  const coord=v=>(typeof v==="number"||typeof v==="string"&&v.trim()!=="")?Number(v):NaN;
+  const lat=coord(la),lon=coord(lo);
   return {
-    dest:citySk(route?.destination.municipality||route?.destination.name),
-    ap:route?.destination.iata_code||"",
-    dc:route?.destination.country_iso_name||route?.destination.iso_country||"",
-    oc:route?.origin.country_iso_name||route?.origin.iso_country||"",
-    // Denník: letisko odletu a približná poloha cieľa (0,1°) pre trasu, rekord vzdialenosti a vejár ciest
-    oa:route?.origin.iata_code||"",
-    ...(Number.isFinite(+route?.destination.latitude)&&Number.isFinite(+route?.destination.longitude)&&route?.destination.latitude!==""?
-      {dlat:Math.round(route.destination.latitude*10)/10,dlon:Math.round(route.destination.longitude*10)/10}:{})
+    dest:citySk(dst?.municipality||dst?.name),
+    ap:dst?.iata_code||"",
+    dc:dst?.country_iso_name||dst?.iso_country||"",
+    oc:route?.origin?.country_iso_name||route?.origin?.iso_country||"",
+    oa:route?.origin?.iata_code||"",
+    ...(Number.isFinite(lat)&&Math.abs(lat)<=90&&Number.isFinite(lon)&&Math.abs(lon)<=180?
+      {dlat:Math.round(lat*10)/10,dlon:Math.round(lon*10)/10}:{})
   };
 }
 async function completeJournalCatch(a,collection,t){
@@ -696,8 +720,8 @@ async function completeJournalCatch(a,collection,t){
   }
   const added=rememberAlbumCatch(item,collectionAlbums(),true);
   LS.set("ctl_col",COL);
+  if(S.view==="journal"&&!$("logSheet")?.open)renderJournal();
   if(!added.length)return;
-  if(S.view==="journal")renderJournal();
   if(typeof WB!=="undefined"&&WB?.hex===a.hex)WB.albums=[...(WB.albums||[]),...added];
   else if(S.view==="now"&&typeof SOC!=="undefined"&&SOC.waveHex===a.hex)journalWaveReward(added,true);
 }
@@ -716,9 +740,9 @@ function collectionAlbums(){
 }
 const UNKNOWN_TYPE_WAVE="Mávnutie uložené · typ lietadla sa nepodarilo určiť.";
 const missingTypeCatch=hex=>COL.cx?.[hex]?.ty==="?";
-function tryCatch(a){
+function tryCatch(a,serverVerified=false){
   const upgrading=!!(a.type&&missingTypeCatch(a.hex));
-  if(!waveEl(a)||(COL.hex[a.hex]&&!upgrading))return false;
+  if((!serverVerified&&!waveEl(a))||(COL.hex[a.hex]&&!upgrading))return false;
   const r=rarity(a),ty=a.type||"?",newType=!(COL.types[ty]&&COL.types[ty].n)&&ty!=="?",pts=RAR[r].p*(newType?2:1);
   const at=upgrading?COL.cx[a.hex].t:Date.now();
   if(upgrading){
@@ -731,10 +755,11 @@ function tryCatch(a){
   const v=COL.types[ty];v.r=typeTier(ty);
   // 🧾 pamäť úlovku: kde, kto, kam – pre albumy (aerolinky, krajiny, OM-) a „Prvá: nad Petržalkou“
   try{const rt=catchRoute(a);COL.cx=COL.cx||{};
-    const c=upgrading?{...COL.cx[a.hex],ty}:{t:at,ty,...catchAirline(a,rt),call:a.priv?"":String(a.call||"").slice(0,10),...journalRouteFields(rt),reg:a.priv?"":(a.reg||""),town:S.pos&&typeof townOf==="function"?townOf(S.pos):"",alt:a.alt!=null?Math.round(a.alt):null,el:Math.round(a.el),spd:a.spd!=null?Math.round(a.spd):null,mil:a.mil?1:0};
+    const c=upgrading?{...COL.cx[a.hex],ty}:{t:at,ty,...catchAirline(a,rt),call:a.priv?"":String(a.call||"").slice(0,10),...journalRouteFields(rt),reg:a.priv?"":(a.reg||""),town:S.pos&&typeof townOf==="function"?townOf(S.pos):"",alt:a.alt!=null?Math.round(a.alt):null,el:Number.isFinite(a.el)?Math.round(a.el):null,spd:a.spd!=null?Math.round(a.spd):null,mil:a.mil?1:0};
     const discoveries=rememberAlbumCatch(c,collectionAlbums(),!upgrading);
     if(typeof WB!=="undefined"&&WB)WB.albums=discoveries;
     COL.cx[a.hex]=c;if(!v.fp)v.fp=c;
+    if(typeof WB!=="undefined"&&WB?.hex===a.hex)WB.logKey=a.hex+":0";
     if(!upgrading&&!a.priv&&a.call&&!rt)completeJournalCatch(a,COL,at).catch(()=>{});
     // 🧹 pamäť: veľmi stará história úlovkov (> 20 000) sa skráti, zbierka a kartičky ostávajú
     {const ks=Object.keys(COL.hex);if(ks.length>20000){const old=Date.now()-365*864e5;for(const k of ks)if(COL.hex[k]<old){delete COL.hex[k];if(COL.cx)delete COL.cx[k]}}}
@@ -761,7 +786,9 @@ function tryCatch(a){
 }
 // odznaky podľa stavu zbierky (bez lietadla) – pri štarte, po synchronizácii a po prenose
 function checkAch(){for(const x of ACH){if(COL.ach[x.id]||x.c.length>0)continue;try{if(x.c())grantAch(x.id)}catch(e){}}}
-function grantAch(id){if(COL.ach[id])return;const x=ACH.find(q=>q.id===id);if(!x)return;COL.ach[id]=Date.now();LS.set("ctl_col",COL);
+function grantAch(id,{quiet=false}={}){if(COL.ach[id])return;const x=ACH.find(q=>q.id===id);if(!x)return;COL.ach[id]=Date.now();LS.set("ctl_col",COL);
+  if(quiet)return;
+  if(typeof WB!=="undefined"&&WB){WB.items.push(["🏅 Nový odznak: "+x.n]);if(S.view==="col")renderCol();return}
   // tesne po úvode nech odznak neprekryje prvý pohľad na oblohu
   const wait=Math.max(0,20000-(Date.now()-LS.get("ctl_onbT",0)));setTimeout(()=>{toast("🏅 Nový odznak: "+x.n,"Nájdeš ho v Hangári → Odznaky.","#ffcf4f");confetti(50);ping("r")},wait);if(S.view==="col")renderCol()}
 

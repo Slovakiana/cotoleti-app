@@ -6,7 +6,8 @@ let arCameraRequest=0;
 
 async function openAR(){
   $("ar").classList.add("on");
-  enableCompass();
+  $("arCompass").hidden=S.compassOn;
+  $("arCompassStatus").textContent="";
   AR.cv=$("arCanvas");AR.ctx=AR.cv.getContext("2d");AR.vid=$("arVid");
   sizeAR();
   cancelAnimationFrame(AR.raf);arFrame();
@@ -17,7 +18,8 @@ async function openAR(){
 document.addEventListener("visibilitychange",()=>{
   if(!$("ar").classList.contains("on"))return;
   if(document.hidden){
-    if(AR.rec?.state==="recording")stopRec();
+    arDisarm();
+    if(AR.rec?.state==="recording"){AR.discardRec=true;stopRec()}
     arCameraRequest++;stopARCamera();
     return;
   }
@@ -44,17 +46,30 @@ async function arCam(){
     AR.stream=stream;AR.vid.srcObject=stream;status.hidden=true;
     await AR.vid.play().catch(()=>{});
   }catch(e){
-    if(request===arCameraRequest)status.textContent="Kamera je nedostupná. Zobrazujem štítky na oblohe.";
+    if(request===arCameraRequest)status.textContent="Kamera je nedostupná. Môžeš sa vrátiť na slovný smer na radare.";
   }
 }
 function sizeAR(){const d=Math.min(2,window.devicePixelRatio||1);AR.d=d;AR.cv.width=Math.round(innerWidth*d);AR.cv.height=Math.round(innerHeight*d)}
 addEventListener("resize",()=>{if(AR.cv&&$("ar").classList.contains("on"))sizeAR()});
 function closeAR(){
-  if(AR.rec&&AR.rec.state==="recording")stopRec();
+  arDisarm();
+  if(AR.rec&&AR.rec.state==="recording"){AR.discardRec=true;stopRec()}
   $("ar").classList.remove("on");cancelAnimationFrame(AR.raf);if(!document.body.classList.contains("moment"))wakeOff();
   arCameraRequest++;stopARCamera();
   if(S.view==="ar")setView("now");
+  const trigger=$("ar").returnFocus;$("ar").returnFocus=null;
+  if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});
 }
+
+$("arCompass").onclick=async()=>{
+  const b=$("arCompass");if(b.disabled)return;
+  b.disabled=true;
+  const ok=await enableCompass();
+  b.disabled=false;
+  if(!$("ar").classList.contains("on"))return;
+  $("arCompassStatus").textContent=ok?"Čakám na smer zo snímača.":"Smer nie je dostupný. Kameru môžeš používať aj bez neho.";
+  if(ok){if(document.activeElement===b)$("arClose").focus({preventScroll:true});b.hidden=true}
+};
 
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 
@@ -186,7 +201,7 @@ function arMusic(){
 function startRec(opt={}){
   if(AR.rec)return;
   if(!AR.cv.captureStream||!window.MediaRecorder){toast("Nahrávanie tu nejde","Tento prehliadač ho nepodporuje – skús fotku 📷");return}
-  const mime=pickMime();AR.chunks=[];AR.maxS=opt.auto?10:30;AR.recAuto=!!opt.auto;
+  const mime=pickMime();AR.chunks=[];AR.discardRec=false;AR.maxS=opt.auto?10:30;AR.recAuto=!!opt.auto;
   const st=AR.cv.captureStream(30);
   if(opt.auto){AR.music=arMusic();if(AR.music&&AR.music.track)st.addTrack(AR.music.track)}
   try{AR.rec=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:5e6}:undefined)}
@@ -195,13 +210,14 @@ function startRec(opt={}){
   AR.rec.ondataavailable=e=>{if(e.data&&e.data.size)AR.chunks.push(e.data)};
   AR.rec.onstop=()=>{
     if(AR.music){AR.music.stop();AR.music=null}
-    if(AR.auto&&AR.recAuto){AR.auto=false;$("arAuto").classList.remove("on");$("arAuto").textContent="🎯 Auto-záber";$("arAuto").setAttribute("aria-pressed","false")}
+    if(AR.auto&&AR.recAuto)arDisarm();
     const type=(AR.rec.mimeType||mime||"video/webm").split(";")[0],blob=new Blob(AR.chunks,{type});
     AR.rec=null;st.getTracks().forEach(track=>track.stop());setARRecording(false);
+    if(AR.discardRec||document.hidden||!$("ar").classList.contains("on"))return;
     if(!blob.size){toast("Video je prázdne","Skús to znova");return}
     // auto-záber len keď video naozaj natočil automat
     if(AR.recAuto)grantAch("autoshot");grantAch("video");
-    shareBlob(blob,"co-to-leti."+(type.includes("mp4")?"mp4":"webm"),"Pozri, čo mi letelo nad hlavou ✈️ "+(S.top?planeLink(S.top):appLink())+TAGS);
+    shareBlob(blob,"co-to-leti."+(type.includes("mp4")?"mp4":"webm"),"Pozri, čo mi letelo nad hlavou ✈️ "+(S.top?planeLink(S.top):appLink())+TAGS,{preview:true});
   };
   try{AR.rec.start(500)}catch(e){
     AR.rec=null;st.getTracks().forEach(track=>track.stop());
@@ -222,7 +238,7 @@ function stopRec(){
   try{if(AR.rec?.state==="recording")AR.rec.stop()}catch(e){}
   setARRecording(false);
 }
-function snapAR(){AR.cv.toBlob(b=>b&&shareBlob(b,"co-to-leti.png","Pozri, čo mi letí nad hlavou ✈️ "+(S.top?planeLink(S.top):appLink())+TAGS),"image/png")}
+function snapAR(){AR.cv.toBlob(b=>b&&shareBlob(b,"co-to-leti.png","Pozri, čo mi letí nad hlavou ✈️ "+(S.top?planeLink(S.top):appLink())+TAGS,{preview:true}),"image/png")}
 
 // 🔗 Instagram pri zdieľaní obrázka zahodí text – ponúkni odkaz do schránky (ťuk = povolené kopírovanie)
 function linkCopyOffer(text){const m=String(text||"").match(/https?:\/\/\S+/);if(!m)return;let el=$("linkCopy");
@@ -235,10 +251,10 @@ function releaseSharePreview(){
   URL.revokeObjectURL(sharePreviewUrl);sharePreviewUrl=null;
   $("shareImg").removeAttribute("src");$("shareVid").removeAttribute("src");$("shareDl").removeAttribute("href");
 }
-async function shareBlob(blob,name,text){
+async function shareBlob(blob,name,text,{preview=false}={}){
   const returnFocus=document.activeElement;
   const file=new File([blob],name,{type:blob.type});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});linkCopyOffer(text);return}}catch(e){if(e.name==="AbortError")return}
+  try{if(!preview&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});linkCopyOffer(text);return}}catch(e){if(e.name==="AbortError")return}
   releaseSharePreview();
   const url=sharePreviewUrl=URL.createObjectURL(blob),isV=blob.type.startsWith("video");
   $("shareImg").style.display=isV?"none":"";$("shareVid").style.display=isV?"":"none";
@@ -288,11 +304,13 @@ function selfieSticker(c,W,H,now){
   return "Selfie s lietadlom nad hlavou 🤳 – nahraj alebo odfoť";
 }
 
+function arDisarm(){AR.auto=false;AR.cd=0;$("arAuto").classList.remove("on");$("arAuto").textContent="🎯 Auto-záber";$("arAuto").setAttribute("aria-pressed","false")}
 $("arAuto").onclick=()=>{
+  if(AR.auto){arDisarm();return}
   // zvuk musí vzniknúť priamo pri ťuknutí, inak ho iPhone zablokuje
   try{AR.actx=AR.actx||new (window.AudioContext||window.webkitAudioContext)();unlockAudio(AR.actx)}catch(e){}
   if(AR.facing==="user")setARFacing("environment");
-  AR.auto=!AR.auto;AR.cd=0;haptic(10);
+  AR.auto=true;AR.cd=0;haptic(10);
   $("arAuto").textContent=AR.auto?"🎯 Auto: čakám…":"🎯 Auto-záber";
   $("arAuto").setAttribute("aria-pressed",String(AR.auto));
   if(AR.auto)toast("🎯 Auto-záber zapnutý","Namier mobil hore. Keď bude lietadlo nad tebou, sám natočí 10 s aj s hudbou 🎵");

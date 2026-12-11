@@ -3,6 +3,24 @@
 # a zlyhá pri akejkoľvek chybe JavaScriptu. Spúšťa sa v GitHub Actions pri každom pushi.
 import json, subprocess, sys, time, os
 from playwright.sync_api import sync_playwright
+from league_dialog import league_dialog_regression
+from account_erasure import account_erasure_regression
+from return_card import return_card_regression
+from form_hunt import form_hunt_regression
+from edition_archive import edition_archive_regression
+from player_journey import player_journey_regression
+from journal_journey import journal_journey_regression
+from journal_v188 import journal_v188
+from radar_journey_v180 import radar_v180_regression
+from hangar_mobile import hangar_mobile_regression
+from hangar_jewel import hangar_jewel
+from return_moments import return_moments_regression
+from reveals_pending import reveals_pending
+from screen_polish import screen_polish_regression
+from short_sky_window import short_sky_window_regression
+from wave_feedback import wave_feedback_regression
+from radar_canvas_ux import radar_canvas_ux_regression
+from radar_second_audit import radar_second_audit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = int(time.time() * 1000)
@@ -113,6 +131,7 @@ def home_regressions(browser, errors):
         assert page.evaluate("document.activeElement.parentNode.id") == "wavePick"
         page.keyboard.press("Escape")
         assert page.evaluate("document.activeElement.id") == "b-reactions"
+        page.evaluate("LS.set('ctl_waveN',3)")
         page.dispatch_event("body", "beforeinstallprompt", {"bubbles": True})
         page.locator("#b-installX").focus()
         page.keyboard.press("Enter")
@@ -120,7 +139,8 @@ def home_regressions(browser, errors):
         assert page.evaluate("document.activeElement.id") == "b-track"
 
         page.evaluate("""() => {
-          window.cameraRequests=[];window.stopped=[];
+          window.cameraRequests=[];window.stopped=[];window.compassRequests=0;
+          enableCompass=async()=>{compassRequests++;return false};
           navigator.mediaDevices.getUserMedia=(options)=>new Promise(resolve=>cameraRequests.push({options,resolve}));
           window.finishCamera=(i)=>{
             const stream=new MediaStream();
@@ -132,6 +152,9 @@ def home_regressions(browser, errors):
         page.locator("#b-ar").focus()
         page.keyboard.press("Enter")
         page.wait_for_function("() => cameraRequests.length === 1 && document.activeElement === $('arClose')")
+        assert page.evaluate("compassRequests === 0 && cameraRequests[0].options.audio === false")
+        page.locator("#arCompass").click()
+        page.wait_for_function("() => compassRequests === 1 && $('arCompassStatus').textContent.includes('nie je dostupný')")
         page.keyboard.press("Escape")
         page.evaluate("finishCamera(0)")
         page.wait_for_function("() => stopped.includes(0)")
@@ -161,9 +184,10 @@ def home_regressions(browser, errors):
         page.locator("#arClose").click()
         assert page.evaluate("stopped.includes(2) && AR.stream === null")
 
-        page.locator("#more summary").click()
+        page.locator("#skyTools summary").click()
         page.locator("#b-shazam").click()
         assert "podľa radaru" in page.locator("#shzRes").inner_text().lower()
+        assert "mikrofón nepoužívame" in page.locator("#shz").inner_text().lower()
         assert page.evaluate("cameraRequests.length") == 3
         page.keyboard.press("Escape")
         page.locator("#b-reactions").click()
@@ -173,6 +197,7 @@ def home_regressions(browser, errors):
         page.locator("#mailList button").first.click()
         page.wait_for_function("() => COL.ach.mail")
         assert received["mail"] == [original]
+        page.locator("#more > summary").click()
         page.locator("#b-share").focus()
         page.evaluate("""() => {
             Object.defineProperty(navigator,"canShare",{configurable:true,value:()=>false});
@@ -209,6 +234,8 @@ def home_regressions(browser, errors):
         page.locator("#b-track").click()
         page.locator("#trInput").fill("FR1234")
         page.locator("#trFriend").click()
+        assert page.evaluate("trackRequests.length === 0"), "globálne povolenie nezapína upozornenia pre konkrétny let"
+        page.locator("#trNotify").click()
         page.wait_for_function("() => trackRequests.length === 1")
         page.evaluate("finishTrack(0,false)")
         page.wait_for_function("() => $('trStatus').textContent.includes('nepodarilo')")
@@ -276,9 +303,32 @@ def collection_regressions(browser, errors):
         page.wait_for_function("() => SOC.authVerified && S.loaded")
         page.locator('nav [data-v="col"]').click()
         page.wait_for_function("() => S.view === 'col'")
-
+        page.evaluate("""async () => {
+          openLeague("d",true);
+          const help=$("krajeCard").querySelector("[data-score-help]");
+          if(!help)throw Error("Chýba vysvetlenie ligy");
+          help.click();
+          if($("leagueDialog").open||!$("scoreHelp").open)throw Error("Prekrývajú sa okná ligy");
+          const closed=new Promise(resolve=>$("scoreHelp").addEventListener("close",resolve,{once:true}));
+          $("scoreHelpClose").click();await closed;
+          if(!$("leagueDialog").open||LG!=="d")throw Error("Návrat do ligy stratil záložku");
+          const leagueClosed=new Promise(resolve=>$("leagueDialog").addEventListener("close",resolve,{once:true}));
+          $("leagueClose").click();await leagueClosed;
+        }""")
+        page.locator('#albumModes summary').click()
         page.locator('[data-htab="spec"]').click()
         page.locator('[data-m="sets"]').click()
+        page.evaluate("""() => {
+          const save={sets:COL.sets,month:COL.month,pts:COL.pts},old=WB;
+          try{
+            const testSets=SETS.slice(0,2);COL.sets=Object.fromEntries(SETS.filter(s=>!testSets.includes(s)).map(s=>[s.id,1]));
+            COL.month=monthKey();const original=setProg;setProg=s=>testSets.includes(s)?[true]:original(s);
+            try{waveBatchStart("fixture");setsCheck();
+              if(WB.items.filter(x=>x[0].startsWith("📚")).length!==2)throw Error("Chýba odmena za jednu zo sád");
+              const points=COL.pts;setsCheck();if(COL.pts!==points)throw Error("Dvojitá odmena za sadu");
+            }finally{setProg=original}
+          }finally{WB=old;Object.assign(COL,save);LS.set("ctl_col",COL)}
+        }""")
         summary = page.locator(".setRow[data-set-id] > summary").first
         summary.focus()
         page.keyboard.press("Enter")
@@ -299,9 +349,43 @@ def collection_regressions(browser, errors):
           COL.show=["A320"];COL.showManual=true;renderShow();
         }""")
         page.locator("#showcase [data-empty]").first.click()
+        assert page.locator("#showcaseM").is_visible()
+        assert page.locator("#cdM").is_hidden()
+        page.locator("#showcaseClose").click()
+        assert page.locator("#showcaseM").is_hidden()
+        assert page.locator("#showcase [data-sk]").evaluate_all("(els) => els.map(e=>e.dataset.sk)") == ["A320"]
+        page.locator("#showcase [data-empty]").first.click()
         assert page.locator('#showPick [data-pk="A320"]').count() == 0
         page.locator('#showPick [data-pk="B738"]').click()
         assert page.locator("#showcase [data-sk]").evaluate_all("(els) => els.map(e=>e.dataset.sk)") == ["A320", "B738"]
+        page.evaluate("""async () => {
+          const old={mi:COL.mi,ptsSeen:COL.ptsSeen,shop:{...COL.shop},frame:COL.frame};
+          COL.mi=1000;COL.ptsSeen=COL.pts;COL.shop.fr_tatry=1;
+          shopOpen();
+          const invalid=$("shopList").querySelector('[data-buy="slot2"]');
+          invalid.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+          if(COL.mi!==1000)throw Error("Obchod znovu zaúčtoval vlastnené miesto");
+          $("shopList").querySelector('[data-frame="fr_tatry"]').click();
+          if(!$("shopStatus").textContent.includes("Rám")||COL.mi!==1000)
+            throw Error("Obchod nezobrazil potvrdenie priamo v okne");
+          $("shopClose").click();Object.assign(COL,old);
+          const oldCard={...COL.types.A320},post=apiPost,qr=loadQR;
+          COL.types.A320.n=2;COL.types.A320.ver=1;
+          let calls=0,finish;
+          apiPost=()=>{calls++;return new Promise(resolve=>finish=resolve)};
+          loadQR=()=>Promise.reject(Error("fixture"));
+          try{
+            openCard("A320");
+            const one=giftMake("A320"),two=giftMake("A320");
+            if(calls!==1)throw Error("Dvojklik vytvoril dva darčeky");
+            finish({json:async()=>({code:"ABC123"})});
+            await Promise.all([one,two]);
+            if($("cardGiftPanel").hidden||$("cardGiftLink").hidden||$("qrM").classList.contains("on"))
+              throw Error("Darček neostal v detaile kartičky");
+            await giftMake("A320");
+            if(calls!==1)throw Error("Opätovné zobrazenie darčeka vytvorilo nový kód");
+          }finally{closeCard();giftDrafts.delete(giftOwnerKey("A320"));COL.types.A320=oldCard;apiPost=post;loadQR=qr;LS.set("ctl_col",COL);renderCol()}
+        }""")
         page.locator("#c-types [data-k]").first.focus()
         focused = page.evaluate("document.activeElement.dataset.k")
         page.evaluate("""async()=>{const send=apiPost;apiPost=async()=>({ok:true,json:async()=>({cards:[['A320',2]]})});
@@ -459,6 +543,7 @@ def collection_regressions(browser, errors):
         assert page.locator("#editionDetail").is_visible()
         assert "42" in page.locator("#editionDetailFace").inner_text()
         assert "Airbus A320" in page.locator("#editionDetailProof").inner_text()
+        assert "29. 11. 2026" in page.locator("#editionDetailDate").inner_text()
         assert page.locator("#editionDetailFace img").get_attribute("src").split("?")[0].endswith("ed-advent2026.webp")
         page.keyboard.press("Escape")
         assert page.locator("#editionDetail").is_hidden()
@@ -604,7 +689,36 @@ def main():
     errs = []
     try:
         with sync_playwright() as p:
-            b = getattr(p, os.environ.get("BROWSER", "chromium")).launch()  # QA-02: v CI aj WebKit (jadro Safari na iPhone)
+            b = getattr(p, os.environ.get("BROWSER", "chromium")).launch(**({"executable_path": os.environ["TEST_BROWSER_EXECUTABLE"]} if os.environ.get("TEST_BROWSER_EXECUTABLE") else {}))  # QA-02: v CI aj WebKit (jadro Safari na iPhone)
+            if os.environ.get("RADAR_V180_ONLY") == "1":
+                radar_v180_regression(b, stub, errs)
+                assert not errs, errs
+                return
+            if os.environ.get("JOURNAL_JOURNEY_ONLY") == "1":
+                journal_journey_regression(b, stub, errs)
+                journal_v188(b, stub, errs)
+                assert not errs, errs
+                return
+            if os.environ.get("PLAYER_JOURNEY_ONLY") == "1":
+                player_journey_regression(b, stub, errs)
+                journal_journey_regression(b, stub, errs)
+                journal_v188(b, stub, errs)
+                radar_v180_regression(b, stub, errs)
+                league_dialog_regression(b, stub, errs)
+                hangar_mobile_regression(b, stub, errs)
+                hangar_jewel(b, stub, errs)
+                return_moments_regression(b, stub, errs)
+                reveals_pending(b, stub, errs)
+                short_sky_window_regression(b, stub, errs)
+                wave_feedback_regression(b, stub, errs)
+                radar_canvas_ux_regression(b, stub, errs)
+                radar_second_audit(b, stub, errs)
+                screen_polish_regression(b, stub, errs)
+                return_card_regression(b, stub, errs)
+                form_hunt_regression(b, stub, errs)
+                edition_archive_regression(b, stub, errs)
+                assert not errs, errs
+                return
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                                 geolocation={"latitude": 48.15, "longitude": 17.11}, permissions=["geolocation"])
             ctx.route("**/*", stub)
@@ -615,14 +729,17 @@ def main():
             pg.goto("http://localhost:8799/index.html")
             pg.wait_for_timeout(2500)
             pg.evaluate("""() => {
-                const live = {el: 30};
-                const before = {...S};
+                const live = {hex: "f10001", el: 30};
+                const low = {hex: "f10002", el: 7, dist: 11000};
+                const near = {hex: "f10003", el: 5, dist: 10000};
+                const before = {...S}, beforeGps=gpsSampleTime;
                 try {
                     S.pos = null;
-                    if (firstWaveNext(live)[1] !== "Vybrať polohu") throw Error("Chýba voľba polohy");
-                    Object.assign(S, {pos: {lat: 48.15, lon: 17.11}, loaded: true, lastKnown: false, failN: 0});
+                    if (firstWaveNext(live)[1] !== "Vybrať miesto") throw Error("Chýba voľba polohy");
+                    Object.assign(S, {pos: {lat: 48.15, lon: 17.11}, loaded: true, rawT: Date.now(), gpsValid: true, lastKnown: false, failN: 0, list: []});
+                    gpsSampleTime=Date.now();
                     // v159: okruh radaru je pevný (46 km), prázdna obloha už neponúka „Hľadať ďalej“
-                    if (firstWaveNext(null)[1] !== undefined) throw Error("Prázdna obloha nemá ponúkať väčší okruh");
+                    if (firstWaveNext(null)[1] !== "Otvoriť Denník") throw Error("Prázdna obloha má ponúknuť užitočnú cestu bez zmeny okruhu");
                     S.farRaw = [{hex: "far001"}];
                     if (!firstWaveNext(null)[0].includes("Siluety okolo radaru")) throw Error("Chýba odkaz na lietadlá za obzorom");
                     S.farRaw = [];
@@ -630,16 +747,26 @@ def main():
                     if (firstWaveNext(live)[1] !== "Použiť GPS") throw Error("Chýba prechod na GPS");
                     S.manual = false;
                     if (!firstWaveNext(live)[0].includes("Mávni")) throw Error("Chýba pokyn na mávnutie");
-                    reportFirstWave({ver: 0, why: "nízko nad obzorom"});
+                    if (!firstWaveNext(low)[0].includes("ešte nízko")) throw Error("Chýba vysvetlenie nízkej výšky");
+                    if (firstWaveTarget([low, {...live, emg: true}, {...live, fade: .9}, {...live, santa: true}, near]) !== near)
+                        throw Error("Blízke vhodné lietadlo sa má uprednostniť pred nízkymi, núdzovými a starými cieľmi");
+                    S.list = [low, near];
+                    if (firstWaveNext(low)[1] !== "Vybrať vhodné lietadlo") throw Error("Chýba skratka na vhodný let");
+                    renderFirstWaveGuide(low);
+                    if ($("firstWaveAction").hidden || $("firstWaveHint").dataset.intro !== "true")
+                        throw Error("Prvé mávnutie nemá viditeľný návod");
+                    S.list = [];
+                    showFirstWaveResult(waveFinalLabel({ver: 0, why: "nízko nad obzorom"}));
                     if (!$("firstWaveResult").textContent.includes("nízko nad obzorom")) throw Error("Chýba dôvod");
                     S.top = live;
-                    reportFirstWave({ver: 1});
-                    if (!$("firstWaveHint").hidden || !$("firstWaveResult").textContent.includes("overené")) throw Error("Chýba potvrdenie");
+                    markVerifiedWave({ver: 1});
+                    showFirstWaveResult(waveFinalLabel({ver: 1}));
+                    if (!COL.firstVerified || !$("firstWaveHint").hidden || !$("firstWaveResult").textContent.includes("Overené")) throw Error("Chýba zapamätané potvrdenie");
                     renderFirstWaveGuide(null);
                     if ($("firstWaveHint").hidden || !$("firstWaveHint").textContent.includes("Zatiaľ tu nie je"))
                         throw Error("Po úlovku chýba správa o prázdnej oblohe");
                 } finally {
-                    Object.assign(S, before);
+                    Object.assign(S, before);gpsSampleTime=beforeGps;
                 }
             }""")
             assert not pg.locator("#onbKid").is_checked()
@@ -769,13 +896,14 @@ def main():
                     const i=WR.i;
                     $("wnext").click();
                     if(WR.i===i||!$("wslides").children[0].hidden)throw Error("Súhrn sa nedá listovať");
-                    let exported=null;
-                    shareBlob=async(blob,name)=>{exported={blob,name};};
-                    await $("wshare").onclick();
-                    if (!exported || exported.name!=="moj-tyzden.png")throw Error("Týždeň sa nedá exportovať");
-                    const image=await createImageBitmap(exported.blob);
-                    if(image.width!==1080||image.height!==1920)throw Error("PNG nemá formát príbehu");
-                    image.close();
+                    let exported=false;
+                    shareBlob=async()=>{exported=true};
+                    if(!await $("wshare").onclick())throw Error("Týždeň nemá náhľad");
+                    const preview=$("logShareSheet"),img=preview.querySelector("img"),save=preview.querySelector("[data-log-save-file]");
+                    if(exported||!preview.open||img.hidden||save.download!=="moj-tyzden.png"||!save.href.startsWith("blob:"))
+                      throw Error("Týždeň má ukázať súkromný lokálny náhľad pred zdieľaním");
+                    if(img.naturalWidth!==1080||img.naturalHeight!==1920)throw Error("PNG nemá formát príbehu");
+                    preview.close();
                     $("wclose").click();
                 }finally{COL.cx=saved.cx;COL.types=saved.types;LOG=saved.log;S.lastKnown=saved.lastKnown;shareBlob=saved.share}
             }""")
@@ -830,6 +958,7 @@ def main():
                         throw Error("V Denníku chýba zaznamenané pozorovanie");
                     if(box("journalRecent").right>document.documentElement.clientWidth)
                         throw Error("Pozorovania presahujú displej");
+                    $("logDiscover").click();
                     $("b-wrapped-journal").click();
                     if(!$("wrap").classList.contains("on"))throw Error("Týždeň sa z Denníka neotvoril");
                     $("wclose").click();
@@ -848,6 +977,7 @@ def main():
                 const oldTop = S.top;
                 try {
                     S.top = selected;
+                    $("list").nearOrder=null; $("list").nearGroups=null; $("nearSheet").showModal();
                     SOC.waved["2000-01-01"+untouched.hex] = "👋";
                     renderList([selected, waved, untouched]);
                     const row = hex => $("list").querySelector('[data-hex="'+hex+'"]');
@@ -859,6 +989,7 @@ def main():
                         || row(untouched.hex).querySelector(".nearWaved"))
                         throw Error("Zoznam nerozlišuje dnešné mávnutie");
                 } finally {
+                    $("nearSheet").close();
                     delete SOC.waved[dayKey()+waved.hex];
                     delete SOC.waved["2000-01-01"+untouched.hex];
                     S.top = oldTop;
@@ -876,7 +1007,9 @@ def main():
                     throw Error("Mávnutie nemá okamžitú odozvu");
                 if (S.top!==selected) throw Error("Zmenil sa vybraný let");
             }""")
-            # nová kartička najprv ukáže hádanku siluety (js/game.js) – preskoč ju
+            pg.wait_for_function("() => !$('waveResultCard').hidden && !SOC.inflight", timeout=7000)
+            pg.locator("#cardM.on").wait_for(state="visible")
+            # Pri prvom úlovku typu má prednosť pôvodná hádanka alebo odhalenie.
             pg.wait_for_function("() => document.querySelector('#cardBig h2') || document.querySelector('#cardBig [data-guess-skip]')", timeout=7000)
             if pg.locator("#cardBig [data-guess-skip]").count():
                 pg.click("#cardBig [data-guess-skip]")
@@ -901,7 +1034,7 @@ def main():
                 if (form()!=="g" || golden.getAttribute("aria-pressed")!=="true"
                     || LS.get("ctl_col",{}).types.B738.coverForm!=="g"
                     // typ s ilustráciou: ilustrácia ostáva, forma sa prejaví tónom (v108)
-                    || !root.querySelector(".holoWrap image").getAttribute("href").includes("/b738.webp")
+                    || !root.querySelector(".holoWrap image").getAttribute("href").includes("/b738-original.webp")
                     || !root.querySelector('.holoWrap [data-card-tint="g"]'))
                     throw Error("Výber formy nezmenil ilustráciu alebo sa neuložil");
                 if (root.querySelector('[data-card-form-choice="z"]'))throw Error("Zamknutá forma sa dá vybrať");
@@ -973,6 +1106,22 @@ def main():
                 if (COL.types.B738.n!==2 || !$("firstWaveResult").textContent.includes("2 z 5")
                     || $("cardM").classList.contains("on"))
                     throw Error("Ďalší stroj nepridal postup alebo znovu otvoril odhalenie");
+                if ($("waveOpenLog").hidden) throw Error("Po mávnutí chýba odkaz na stretnutie");
+                $("waveOpenLog").click();
+                if (S.view!=="journal"||!$("logSheet").open||
+                    document.activeElement?.id!=="logSheetTitle"||
+                    !document.querySelector('[data-log="4ca124:0"]'))
+                    throw Error("Odkaz po mávnutí neotvoril uložené stretnutie");
+                const cardLink=$("logSheet").querySelector("[data-log-card]");
+                cardLink.click();
+                if($("logSheet").open||!$("cardM").classList.contains("on"))
+                    throw Error("Detail stretnutia a kartička sa prekrývajú");
+                $("cardClose").click();
+                if(!$("logSheet").open||$("cardM").classList.contains("on")||
+                    document.activeElement!==cardLink)
+                    throw Error("Zatvorenie kartičky nevrátilo pôvodné stretnutie");
+                $("logSheet").close();
+                setView("now");
                 S.top = second;
                 await doWave("👋");
                 if (COL.types.B738.n!==2 || !$("firstWaveResult").textContent.includes("Dnes už zamávané"))
@@ -997,7 +1146,10 @@ def main():
             pg.evaluate("""() => {
                 if(S.view!=="col" || COL.types.A320 || location.hash || !$("cardBig").querySelector('[data-hunt-pick="A320"]'))
                     throw Error("Zdieľaný odkaz neotvoril správnu neulovenú kartičku");
-                $("cardClose").click();
+                closeModal($("cardM"));
+                if($("cardM").classList.contains("on")||$("cardM").classList.contains("locked")||
+                    $("cardShare").style.display==="none")
+                    throw Error("Zatvorenie Atlasu nezjednotilo stav kartičky");
             }""")
             print("✓ druhý stroj, opakované mávnutie, hviezdy a otvorenie zdieľanej kartičky")
             pg.evaluate("""async () => {
@@ -1061,10 +1213,15 @@ def main():
                     throw Error("Mapa sa nepriblížila na Európu");
                 const stamp=host.querySelector('button[data-journal-entry="FR"]');
                 stamp.click();
-                if (!$("journalDetail").open||$("journalDetailTitle").textContent!=="Francúzsko"||
+                if (!$("journalDetail").open||$("passSheet").open||$("journalDetailTitle").textContent!=="Francúzsko"||
                     !$("journalDetailBody").textContent.includes("WMT123"))
-                    throw Error("Pečiatka stratila detail prvého letu");
+                    throw Error("Pečiatka stratila detail prvého letu alebo nechala dve okná otvorené");
+                const detailClosed=new Promise(resolve=>$("journalDetail").addEventListener("close",resolve,{once:true}));
                 $("journalDetail").close();
+                await detailClosed;
+                if (!$("passSheet").open||document.activeElement!==stamp||
+                    !(host.querySelector(".journalMapStage svg").viewBox.baseVal.width<500))
+                    throw Error("Návrat z pečiatky stratil pas, fokus alebo priblíženie mapy");
                 $("passSheet").close();
                 // aerolinky sa zbierajú ďalej, ale album je v Hangári (Denník = chronológia)
                 setView("col");
@@ -1116,6 +1273,11 @@ def main():
                 }""", width)
             pg.set_viewport_size({"width": 390, "height": 844})
             pg.emulate_media(reduced_motion="reduce")
+            pg.evaluate("""() => {
+                const before=$("fx").children.length;
+                setView("now");confetti(90);
+                if($("fx").children.length!==before)throw Error("Obmedzenie pohybu nezastavilo konfety");
+            }""")
             pg.evaluate("""async () => {
                 const aircraft={hex:"aa123b",call:"QFA123",el:25,type:"B789"};
                 let complete;
@@ -1157,6 +1319,20 @@ def main():
                 if (!$("firstWaveResult").textContent.includes("typ lietadla sa nepodarilo určiť"))
                     throw Error("Chýba vysvetlenie neznámeho typu");
                 const n=COL.n,pts=COL.pts;
+                waveBatchStart(aircraft.hex);
+                toast("Test odmeny","Test popisu");
+                toast("Test odmeny","Test popisu");
+                toast("Test pokroku","<b>bez HTML</b>");
+                WB.result="Overené stretnutie";
+                waveBatchEnd();
+                if ($("waveRewardDetails").hidden||$("waveRewardList").children.length!==2
+                    ||!$("waveRewardList").textContent.includes("Test popisu")
+                    ||$("waveRewardList").querySelector("b"))
+                    throw Error("Odmeny po mávnutí chýbajú, sú duplicitné alebo vkladajú HTML");
+                waveBatchStart(aircraft.hex);
+                waveBatchEnd();
+                if (!$("waveRewardDetails").hidden||$("waveRewardList").children.length)
+                    throw Error("Staré odmeny zostali pri ďalšom mávnutí");
                 S.meta.set(aircraft.hex,{ac:{mode_s:"ABC149",icao_type:" m600 "}});
                 const type=planeType(aircraft);
                 if(type!=="M600"||planeType({...aircraft,priv:true})||planeType({...aircraft,type:"at45"})!=="AT43")
@@ -1316,11 +1492,8 @@ def main():
             atlas_page.on("pageerror", lambda e: errs.append("PAGEERROR Atlas SR " + str(e)))
             atlas_page.add_init_script("localStorage.setItem('ctl_onb','1')")
             atlas_page.goto("http://localhost:8799/index.html")
-            atlas_page.wait_for_function("() => $('atlasCollectionPlace').textContent.includes('24. miesto')")
-            # Atlas Slovenska má jeden vchod: Hangár → Kartičky
             atlas_page.evaluate("() => setView('col')")
-            assert "40 atlasových bodov" in atlas_page.locator("#atlasCollectionPlace").inner_text()
-            atlas_page.locator("#atlasCollection").click()
+            atlas_page.locator("#goAtlas").click()
             atlas_page.locator("#atlasRankDialog").wait_for(state="visible")
             assert "24." in atlas_page.locator("#atlasNearby").inner_text()
             assert "Vetronár" in atlas_page.locator("#atlasPodium").inner_text()
@@ -1331,10 +1504,10 @@ def main():
             atlas_page.locator("#scoreHelpClose").click()
             atlas_page.locator("#atlasRankClose").click()
             rank.update(sc=48, rank=22, n=9, gap=5)
-            atlas_page.evaluate("() => reportFirstWave({ver:1,atlasPoints:8,type:'A320'})")
+            atlas_page.evaluate("() => markVerifiedWave({ver:1,atlasPoints:8,type:'A320'})")
             atlas_page.wait_for_function("() => $('atlasWaveText').textContent.includes('24. → 22.')")
             atlas_page.evaluate("() => setView('col')")
-            atlas_page.locator("#atlasCollection").click()
+            atlas_page.locator("#goAtlas").click()
             assert "22." in atlas_page.locator("#atlasMineText").inner_text()
             atlas_ctx.close()
             print("✓ Atlas SR z Lovu aj Zbierky, najbližší súper a okamžitý posun po overenom type")
@@ -1346,7 +1519,7 @@ def main():
             brand_page.goto("http://localhost:8799/index.html")
             brand_page.locator("#onbTitle").wait_for(state="visible")
             assert brand_page.locator("#onbTitle").inner_text() == "Pozri hore."
-            assert brand_page.locator("#go").inner_text() == "Otvoriť radar"
+            assert brand_page.locator("#go").inner_text() == "Použiť moju polohu"
             brand_page.evaluate("localStorage.setItem('ctl_onb','1')")
             brand_page.reload()
             brand_page.evaluate("""() => {
@@ -1356,6 +1529,7 @@ def main():
                 COL.n=1;
                 setView("col");
             }""")
+            brand_page.locator("#profileProgress > summary").click()
             assert brand_page.locator("#spotterIdentityName").inner_text() == "Vetronár"
             assert brand_page.locator("#spotterTypes").inner_text() == "1"
             brand_page.locator("#spotterOpen").click()
@@ -1386,6 +1560,24 @@ def main():
             home_regressions(b, errs)
             kid_onboarding_regressions(b)
             collection_regressions(b, errs)
+            account_erasure_regression(b, stub, errs)
+            player_journey_regression(b, stub, errs)
+            journal_journey_regression(b, stub, errs)
+            journal_v188(b, stub, errs)
+            radar_v180_regression(b, stub, errs)
+            league_dialog_regression(b, stub, errs)
+            hangar_mobile_regression(b, stub, errs)
+            hangar_jewel(b, stub, errs)
+            return_moments_regression(b, stub, errs)
+            reveals_pending(b, stub, errs)
+            short_sky_window_regression(b, stub, errs)
+            wave_feedback_regression(b, stub, errs)
+            radar_canvas_ux_regression(b, stub, errs)
+            radar_second_audit(b, stub, errs)
+            screen_polish_regression(b, stub, errs)
+            return_card_regression(b, stub, errs)
+            form_hunt_regression(b, stub, errs)
+            edition_archive_regression(b, stub, errs)
             background_regressions(b, errs)
             b.close()
     finally:
