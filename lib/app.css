@@ -1254,3 +1254,5 @@ body.ui2 #hero .waveDock>.acts>#b-wave{white-space:normal;overflow-wrap:anywhere
 .cardFormHunt{display:grid;gap:7px;margin:12px auto;width:100%;max-width:360px;}
 .cardFormHunt button,.huntHome[data-form-hunt] button{min-height:44px;white-space:normal;}
 .huntHome[data-form-hunt]{margin:8px 0;padding:10px 12px;}
+/* v195: sviatočný pás na Oblohe – jedna správa naraz */
+.seasonLine{width:100%;margin:12px 0 0;justify-content:center;white-space:normal;text-align:center}
