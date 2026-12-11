@@ -32,8 +32,8 @@ function lookText(a,el){
   return `Pozri na ${dirL(a.bear)} · ${el<15?"nízko":elevWords(el)}`;
 }
 function lookSubText(a){
-  const bearing=S.heading!=null?"Kompas zapnutý":S.compassDenied?"Kompas nedostupný. Použi slovný smer.":"Kompas je voliteľný";
-  return dataSimple()?bearing:`AZ ${String(Math.round(((a.bear%360)+360)%360)).padStart(3,"0")}° · EL ${Math.round(a.el??0)}° · ${bearing}`;
+  const bearing=S.heading!=null?"Kompas zapnutý":S.compassDenied?"Kompas nedostupný. Použi slovný smer.":"";
+  return dataSimple()?bearing:`AZ ${String(Math.round(((a.bear%360)+360)%360)).padStart(3,"0")}° · EL ${Math.round(a.el??0)}°${bearing?" · "+bearing:""}`;
 }
 const fmtAlt=a=>a.alt==null?"":unitsAv()?(a.fl!=null?"FL"+String(a.fl).padStart(3,"0"):nf(a.alt/0.3048)+" ft"):(a.alt>=1000?nf(a.alt/1000,1)+" km":nf(a.alt)+" m");
 const fmtSpd=a=>a.spd==null?"":unitsAv()?(a.kt!=null?a.kt:Math.round(a.spd/1.852))+" kt":nf(a.spd)+" km/h";
