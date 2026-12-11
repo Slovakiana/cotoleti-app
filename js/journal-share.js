@@ -145,16 +145,19 @@ const JournalShare=(()=>{
       if(!blob?.size||blob.type!=="image/png")throw Error("png");
       if(active!==job||!view.el.open)return false;
       job.url=URL.createObjectURL(blob);
-      view.img.src=job.url;
-      view.img.alt=alt;
-      // Safari (WebKit) môže decode() odmietnuť pri obrázku, ktorý je ešte skrytý – náhľad sa aj tak ukáže
-      if(typeof view.img.decode==="function")await view.img.decode().catch(()=>new Promise(r=>{if(view.img.complete)r();else{view.img.onload=view.img.onerror=()=>r()}}));
-      if(active!==job||!view.el.open)return false;
+      // Safari (WebKit) skrytý obrázok nemusí načítať ani dekódovať – najprv ho ukážeme, potom počkáme na načítanie
+      const loaded=new Promise(r=>{view.img.onload=view.img.onerror=()=>r()});
       if(typeof File==="function")job.file=new File([blob],name,{type:"image/png"});
+      view.img.alt=alt;
       view.save.download=name;
       view.save.href=job.url;
+      view.img.src=job.url;
       toggle(view.img,true,"block");toggle(view.save,true);
       toggle(view.share,shareSupported(job.file));
+      if(view.img.complete===false||view.img.naturalWidth===0)await Promise.race([loaded,new Promise(r=>setTimeout(r,5000))]);
+      view.img.onload=view.img.onerror=null;
+      if(typeof view.img.decode==="function")await view.img.decode().catch(()=>{});
+      if(active!==job||!view.el.open)return false;
       view.status.textContent="";
       if(measure&&typeof journalUsePreviewReady==="function")journalUsePreviewReady();
       return true;
