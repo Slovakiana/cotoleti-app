@@ -69,3 +69,35 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-adv]");if(
   confetti(d===24?80:30);toast("🕯️ Okienko "+d+" · +"+pts+" b",ADVENT_FACTS[d-1]);renderAdvent();if(typeof renderCol==="function"&&S.view==="col")renderCol()});
 ACH.push({id:"advent12",i:"🕯️",n:"Adventník",h:"Otvor 12 okienok adventného kalendára (1.–24. 12.)",pr:()=>[Object.keys(LS.get("ctl_advent",0)||0).length,12],c:()=>false});
 renderAdvent();setInterval(()=>{if(!document.hidden)renderAdvent()},600000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAdvent()});
+
+/* ============ 🎄 Sviatočný pás na Oblohe (v195) – podujatia sú v Hangári, tu je len jedna správa naraz ============ */
+function seasonMsg(now=Date.now()){
+  const w=santaWin(now);
+  if(w.live){const n=santaNext(now);return {t:n<=1?"🎅 Santa je práve nad tebou – pozri hore!":`🎅 Santa letí nad Slovenskom · nad tebou o ${n} min`,go:"santa"}}
+  const e=typeof edNext==="function"?edNext(now):null;
+  if(e&&editionWindowState(e,now).phase==="live"&&!(COL.ed||{})[e[0]])return {t:`${e[1]} Dnes edícia ${e[2].replace(/ \d{4}$/,"")} · zamávaj o číslovanú kartičku`,go:"events"};
+  if(adventOn()){const A=LS.get("ctl_advent",{}),d=adventDay();if(!A[d])return {t:LS.get("ctl_adventWave","")===dayKey()?`🕯️ Adventné okienko č. ${d} je pripravené · otvor ho`:`🕯️ Zamávaj lietadlu a otvor adventné okienko č. ${d}`,go:"advent"}}
+  if(w.soon)return {t:`🎅 Santa nad tebou 24. 12. o ${new Date(santaFirst()).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"})} · pošli rodine`,go:"santa"};
+  if(typeof yearShow==="function"&&yearShow()&&!/-12-(0\d|1\d|2[0-4])$/.test(dayKey()))return {t:"🇸🇰 Slovensko "+yearOf()+" na oblohe · pozri spoločný súhrn",go:"year"};
+  return null;
+}
+function renderSeason(){
+  const b=$("seasonLine");if(!b)return;const m=seasonMsg();
+  b.hidden=!m;if(!m)return;
+  if(b.textContent!==m.t)b.textContent=m.t;b.dataset.go=m.go;
+}
+$("seasonLine").onclick=()=>{
+  const go=$("seasonLine").dataset.go;haptic(8);
+  if(go==="santa"){$("santaChip").onclick();return}
+  if(go==="year"){yearOpen();return}
+  if(go==="events"&&typeof hangarTabSet==="function"){
+    atlasMode="ed";atlasOpen=true;atlasRare=false;setView("col");hangarTabSet("spec");
+    $("atlasSection")?.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"});return;
+  }
+  openCollectionSection("hangarEvents");
+  if(go==="advent")setTimeout(()=>$("adventCard")?.scrollIntoView({behavior:RM()?"auto":"smooth",block:"center"}),RM()?0:350);
+};
+renderSeason();setInterval(()=>{if(!document.hidden)renderSeason()},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderSeason()});
+HOOKS.caught.push(()=>setTimeout(renderSeason,0));
+document.addEventListener("click",e=>{if(e.target.closest("[data-adv]"))setTimeout(renderSeason,0)});

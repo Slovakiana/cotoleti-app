@@ -173,7 +173,7 @@ def home_regressions(browser, errors):
             print("DIAG arCam:", page.evaluate("""async () => {
                 const before = cameraRequests.length;
                 let p; try { p = arCam(); } catch (e) { return "SYNC " + e; }
-                return await Promise.race([p.then(() => "ok", e => "ERR " + (e && e.stack || e)),
+                return await Promise.race([p.then(() => "ok req=" + cameraRequests.length + " status=" + $('arCameraStatus').textContent + " gum=" + String(navigator.mediaDevices && navigator.mediaDevices.getUserMedia).slice(0, 60) + " on=" + $('ar').classList.contains('on') + " hidden=" + document.hidden, e => "ERR " + (e && e.stack || e)),
                   new Promise(r => setTimeout(() => r("pending " + before + "->" + cameraRequests.length + " status=" + $('arCameraStatus').textContent), 800))]);
             }"""))
             print("DIAG flip:", page.evaluate("() => { const r = $('arFlip').getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return {req: cameraRequests.length, facing: AR.facing, label: $('arFlip').getAttribute('aria-label'), hit: hit && (hit.id || hit.className), rect: [r.x, r.y, r.width, r.height], vw: innerWidth, vh: innerHeight} }"), errors[-5:])
