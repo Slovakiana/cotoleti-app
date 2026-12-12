@@ -28,15 +28,14 @@ def radar_canvas_ux_regression(b, stub, errors, base="http://localhost:8799"):
       assert p.locator('#radarListBtn').evaluate('(e)=>e===document.activeElement')
       p.evaluate("""() => {S.top=S.list[0]; const c=SKY.c, orig=c.fillText;window.qaLabels=[];
         c.fillText=function(t,x,y,...opt){
-          // v198: minúty predpovede sú krúžky s číslom 1 a 2 (polomer 7 px, text v strede)
-          if(t==='1'||t==='2')qaLabels.push({t,x:x-7,y,w:14,W:SKY.W,lo:SKY.fy0,hi:SKY.fy1});
+          if(t.startsWith('+')&&t.includes('min'))qaLabels.push({t,x,y,w:this.measureText(t).width,W:SKY.W,lo:SKY.fy0,hi:SKY.fy1});
           return orig.call(this,t,x,y,...opt);
         };
         const prev=skyAt;
         skyAt=(a,t)=>t>=30?{az:90,el:2}:prev(a,t);
         SKY.sm.clear();SKY.last=0;SKY.tapped=true;
       }""")
-      p.wait_for_function("() => qaLabels.some(q=>q.t==='2')")
+      p.wait_for_function("() => qaLabels.some(q=>q.t==='+2 min')")
       assert p.evaluate("() => qaLabels.every(q=>q.x>=5&&q.x+q.w<=q.W-5&&q.y>=q.lo+5&&q.y<=q.hi-5)")
       p.evaluate(SET_RADAR,'empty')
       assert p.locator('#radarListBtn').is_visible()

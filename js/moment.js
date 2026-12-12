@@ -116,21 +116,3 @@ function lowHintRender(){
 }
 for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>lowHintRender());
 if(UI2)for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>momentFeedback());
-
-/* v197: prvá obrazovka – Mávni musí byť vidieť nad spodnou navigáciou bez posúvania.
-   Radar sa na nižších displejoch zmenší (najviac na 240 px); pri zmene obsahu karty len s rezervou 12 px, aby neskákal. */
-let stageFitH=0;
-function stageFit(){
-  const st=$("stage"),w=$("b-wave"),nav=document.querySelector("nav");
-  if(!st||!w||!nav||S.view!=="now"||document.hidden)return;
-  if(innerWidth>=700||w.hidden||!w.getBoundingClientRect().height){if(stageFitH){stageFitH=0;st.style.maxHeight=""}return}
-  const cur=st.getBoundingClientRect().height,limit=nav.getBoundingClientRect().top-10;
-  const bottom=w.getBoundingClientRect().bottom+scrollY;
-  const want=Math.max(240,Math.floor(cur-(bottom-limit)));
-  if(want>=cur&&!stageFitH)return;
-  if(stageFitH&&Math.abs(want-stageFitH)<12)return;
-  stageFitH=want;st.style.maxHeight=want+"px";
-}
-addEventListener("resize",()=>{stageFitH=0;$("stage")&&($("stage").style.maxHeight="");requestAnimationFrame(stageFit)});
-for(const k of ["live","heroStatic","view"])if(HOOKS[k])HOOKS[k].push(()=>requestAnimationFrame(stageFit));
-setTimeout(stageFit,600);
