@@ -16,6 +16,8 @@ def return_card_regression(browser, stub, errors, base="http://localhost:8799"):
                     const today=new Date(dayKey()+"T12:00:00Z");
                     LS.set("ctl_first",+today-age*86400000);
                     LS.set("ctl_onb",1);LS.set("ctl_tomorrowSeen",fromDay||"");COL.n=caught;
+                    // základný panel bez osobného tipu (tip má vlastný test nižšie)
+                    window.seenMissing=()=>[];LS.set("ctl_tomorrowPick",null);
                     setView("now");tomorrowShow();
                 };
                 returnTestDay(0,0);
@@ -62,6 +64,13 @@ def return_card_regression(browser, stub, errors, base="http://localhost:8799"):
             assert card.count() == 0
             page.evaluate("returnTestDay(2,1)")
             assert card.count() == 0
+            page.evaluate("""() => {
+                const now=Date.now();LS.set("ctl_seenT",{B77W:now-60000});
+                window.seenMissing=()=>["B77W"];LS.set("ctl_tomorrowSeen","");
+                LS.set("ctl_first",now-3600000);COL.n=1;setView("now");tomorrowShow();
+            }""")
+            assert "môže letieť" in card.inner_text() and "kartičku ešte nemáš" in card.inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth===innerWidth")
             print(f"✓ návod a dnešný bonus sú bez prekrytia pri {width}px (väčšie písmo: {big}); radar, zatvorenie a platnosť karty")
         finally:
             ctx.close()

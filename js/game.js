@@ -436,17 +436,56 @@ function tomorrowShow(){
     const dock=$("waveDock");if(!dock)return;
     c=document.createElement("section");c.id="tomorrowCard";c.className="tomorrowCard";c.setAttribute("aria-labelledby","tomorrowT");dock.append(c);
   }
-  if(c.dataset.day===String(day))return;
-  c.dataset.day=String(day);
-  c.innerHTML=(day===1?
+  // osobný dôvod na zajtra: typ, ktorý bol dnes nad hráčom a kartičku nemá (lietadlá často lietajú v rovnaký čas)
+  const pick=day===1?tomorrowPick():tomorrowPickToday(),rem=LS.get("ctl_tomorrowPick",null),reminded=!!(pick&&rem?.on&&rem.k===pick.k);
+  const sig=day+"|"+(pick?pick.k+pick.hm+reminded:"");
+  if(c.dataset.day===sig)return;
+  c.dataset.day=sig;c.classList.toggle("pick",!!pick);
+  const remindBtn=pick&&day===1&&pushSupported()&&!KID()?(reminded?'<small class="tomorrowOk">✓ Pripomeniem ti zajtra o '+esc(pick.remHm)+'</small>':'<button type="button" class="btn sec tomorrowRemind" data-tomorrow-remind>🔔 Pripomeň mi zajtra o '+esc(pick.remHm)+'</button>'):"";
+  c.innerHTML=(pick?(day===1?
+    '<h2 id="tomorrowT">Zajtra okolo '+esc(pick.hm)+' môže letieť '+esc(pick.name)+'</h2>':
+    '<h2 id="tomorrowT">Dnes okolo '+esc(pick.hm)+' môže letieť '+esc(pick.name)+'</h2>')+
+    '<button type="button" class="linkBtn" data-tomorrow-x aria-label="Zavrieť tip na návrat">×</button>'+
+    '<p class="tomorrowWhy">'+(day===1?'Dnes o '+esc(pick.hm)+' bol nad tebou a jeho kartičku ešte nemáš. Lietadlá často lietajú v rovnaký čas. Zajtra navyše 2× míle.':'Jeho kartičku ešte nemáš. Dnes máš 2× míle za body.')+'</p>'+
+    remindBtn+(day===2?'<button type="button" class="linkBtn" data-tomorrow-radar>Späť na radar</button>':""):
+    (day===1?
     '<h2 id="tomorrowT">Zajtra: 2× míle za získané body</h2>':
     '<h2 id="tomorrowT">Dnes: 2× míle za získané body</h2><button type="button" class="linkBtn" data-tomorrow-radar>Späť na radar</button>')+
-    '<button type="button" class="linkBtn" data-tomorrow-x aria-label="Zavrieť tip na návrat">×</button>';
+    '<button type="button" class="linkBtn" data-tomorrow-x aria-label="Zavrieť tip na návrat">×</button>');
+  const remind=c.querySelector("[data-tomorrow-remind]");if(remind)remind.onclick=()=>tomorrowRemind(pick,remind);
   c.querySelector("[data-tomorrow-x]").onclick=()=>{
     LS.set("ctl_tomorrowSeen",dayKey());c.remove();
     const wave=$("b-wave");(wave&&!wave.disabled&&wave.getClientRects().length?wave:$("statusPill"))?.focus({preventScroll:true});
   };
   const radar=c.querySelector("[data-tomorrow-radar]");if(radar)radar.onclick=returnToRadar;
+}
+// typ videný dnes nad hráčom bez kartičky (najvzácnejší prvý) + čas, kedy letel
+function tomorrowPick(){
+  const L=LS.get("ctl_seenT",{}),today=dayKey();
+  const k=typeof seenMissing==="function"?seenMissing().find(k=>L[k]&&SKD.format(new Date(L[k]))===today):null;
+  if(!k)return null;
+  const at=Math.floor((L[k]+864e5-10*60e3)/3e5)*3e5,pick={k,name:catGuess(k).name,hm:tomorrowHm(L[k]),remHm:tomorrowHm(at),at};
+  const prev=LS.get("ctl_tomorrowPick",null);
+  if(prev?.d!==today||prev.k!==k)LS.set("ctl_tomorrowPick",{d:today,k,hm:pick.hm,on:prev?.d===today&&prev.k===k&&prev.on});
+  return pick;
+}
+const tomorrowHm=t=>new Date(t).toLocaleTimeString("sk-SK",{hour:"numeric",minute:"2-digit",timeZone:"Europe/Bratislava"});
+// druhý deň: včerajší tip, ak kartičku stále nemá a čas ešte neprešiel (hodinu po ňom tip zmizne)
+function tomorrowPickToday(){
+  const p=LS.get("ctl_tomorrowPick",null);
+  if(!p?.k||p.d===dayKey()||COL.types[p.k]?.n)return null;
+  const [h,m]=String(p.hm||"").split(":").map(Number),now=new Date(),local=new Date(now.toLocaleString("en-US",{timeZone:"Europe/Bratislava"}));
+  if(!(h>=0)||local.getHours()*60+local.getMinutes()>h*60+m+60)return null;
+  return {k:p.k,name:catGuess(p.k).name,hm:p.hm,remHm:p.hm};
+}
+async function tomorrowRemind(pick,btn){
+  btn.disabled=true;let ok=false;
+  try{if(PUSH.on||await enablePush(false)){const r=await apiPost("/api/remind",{at:pick.at,kind:"tomorrow",what:pick.name,hm:pick.hm});ok=!!(r&&r.ok)}}catch(e){}
+  btn.disabled=false;
+  if(!ok){if(PUSH.on)toast("Pripomienku sa nepodarilo nastaviť","Skús to znova o chvíľu.");return}
+  LS.set("ctl_tomorrowPick",{d:dayKey(),k:pick.k,hm:pick.hm,on:true});
+  toast("🔔 Pripomeniem ti","Zajtra o "+pick.remHm+": "+pick.name+".");haptic(12);
+  const c=$("tomorrowCard");if(c)c.dataset.day="";tomorrowShow();
 }
 HOOKS.caught.push(()=>setTimeout(tomorrowShow,2500));
 HOOKS.view.push(tomorrowShow);

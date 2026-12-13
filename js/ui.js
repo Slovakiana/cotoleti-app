@@ -958,6 +958,8 @@ function firstWaveNext(a,intro=!firstWaveComplete(),view=radarViewState(a),windo
     case "city":return ["Pozeráš oblohu nad vybraným mestom. Na mávnutie treba GPS.","Použiť GPS",()=>$("placeGps").click()];
     case "gps":return S.gpsErr?.code===1?
       ["Poloha je vypnutá. Lety si môžeš pozrieť nad mestom.","Vybrať mesto",()=>$("statusPill").click()]:
+      // prvých 20 s po otvorení je to bežné hľadanie polohy, nie chyba
+      !S.gpsErr&&Date.now()-gpsAskedAt<20e3?["Zisťujem presnú polohu, o chvíľu môžeš mávať…"]:
       ["Poloha ešte nie je čerstvá. Pred mávnutím over GPS.","Overiť GPS",()=>$("placeGps").click()];
     case "alternate":return [a&&!a.emg&&a.el!=null&&a.el>=0?"Toto lietadlo je ešte nízko. Inému už môžeš zamávať.":"Na radare je vhodné lietadlo na mávnutie.","Vybrať vhodné lietadlo",selectFirstWaveTarget];
     case "low":return ["Toto lietadlo je ešte nízko. Na kartičku počkaj alebo vyber iný let."];
@@ -1154,12 +1156,12 @@ function wrapText(x,s,a,b,w,lh,max){
 
 
 /* ============ poloha ============ */
-let watchId=null,gpsGeneration=0,gpsSampleTime=0,gpsHiddenAt=0;
+let watchId=null,gpsGeneration=0,gpsSampleTime=0,gpsHiddenAt=0,gpsAskedAt=0;
 function startGps(){
   const cityFallback=S.manual?S.pos:null;
   S.manual=false;S.gpsValid=false;
   if(!("geolocation" in navigator)){err("Prehliadač nepodporuje polohu. Zadaj ju ručne v Nastaveniach.");return}
-  setStatus("Hľadám polohu…",false);
+  setStatus("Hľadám polohu…",false);gpsAskedAt=Date.now();
   const generation=++gpsGeneration;
   const accept=(position,first)=>{
     if(S.manual||generation!==gpsGeneration)return;

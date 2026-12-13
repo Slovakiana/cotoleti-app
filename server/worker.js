@@ -190,7 +190,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v205";
+const VERSION = "v206";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -2336,6 +2336,12 @@ export class Sky extends DurableObject {
         // ✈️ „Upozorni ma“: lietadlo, ktoré appka predpovedala nad hráčom
         const what = cleanName(String(b.what || ""), 40) || "Lietadlo", dir2 = String(b.dir || "").replace(/[^a-záäčďéíĺľňóôŕšťúýž -]/gi, "").slice(0, 20);
         this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, "✈️ O minútu nad tebou", `${what} priletí${dir2 ? " zo smeru " + dir2 : ""}. Pozri hore a zamávaj!`);
+        return json({ok: true});
+      }
+      if (b.kind === "tomorrow") {
+        // 🔔 „Pripomeň mi zajtra“: typ, ktorý bol včera nad hráčom a kartičku nemá
+        const what = cleanName(String(b.what || ""), 40) || "Lietadlo", hm = /^\d{1,2}:\d{2}$/.test(String(b.hm || "")) ? String(b.hm) : "";
+        this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, "✈️ " + (hm ? "Dnes okolo " + hm : "Čoskoro") + " nad tebou", `Včera tu letel ${what} a jeho kartičku ešte nemáš. Otvor radar a zamávaj!`);
         return json({ok: true});
       }
       if (b.kind === "post") {
