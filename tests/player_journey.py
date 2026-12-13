@@ -108,7 +108,9 @@ def player_journey_regression(browser, stub, errors, base="http://localhost:8799
             page.locator("#profileProgress summary").tap()
             assert page.locator("#spotterIdentityName").is_visible()
             page.locator("#profileProgress summary").tap()
-            page.locator("#hangarEvents summary").tap()
+            # Výzvy a podujatia sa počas edície/adventu otvoria samy – ťukni len keď sú zbalené
+            if not page.evaluate("$('hangarEvents').open"):
+                page.locator("#hangarEvents summary").tap()
             assert page.locator("#dailyStrip").is_visible()
             page.locator("#dailyStrip").tap()
             page.locator("#v-now.on #dailyBox[open]").wait_for(state="visible")
