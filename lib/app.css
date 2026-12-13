@@ -1262,3 +1262,23 @@ body.ui2 #hero .waveDock>.acts>#b-wave{white-space:normal;overflow-wrap:anywhere
 body.dataSimple #spotLine{display:none}
 /* Nástroje vyzerajú ako tlačidlá, nie ako text */
 #skyTools .moreIn .btn{background:var(--c-surface-2);border:1px solid var(--c-line);border-radius:16px;min-height:48px}
+/* Hangár: záložky zbierky sú vždy viditeľné, liga je len v tlačidle Liga */
+.journeyAlbumModes{margin:0 0 12px}
+.shelfLbl{margin-top:16px}
+#community #compPulse,#community #krajeCard{display:none}
+.journeyAlbumModes .hangarTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:99px}
+.journeyAlbumModes .hangarTabs::-webkit-scrollbar{display:none}
+.journeyAlbumModes .hangarTabs button{flex:1 0 auto;padding:0 8px}
+/* Hangár: profil v jednom riadku a Ďalší cieľ */
+.hangarMe{display:block;width:100%;text-align:left;padding:12px 16px;border-radius:20px;margin:0 0 12px;color:var(--c-text)}
+.hangarMeTop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hangarMeTop b{font:700 calc(16px*var(--fs,1)) var(--disp)}
+.hangarMeTop span{font-size:calc(13px*var(--fs,1));color:var(--c-gold);white-space:nowrap}
+.hangarMe .xp{display:block;margin:8px 0 6px}
+.hangarMe small{display:block;font-size:calc(12px*var(--fs,1));color:var(--c-text-2)}
+.nextGoal{margin:0 0 16px}
+.nextGoalBtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 16px;border-radius:16px;background:var(--c-surface-2);border:1px solid var(--c-action);color:var(--c-text);min-height:56px}
+.nextGoalIco{font-size:calc(24px*var(--fs,1))}
+.nextGoalTxt{flex:1;display:flex;flex-direction:column;gap:2px}
+.nextGoalTxt b{font-size:calc(15px*var(--fs,1))}
+.nextGoalTxt small{font-size:calc(12px*var(--fs,1));color:var(--c-text-2)}

@@ -384,7 +384,7 @@ let hangarTab="cards";
 function hangarTabSet(t,focus){
   hangarTab=t;$("v-col").dataset.htab=t;LS.set("ctl_htab",t);
   document.querySelectorAll(".hangarTabs [data-htab]").forEach(b=>{const on=b.dataset.htab===t;b.setAttribute("aria-selected",String(on));b.tabIndex=on?0:-1});
-  $("albumModeLabel").textContent=document.querySelector(`.hangarTabs [data-htab="${t}"]`).textContent;
+  
   $("atlasSection").hidden=!(t==="cards"||t==="spec");$("airlineSection").hidden=t!=="al";$("achBox").hidden=t!=="ach";$("regSection").hidden=t!=="regs";
   if(t==="regs"&&typeof regRender==="function")regRender();
   if(t==="cards"&&!["mine","miss"].includes(atlasMode))atlasMode="mine";
@@ -393,7 +393,7 @@ function hangarTabSet(t,focus){
   if(t==="al"&&typeof renderAirlineAlbum==="function")renderAirlineAlbum();
   if(focus)document.querySelector(`.hangarTabs [data-htab="${t}"]`)?.focus({preventScroll:true});
 }
-document.querySelector(".hangarTabs")?.addEventListener("click",e=>{const b=e.target.closest("[data-htab]");if(b){hangarTabSet(b.dataset.htab);const d=$("albumModes");d.open=false;d.querySelector("summary").focus({preventScroll:true});haptic(8)}});
+document.querySelector(".hangarTabs")?.addEventListener("click",e=>{const b=e.target.closest("[data-htab]");if(b){hangarTabSet(b.dataset.htab);haptic(8)}});
 document.querySelector(".hangarTabs")?.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const ts=["cards","spec","regs","ach","al"],i=ts.indexOf(hangarTab);hangarTabSet(ts[(i+(e.key==="ArrowRight"?1:ts.length-1))%ts.length],true);e.preventDefault()});
 // keď niekto (kód alebo odkaz) prepne atlasMode, záložka Hangára ho nasleduje
 HOOKS.view.push(v=>{if(v!=="col")return;const t=["mine","miss"].includes(atlasMode)?"cards":"spec";if((hangarTab==="cards"||hangarTab==="spec")&&hangarTab!==t)hangarTabSet(t)});
@@ -409,3 +409,15 @@ function headerApply(v){
 }
 HOOKS.view.push(headerApply);headerApply(S.view||"now");
 {const orig=applyTexts;applyTexts=function(){orig();headerApply()}}
+
+// Hangár: profil v jednom riadku (level, pruh, míle); ťuk otvorí Profil a pokrok
+function hangarMeRender(){
+  const b=$("hangarMe");if(!b||!$("c-lvl"))return;
+  const lvl=$("c-lvl").textContent;b.hidden=!COL.n||lvl==="—";if(b.hidden)return;
+  $("hangarMeLvl").textContent=lvl;$("hangarMeBar").style.width=$("c-bar").style.width;
+  $("hangarMeNext").textContent=$("c-next").textContent;
+  $("hangarMeMiles").textContent=$("c-miles").textContent+" "+$("c-milesL").textContent;
+}
+$("hangarMe")&&($("hangarMe").onclick=()=>{const d=$("profileProgress");if(!d)return;d.open=true;haptic(8);d.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"})});
+HOOKS.view.push(v=>{if(v==="col")setTimeout(hangarMeRender,0)});
+HOOKS.caught.push(()=>setTimeout(hangarMeRender,0));

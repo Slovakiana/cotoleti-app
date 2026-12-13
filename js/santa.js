@@ -101,3 +101,8 @@ renderSeason();setInterval(()=>{if(!document.hidden)renderSeason()},30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderSeason()});
 HOOKS.caught.push(()=>setTimeout(renderSeason,0));
 document.addEventListener("click",e=>{if(e.target.closest("[data-adv]"))setTimeout(renderSeason,0)});
+
+// Hangár: keď beží Santa, edícia alebo čaká adventné okienko, „Výzvy a podujatia“ sa raz za deň samy otvoria
+let hangarEventsAutoDay="";
+HOOKS.view.push(v=>{if(v!=="col"||hangarEventsAutoDay===dayKey())return;const m=seasonMsg(),d=$("hangarEvents");
+  if(d&&m&&["santa","events","advent"].includes(m.go)){hangarEventsAutoDay=dayKey();d.open=true}});
