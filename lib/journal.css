@@ -214,3 +214,11 @@ dialog.logSheet[open]{animation:logSheetIn var(--dur-2) var(--ease-sheet)}
 .logPlaceNote{color:var(--c-text-2);margin:0 0 12px}
 .logShareScope{font-weight:700}
 @media (max-width:360px){.logDetailCard .logGrid3{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}}
+/* Denník: štítok nového typu, kompaktná výprava, pás Pasu, × až po písaní */
+.logNew{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;font:700 calc(11px*var(--fs,1)) var(--body);font-style:normal;vertical-align:middle;color:var(--c-on-action);background:var(--c-action)}
+.logTripHeadRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.logTripHeadRow .logTripHead{flex:1;min-width:0}
+.logTripLink.mini{margin:0;min-height:44px;padding:0 4px 0 12px;background:none;border:0}
+.logPassStrip{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;margin:0 0 12px;padding:12px 16px;border-radius:16px;border:1px solid var(--c-gold);background:var(--c-surface-2);color:var(--c-text);font:600 calc(14px*var(--fs,1)) var(--body);text-align:left}
+.logPassStrip[hidden]{display:none}
+.logSearchBar input:placeholder-shown + #logSearchClear{display:none}

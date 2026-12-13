@@ -150,7 +150,7 @@ const logMonthKey=new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit
 const logShortF=new Intl.DateTimeFormat("sk-SK",{day:"numeric",month:"numeric",year:"numeric",timeZone:"Europe/Bratislava"});
 const logDefault=()=>({f:"all",town:"",form:"",al:"",hex:"",ty:"",q:""});
 let logFilter=logDefault(),logFiltersOpen=false,logState=null,logResume=null;
-const logUI=()=>({limit:3,months:new Set(),unfolded:new Map()});
+const logUI=()=>({limit:6,months:new Set(),unfolded:new Map()});
 let logPresentation=logUI(),logPriorFilter=null;
 function logResetPresentation(){logPresentation=logUI();logResume=null;logPriorFilter=null}
 function logVisualAnchor(){
@@ -213,6 +213,14 @@ function logRecords(list){
   }
   return {far,hi,rare};
 }
+// pás Pasu nad zoznamom: krajiny a najďalší cieľ, ťuk otvorí Pas a objavy
+function logPassStripRender(all){
+  const b=$("logPassStrip");if(!b)return;
+  const ct=all.length?journalEntries("ct").length:0,far=all.length?logRecords(all).far:null;
+  const txt=ct||far?["🛂",ct?ct+" "+pl(ct,"krajina","krajiny","krajín"):"",far?"najďalej "+(far.e.dest||far.e.ap||"cieľ")+" · "+nf(far.km)+" km":""].filter(Boolean).join(" · ").replace("🛂 · ","🛂 "):"";
+  b.hidden=!txt;if(txt&&b.dataset.t!==txt){b.dataset.t=txt;b.innerHTML=`<span>${esc(txt)}</span><span aria-hidden="true">›</span>`}
+}
+$("logPassStrip")&&($("logPassStrip").onclick=()=>$("logDiscover").click());
 function logPassHTML(list){
   const simple=logSimple(),{far,hi,rare}=logRecords(list),ct=journalEntries("ct"),al=journalEntries("al");
   const towns=new Set(list.map(e=>e.town).filter(Boolean));
@@ -243,7 +251,7 @@ function logEmptyHTML(){
     <p>Keď zamávaš lietadlu a hra uloží stretnutie, nájdeš tu jeho názov a čas.</p>
     <button type="button" class="btn pri logGo" data-log-go>Na oblohu</button>
     <div class="logSample"><span class="logSampleTag">Ukážka · nie je to tvoj zápis</span>
-      <span class="logRow c"><span class="logThumb c"><img src="${esc(logThumb({ty:"A320"}))}" alt=""></span><span class="logMain"><b>Airbus A320</b><span>Prvý nový typ</span></span><span class="logSide"><span class="logTime mono">18:42</span></span></span></div>
+      <span class="logRow c"><span class="logThumb c"><img src="${esc(logThumb({ty:"A320"}))}" alt=""></span><span class="logMain"><b>Airbus A320 <em class="logNew">Nový typ</em></b><span>Ryanair → Londýn</span></span><span class="logSide"><span class="logTime mono">18:42</span></span></span></div>
   </section>`;
 }
 
@@ -278,11 +286,14 @@ function logRenderActive(){
 function logRowHTML(e){
   const r=typeTier(e.ty),name=e.ty&&e.ty!=="?"?catGuess(e.ty).name:"Neznámy typ lietadla";
   const typeNew=logIsNew(e),reg=e.reg||"";
-  const context=e.nth>1?("Znova"+(reg?" "+reg:"")+" · "+e.nth+". stretnutie"):typeNew?"Prvý nový typ":e.dest?"Cieľ: "+e.dest:(!logKid()&&e.town)||"";
-  const label=[name,logClockF.format(e.t),context].filter(Boolean).join(", ");
+  // riadok rozpráva príbeh: aerolinka → cieľ; nový typ je štítok
+  const brand=e.al?journalBrandName(e.al,e):"";
+  const route=brand&&e.dest?brand+" → "+e.dest:e.dest?"Cieľ: "+e.dest:brand||(!logKid()&&e.town)||"";
+  const context=e.nth>1?("Znova"+(reg?" "+reg:"")+" · "+e.nth+". stretnutie"):route;
+  const label=[name,typeNew?"nový typ":"",logClockF.format(e.t),context].filter(Boolean).join(", ");
   return `<li><button type="button" class="logRow ${r}" data-log="${esc(e.key)}" aria-label="${esc(label)}">
     <span class="logThumb ${r}"><img src="${esc(logThumb(e))}" alt="" loading="lazy" decoding="async"></span>
-    <span class="logMain"><b>${esc(name)}</b>${context?`<span>${esc(context)}</span>`:""}</span>
+    <span class="logMain"><b>${esc(name)}${typeNew&&e.nth<=1?` <em class="logNew">Nový typ</em>`:""}</b>${context?`<span>${esc(context)}</span>`:""}</span>
     <span class="logSide"><time class="logTime mono" datetime="${new Date(e.t).toISOString()}">${logClockF.format(e.t)}</time><span aria-hidden="true">›</span></span>
   </button></li>`;
 }
@@ -308,6 +319,11 @@ function logTripHTML(trip){
   const shown=trip.items.length;
   const range=logClockF.format(trip.start)+(twoDays||trip.end-trip.start>60e3?"–"+logClockF.format(trip.end):"");
   const sum=(shown!==n?shown+" z ":"")+n+" "+pl(n,"stretnutie","stretnutia","stretnutí");
+  // výprava s jedným stretnutím: len deň a miesto, odkaz na výpravu v hlavičke (bez druhého času a „1 stretnutie“)
+  if(n===1)return `<section class="logTrip one" data-trip="${esc(trip.id)}" aria-label="${esc(day+(place?", "+place:""))}">
+    <div class="logTripHeadRow"><h2 class="logTripHead"><span>${esc(day)}${place?" · "+esc(place):""}</span></h2><button type="button" class="logTripLink mini" data-open-trip="${esc(trip.id)}" aria-label="Detail výpravy">Výprava <span aria-hidden="true">›</span></button></div>
+    ${logRowsHTML(trip)}
+  </section>`;
   return `<section class="logTrip" data-trip="${esc(trip.id)}" aria-label="${esc(day+(place?", "+place:""))}">
     <h2 class="logTripHead"><span>${esc(day)}${place?" · "+esc(place):""}</span><span class="mono">${range}</span><small>${esc(sum)}</small></h2>
     ${logRowsHTML(trip)}
@@ -330,6 +346,7 @@ function renderJournal({preserve=true}={}){
   renderRecentObservations();
   if(logKid()&&logFilter.town)logFilter.town="";
   const all=logEntries(),list=all.filter(logMatch),filtered=!!logFiltered();
+  logPassStripRender(all);
   $("logSearchBar").hidden=!all.length;
   const input=$("logSearch");
   input.placeholder=logKid()?"Hľadať typ alebo cieľ":"Hľadať typ alebo let";
