@@ -387,8 +387,7 @@
     <p id="hangarSkyWeekSummary"></p>
   </section>
   <section id="hangarReveals" class="collectorReveals" aria-label="Kartičky čakajúce na odhalenie" hidden></section>
-  <details id="albumModes" class="journeyAlbumModes">
-  <summary class="collectionRow"><span>Zobraziť</span><small id="albumModeLabel">Kartičky</small></summary>
+  <div id="albumModes" class="journeyAlbumModes">
   <div class="hangarTabs" role="tablist" aria-label="Zbierka">
     <button type="button" role="tab" data-htab="cards" aria-controls="atlasSection" aria-selected="true">Kartičky</button>
     <button type="button" role="tab" data-htab="spec" aria-controls="atlasSection" aria-selected="false">Sady</button>
@@ -396,10 +395,11 @@
     <button type="button" role="tab" data-htab="ach" aria-controls="achBox" aria-selected="false">Odznaky</button>
     <button type="button" role="tab" data-htab="al" aria-controls="airlineSection" aria-selected="false">Aerolinky</button>
   </div>
-  </details>
+  </div>
   <section class="card glass" id="atlasSection">
     <div class="lbl"><span>Album lietadiel · Séria 1</span><span id="c-cardsN"></span></div>
     <div class="cards" id="c-types"><div class="lookSub">Načítavam zbierku…</div></div>
+    <div class="lbl shelfLbl" id="showcaseLbl" hidden><span>📌 Moja vitrína</span><span>obľúbené kartičky</span></div>
     <div class="shelf" id="showcase" hidden></div>
   </section>
   <section class="card glass airlineSection" id="airlineSection" hidden aria-labelledby="airlineTitle">
@@ -475,7 +475,7 @@
     <h2 id="collectionCommunityTitle">Komunita</h2>
 
   <details class="more glass collectionGroup" id="community">
-    <summary class="collectionRow"><span>Liga a misia</span></summary>
+    <summary class="collectionRow"><span>Spoločná misia</span><small>Slovensko tento týždeň</small></summary>
     <div class="live" id="liveLine"></div>
     <div class="lookSub" id="famScore" style="text-align:center"></div>
   <section class="card glass compPulse" id="compPulse" hidden aria-label="Tvoja týždenná súťaž">

@@ -1499,7 +1499,7 @@ function renderHangarSpotlight(){
     <button type="button" class="hangarFeature" data-hangar-use="hangar_feature_seen" data-h-action="featured" data-type="${esc(featured)}" aria-label="${esc(catGuess(featured).name+" · "+collectorTitle(featured,owned[featured]))}">
       <span class="hangarFeatureArt" aria-hidden="true">${cardSVG(featured,owned[featured],{id:"hangarHero",mini:true})}</span>
       <span class="hangarFeatureCopy"><b>${esc(catGuess(featured).name)}</b><span>${esc(collectorTitle(featured,owned[featured]))}</span></span></button>
-    <div class="hangarActions"><button type="button" class="btn sec" data-hangar-use="hangar_vault_entry_seen" data-h-action="vault">Klenoty (${jewels.length})</button>
+    <div class="hangarActions"><button type="button" class="btn sec" data-hangar-use="hangar_vault_entry_seen" data-h-action="vault">💎 Klenoty · ${jewels.length} ${pl(jewels.length,"výnimočná","výnimočné","výnimočných")}</button>
     ${manual&&newest&&manual!==newest?`<button type="button" class="btn sec" data-h-action="latest" data-type="${esc(newest)}">Najnovší klenot</button>`:""}</div>
     ${goal?.k&&(goal.form||!goal.done)?`<button type="button" class="ghost hangarGoal" data-h-action="goal" data-type="${esc(goal.k)}">${goal.done?"✓ Forma získaná":goal.form?"Môj cieľ · forma chýba":"Môj cieľ"}: ${esc(goal.name)}</button>`:
       set?`<button type="button" class="ghost hangarGoal" data-h-action="goal" data-type="${esc(set.next)}">${esc(set.set.n)} · hľadaj ${esc(catGuess(set.next).name)}</button>`:""}`:
@@ -1549,7 +1549,7 @@ function renderShow(){
   renderHangarSpotlight();
   const el=$("showcase"),L=showList();
   const previous=el.contains(document.activeElement)?document.activeElement:null;
-  el.hidden=!L.length&&!Object.values(COL.types).some(v=>v.n);
+  el.hidden=!L.length&&!Object.values(COL.types).some(v=>v.n);const lb=$("showcaseLbl");if(lb){lb.hidden=el.hidden;if(lb.nextElementSibling!==el)el.before(lb)}
   if(el.hidden){el.replaceChildren();el.renderedHTML="";return}
   const available=showSlots()>L.length&&Object.keys(COL.types).some(k=>k!=="?"&&COL.types[k]?.n&&!L.includes(k));
   const html=L.map(k=>`<button data-sk="${esc(k)}" aria-label="${esc(catGuess(k).name)}">${cardMini(k,COL.types[k])}</button>`).join("")+Array.from({length:showSlots()-L.length},(_,i)=>`<button class="emp" data-empty="1"${i===0&&available?' data-hangar-use="hangar_pin_seen"':""} style="flex:0 0 28%">📌 voľné<br><small>vybrať</small></button>`).join("");

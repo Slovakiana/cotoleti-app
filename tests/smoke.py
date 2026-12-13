@@ -315,7 +315,6 @@ def collection_regressions(browser, errors):
           const leagueClosed=new Promise(resolve=>$("leagueDialog").addEventListener("close",resolve,{once:true}));
           $("leagueClose").click();await leagueClosed;
         }""")
-        page.locator('#albumModes summary').click()
         page.locator('[data-htab="spec"]').click()
         page.locator('[data-m="sets"]').click()
         page.evaluate("""() => {

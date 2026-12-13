@@ -19,7 +19,6 @@ def edition_archive_regression(browser, stub, errors, base_url="http://localhost
           COL.ed={advent2026:{n:"Prvá adventná nedeľa 2026",no:5,ty:"A320"}};
         }""")
         page.locator('nav [data-v="col"]').tap()
-        page.locator('#albumModes summary').tap()
         page.locator('[data-htab="spec"]').tap()
         page.locator('button[data-m="ed"]').tap()
         section = page.locator("#c-types")
