@@ -40,7 +40,7 @@ def journal_journey_regression(browser, stub, errors, base_url="http://localhost
               renderJournal();
             }""")
             original = pg.locator('#logFeed [data-log="j001:0"]')
-            assert "Prvý nový typ" in original.text_content()
+            assert "Nový typ" in original.text_content()
             pg.evaluate("""() => {
               COL.types.A320.first-=2*864e5;
               COL.cx.j001.dest="Praha & okolí";
