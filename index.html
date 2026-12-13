@@ -380,6 +380,7 @@
   <div class="collectionLayout">
   <div class="hangarCol">
   <div class="journeyAlbumHead"><h2>Moje kartičky</h2></div>
+  <button type="button" class="hangarMe glass" id="hangarMe" hidden aria-controls="profileProgress"><span class="hangarMeTop"><b id="hangarMeLvl"></b><span id="hangarMeMiles"></span></span><span class="xp"><i id="hangarMeBar"></i></span><small id="hangarMeNext"></small></button>
   <section id="hangarSpotlight" class="hangarSpotlight" aria-label="Moje úlovky"></section>
   <section id="hangarSkyWeek" class="glass" aria-labelledby="hangarSkyWeekTitle" hidden>
     <h3 id="hangarSkyWeekTitle">Týždeň na mojej oblohe</h3>
@@ -441,6 +442,7 @@
     <div class="xp"><i id="c-bar"></i></div>
     <div class="lookSub" id="c-next"></div>
     <div class="lookSub" id="c-season"></div>
+    <button class="linkBtn" type="button" data-score-help>ⓘ Čím sa líšia body, míle a liga?</button>
     <div class="seenBox" id="c-seen" hidden></div>
     <div class="st3b st2">
       <div hidden><b id="c-n">0</b><span>stretnutí</span></div>
@@ -813,10 +815,11 @@
 </dialog>
 <dialog id="scoreHelp" aria-labelledby="scoreHelpTitle">
   <div class="atlas-rank-head"><h2 id="scoreHelpTitle">Ako sa to ráta</h2><button class="ghost" id="scoreHelpClose" type="button">Zavrieť</button></div>
-  <p>V appke sú tri rôzne počítadlá. Nesčítavajú sa, každé meria niečo iné.</p>
+  <p>V appke sú štyri rôzne počítadlá. Nesčítavajú sa, každé meria niečo iné.</p>
   <dl class="scoreHelp">
     <dt>⭐ Body (level a sezóna)</dt><dd>Za každé zamávanie lietadlu, aj keď vyberieš miesto na mape. Rastú stále a posúvajú ťa na vyšší level. Sú len tvoje, nie sú v rebríčku.</dd>
     <dt>👋 Mávnutia do ligy</dt><dd>Overené mávnutia s GPS na Slovensku, najviac 25 za deň. Z nich je poradie krajov, miest, divízie, kamarátov aj tímov.</dd>
+    <dt>✈ Míle</dt><dd>Peniaze do Obchodu s míľami. Pribúdajú spolu s bodmi (najviac pri prvých 60 bodoch za deň), za výzvy a za pozvaných kamarátov. Na level ani na ligu nemajú vplyv.</dd>
     <dt>🇸🇰 Atlasové body</dt><dd>Za každý nový typ lietadla raz, ak ho server overí s GPS na Slovensku a lietadlo je aspoň 8° nad obzorom. Bežný typ 3, nezvyčajný 8, vzácny 25, epický 45, legendárny 80. Prvý na Slovensku +100. Z nich je Atlas Slovenska.</dd>
   </dl>
   <p class="lookSub">Príklad: 50 zamávaní na to isté lietadlo pridá body za level, ale v Atlase sa ráta len raz.</p>

@@ -221,6 +221,8 @@ function toast(a,b,col){
   if(/^🏅/.test(a)){const q=TQ.find(x=>/^🏅/.test(x[0]));if(q){const n=(q.n||1)+1;q.n=n;q[0]=`🏅 ${n} ${n<5?"nové odznaky":"nových odznakov"}`;q[1]="Pozri si ich v Hangári";return}}
   TQ.push([a,b,col]);if(TQ.length>4)TQ.splice(1,TQ.length-4);if(!tBusy)toastNext();
 }
+// ťuk na oznámenie ho hneď zavrie, aby neprekrývalo obsah
+$("toast").addEventListener("click",()=>{if(!$("toast").classList.contains("on"))return;clearTimeout(toastT);$("toast").classList.remove("on");setTimeout(toastNext,300)});
 function toastNext(){
   if((activeOverlay()||document.querySelector("dialog[open]"))&&TQ.length&&!/^(📬|🔁|Kód|Bez)/.test(TQ[0][0])){tBusy=true;setTimeout(toastNext,900);return}
   let q=TQ.shift();if(!q){tBusy=false;return}tBusy=true;

@@ -409,3 +409,15 @@ function headerApply(v){
 }
 HOOKS.view.push(headerApply);headerApply(S.view||"now");
 {const orig=applyTexts;applyTexts=function(){orig();headerApply()}}
+
+// Hangár: profil v jednom riadku (level, pruh, míle); ťuk otvorí Profil a pokrok
+function hangarMeRender(){
+  const b=$("hangarMe");if(!b||!$("c-lvl"))return;
+  const lvl=$("c-lvl").textContent;b.hidden=!COL.n||lvl==="—";if(b.hidden)return;
+  $("hangarMeLvl").textContent=lvl;$("hangarMeBar").style.width=$("c-bar").style.width;
+  $("hangarMeNext").textContent=$("c-next").textContent;
+  $("hangarMeMiles").textContent=$("c-miles").textContent+" "+$("c-milesL").textContent;
+}
+$("hangarMe")&&($("hangarMe").onclick=()=>{const d=$("profileProgress");if(!d)return;d.open=true;haptic(8);d.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"})});
+HOOKS.view.push(v=>{if(v==="col")setTimeout(hangarMeRender,0)});
+HOOKS.caught.push(()=>setTimeout(hangarMeRender,0));

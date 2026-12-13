@@ -1495,25 +1495,41 @@ function renderHangarSpotlight(){
   const featured=manual||jewels[0]||keys.sort((a,b)=>(owned[b].first||0)-(owned[a].first||0))[0];
   const newest=jewels[0],goal=collectorHuntModel(),set=collectionNextSet();
   const active=root.contains(document.activeElement)?document.activeElement?.dataset.hAction:null;
-  const html=featured?`<p class="hangarEyebrow" data-hangar-use="hangar_first_owned">${manual?"MÔJ VÝBER":newest?"VÝNIMOČNÝ ÚLOVOK":"POSLEDNÁ KARTIČKA"}</p>
+  const nextGoal=hangarNextGoal(goal,set);
+  const html=nextGoal+(featured?`<p class="hangarEyebrow" data-hangar-use="hangar_first_owned">${manual?"MÔJ VÝBER":newest?"VÝNIMOČNÝ ÚLOVOK":"POSLEDNÁ KARTIČKA"}</p>
     <button type="button" class="hangarFeature" data-hangar-use="hangar_feature_seen" data-h-action="featured" data-type="${esc(featured)}" aria-label="${esc(catGuess(featured).name+" · "+collectorTitle(featured,owned[featured]))}">
       <span class="hangarFeatureArt" aria-hidden="true">${cardSVG(featured,owned[featured],{id:"hangarHero",mini:true})}</span>
       <span class="hangarFeatureCopy"><b>${esc(catGuess(featured).name)}</b><span>${esc(collectorTitle(featured,owned[featured]))}</span></span></button>
     <div class="hangarActions"><button type="button" class="btn sec" data-hangar-use="hangar_vault_entry_seen" data-h-action="vault">💎 Klenoty · ${jewels.length} ${pl(jewels.length,"výnimočná","výnimočné","výnimočných")}</button>
     ${manual&&newest&&manual!==newest?`<button type="button" class="btn sec" data-h-action="latest" data-type="${esc(newest)}">Najnovší klenot</button>`:""}</div>
-    ${goal?.k&&(goal.form||!goal.done)?`<button type="button" class="ghost hangarGoal" data-h-action="goal" data-type="${esc(goal.k)}">${goal.done?"✓ Forma získaná":goal.form?"Môj cieľ · forma chýba":"Môj cieľ"}: ${esc(goal.name)}</button>`:
-      set?`<button type="button" class="ghost hangarGoal" data-h-action="goal" data-type="${esc(set.next)}">${esc(set.set.n)} · hľadaj ${esc(catGuess(set.next).name)}</button>`:""}`:
+`:
     `<p class="hangarEyebrow" data-hangar-use="hangar_first_empty">TVOJA PRVÁ KARTIČKA</p><p>Zamávaj skutočnému lietadlu na Oblohe. Keď získaš kartičku, nájdeš ju tu.</p>
-    <div class="hangarActions"><button type="button" class="btn pri" data-h-action="sky">Na Oblohu</button><button type="button" class="btn sec" data-hangar-use="hangar_vault_entry_seen" data-h-action="vault">Klenoty (0)</button></div>`;
+    <div class="hangarActions"><button type="button" class="btn pri" data-h-action="sky">Na Oblohu</button><button type="button" class="btn sec" data-hangar-use="hangar_vault_entry_seen" data-h-action="vault">Klenoty (0)</button></div>`);
   if(root.hangarHTML===html)return;
   root.innerHTML=html;root.hangarHTML=html;
   hangarUseObserve(root);
   if(active)root.querySelector(`[data-h-action="${CSS.escape(active)}"]`)?.focus({preventScroll:true});
 }
+// Hangár: jeden „Ďalší cieľ“ – vlastný cieľ hráča, potom to, čo beží dnes, potom najbližšia sada, nakoniec denné výzvy
+function hangarNextGoal(goal,set){
+  let ico="",t="",d="",act="",ty="",go="";
+  if(goal?.k&&(goal.form||!goal.done)){ico="🎯";t=(goal.done?"✓ Forma získaná":goal.form?"Môj cieľ · forma chýba":"Môj cieľ")+": "+goal.name;d=goal.done?"Pozri si kartičku":"Keď poletí nad tebou, zamávaj mu";act="goal";ty=goal.k}
+  else{const m=typeof seasonMsg==="function"?seasonMsg():null;
+    if(m&&["events","advent","santa"].includes(m.go)){const p=m.t.indexOf(" ");ico=m.t.slice(0,p);t=m.t.slice(p+1);d=m.go==="events"?"Choď na Oblohu a zamávaj":m.go==="advent"?"Otvor kalendár":"Pozri, kde je";act="season";go=m.go}
+    else if(set){ico="🧩";t=set.set.n+" · "+set.got+" z "+set.set.t.length;d="Chýba "+catGuess(set.next).name;act="goal";ty=set.next}
+    else if(typeof DAILY==="object"&&$("dailyTxt")){ico="🎯";t=$("dailyTxt").textContent.replace(/^🎯\s*/,"").replace(/\s*›\s*$/,"");d="Pozri, čo dnes splniť";act="daily"}}
+  if(!t)return "";
+  return `<div class="nextGoal"><p class="hangarEyebrow">ĎALŠÍ CIEĽ</p><button type="button" class="nextGoalBtn hangarGoal" data-h-action="${act}"${ty?` data-type="${esc(ty)}"`:""}${go?` data-go="${go}"`:""}><span class="nextGoalIco" aria-hidden="true">${esc(ico)}</span><span class="nextGoalTxt"><b>${esc(t)}</b><small>${esc(d)}</small></span><span aria-hidden="true">›</span></button></div>`;
+}
 $("hangarSpotlight").onclick=e=>{
   const b=e.target.closest("[data-h-action]");if(!b)return;
   const action=b.dataset.hAction,k=b.dataset.type;
   if(action==="sky"){setView("now");return}
+  if(action==="daily"){$("dailyStrip").onclick();return}
+  if(action==="season"){const go=b.dataset.go;haptic(8);
+    if(go==="santa"){$("santaChip").onclick();return}
+    if(go==="events"){setView("now");return}
+    const ev=$("hangarEvents");if(ev)ev.open=true;$("adventCard")?.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"});return}
   if(action==="vault"){
     const measured=hangarUseClicked(b,"vaultShortcut",e);
     atlasMode="vault";atlasRare=false;atlasOpen=false;hangarTabSet("spec");
