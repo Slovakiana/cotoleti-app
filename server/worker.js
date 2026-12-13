@@ -2338,6 +2338,12 @@ export class Sky extends DurableObject {
         this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, "✈️ O minútu nad tebou", `${what} priletí${dir2 ? " zo smeru " + dir2 : ""}. Pozri hore a zamávaj!`);
         return json({ok: true});
       }
+      if (b.kind === "tomorrow") {
+        // 🔔 „Pripomeň mi zajtra“: typ, ktorý bol včera nad hráčom a kartičku nemá
+        const what = cleanName(String(b.what || ""), 40) || "Lietadlo", hm = /^\d{1,2}:\d{2}$/.test(String(b.hm || "")) ? String(b.hm) : "";
+        this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, "✈️ " + (hm ? "Dnes okolo " + hm : "Čoskoro") + " nad tebou", `Včera tu letel ${what} a jeho kartičku ešte nemáš. Otvor radar a zamávaj!`);
+        return json({ok: true});
+      }
       if (b.kind === "post") {
         // 📮 pohľadnica z cieľa: upozornenie, keď zamávané lietadlo pristane
         const dest = cleanName(String(b.dest || ""), 40) || "cieľa", call = String(b.call || "").replace(/[^A-Z0-9]/gi, "").slice(0, 10);

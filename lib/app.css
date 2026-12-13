@@ -1042,6 +1042,11 @@ body:has(#ar.on) #skyHud{display:none}
 .tomorrowCard h2{flex:1 1 0;min-width:0;margin:0;font:700 calc(13px*var(--fs,1))/1.25 var(--body);overflow-wrap:anywhere}
 .tomorrowCard .linkBtn{flex:0 0 auto;min-height:44px;margin:0;font-size:calc(13px*var(--fs,1));padding:4px 5px}
 .tomorrowCard [data-tomorrow-radar]{max-width:42%;white-space:normal;text-align:center}
+.tomorrowCard.pick{flex-wrap:wrap;align-items:flex-start;padding:12px;border-radius:16px;background:var(--c-surface-2);border:1px solid var(--c-line)}
+.tomorrowCard.pick h2{color:var(--c-text);font-size:calc(14px*var(--fs,1))}
+.tomorrowWhy{flex:1 0 100%;margin:0;font-size:calc(13px*var(--fs,1));line-height:1.35}
+.tomorrowRemind{flex:1 0 100%;min-height:44px;margin-top:8px}
+.tomorrowOk{flex:1 0 100%;margin-top:8px;color:var(--c-good)}
 .tomorrowCard [data-tomorrow-x]{width:44px;font-size:calc(20px*var(--fs,1))}
 /* Hangár: 5 záložiek sa zmestí aj na 320 px */
 .hangarTabs button{padding:0 10px}
