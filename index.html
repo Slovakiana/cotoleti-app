@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=206">
-<link rel="stylesheet" href="lib/app.css?v=206">
-<link rel="stylesheet" href="lib/journal.css?v=206">
-<link rel="stylesheet" href="lib/experience.css?v=206">
-<link rel="stylesheet" href="lib/brand.css?v=206">
+<link rel="stylesheet" href="lib/tokens.css?v=207">
+<link rel="stylesheet" href="lib/app.css?v=207">
+<link rel="stylesheet" href="lib/journal.css?v=207">
+<link rel="stylesheet" href="lib/experience.css?v=207">
+<link rel="stylesheet" href="lib/brand.css?v=207">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -289,13 +289,14 @@
       <p>Na kartičku sa dá zamávať od 10°, pri lietadle do 10 km už od 5°. Skutočná viditeľnosť závisí aj od počasia a prekážok. Bodky ukazujú odhad pohybu. Zelená bodka pri lietadle znamená „Dá sa mávnuť“, ✓ „Dnes zamávané“.</p>
     </details>
   <details class="more glass collectionGroup" id="skyTools">
-    <summary class="collectionRow"><span>Nástroje</span><small>zvuk · smer · hudba</small></summary>
+    <summary class="collectionRow"><span>Nástroje</span><small>okno · zvuk · smer · hudba</small></summary>
     <div class="moreIn">
       <div class="journeyTools">
         <button class="btn" id="b-shazam"><i>👂</i>Odhadni zdroj zvuku</button>
         <button class="btn" id="b-voice"><i>🔇</i>Hlas</button>
       </div>
       <button class="btn wideB" id="b-soon" type="button" hidden>🔔 Pripomenúť odhadovaný prelet</button>
+      <button class="btn wideB" id="b-skyWin" type="button">🪟 Okno do neba</button>
       <button class="btn wideB" id="skyLockStart" type="button" aria-controls="skyHud" aria-expanded="false">🧭 Zameraj smer lietadla</button>
       <p class="lookSub" id="skyLockStatus" role="status" hidden></p>
       <button class="btn wideB" id="b-sound" type="button" aria-pressed="false">🎵 Hudba podľa oblohy</button>
@@ -732,6 +733,29 @@
   <div class="acts"><button class="btn ghost" id="repClose" style="flex:1">Zrušiť</button></div>
 </div></div>
 <div id="ptr" aria-hidden="true">✈️</div>
+<section id="skyWin" class="skyWin" role="dialog" aria-modal="true" aria-labelledby="swTitle" hidden>
+  <div class="swStars" aria-hidden="true"></div>
+  <header class="swTop">
+    <div class="swBrand"><small>Okno do neba</small><b id="swPlace">Obloha</b></div>
+    <time class="swClock" id="swClock">--:--</time>
+    <div class="swBtns">
+      <button type="button" class="swIcon" id="swSnd" aria-pressed="true" aria-label="Zvonček pri lietadle">🔔</button>
+      <button type="button" class="swIcon" id="swClose" aria-label="Zavrieť okno do neba">✕</button>
+    </div>
+  </header>
+  <div class="swBody">
+    <div class="swRadar"><canvas id="swCanvas" aria-hidden="true"></canvas><span class="swN">S</span></div>
+    <div class="swInfo" aria-live="polite">
+      <p class="swState" id="swState">Ticho na oblohe</p>
+      <h2 class="swTitle" id="swTitle">Obloha je zatiaľ prázdna</h2>
+      <p class="swSub" id="swSub"></p>
+      <div class="swFacts" id="swFacts" hidden></div>
+      <p class="swWave" id="swWave" hidden>👋 Teraz sa dá zamávať mobilom</p>
+      <div class="swNext" id="swNext" hidden><small>Ďalšie na oblohe</small><ul id="swNextL"></ul></div>
+    </div>
+  </div>
+  <footer class="swFoot" id="swFoot"></footer>
+</section>
 <div id="nightTint" aria-hidden="true"></div>
 <div id="toast" class="glass" role="status" aria-live="polite"><b id="toastT"></b><span id="toastS"></span></div>
 
@@ -841,35 +865,35 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=206"></script>
-<script src="js/ui.js?v=206"></script>
-<script src="js/ar.js?v=206"></script>
-<script src="js/space.js?v=206"></script>
-<script src="js/weather.js?v=206"></script>
-<script src="js/extras.js?v=206"></script>
-<script src="js/account.js?v=206"></script>
-<script src="js/social.js?v=206"></script>
-<script src="js/atlas.js?v=206"></script>
-<script src="js/wrapped.js?v=206"></script>
-<script src="js/push.js?v=206"></script>
-<script src="js/track.js?v=206"></script>
-<script src="js/towns.js?v=206"></script>
-<script src="js/catalog.js?v=206"></script>
-<script src="js/cards.js?v=206"></script>
-<script src="js/journal-model.js?v=206"></script>
-<script src="js/journal-share.js?v=206"></script>
-<script src="js/journal.js?v=206"></script>
-<script src="js/mail.js?v=206"></script>
-<script src="js/golden.js?v=206"></script>
-<script src="js/teams.js?v=206"></script>
-<script src="js/duel.js?v=206"></script>
-<script src="js/sound.js?v=206"></script>
-<script src="js/santa.js?v=206"></script>
-<script src="js/brand.js?v=206"></script>
-<script src="js/moment.js?v=206"></script>
-<script src="js/game.js?v=206"></script>
-<script src="js/return-moments.js?v=206"></script>
-<script src="js/avgeek.js?v=206"></script>
-<script src="js/main.js?v=206"></script>
+<script src="js/core.js?v=207"></script>
+<script src="js/ui.js?v=207"></script>
+<script src="js/ar.js?v=207"></script>
+<script src="js/space.js?v=207"></script>
+<script src="js/weather.js?v=207"></script>
+<script src="js/extras.js?v=207"></script>
+<script src="js/account.js?v=207"></script>
+<script src="js/social.js?v=207"></script>
+<script src="js/atlas.js?v=207"></script>
+<script src="js/wrapped.js?v=207"></script>
+<script src="js/push.js?v=207"></script>
+<script src="js/track.js?v=207"></script>
+<script src="js/towns.js?v=207"></script>
+<script src="js/catalog.js?v=207"></script>
+<script src="js/cards.js?v=207"></script>
+<script src="js/journal-model.js?v=207"></script>
+<script src="js/journal-share.js?v=207"></script>
+<script src="js/journal.js?v=207"></script>
+<script src="js/mail.js?v=207"></script>
+<script src="js/golden.js?v=207"></script>
+<script src="js/teams.js?v=207"></script>
+<script src="js/duel.js?v=207"></script>
+<script src="js/sound.js?v=207"></script>
+<script src="js/santa.js?v=207"></script>
+<script src="js/brand.js?v=207"></script>
+<script src="js/moment.js?v=207"></script>
+<script src="js/game.js?v=207"></script>
+<script src="js/return-moments.js?v=207"></script>
+<script src="js/avgeek.js?v=207"></script>
+<script src="js/main.js?v=207"></script>
 </body>
 </html>
