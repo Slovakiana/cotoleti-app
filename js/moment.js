@@ -387,7 +387,7 @@ function skyPlanePath(x,k){
 }
 // hukot motorov: tichý šum, silnie, keď je lietadlo vysoko nad hlavou (len keď je zapnutý zvonček)
 function skySound(load){
-  const on=LS.get("ctl_swSnd",true)!==false&&!document.hidden&&!$("skyWin").hidden&&typeof SFX!=="undefined"&&SFX.on();
+  const on=LS.get("ctl_swSnd",true)!==false&&!document.hidden&&!$("skyWin").hidden&&typeof SFX!=="undefined";
   let s=SKYV.snd;
   if(!s){
     if(!on||load<.02)return;
@@ -410,7 +410,7 @@ function skyAlert(t,sub,col,lvl){
   if(!el.hidden&&(skyAlert.lvl||0)>lvl)return;skyAlert.lvl=lvl;
   $("swAlertT").textContent=t;$("swAlertS").textContent=sub||"";el.style.setProperty("--rc",col);
   el.hidden=false;el.classList.remove("on");void el.offsetWidth;el.classList.add("on");clearTimeout(skyAlert.t);skyAlert.t=setTimeout(()=>{el.hidden=true},6500);
-  if(LS.get("ctl_swSnd",true)!==false&&typeof SFX!=="undefined"&&SFX.on())try{SFX.seq(lvl>=5?[74,79,83,86,91]:lvl>=4?[79,83,86,91,95]:lvl>=3?[79,83,86,91]:[81,86,90],.1,{k:"bell",v:.05})}catch(e){}
+  if(lvl>0&&LS.get("ctl_swSnd",true)!==false&&typeof SFX!=="undefined"&&!document.hidden)try{SFX.seq(lvl>=5?[74,79,83,86,91]:lvl>=4?[79,83,86,91,95]:lvl>=3?[79,83,86,91]:[81,86,90],.1,{k:"bell",v:.05})}catch(e){}
 }
 function skyLamp(x,px,py,col,rad,al){if(al<=.01)return;const lg=x.createRadialGradient(px,py,0,px,py,rad);lg.addColorStop(0,"rgba("+col+","+al+")");lg.addColorStop(.35,"rgba("+col+","+al*.35+")");lg.addColorStop(1,"rgba("+col+",0)");x.fillStyle=lg;x.beginPath();x.arc(px,py,rad,0,6.283);x.fill()}
 function skyWinFrame(){
@@ -570,20 +570,7 @@ function skyWinFrame(){
       if(zc.tc<=1.5&&!SKYV.zen.has(p.a.hex)){SKYV.zen.set(p.a.hex,now);skyAlert("👀 Pozri hore, práve nad tebou!",skyWinName(p.a).title+" · "+Math.round(zc.em)+"° nad obzorom","var(--c-gold)",5);SKYV.ripple={t0:now,x:zx,y:zy}}
     }
     if(SKYV.ripple){const k=(now-SKYV.ripple.t0)/2600;if(k>1||reduce)SKYV.ripple=null;else for(let i=0;i<3;i++){const kk=k-i*.15;if(kk<=0)continue;x.strokeStyle="rgba(255,207,79,"+(.7*(1-kk))+")";x.lineWidth=3*(1-kk)+1;x.beginPath();x.arc(SKYV.ripple.x,SKYV.ripple.y,kk*Math.max(W,H)*.6,0,6.283);x.stroke()}}
-    // 7b) 🔊 zvukový tieň: zvuk letí pomaly (343 m/s), počuješ lietadlo tam, kde bolo pred chvíľou
     const fp=focus&&SKYV.planes.get(focus.hex);
-    if(fp&&fp.a&&(fp.a.spd||0)>60){
-      const slant=Math.hypot(Math.hypot(fp.x,fp.y),fp.a.alt-alt0),dl=slant/343;
-      if(slant<30000&&dl>3){
-        const vv=fp.a.spd/3.6,tr=fp.trk*SKY_R,gx=fp.x-vv*Math.sin(tr)*dl,gy=fp.y-vv*Math.cos(tr)*dl,ge=Math.atan2(fp.a.alt-alt0,Math.hypot(gx,gy))/SKY_R;
-        if(ge>0){const [gx2,gy2]=skyProject(ge,(Math.atan2(gx,gy)/SKY_R+360)%360),gw=reduce?0:(tt%1.6)/1.6;
-          x.setLineDash([2,5]);x.strokeStyle="rgba(180,220,255,.5)";x.lineWidth=1.4;x.beginPath();x.moveTo(gx2,gy2);x.lineTo(fp.sx,fp.sy);x.stroke();x.setLineDash([]);
-          for(let i=0;i<2;i++){const kk=(gw+i*.5)%1;x.strokeStyle="rgba(180,220,255,"+(.55*(1-kk))+")";x.lineWidth=1.5;x.beginPath();x.arc(gx2,gy2,8+kk*fp.sz*1.6,0,6.283);x.stroke()}
-          x.save();x.globalAlpha=.28;x.translate(gx2,gy2);x.rotate(fp.trk*SKY_R);x.scale(fp.sz*.9,fp.sz*.9);skyPlanePath(x,skyKind(fp.a));x.fillStyle="#bfe0ff";x.fill();x.restore();
-          if(W>=600){x.font="700 12px Inter,system-ui,sans-serif";x.textAlign="center";x.textBaseline="middle";const gt="🔊 počuješ ho odtiaľto · zvuk ide "+Math.round(dl)+" s";const gtw=x.measureText(gt).width;
-          const gly=gy2+fp.sz*1.4+14;x.fillStyle="rgba(5,7,15,.45)";x.beginPath();x.roundRect(gx2-gtw/2-8,gly-10,gtw+16,20,10);x.fill();x.fillStyle="rgba(200,230,255,.95)";x.fillText(gt,gx2,gly+.5)}}
-      }
-    }
     // 7c) ✈️ kam letí: dráha na najbližšie 3 minúty a cieľ na obzore v skutočnom smere
     if(fp&&fp.a){
       const a=fp.a,rt=!a.priv&&typeof routeOf==="function"?routeOf(a):null,d=rt&&rt.destination;
@@ -639,6 +626,13 @@ $("swSky")?.addEventListener("click",e=>{
   else skyWinMin(!$("skyWin").classList.contains("swMin"));
 });
 // ťuknutie na prázdnu oblohu skryje kartu: na tablete potom ostane len obloha (ako živý obraz na stene)
+// zvuk v okne: iPad a iPhone pustia zvuk až po ťuknutí, a v tichom režime len ako „prehrávanie“
+function skyAudioUnlock(){
+  if(LS.get("ctl_swSnd",true)===false||typeof SFX==="undefined")return;
+  try{const c=SFX.ac();if(c&&typeof unlockAudio==="function")unlockAudio(c);SKYV.audioOk=!!c}catch(e){}
+}
+function skyAudioOk(){try{return !!(SFX.ctx&&SFX.ctx.state==="running")||!!(SND.ctx&&SND.on&&SND.ctx.state==="running")}catch(e){return false}}
+$("skyWin")?.addEventListener("pointerdown",skyAudioUnlock);
 function skyWinMin(on){
   const w=$("skyWin");if(!w)return;
   w.classList.toggle("swMin",on);$("swMinHint").hidden=!on;
@@ -670,7 +664,8 @@ function skyWinOpen(){
   const snd=LS.get("ctl_swSnd",true)!==false;
   $("swSnd").setAttribute("aria-pressed",String(snd));$("swSnd").textContent=snd?"🔔":"🔕";
   if(typeof wakeOn==="function")wakeOn();
-  skyWinMin(false);
+  skyWinMin(false);skyAudioUnlock();
+  if(LS.get("ctl_swSnd",true)!==false)setTimeout(()=>{if(!$("skyWin").hidden&&!skyAudioOk())skyAlert("🔔 Ťukni na obrazovku","Potom bude počuť zvonček pri lietadlách","var(--c-action)",0)},1500);
   const fs=$("swFull"),fsOk=Math.min(innerWidth,innerHeight)>=600&&!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!matchMedia("(display-mode: standalone)").matches;
   if(fs){fs.hidden=!fsOk;skyWinFsSync()}
   // tablet si pamätá otvorené okno: po zapnutí appky sa otvorí rovno obloha
@@ -687,6 +682,7 @@ function skyWinClose(){
   if(typeof wakeOff==="function")wakeOff();
   LS.set("ctl_swAuto",false);
   skySoundStop();
+  try{if(!(typeof SND!=="undefined"&&SND.on)){if(typeof releaseAudio==="function")releaseAudio();if(navigator.audioSession)navigator.audioSession.type="ambient"}}catch(e){}
   try{if(skyWinFsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}
   $("b-skyWin")?.focus();
 }
@@ -695,6 +691,7 @@ $("swClose")?.addEventListener("click",skyWinClose);
 $("swSnd")?.addEventListener("click",()=>{
   const on=LS.get("ctl_swSnd",true)===false;LS.set("ctl_swSnd",on);
   $("swSnd").setAttribute("aria-pressed",String(on));$("swSnd").textContent=on?"🔔":"🔕";
+  if(on)skyAudioUnlock();
   if(on&&typeof SFX!=="undefined")try{SFX.seq([81,86,90],.16,{k:"bell",v:.05})}catch(e){}
 });
 $("skyWin")?.addEventListener("cancel",e=>{e.preventDefault();skyWinClose()});
