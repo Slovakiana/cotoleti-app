@@ -24,14 +24,15 @@ describe("server v prostredí Cloudflare", () => {
     const r = await SELF.fetch("https://x/api/planes?lat=10&lon=10&r=40");
     expect(r.status).toBe(404);
   });
-  it("prepojenie tabletu cez QR: tablet čaká, mobil potvrdí, tablet len číta kartičky", async () => {
+  it("prepojenie tabletu cez QR: tablet bez účtu čaká, mobil potvrdí, tablet len číta kartičky", async () => {
     const post = (path, body) => SELF.fetch("https://x" + path, {method: "POST", body: JSON.stringify(body), headers: {"cf-connecting-ip": "1.2.3.5"}});
     const hello = async id => ({id, tok: (await (await post("/api/hello", {id})).json()).tok});
-    const phone = await hello("v2pairphoneaaaaaaaaaaaa1"), tab = await hello("v2pairtabletaaaaaaaaaaa1");
+    const phone = await hello("v2pairphoneaaaaaaaaaaaa1"), tab = {key: "tabletkey_aaaaaaaaaaaaaaaaaaaaaaaaaaaa"};
+    expect((await post("/api/pair/req", {key: "kratky"})).status).toBe(400);
     const c = await (await post("/api/pair/req", tab)).json();
     expect(c.code).toMatch(/^\d{6}$/);
     expect((await (await post("/api/pair/poll", tab)).json()).state).toBe("wait");
-    expect((await post("/api/pair/approve", {...tab, code: c.code})).status).toBe(400);
+    expect((await post("/api/pair/approve", {code: c.code})).status).toBe(401);
     expect((await post("/api/pair/approve", {...phone, code: "000000" === c.code ? "000001" : "000000"})).status).toBe(400);
     const a = await post("/api/pair/approve", {...phone, code: c.code, types: ["B738", "A320"], nick: "Pilot"});
     expect(a.status).toBe(200);
@@ -42,7 +43,7 @@ describe("server v prostredí Cloudflare", () => {
     expect((await (await post("/api/pair/poll", tab)).json()).state).toBe("expired");
     expect((await (await post("/api/pair/sync", {...phone, types: ["B738", "A320", "B77W"]})).json()).viewers).toBe(1);
     expect((await (await post("/api/pair/view", tab)).json()).types).toContain("B77W");
-    expect((await post("/api/pair/view", {id: tab.id, tok: "zly"})).status).toBe(401);
+    expect((await post("/api/pair/view", {key: "inykluc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})).status).toBe(404);
     await post("/api/pair/off", phone);
     expect((await post("/api/pair/view", tab)).status).toBe(404);
   });

@@ -1291,36 +1291,27 @@ body.dataSimple #spotLine{display:none}
 body.swOpen{overflow:hidden}
 .skyWin{position:fixed;inset:0;z-index:88;display:flex;flex-direction:column;color:var(--c-text);overflow:hidden;
   padding:calc(var(--top,0px) + 14px) 20px calc(var(--bot,0px) + 14px);
-  background:radial-gradient(120% 80% at 50% 0%,var(--p-1b2a6b) 0%,var(--c-surface-1) 45%,var(--c-bg) 100%);
   animation:swIn var(--dur-3) var(--ease-out)}
 .skyWin[hidden]{display:none}
 dialog.skyWin{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box}
-dialog.skyWin::backdrop{background:var(--c-bg)}
+dialog.skyWin::backdrop{background:black}
+.skyWin{background:black}
 @keyframes swIn{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:none}}
-.swStars{position:absolute;inset:0;pointer-events:none;opacity:.55;
-  background-image:radial-gradient(1px 1px at 12% 18%,var(--c-white),transparent),radial-gradient(1px 1px at 28% 62%,var(--c-white),transparent),radial-gradient(1.5px 1.5px at 44% 12%,var(--c-white),transparent),radial-gradient(1px 1px at 63% 34%,var(--c-white),transparent),radial-gradient(1px 1px at 78% 8%,var(--c-white),transparent),radial-gradient(1.5px 1.5px at 88% 48%,var(--c-white),transparent),radial-gradient(1px 1px at 8% 82%,var(--c-white),transparent),radial-gradient(1px 1px at 56% 88%,var(--c-white),transparent),radial-gradient(1px 1px at 93% 86%,var(--c-white),transparent);
-  animation:swTwinkle 6s ease-in-out infinite alternate}
-@keyframes swTwinkle{to{opacity:.25}}
-.skyWin.night{filter:brightness(.62)}
-.swTop{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.swSky{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
+.swTop{position:relative;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.45);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
 .swBrand{display:flex;flex-direction:column;min-width:0}
 .swBrand small{font:700 calc(11px*var(--fs,1)) var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--c-action)}
 .swBrand b{font:700 calc(15px*var(--fs,1)) var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .swClock{font:600 calc(28px*var(--fs,1)) var(--disp);font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.swBtns{display:flex;gap:8px;justify-content:flex-end}
+.swBtns{display:flex;gap:8px;justify-content:flex-end;pointer-events:auto}
 .swIcon{width:44px;height:44px;border-radius:99px;display:grid;place-items:center;font-size:calc(18px*var(--fs,1));color:var(--c-text);
   background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);transition:background var(--dur-1)}
 .swIcon:focus:not(:focus-visible){outline:none}
 .swIcon:active{background:rgba(255,255,255,.18)}
-.swBody{position:relative;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0 16px;-webkit-mask-image:linear-gradient(black calc(100% - 20px),transparent);mask-image:linear-gradient(black calc(100% - 20px),transparent)}
-.swRadar{position:relative;width:min(70vw,33vh,520px);aspect-ratio:1;flex:none;border-radius:50%;
-  background:radial-gradient(circle,rgba(109,255,199,.07) 0%,rgba(14,20,48,.6) 70%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 20px 60px rgba(0,0,0,.45)}
-.swRadar::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
-  background:conic-gradient(from 0deg,rgba(109,255,199,.13),rgba(109,255,199,.03) 8%,transparent 20%);animation:swSweep 6s linear infinite}
-@keyframes swSweep{to{transform:rotate(1turn)}}
-.swRadar canvas{position:absolute;inset:0;width:100%;height:100%}
-.swN{position:absolute;top:2px;left:50%;transform:translateX(-50%);font:700 calc(12px*var(--fs,1)) var(--body);color:var(--c-action)}
-.swInfo{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;text-align:center;align-items:center}
+.swBody{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;pointer-events:none}
+.swInfo{pointer-events:auto;width:100%;max-width:560px;max-height:46vh;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:8px;text-align:center;align-items:center;
+  padding:16px 16px 14px;border-radius:28px;background:rgba(6,10,26,.55);border:1px solid rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 18px 50px rgba(0,0,0,.35)}
 .swState{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;font:800 calc(12px*var(--fs,1)) var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--c-text-3)}
 .skyWin[data-mood="ready"] .swState{color:var(--c-action)}
 .skyWin[data-mood="up"] .swState{color:var(--c-gold)}
@@ -1345,21 +1336,20 @@ dialog.skyWin::backdrop{background:var(--c-bg)}
 .swNext li b{flex:none;min-width:64px;font:600 calc(14px*var(--fs,1)) var(--font-data);color:var(--c-gold)}
 .swNext li i{font-style:normal;color:var(--c-text-3)}
 .swNext li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.swFoot{position:relative;text-align:center;font:500 calc(12px*var(--fs,1)) var(--body);color:var(--c-text-3);padding-top:8px}
+.swFoot{position:relative;text-shadow:0 1px 6px rgba(0,0,0,.5);text-align:center;font:500 calc(12px*var(--fs,1)) var(--body);color:var(--c-text-3);padding-top:8px}
 @media (orientation:landscape) and (min-width:700px){
   .skyWin{padding-left:40px;padding-right:40px}
-  .swBody{flex-direction:row;justify-content:center;gap:clamp(24px,5vw,72px);padding-top:0}
-  .swRadar{width:min(44vw,74vh,620px)}
-  .swInfo{text-align:left;align-items:flex-start;max-width:520px;gap:10px}
+  .swBody{flex-direction:row;justify-content:flex-end;align-items:center}
+  .swInfo{text-align:left;align-items:flex-start;width:min(440px,38vw);max-height:100%;gap:10px;padding:22px}
   .swSub{max-width:44ch}
-  .swBody{-webkit-mask-image:none;mask-image:none}
   .swState{justify-content:flex-start}
   .swTitle{font-size:clamp(32px,4.6vw,54px)}
-  .swFact b{font-size:calc(20px*var(--fs,1))}
+  .swFact b{font-size:calc(18px*var(--fs,1))}
+  .swFacts{grid-template-columns:repeat(2,1fr)}
   .swFact{padding:10px 8px}
   .swTitle.long{font-size:clamp(28px,3.8vw,48px)}
 }
-@media (prefers-reduced-motion:reduce){.swRadar::after,.swStars,.swWave{animation:none}.skyWin{animation:none}}
+@media (prefers-reduced-motion:reduce){.swWave{animation:none}.skyWin{animation:none}}
 .swChip.new{color:var(--c-gold);background:rgba(255,207,79,.12)}
 .swFoot .swLink{margin-left:8px;padding:6px 12px;border-radius:99px;font:600 calc(12px*var(--fs,1)) var(--body);color:var(--c-text-2);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
 .swPair{position:absolute;z-index:2;inset:0;margin:auto;height:fit-content;width:min(calc(100% - 32px),380px);max-height:calc(100% - 32px);overflow:auto;
@@ -1385,6 +1375,16 @@ dialog.skyWin::backdrop{background:var(--c-bg)}
 .pairCode b{font:600 calc(36px*var(--fs,1)) var(--font-data);letter-spacing:.12em;color:var(--c-gold)}
 .pairCode span{font-size:calc(13px*var(--fs,1));color:var(--c-text-2)}
 .swPairAlt[hidden]{display:none}
+@media (orientation:portrait),(max-width:699px){
+  .swInfo{max-height:44vh;gap:6px;padding:14px 14px 12px;border-radius:24px}
+  .swTitle,.swTitle.long{font-size:clamp(24px,7vw,40px)}
+  .swSub{font-size:calc(14px*var(--fs,1))}
+  .swFact{padding:6px 2px}
+  .swFact b{font-size:calc(13px*var(--fs,1))}
+  .swFact small{font-size:calc(11px*var(--fs,1))}
+  .swWave{padding:10px 18px;font-size:calc(15px*var(--fs,1))}
+}
+@media (orientation:portrait) and (max-height:760px){.swNext{display:none}}
 .iosSteps{margin:4px 0 14px;text-align:left}
 #pushM .mcard{max-height:calc(100dvh - 24px);overflow-y:auto}
 .iosSteps[hidden],#pushMHint[hidden]{display:none}

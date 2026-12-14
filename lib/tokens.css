@@ -68,3 +68,5 @@ body[data-light="day"]{
 
 /* primitívna paleta (Overhaul 2027): farby, ktoré boli roztrúsené v CSS, majú jedno miesto */
 :root{--p-6a5f39:#6a5f39;--p-1b2a6b:#1b2a6b;--p-bce2dc:#bce2dc;--p-2a1d00:#2a1d00;--p-ffe7c7:#ffe7c7;--p-b6ffdf:#b6ffdf;--p-546477:#546477;--p-25161a:#25161a;--p-ff8a4f:#ff8a4f;--p-ff3b5c:#ff3b5c;--p-8a6a4a:#8a6a4a;--p-65728c:#65728c;--p-47351c:#47351c;--p-e5d7b8:#e5d7b8;--p-95ffcd:#95ffcd;--p-176d57:#176d57;--p-e0bb83:#e0bb83;--p-deaaa1:#deaaa1;--p-385775:#385775;--p-dca853:#dca853;--p-7687a1:#7687a1}
+/* 🪟 Okno do neba má vlastnú oblohu: nočný jantárový režim appky ho neprefarbuje */
+body .skyWin{--c-text:#fff;--c-text-2:#e6ecf7;--c-text-3:#c3cfe6;--c-action:#6dffc7;--c-on-action:#04140e;--c-gold:#ffcf4f}
