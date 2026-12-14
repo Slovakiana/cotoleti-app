@@ -235,6 +235,7 @@ function skyWinRender(){
   $("swSub").textContent=sub;
   $("swFacts").innerHTML=facts;$("swFacts").hidden=!facts;
   $("swWave").hidden=!wave;
+  const wb=$("b-wave");$("swWave").disabled=!(wb&&!wb.hidden&&!wb.disabled);
   const next=live?skyWinNext(focus):[];
   $("swNext").hidden=!next.length;
   $("swNextL").innerHTML=next.map(({a,t,el})=>{
@@ -280,8 +281,8 @@ function skyWinSize(){
     SKYV.clouds=Array.from({length:7},()=>({x:rnd()*W*1.4-W*.2,y:rnd()*H,w:(.22+rnd()*.3)*Math.max(W,H),h:0,v:4+rnd()*8,puffs:Array.from({length:6},()=>({dx:rnd()-.5,dy:(rnd()-.5)*.35,r:.25+rnd()*.3}))}));
   }
   // stred oblohy: na šírku vľavo od karty, na výšku nad kartou
-  const land=W>H&&W>=700,card=document.querySelector(".skyWin .swInfo")?.getBoundingClientRect();
-  const fr=land?(card&&card.width?card.left-12:W*.6):W,fb=!land?(card&&card.height?card.top-8:H*.56):H-40;
+  const land=W>H&&W>=700,card=$("skyWin").classList.contains("swMin")?null:document.querySelector(".skyWin .swInfo")?.getBoundingClientRect();
+  const fr=land&&card&&card.width?card.left-12:W,fb=!land&&card&&card.height?card.top-8:H-40;
   const cx=fr/2,cy=land?H/2:(fb+64)/2,R=Math.hypot(fr,fb-64)*.5*.92;
   SKYV.view={cx,cy,R,land,fr,fb};
   return true;
@@ -440,7 +441,30 @@ function skyWinStart(){if(!SKYV.raf)SKYV.raf=requestAnimationFrame(skyWinFrame)}
 $("swSky")?.addEventListener("click",e=>{
   let best=null,bd=1e9;
   for(const [hx,hy,hr,hex] of SKYV.hit){const d=Math.hypot(e.clientX-hx,e.clientY-hy);if(d<hr&&d<bd){bd=d;best=hex}}
-  if(best){SKYV.pick=best;SKYV.pickT=Date.now();skyWinRender();try{SFX.play("tap")}catch(err){}}
+  if(best){SKYV.pick=best;SKYV.pickT=Date.now();skyWinMin(false);skyWinRender();try{SFX.play("tap")}catch(err){}}
+  else skyWinMin(!$("skyWin").classList.contains("swMin"));
+});
+// ťuknutie na prázdnu oblohu skryje kartu: na tablete potom ostane len obloha (ako živý obraz na stene)
+function skyWinMin(on){
+  const w=$("skyWin");if(!w)return;
+  w.classList.toggle("swMin",on);$("swMinHint").hidden=!on;
+}
+$("swMinHint")?.addEventListener("click",()=>skyWinMin(false));
+// celá obrazovka (tablet v prehliadači): skryje lištu prehliadača
+function skyWinFsEl(){return document.fullscreenElement||document.webkitFullscreenElement}
+function skyWinFsSync(){const b=$("swFull");if(!b)return;const on=!!skyWinFsEl();b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Zrušiť celú obrazovku":"Celá obrazovka")}
+$("swFull")?.addEventListener("click",()=>{
+  const d=document.documentElement;
+  try{
+    if(skyWinFsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else{const r=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(r&&r.catch)r.catch(()=>{})}
+  }catch(e){}
+});
+document.addEventListener("fullscreenchange",skyWinFsSync);document.addEventListener("webkitfullscreenchange",skyWinFsSync);
+// mobil so zbierkou: tlačidlo na mávnutie zavrie okno a ukáže hlavné tlačidlo Zamávať
+$("swWave")?.addEventListener("click",()=>{
+  const b=$("b-wave");skyWinClose();
+  if(b&&!b.hidden&&!b.disabled){b.scrollIntoView({block:"center",behavior:"smooth"});b.focus({preventScroll:true});b.classList.remove("swCall");void b.offsetWidth;b.classList.add("swCall");setTimeout(()=>b.classList.remove("swCall"),2400)}
 });
 function skyWinOpen(){
   const w=$("skyWin");if(!w||!w.hidden)return;
@@ -452,6 +476,11 @@ function skyWinOpen(){
   const snd=LS.get("ctl_swSnd",true)!==false;
   $("swSnd").setAttribute("aria-pressed",String(snd));$("swSnd").textContent=snd?"🔔":"🔕";
   if(typeof wakeOn==="function")wakeOn();
+  skyWinMin(false);
+  const fs=$("swFull"),fsOk=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!matchMedia("(display-mode: standalone)").matches;
+  if(fs){fs.hidden=!fsOk;skyWinFsSync()}
+  // tablet si pamätá otvorené okno: po zapnutí appky sa otvorí rovno obloha
+  if(Math.min(innerWidth,innerHeight)>=600)LS.set("ctl_swAuto",true);
   skyWinRender();skyWinStart();
   clearInterval(SWIN.timer);SWIN.timer=setInterval(()=>{if(document.hidden)return;skyWinRender();if(Date.now()-SWIN.pairT>300e3)pairRefresh()},1000);
   $("swPair").hidden=true;clearInterval(PAIRQ.timer);PAIRQ.timer=0;pairRefresh();
@@ -462,6 +491,8 @@ function skyWinClose(){
   try{if(w.open)w.close()}catch(e){w.removeAttribute("open")}
   clearInterval(SWIN.timer);SWIN.timer=0;clearInterval(PAIRQ.timer);PAIRQ.timer=0;
   if(typeof wakeOff==="function")wakeOff();
+  LS.set("ctl_swAuto",false);
+  try{if(skyWinFsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}
   $("b-skyWin")?.focus();
 }
 $("b-skyWin")?.addEventListener("click",skyWinOpen);
@@ -602,4 +633,4 @@ pairRowRender();
 HOOKS.caught.push(()=>setTimeout(()=>pairSync(),3000));
 setInterval(()=>{if(!document.hidden)pairSync()},120e3);
 window.addEventListener("resize",()=>skyWinRender());
-if(/[?&]okno\b/.test(location.search))setTimeout(skyWinOpen,600);
+if(/[?&]okno\b/.test(location.search)||(LS.get("ctl_swAuto",false)===true&&Math.min(innerWidth,innerHeight)>=600&&!/[?&]prepoj=/.test(location.search)))setTimeout(skyWinOpen,600);

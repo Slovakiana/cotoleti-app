@@ -754,6 +754,7 @@
     <div class="swBrand"><small>Okno do neba</small><b id="swPlace">Obloha</b></div>
     <time class="swClock" id="swClock">--:--</time>
     <div class="swBtns">
+      <button type="button" class="swIcon" id="swFull" aria-pressed="false" aria-label="Celá obrazovka" hidden>⛶</button>
       <button type="button" class="swIcon" id="swSnd" aria-pressed="true" aria-label="Zvonček pri lietadle">🔔</button>
       <button type="button" class="swIcon" id="swClose" aria-label="Zavrieť okno do neba">✕</button>
     </div>
@@ -764,10 +765,11 @@
       <h2 class="swTitle" id="swTitle">Obloha je zatiaľ prázdna</h2>
       <p class="swSub" id="swSub"></p>
       <div class="swFacts" id="swFacts" hidden></div>
-      <p class="swWave" id="swWave" hidden>👋 Teraz sa dá zamávať mobilom</p>
+      <button type="button" class="swWave" id="swWave" hidden>👋 Teraz sa dá zamávať mobilom</button>
       <div class="swNext" id="swNext" hidden><small>Ďalšie na oblohe</small><ul id="swNextL"></ul></div>
     </div>
   </div>
+  <button type="button" class="swMinHint" id="swMinHint" hidden>ⓘ Ukázať lietadlo</button>
   <div class="swPair" id="swPair" role="group" aria-labelledby="swPairH" hidden>
     <b id="swPairH">Naskenuj mobilom</b>
     <div class="swQR" id="swQR" aria-hidden="true"></div>

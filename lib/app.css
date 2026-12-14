@@ -1375,6 +1375,15 @@ dialog.skyWin::backdrop{background:black}
 .pairCode b{font:600 calc(36px*var(--fs,1)) var(--font-data);letter-spacing:.12em;color:var(--c-gold)}
 .pairCode span{font-size:calc(13px*var(--fs,1));color:var(--c-text-2)}
 .swPairAlt[hidden]{display:none}
+.swInfo{transition:opacity var(--dur-2) var(--ease-out),transform var(--dur-2) var(--ease-out)}
+.skyWin.swMin .swInfo{opacity:0;transform:translateY(24px);pointer-events:none}
+.swMinHint{position:absolute;z-index:1;left:20px;bottom:calc(var(--bot,0px) + 52px);padding:10px 18px;border-radius:99px;
+  font:700 calc(14px*var(--fs,1)) var(--body);color:var(--c-text);background:rgba(6,10,26,.55);border:1px solid rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.swMinHint[hidden],.swIcon[hidden]{display:none}
+button.swWave{border:0;cursor:pointer}
+button.swWave:disabled{cursor:default;opacity:1}
+#b-wave.swCall{animation:swPulse 1.2s var(--ease-out) 2}
 @media (orientation:portrait),(max-width:699px){
   .swInfo{max-height:44vh;gap:6px;padding:14px 14px 12px;border-radius:24px}
   .swTitle,.swTitle.long{font-size:clamp(24px,7vw,40px)}
