@@ -231,7 +231,7 @@ function skyWinRender(){
   }
   if(state!==null)$("swState").textContent=state;
   w.dataset.mood=mood;
-  if($("swTitle").textContent!==title){$("swTitle").textContent=title;$("swTitle").classList.toggle("long",title.length>22)}
+  if($("swTitle").textContent!==title){$("swTitle").textContent=title;$("swTitle").classList.toggle("long",title.length>22||Math.max(...title.split(/\s+/).map(w=>w.length))>9)}
   $("swSub").textContent=sub;
   $("swFacts").innerHTML=facts;$("swFacts").hidden=!facts;
   $("swWave").hidden=!wave;
@@ -283,7 +283,8 @@ function skyWinSize(){
   // stred oblohy: na šírku vľavo od karty, na výšku nad kartou
   const land=W>H&&W>=700,card=$("skyWin").classList.contains("swMin")?null:document.querySelector(".skyWin .swInfo")?.getBoundingClientRect();
   const fr=land&&card&&card.width?card.left-12:W,fb=!land&&card&&card.height?card.top-8:H-40;
-  const cx=fr/2,cy=land?H/2:(fb+64)/2,R=Math.hypot(fr,fb-64)*.5*.92;
+  // celý obzor sa zmestí na obrazovku: aj nízke lietadlo, na ktoré sa dá mávnuť (od 5°), je vidno celé
+  const cx=fr/2,cy=land?(H+40)/2:(fb+64)/2,R=Math.min(fr-24,(land?H-140:fb-64))*.5*.94;
   SKYV.view={cx,cy,R,land,fr,fb};
   return true;
 }
@@ -477,7 +478,7 @@ function skyWinOpen(){
   $("swSnd").setAttribute("aria-pressed",String(snd));$("swSnd").textContent=snd?"🔔":"🔕";
   if(typeof wakeOn==="function")wakeOn();
   skyWinMin(false);
-  const fs=$("swFull"),fsOk=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!matchMedia("(display-mode: standalone)").matches;
+  const fs=$("swFull"),fsOk=Math.min(innerWidth,innerHeight)>=600&&!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!matchMedia("(display-mode: standalone)").matches;
   if(fs){fs.hidden=!fsOk;skyWinFsSync()}
   // tablet si pamätá otvorené okno: po zapnutí appky sa otvorí rovno obloha
   if(Math.min(innerWidth,innerHeight)>=600)LS.set("ctl_swAuto",true);

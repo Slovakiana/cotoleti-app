@@ -1317,7 +1317,7 @@ dialog.skyWin::backdrop{background:black}
 .skyWin[data-mood="up"] .swState{color:var(--c-gold)}
 .swChip{letter-spacing:.04em;text-transform:none;font-weight:700;padding:3px 10px;border-radius:99px;color:var(--rc,var(--c-text));border:1px solid currentColor}
 .swChip.done{color:var(--c-action)}
-.swTitle{margin:0;font:700 clamp(28px,7.4vw,54px)/1.08 var(--disp);letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+.swTitle{margin:0;font:700 clamp(28px,7.4vw,54px)/1.08 var(--disp);letter-spacing:-.01em;text-wrap:balance;overflow-wrap:break-word}
 .swTitle.long{font-size:clamp(24px,6vw,44px)}
 .skyWin[data-mood="quiet"] .swTitle,.skyWin[data-mood="wait"] .swTitle{font-size:clamp(24px,6vw,40px);color:var(--c-text-2)}
 .swSub{margin:0;font:500 calc(16px*var(--fs,1))/1.4 var(--body);color:var(--c-text-2);max-width:34ch}
@@ -1343,11 +1343,11 @@ dialog.skyWin::backdrop{background:black}
   .swInfo{text-align:left;align-items:flex-start;width:min(440px,38vw);max-height:100%;gap:10px;padding:22px}
   .swSub{max-width:44ch}
   .swState{justify-content:flex-start}
-  .swTitle{font-size:clamp(32px,4.6vw,54px)}
+  .swTitle{font-size:clamp(28px,3.6vw,48px)}
   .swFact b{font-size:calc(18px*var(--fs,1))}
   .swFacts{grid-template-columns:repeat(2,1fr)}
   .swFact{padding:10px 8px}
-  .swTitle.long{font-size:clamp(28px,3.8vw,48px)}
+  .swTitle.long{font-size:clamp(24px,3vw,40px)}
 }
 @media (prefers-reduced-motion:reduce){.swWave{animation:none}.skyWin{animation:none}}
 .swChip.new{color:var(--c-gold);background:rgba(255,207,79,.12)}
