@@ -110,12 +110,22 @@
   <div class="locIcon" aria-hidden="true">🔔</div>
   <h2 id="pushMT" data-overlay-focus tabindex="-1">Mám ti dať vedieť, keď niečo letí?</h2>
   <p id="pushMLead">Prvá kartička je tvoja! Aby ti neušli ďalšie, pošlem ti upozornenie, keď:</p>
-  <ul class="locWhy">
+  <ul class="locWhy" id="pushMWhy">
+    <li><span aria-hidden="true">✨</span> k tebe poletí lietadlo, ktoré ešte nemáš v zbierke,</li>
     <li><span aria-hidden="true">⬟</span> poletí blízko teba epické alebo legendárne lietadlo,</li>
     <li><span aria-hidden="true">🔥</span> ti hrozí, že prídeš o sériu dní,</li>
     <li><span aria-hidden="true">📮</span> pristane lietadlo, ktorému si zamával(a).</li>
   </ul>
   <p class="locHint" id="pushMHint">Najviac 4 správy denne. Vypnúť ich môžeš kedykoľvek v nastaveniach.</p>
+  <div class="iosSteps" id="pushMIos" hidden>
+    <p class="iosStepsLead">Na iPhone chodia upozornenia len appke na ploche. Stačia 3 ťuknutia:</p>
+    <ol>
+      <li><span class="iosIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span><span>V Safari ťukni na <b>Zdieľať</b> (dole v strede alebo pod <b>⋯</b>).</span></li>
+      <li><span class="iosIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><span>Vyber <b>Pridať na plochu</b> a ťukni <b>Pridať</b>.</span></li>
+      <li><span class="iosIco plane" aria-hidden="true">✈️</span><span>Otvor <b>Čo to letí?</b> z plochy a upozornenia zapneš jedným ťuknutím.</span></li>
+    </ol>
+    <p class="iosStepsWarn" id="pushMIosWarn">⚠️ Appka na ploche má vlastné úložisko. Najprv si zabezpeč zbierku e-mailom a na ploche sa prihlás, inak tam začneš od nuly.</p>
+  </div>
   <button class="btn pri" type="button" id="pushMYes">🔔 Zapnúť upozornenia</button>
   <button class="linkBtn" type="button" id="pushMNo">Teraz nie</button>
 </div></div>
@@ -567,6 +577,7 @@
     <div class="sr"><div>🔔 Spoločný moment<small id="momStat">Upozornenie, keď sa celé Slovensko pozrie hore</small></div><button class="tog" id="t-moment" role="switch" aria-label="Spoločný moment"></button></div>
     <div class="sr" id="pushOffRow" style="display:none" hidden><div>Upozornenia<small>Vypne upozornenia a sledovanie letov na tomto profile.</small></div><button class="ghost" id="b-push-off">Vypnúť</button></div>
     <div class="sr"><div>🔥 Pripomienka série<small>Hodinu pred tvojím obvyklým mávaním, keď máš sériu 3+ dni</small></div><button class="tog" id="t-streakp" role="switch" aria-label="Pripomienka série"></button></div>
+    <div class="sr"><div>✨ Nová kartička nad tebou<small>Keď k tebe letí typ, ktorý ešte nemáš. Najviac 2× denne, len od 7:00 do 21:00</small></div><button class="tog" id="t-nt" role="switch" aria-label="Nová kartička nad tebou"></button></div>
     <div class="sr"><div>♛ Vzácne lietadlo pri mne<small>Upozornenie max. 1× denne, keď blízko letí epické alebo legendárne lietadlo</small></div><button class="tog" id="t-leg" role="switch" aria-label="Vzácne lietadlo pri mne"></button></div>
     <div class="sr"><div>🤔 Tipovačka „Kam letí?“<small>Pred odhalením cieľa si tipni</small></div><button class="tog" id="t-guess" role="switch" aria-label="Tipovačka"></button></div>
     <div class="sr"><div>🔊 Hlasové ohlásenie</div><button class="tog" id="t-voice" role="switch" aria-label="Hlasové ohlásenie"></button></div>
