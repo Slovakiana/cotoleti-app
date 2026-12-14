@@ -190,14 +190,15 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v207";
+const VERSION = "v208";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
   "wavewhy", "typeseq", "edcatch", "catches", "mayorm", "mayorhof", "heatp",
   "mission_waves", "relay_waves", "wavelog", "waveby", "maildel", "nicks",
   "subs", "tracks", "msgs", "queue", "tmembers", "pres", "momentby", "reports",
-  "gcand", "xfer", "seen", "idday", "reminders", "streaks", "hidden", "mails"
+  "gcand", "xfer", "seen", "idday", "reminders", "streaks", "hidden", "mails",
+  "pair_codes", "pair_mirror"
 ];
 const SKDAY = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Bratislava", year: "numeric", month: "2-digit", day: "2-digit"});
 const lc = v => String(v || "").normalize("NFKC").trim().toLocaleLowerCase("sk");
@@ -291,6 +292,10 @@ export class Sky extends DurableObject {
       CREATE TABLE IF NOT EXISTS gcand(day TEXT, seq INTEGER, id TEXT, nick TEXT, k TEXT, town TEXT, t INTEGER, PRIMARY KEY(day, seq, id));
       CREATE TABLE IF NOT EXISTS xfer(code TEXT PRIMARY KEY, id TEXT, data TEXT, t INTEGER);
       CREATE TABLE IF NOT EXISTS xfer_receipts(code TEXT PRIMARY KEY, id TEXT NOT NULL, proof TEXT NOT NULL, ep INTEGER NOT NULL, t INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS pair_codes(code TEXT PRIMARY KEY, id TEXT NOT NULL, expires INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS pair_view(viewer TEXT PRIMARY KEY, id TEXT NOT NULL, t INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS pair_mirror(id TEXT PRIMARY KEY, nick TEXT, types TEXT NOT NULL, n INTEGER, t INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS pair_view_id ON pair_view(id);
       CREATE TABLE IF NOT EXISTS player_accounts(id TEXT PRIMARY KEY, email_key TEXT NOT NULL UNIQUE, backup TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 1);
       CREATE TABLE IF NOT EXISTS account_codes(challenge TEXT PRIMARY KEY, email_key TEXT NOT NULL, id TEXT NOT NULL, mode TEXT NOT NULL, proof TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0);
       CREATE INDEX IF NOT EXISTS account_codes_expiry ON account_codes(expires);
@@ -750,6 +755,7 @@ export class Sky extends DurableObject {
     this.sql.exec("UPDATE teams SET name='Tím ' || code, lc=lower('tím ' || code), owner=NULL WHERE owner=?", id);
     this.sql.exec("DELETE FROM account_codes WHERE id=? OR email_key IN (SELECT email_key FROM player_accounts WHERE id=?)", id, id);
     this.sql.exec("DELETE FROM player_accounts WHERE id=?", id);
+    this.sql.exec("DELETE FROM pair_view WHERE id=? OR viewer=?", id, id);
     this.sql.exec("DELETE FROM xfer_receipts WHERE id=?", id);
     this.sql.exec("DELETE FROM queue WHERE id=?", id);
     this.sql.exec("DELETE FROM ids WHERE id=?", id);
@@ -1571,6 +1577,66 @@ export class Sky extends DurableObject {
     if (this.env.ACCOUNT_ROLLOUT === "public") return "public";
     return this.env.ACCOUNT_ROLLOUT === "pilot" && this.env.ACCOUNT_PILOT_EMAILS ? "pilot" : "off";
   }
+  // 📺 Prepojenie tabletu (Okno do neba): tablet len číta zoznam kartičiek hlavného zariadenia, nič nezapisuje do jeho účtu.
+  pairMirror(id, b) {
+    const types = (Array.isArray(b.types) ? b.types : []).map(String).filter(t => /^[A-Za-z0-9-]{2,24}$/.test(t)).slice(0, 1500);
+    const nick = this.isKid(id) ? "" : cleanName(String(b.nick || ""), 24);
+    const n = Math.max(0, Math.min(1e6, Math.round(num(b.n, types.length))));
+    this.sql.exec("INSERT OR REPLACE INTO pair_mirror(id, nick, types, n, t) VALUES(?, ?, ?, ?, ?)", id, nick, JSON.stringify(types), n, Date.now());
+  }
+  pairData(id) {
+    const m = this.row("SELECT nick, types, n, t FROM pair_mirror WHERE id=?", id);
+    if (!m) return null;
+    let types = []; try { types = JSON.parse(m.types); } catch (e) {}
+    return {nick: m.nick || "", types, n: m.n || types.length, t: m.t};
+  }
+  async pairRequest(p, b, iph, now) {
+    const id = cleanId(b.id);
+    if (p === "/api/pair/code") {
+      if (!this.rate("pair-code:" + id, 12, 3600e3)) return json({error: "rate"}, 429);
+      this.sql.exec("DELETE FROM pair_codes WHERE expires<=? OR id=?", now, id);
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0");
+      const key = await this.accountDigest("pair:" + code);
+      if (this.row("SELECT 1 AS x FROM pair_codes WHERE code=?", key)) return json({error: "busy"}, 503);
+      this.sql.exec("INSERT INTO pair_codes(code, id, expires) VALUES(?, ?, ?)", key, id, now + 10 * 60e3);
+      this.pairMirror(id, b);
+      return json({code, exp: now + 10 * 60e3});
+    }
+    if (p === "/api/pair/join") {
+      if (!this.rate("pair-join:" + id, 10, 3600e3) || !this.rate("pair-join-ip:" + iph, 20, 3600e3)) return json({error: "rate"}, 429);
+      const code = String(b.code || "").replace(/\D/g, "");
+      if (code.length !== 6) return json({error: "code"}, 400);
+      const key = await this.accountDigest("pair:" + code);
+      const row = this.row("SELECT id, expires FROM pair_codes WHERE code=?", key);
+      if (!row || row.expires <= now) return json({error: "code"}, 400);
+      if (row.id === id) return json({error: "self"}, 400);
+      this.sql.exec("DELETE FROM pair_codes WHERE code=?", key);
+      this.sql.exec("INSERT OR REPLACE INTO pair_view(viewer, id, t) VALUES(?, ?, ?)", id, row.id, now);
+      return json(this.pairData(row.id) || {nick: "", types: [], n: 0, t: now});
+    }
+    if (p === "/api/pair/view") {
+      const v = this.row("SELECT id FROM pair_view WHERE viewer=?", id);
+      const data = v && this.pairData(v.id);
+      if (!data) { this.sql.exec("DELETE FROM pair_view WHERE viewer=?", id); return json({error: "gone"}, 404); }
+      this.sql.exec("UPDATE pair_view SET t=? WHERE viewer=?", now, id);
+      return json(data);
+    }
+    if (p === "/api/pair/sync") {
+      const c = (this.row("SELECT COUNT(*) AS c FROM pair_view WHERE id=?", id) || {c: 0}).c;
+      if (!c) { this.sql.exec("DELETE FROM pair_mirror WHERE id=?", id); return json({viewers: 0}); }
+      if (!this.rate("pair-sync:" + id, 120, 3600e3)) return json({error: "rate"}, 429);
+      this.pairMirror(id, b);
+      return json({viewers: c});
+    }
+    if (p === "/api/pair/off") {
+      if (b.viewer) { this.sql.exec("DELETE FROM pair_view WHERE viewer=?", id); return json({ok: true}); }
+      this.sql.exec("DELETE FROM pair_view WHERE id=?", id);
+      this.sql.exec("DELETE FROM pair_codes WHERE id=?", id);
+      this.sql.exec("DELETE FROM pair_mirror WHERE id=?", id);
+      return json({ok: true});
+    }
+    return json({error: "route"}, 404);
+  }
   async accountDigest(message) {
     return b64u(await crypto.subtle.sign("HMAC", await this.secret(), TEXT_ENCODER.encode(message)));
   }
@@ -1811,6 +1877,7 @@ export class Sky extends DurableObject {
       const b = await body();
       if (p !== "/api/forget" && !(await this.authed(cleanId(b.id), b.tok))) { this.bump("401"); return json({error: "auth"}, 401); }
     }
+    if (p.startsWith("/api/pair/") && req.method === "POST") return this.pairRequest(p, await body(), iph, now);
     // parametre z tela (POST) alebo z adresy (staré verzie appky)
     const B = req.method === "POST" ? await body() : {};
     const qp = k => B[k] != null ? String(B[k]) : u.searchParams.get(k);
@@ -3021,7 +3088,7 @@ export default {
       if (req.cf && req.cf.latitude) { h.set("x-cc-lat", String(req.cf.latitude)); h.set("x-cc-lon", String(req.cf.longitude)); }
       let payload;
       if (req.method === "POST") {
-        const large = ["/api/xfer", "/api/account/finish", "/api/account/backup"].includes(url.pathname);
+        const large = ["/api/xfer", "/api/account/finish", "/api/account/backup", "/api/pair/code", "/api/pair/sync"].includes(url.pathname);
         try { payload = await boundedBody(req, large ? TRANSFER_BODY_BYTES : API_BODY_BYTES); }
         catch (e) { return json({error: "bad"}, 400); }
         if (payload === null) return json({error: "big"}, 413);

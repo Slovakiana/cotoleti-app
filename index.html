@@ -74,11 +74,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=207">
-<link rel="stylesheet" href="lib/app.css?v=207">
-<link rel="stylesheet" href="lib/journal.css?v=207">
-<link rel="stylesheet" href="lib/experience.css?v=207">
-<link rel="stylesheet" href="lib/brand.css?v=207">
+<link rel="stylesheet" href="lib/tokens.css?v=208">
+<link rel="stylesheet" href="lib/app.css?v=208">
+<link rel="stylesheet" href="lib/journal.css?v=208">
+<link rel="stylesheet" href="lib/experience.css?v=208">
+<link rel="stylesheet" href="lib/brand.css?v=208">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -585,6 +585,9 @@
     <div class="setH">Údaje a súkromie</div>
     <div class="sr" id="xferRow" style="display:block" hidden><div>🔁 Prenos zbierky<small>Do appky na ploche alebo do nového mobilu – jednorazový kód na 10 minút</small></div>
       <div class="acts"><button class="ghost" id="b-transfer" style="flex:1">Vytvoriť kód</button><button class="ghost" id="b-claim" style="flex:1">Mám kód</button></div><p class="lookSub" id="xferStatus" role="status" hidden></p></div>
+    <div class="sr" style="display:block" id="pairRow"><div>📺 Prepojiť tablet<small>Okno do neba na tablete bude vedieť, ktoré kartičky máš. Tvoja zbierka ostane len tu, nič sa neprenáša.</small></div>
+      <div class="acts"><button class="ghost" id="b-pair" type="button" style="flex:1">Ukázať kód</button><button class="ghost" id="b-pairOff" type="button" style="flex:1" hidden>Odpojiť tablety</button></div>
+      <p class="pairCode" id="pairCode" role="status" hidden></p></div>
     <div class="sr" style="display:block" id="backupRow"><div>💾 Záloha zbierky<small>Súbor so zbierkou ulož do mobilu (napr. Súbory alebo Disk). Obnovíš ju aj v novom mobile.</small></div>
       <div class="acts"><button class="ghost" id="b-backup" style="flex:1">Stiahnuť zálohu</button><label class="ghost fileBtn" style="flex:1">Obnoviť zo súboru<input type="file" id="backupFile" accept="application/json,.json" hidden></label></div></div>
     <div class="sr" style="display:block"><div>Verejné ID pre podporu<small>Zdieľaj ho len pri žiadosti o pomoc. Nie je to prihlasovací údaj.</small></div>
@@ -754,7 +757,13 @@
       <div class="swNext" id="swNext" hidden><small>Ďalšie na oblohe</small><ul id="swNextL"></ul></div>
     </div>
   </div>
-  <footer class="swFoot" id="swFoot"></footer>
+  <form class="swPair" id="swPair" hidden>
+    <b>Prepoj okno so svojím mobilom</b>
+    <span>V mobile otvor ⚙️ Nastavenia → 📺 Prepojiť tablet → Ukázať kód. Okno potom bude vedieť, ktoré kartičky máš. Tvoj účet ostane v mobile.</span>
+    <div class="swPairRow"><input id="swPairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" aria-label="Kód z mobilu"><button type="submit" class="swPairGo">Prepojiť</button></div>
+    <small id="swPairMsg" role="status"></small>
+  </form>
+  <footer class="swFoot"><span id="swFoot"></span> <button type="button" class="swLink" id="swPairBtn">🔗 Prepojiť s mobilom</button></footer>
 </section>
 <div id="nightTint" aria-hidden="true"></div>
 <div id="toast" class="glass" role="status" aria-live="polite"><b id="toastT"></b><span id="toastS"></span></div>
@@ -865,35 +874,35 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=207"></script>
-<script src="js/ui.js?v=207"></script>
-<script src="js/ar.js?v=207"></script>
-<script src="js/space.js?v=207"></script>
-<script src="js/weather.js?v=207"></script>
-<script src="js/extras.js?v=207"></script>
-<script src="js/account.js?v=207"></script>
-<script src="js/social.js?v=207"></script>
-<script src="js/atlas.js?v=207"></script>
-<script src="js/wrapped.js?v=207"></script>
-<script src="js/push.js?v=207"></script>
-<script src="js/track.js?v=207"></script>
-<script src="js/towns.js?v=207"></script>
-<script src="js/catalog.js?v=207"></script>
-<script src="js/cards.js?v=207"></script>
-<script src="js/journal-model.js?v=207"></script>
-<script src="js/journal-share.js?v=207"></script>
-<script src="js/journal.js?v=207"></script>
-<script src="js/mail.js?v=207"></script>
-<script src="js/golden.js?v=207"></script>
-<script src="js/teams.js?v=207"></script>
-<script src="js/duel.js?v=207"></script>
-<script src="js/sound.js?v=207"></script>
-<script src="js/santa.js?v=207"></script>
-<script src="js/brand.js?v=207"></script>
-<script src="js/moment.js?v=207"></script>
-<script src="js/game.js?v=207"></script>
-<script src="js/return-moments.js?v=207"></script>
-<script src="js/avgeek.js?v=207"></script>
-<script src="js/main.js?v=207"></script>
+<script src="js/core.js?v=208"></script>
+<script src="js/ui.js?v=208"></script>
+<script src="js/ar.js?v=208"></script>
+<script src="js/space.js?v=208"></script>
+<script src="js/weather.js?v=208"></script>
+<script src="js/extras.js?v=208"></script>
+<script src="js/account.js?v=208"></script>
+<script src="js/social.js?v=208"></script>
+<script src="js/atlas.js?v=208"></script>
+<script src="js/wrapped.js?v=208"></script>
+<script src="js/push.js?v=208"></script>
+<script src="js/track.js?v=208"></script>
+<script src="js/towns.js?v=208"></script>
+<script src="js/catalog.js?v=208"></script>
+<script src="js/cards.js?v=208"></script>
+<script src="js/journal-model.js?v=208"></script>
+<script src="js/journal-share.js?v=208"></script>
+<script src="js/journal.js?v=208"></script>
+<script src="js/mail.js?v=208"></script>
+<script src="js/golden.js?v=208"></script>
+<script src="js/teams.js?v=208"></script>
+<script src="js/duel.js?v=208"></script>
+<script src="js/sound.js?v=208"></script>
+<script src="js/santa.js?v=208"></script>
+<script src="js/brand.js?v=208"></script>
+<script src="js/moment.js?v=208"></script>
+<script src="js/game.js?v=208"></script>
+<script src="js/return-moments.js?v=208"></script>
+<script src="js/avgeek.js?v=208"></script>
+<script src="js/main.js?v=208"></script>
 </body>
 </html>
