@@ -198,7 +198,7 @@ const PLAYER_DATA_TABLES = [
   "mission_waves", "relay_waves", "wavelog", "waveby", "maildel", "nicks",
   "subs", "tracks", "msgs", "queue", "tmembers", "pres", "momentby", "reports",
   "gcand", "xfer", "seen", "idday", "reminders", "streaks", "hidden", "mails",
-  "pair_codes", "pair_mirror"
+  "pair_mirror"
 ];
 const SKDAY = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Bratislava", year: "numeric", month: "2-digit", day: "2-digit"});
 const lc = v => String(v || "").normalize("NFKC").trim().toLocaleLowerCase("sk");
@@ -292,7 +292,7 @@ export class Sky extends DurableObject {
       CREATE TABLE IF NOT EXISTS gcand(day TEXT, seq INTEGER, id TEXT, nick TEXT, k TEXT, town TEXT, t INTEGER, PRIMARY KEY(day, seq, id));
       CREATE TABLE IF NOT EXISTS xfer(code TEXT PRIMARY KEY, id TEXT, data TEXT, t INTEGER);
       CREATE TABLE IF NOT EXISTS xfer_receipts(code TEXT PRIMARY KEY, id TEXT NOT NULL, proof TEXT NOT NULL, ep INTEGER NOT NULL, t INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS pair_codes(code TEXT PRIMARY KEY, id TEXT NOT NULL, expires INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS pair_req(code TEXT PRIMARY KEY, viewer TEXT NOT NULL, owner TEXT, expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS pair_view(viewer TEXT PRIMARY KEY, id TEXT NOT NULL, t INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS pair_mirror(id TEXT PRIMARY KEY, nick TEXT, types TEXT NOT NULL, n INTEGER, t INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS pair_view_id ON pair_view(id);
@@ -756,6 +756,7 @@ export class Sky extends DurableObject {
     this.sql.exec("DELETE FROM account_codes WHERE id=? OR email_key IN (SELECT email_key FROM player_accounts WHERE id=?)", id, id);
     this.sql.exec("DELETE FROM player_accounts WHERE id=?", id);
     this.sql.exec("DELETE FROM pair_view WHERE id=? OR viewer=?", id, id);
+    this.sql.exec("DELETE FROM pair_req WHERE viewer=? OR owner=?", id, id);
     this.sql.exec("DELETE FROM xfer_receipts WHERE id=?", id);
     this.sql.exec("DELETE FROM queue WHERE id=?", id);
     this.sql.exec("DELETE FROM ids WHERE id=?", id);
@@ -1592,27 +1593,40 @@ export class Sky extends DurableObject {
   }
   async pairRequest(p, b, iph, now) {
     const id = cleanId(b.id);
-    if (p === "/api/pair/code") {
-      if (!this.rate("pair-code:" + id, 12, 3600e3)) return json({error: "rate"}, 429);
-      this.sql.exec("DELETE FROM pair_codes WHERE expires<=? OR id=?", now, id);
-      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0");
-      const key = await this.accountDigest("pair:" + code);
-      if (this.row("SELECT 1 AS x FROM pair_codes WHERE code=?", key)) return json({error: "busy"}, 503);
-      this.sql.exec("INSERT INTO pair_codes(code, id, expires) VALUES(?, ?, ?)", key, id, now + 10 * 60e3);
-      this.pairMirror(id, b);
-      return json({code, exp: now + 10 * 60e3});
+    // tablet si vypýta kód (QR), mobil ho potvrdí, tablet sa sám dozvie výsledok
+    if (p === "/api/pair/req") {
+      if (!this.rate("pair-req:" + id, 30, 3600e3)) return json({error: "rate"}, 429);
+      this.sql.exec("DELETE FROM pair_req WHERE expires<=? OR viewer=?", now, id);
+      for (let i = 0; i < 5; i++) {
+        const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0");
+        const key = await this.accountDigest("pair:" + code);
+        if (this.row("SELECT 1 AS x FROM pair_req WHERE code=?", key)) continue;
+        this.sql.exec("INSERT INTO pair_req(code, viewer, owner, expires) VALUES(?, ?, NULL, ?)", key, id, now + 10 * 60e3);
+        return json({code, exp: now + 10 * 60e3});
+      }
+      return json({error: "busy"}, 503);
     }
-    if (p === "/api/pair/join") {
-      if (!this.rate("pair-join:" + id, 10, 3600e3) || !this.rate("pair-join-ip:" + iph, 20, 3600e3)) return json({error: "rate"}, 429);
+    if (p === "/api/pair/poll") {
+      const r = this.row("SELECT code, owner, expires FROM pair_req WHERE viewer=?", id);
+      if (r && r.owner) {
+        this.sql.exec("DELETE FROM pair_req WHERE code=?", r.code);
+        return json({state: "ok", ...(this.pairData(r.owner) || {nick: "", types: [], n: 0, t: now})});
+      }
+      if (!r || r.expires <= now) return json({state: "expired"});
+      return json({state: "wait"});
+    }
+    if (p === "/api/pair/approve") {
+      if (!this.rate("pair-ok:" + id, 10, 3600e3) || !this.rate("pair-ok-ip:" + iph, 20, 3600e3)) return json({error: "rate"}, 429);
       const code = String(b.code || "").replace(/\D/g, "");
       if (code.length !== 6) return json({error: "code"}, 400);
       const key = await this.accountDigest("pair:" + code);
-      const row = this.row("SELECT id, expires FROM pair_codes WHERE code=?", key);
-      if (!row || row.expires <= now) return json({error: "code"}, 400);
-      if (row.id === id) return json({error: "self"}, 400);
-      this.sql.exec("DELETE FROM pair_codes WHERE code=?", key);
-      this.sql.exec("INSERT OR REPLACE INTO pair_view(viewer, id, t) VALUES(?, ?, ?)", id, row.id, now);
-      return json(this.pairData(row.id) || {nick: "", types: [], n: 0, t: now});
+      const r = this.row("SELECT viewer, owner, expires FROM pair_req WHERE code=?", key);
+      if (!r || r.expires <= now || (r.owner && r.owner !== id)) return json({error: "code"}, 400);
+      if (r.viewer === id) return json({error: "self"}, 400);
+      this.pairMirror(id, b);
+      this.sql.exec("INSERT OR REPLACE INTO pair_view(viewer, id, t) VALUES(?, ?, ?)", r.viewer, id, now);
+      this.sql.exec("UPDATE pair_req SET owner=? WHERE code=?", id, key);
+      return json({ok: true, viewers: (this.row("SELECT COUNT(*) AS c FROM pair_view WHERE id=?", id) || {c: 1}).c});
     }
     if (p === "/api/pair/view") {
       const v = this.row("SELECT id FROM pair_view WHERE viewer=?", id);
@@ -1631,7 +1645,7 @@ export class Sky extends DurableObject {
     if (p === "/api/pair/off") {
       if (b.viewer) { this.sql.exec("DELETE FROM pair_view WHERE viewer=?", id); return json({ok: true}); }
       this.sql.exec("DELETE FROM pair_view WHERE id=?", id);
-      this.sql.exec("DELETE FROM pair_codes WHERE id=?", id);
+      this.sql.exec("DELETE FROM pair_req WHERE owner=?", id);
       this.sql.exec("DELETE FROM pair_mirror WHERE id=?", id);
       return json({ok: true});
     }
@@ -3088,7 +3102,7 @@ export default {
       if (req.cf && req.cf.latitude) { h.set("x-cc-lat", String(req.cf.latitude)); h.set("x-cc-lon", String(req.cf.longitude)); }
       let payload;
       if (req.method === "POST") {
-        const large = ["/api/xfer", "/api/account/finish", "/api/account/backup", "/api/pair/code", "/api/pair/sync"].includes(url.pathname);
+        const large = ["/api/xfer", "/api/account/finish", "/api/account/backup", "/api/pair/approve", "/api/pair/sync"].includes(url.pathname);
         try { payload = await boundedBody(req, large ? TRANSFER_BODY_BYTES : API_BODY_BYTES); }
         catch (e) { return json({error: "bad"}, 400); }
         if (payload === null) return json({error: "big"}, 413);

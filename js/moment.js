@@ -242,7 +242,7 @@ function skyWinRender(){
   }).join("");
   const mins=Math.floor((Date.now()-SWIN.t0)/60000),n=SWIN.seen.size,r=SWIN.ready.size;
   $("swPairBtn").textContent=pair?"Odpojiť od mobilu":"🔗 Prepojiť s mobilom";
-  $("swFoot").textContent=(n?"Od otvorenia okna"+(mins>=1?" ("+mins+" min)":"")+": "+n+" "+pl(n,"lietadlo","lietadlá","lietadiel")+(r?" · "+r+" v dosahu na mávnutie":""):pair?"Prepojené s mobilom · "+pair.n+" "+pl(pair.n,"kartička","kartičky","kartičiek")+" v zbierke":"Obrazovka nezhasne, kým je okno otvorené");
+  $("swFoot").textContent=(pair?"📺 Prepojené s mobilom"+(pair.nick?" ("+pair.nick+")":"")+" · "+pair.n+" "+pl(pair.n,"kartička","kartičky","kartičiek")+(n?" · ":""):"")+(n?"Od otvorenia okna"+(mins>=1?" ("+mins+" min)":"")+": "+n+" "+pl(n,"lietadlo","lietadlá","lietadiel")+(r?" · "+r+" v dosahu na mávnutie":""):pair?"":"Obrazovka nezhasne, kým je okno otvorené");
   skyWinDraw(up,focus,gps);
 }
 function skyWinDraw(up,focus,gps){
@@ -284,17 +284,20 @@ function skyWinOpen(){
   SWIN.seen=new Set();SWIN.ready=new Set();SWIN.first=true;SWIN.t0=Date.now();
   if(S.view!=="now")setView("now");
   w.hidden=false;document.body.classList.add("swOpen");
+  // ako modálne okno v najvyššej vrstve: iné okienka appky ho nezakryjú a nezablokujú ťuknutia
+  try{if(!w.open)w.showModal()}catch(e){w.setAttribute("open","")}
   const snd=LS.get("ctl_swSnd",true)!==false;
   $("swSnd").setAttribute("aria-pressed",String(snd));$("swSnd").textContent=snd?"🔔":"🔕";
   if(typeof wakeOn==="function")wakeOn();
   skyWinRender();
   clearInterval(SWIN.timer);SWIN.timer=setInterval(()=>{if(document.hidden)return;skyWinRender();if(Date.now()-SWIN.pairT>300e3)pairRefresh()},1000);
-  $("swPair").hidden=true;pairRefresh();
+  $("swPair").hidden=true;clearInterval(PAIRQ.timer);PAIRQ.timer=0;pairRefresh();
 }
 function skyWinClose(){
   const w=$("skyWin");if(!w||w.hidden)return;
   w.hidden=true;document.body.classList.remove("swOpen");
-  clearInterval(SWIN.timer);SWIN.timer=0;
+  try{if(w.open)w.close()}catch(e){w.removeAttribute("open")}
+  clearInterval(SWIN.timer);SWIN.timer=0;clearInterval(PAIRQ.timer);PAIRQ.timer=0;
   if(typeof wakeOff==="function")wakeOff();
   $("b-skyWin")?.focus();
 }
@@ -305,7 +308,8 @@ $("swSnd")?.addEventListener("click",()=>{
   $("swSnd").setAttribute("aria-pressed",String(on));$("swSnd").textContent=on?"🔔":"🔕";
   if(on&&typeof SFX!=="undefined")try{SFX.seq([81,86,90],.16,{k:"bell",v:.05})}catch(e){}
 });
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("skyWin")?.hidden)skyWinClose()});
+$("skyWin")?.addEventListener("cancel",e=>{e.preventDefault();skyWinClose()});
+$("skyWin")?.addEventListener("close",()=>skyWinClose());
 HOOKS.live.push(()=>skyWinRender());
 // tablet: obnoviť zoznam kartičiek z mobilu
 async function pairRefresh(){
@@ -316,31 +320,48 @@ async function pairRefresh(){
     if(r.ok&&Array.isArray(d.types)){LS.set("ctl_pairView",{nick:d.nick||"",types:d.types,n:d.n|0,t:d.t});skyWinRender()}
   }catch(e){}
 }
+// tablet: QR kód → mobil potvrdí → tablet sa sám prepojí
+const PAIRQ={code:"",timer:0,busy:false};
+function pairPanel(open){
+  $("swPair").hidden=!open;clearInterval(PAIRQ.timer);PAIRQ.timer=0;
+  if(open){pairAsk();PAIRQ.timer=setInterval(pairPoll,2500)}
+}
+async function pairAsk(){
+  $("swPairH").textContent="Naskenuj mobilom";document.querySelector(".swPairAlt").hidden=false;$("swPairMsg").textContent="Pripravujem kód…";$("swQR").innerHTML="";$("swPairNum").textContent="… …";
+  try{
+    const r=await apiPost("/api/pair/req",{}),d=await r.json();
+    if(!r.ok||!d.code)throw Error(d.error);
+    PAIRQ.code=d.code;$("swPairNum").textContent=d.code.slice(0,3)+" "+d.code.slice(3);
+    await loadQR();const q=qrcode(0,"M");q.addData(location.origin+location.pathname.replace(/[^/]*$/,"")+"?prepoj="+d.code);q.make();
+    $("swQR").innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true,alt:"QR kód na prepojenie"});
+    $("swPairMsg").textContent="Čakám na mobil…";
+  }catch(e){PAIRQ.code="";$("swPairMsg").textContent=e.message==="rate"?"Priveľa pokusov, skús o chvíľu.":"Kód sa nepodarilo pripraviť. Skontroluj internet."}
+}
+async function pairPoll(){
+  if(!PAIRQ.code||PAIRQ.busy||document.hidden)return;PAIRQ.busy=true;
+  try{
+    const r=await apiPost("/api/pair/poll",{}),d=await r.json();
+    if(d.state==="ok"){
+      clearInterval(PAIRQ.timer);PAIRQ.timer=0;PAIRQ.code="";
+      LS.set("ctl_pairView",{nick:d.nick||"",types:d.types||[],n:d.n|0,t:d.t});SWIN.pairT=Date.now();
+      $("swQR").innerHTML='<span class="swQROk">✓</span>';$("swPairH").textContent="Prepojené";
+      $("swPairTxt").textContent=(d.nick?d.nick+": ":"")+(d.n|0)+" "+pl(d.n|0,"kartička","kartičky","kartičiek")+" v zbierke. Mávaj mobilom ako doteraz.";$("swPairMsg").textContent="";
+      document.querySelector(".swPairAlt").hidden=true;
+      try{SFX.seq([78,81,86,90],.1,{k:"bell",v:.05})}catch(e){}
+      skyWinRender();setTimeout(()=>{if(!PAIRQ.timer)$("swPair").hidden=true},3500);
+    }else if(d.state==="expired")pairAsk();
+  }catch(e){}finally{PAIRQ.busy=false}
+}
 $("swPairBtn")?.addEventListener("click",async()=>{
   if(pairInfo()){
     LS.set("ctl_pairView",null);skyWinRender();
     try{await apiPost("/api/pair/off",{viewer:1})}catch(e){}
     return;
   }
-  const f=$("swPair");f.hidden=!f.hidden;$("swPairMsg").textContent="";
-  if(!f.hidden)$("swPairCode").focus();
+  $("swPairTxt").textContent="Namier fotoaparát mobilu na kód. Otvorí sa Čo to letí? a opýta sa, či chceš tablet prepojiť.";
+  pairPanel($("swPair").hidden);
 });
-$("swPair")?.addEventListener("submit",async e=>{
-  e.preventDefault();
-  const code=$("swPairCode").value.replace(/\D/g,"");
-  if(code.length!==6){$("swPairMsg").textContent="Kód má 6 číslic.";return}
-  $("swPairMsg").textContent="Prepájam…";
-  try{
-    const r=await apiPost("/api/pair/join",{code}),d=await r.json();
-    if(!r.ok)throw Error(d.error);
-    LS.set("ctl_pairView",{nick:d.nick||"",types:d.types||[],n:d.n|0,t:d.t});
-    $("swPair").hidden=true;$("swPairCode").value="";SWIN.pairT=Date.now();
-    toast("📺 Okno je prepojené",(d.nick?d.nick+": ":"")+(d.n|0)+" "+pl(d.n|0,"kartička","kartičky","kartičiek")+". Mávaj mobilom ako doteraz.","#ffcf4f");
-    skyWinRender();
-  }catch(err){
-    $("swPairMsg").textContent=({code:"Kód nesedí alebo vypršal. V mobile si ukáž nový.",self:"Toto je to isté zariadenie. Kód zadaj na tablete.",rate:"Priveľa pokusov. Skús o chvíľu."})[err.message]||"Teraz to nevyšlo. Skontroluj internet a skús znova.";
-  }
-});
+$("swPairX")?.addEventListener("click",()=>pairPanel(false));
 // mobil (hlavné zariadenie): kód na prepojenie a priebežné posielanie zoznamu kartičiek
 function pairPayload(){
   const types=Object.keys(COL.types||{}).filter(k=>COL.types[k]&&COL.types[k].n>0);
@@ -358,17 +379,44 @@ async function pairSync(force){
   }catch(e){}finally{pairSyncBusy=false}
 }
 function pairRowRender(){const off=$("b-pairOff");if(off)off.hidden=!LS.get("ctl_pairOn",false)}
-let pairCodeT=0;
-$("b-pair")?.addEventListener("click",async()=>{
-  const out=$("pairCode");out.hidden=false;out.textContent="Pripravujem kód…";
-  try{
-    const r=await apiPost("/api/pair/code",pairPayload()),d=await r.json();
-    if(!r.ok||!d.code)throw Error(d.error);
-    LS.set("ctl_pairOn",true);pairSyncLast="";pairRowRender();
-    out.innerHTML='<b>'+esc(d.code.slice(0,3)+" "+d.code.slice(3))+'</b><span>Na tablete otvor Okno do neba → 🔗 Prepojiť s mobilom a zadaj tento kód. Platí 10 minút.</span>';
-    clearTimeout(pairCodeT);pairCodeT=setTimeout(()=>{out.hidden=true;pairSync(true)},10*60e3);
-  }catch(e){out.textContent=e.message==="rate"?"Priveľa kódov za hodinu. Skús neskôr.":"Kód sa nepodarilo vytvoriť. Skontroluj internet."}
+async function pairApprove(code){
+  let last;
+  for(let i=0;i<4;i++){
+    try{const r=await apiPost("/api/pair/approve",{code,...pairPayload()}),d=await r.json();if(!r.ok)throw Error(d.error);LS.set("ctl_pairOn",true);pairSyncLast="";pairRowRender();return d}
+    catch(e){last=e;if(e.message!=="auth_pending")break;await new Promise(r=>setTimeout(r,1500))}
+  }
+  throw last;
+}
+const PAIR_ERR={code:"Kód nesedí alebo vypršal. Na tablete ťukni znova na Prepojiť s mobilom.",self:"Toto je ten istý prehliadač ako tablet. Kód naskenuj mobilom.",rate:"Priveľa pokusov. Skús o chvíľu."};
+$("pairForm")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const out=$("pairCode"),code=$("pairIn").value.replace(/\D/g,"");out.hidden=false;
+  if(code.length!==6){out.textContent="Kód z tabletu má 6 číslic.";return}
+  out.textContent="Prepájam…";
+  try{await pairApprove(code);$("pairIn").value="";out.textContent="✓ Hotovo. Tablet sa o pár sekúnd prepojí sám."}
+  catch(err){out.textContent=PAIR_ERR[err.message]||"Teraz to nevyšlo. Skontroluj internet a skús znova."}
 });
+// mobil: naskenovaný QR kód z tabletu (?prepoj=123456)
+(()=>{
+  const m=/[?&]prepoj=(\d{6})/.exec(location.search);if(!m)return;
+  const code=m[1];
+  try{history.replaceState(null,"",location.pathname+location.search.replace(/[?&]prepoj=\d{6}/,"").replace(/^&/,"?")+location.hash)}catch(e){}
+  setTimeout(()=>{
+    const dlg=$("pairAsk");if(!dlg||dlg.open)return;
+    const has=Object.values(COL.types||{}).some(v=>v&&v.n>0);
+    $("pairAskOk").hidden=!has;$("pairAskOk").disabled=false;$("pairAskNo").textContent=has?"Zrušiť":"Rozumiem";
+    $("pairAskH").textContent=has?"Prepojiť tablet?":"Tu nemáš zbierku";
+    $("pairAskP").textContent=has?"Okno do neba na tablete bude vedieť, ktoré kartičky máš. Zbierka a účet ostanú v tomto mobile."
+      :"Fotoaparát otvoril prehliadač, ale tvoja zbierka je asi v appke Čo to letí? na ploche. Otvor appku z plochy → ⚙️ Nastavenia → 📺 Prepojiť tablet a zadaj kód "+code.slice(0,3)+" "+code.slice(3)+".";
+    $("pairAskOk").onclick=async()=>{
+      $("pairAskOk").disabled=true;$("pairAskP").textContent="Prepájam…";
+      try{await pairApprove(code);$("pairAskH").textContent="✓ Prepojené";$("pairAskP").textContent="Pozri na tablet, o pár sekúnd ukáže tvoje kartičky. Mávaj týmto mobilom ako doteraz.";$("pairAskOk").hidden=true;$("pairAskNo").textContent="Hotovo"}
+      catch(err){$("pairAskOk").disabled=false;$("pairAskP").textContent=PAIR_ERR[err.message]||"Teraz to nevyšlo. Skontroluj internet a skús znova."}
+    };
+    $("pairAskNo").onclick=()=>dlg.close();
+    try{dlg.showModal()}catch(e){dlg.setAttribute("open","")}
+  },1200);
+})();
 $("b-pairOff")?.addEventListener("click",async()=>{
   try{const r=await apiPost("/api/pair/off",{});if(!r.ok)throw Error()}catch(e){toast("Nepodarilo sa odpojiť","Skús znova, keď budeš online.");return}
   LS.set("ctl_pairOn",false);pairRowRender();$("pairCode").hidden=true;toast("📺 Tablety odpojené","Okno na tablete už tvoje kartičky neuvidí.");
