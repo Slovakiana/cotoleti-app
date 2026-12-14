@@ -190,7 +190,7 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v209";
+const VERSION = "v210";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -213,6 +213,10 @@ function distKm(la1, lo1, la2, lo2) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 // za koľko minút a ako blízko preletí lietadlo okolo bodu (plochá aproximácia, stačí na ~500 km)
+// zoznam typov, ktoré hráč má (pre upozornenie „Nová kartička nad tebou“)
+function cleanHave(list) {
+  return JSON.stringify([...new Set(list.map(t => normalizeType(t)).filter(Boolean))].slice(0, 1500));
+}
 function approachMin(ac, la, lo) {
   const kx = 111.32 * Math.cos(la * Math.PI / 180), ky = 110.57;
   const x = (ac.lon - lo) * kx, y = (ac.lat - la) * ky;
@@ -351,6 +355,8 @@ export class Sky extends DurableObject {
     }
     try { this.sql.exec("ALTER TABLE subs ADD COLUMN streak INTEGER DEFAULT 1"); } catch (e) {}
     try { this.sql.exec("ALTER TABLE subs ADD COLUMN leg INTEGER DEFAULT 1"); } catch (e) {}
+    try { this.sql.exec("ALTER TABLE subs ADD COLUMN nt INTEGER DEFAULT 1"); } catch (e) {}
+    try { this.sql.exec("ALTER TABLE subs ADD COLUMN have TEXT"); } catch (e) {}
     this.sql.exec("CREATE TABLE IF NOT EXISTS streaks(id TEXT PRIMARY KEY, n INTEGER, day TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS duelres(pid TEXT, t INTEGER, n TEXT, res TEXT)");
     // denný archív súhrnných štatistík (bez ID) – surové tabuľky sa mažú po 7–35 dňoch, súhrn ostáva 400 dní
@@ -702,6 +708,43 @@ export class Sky extends DurableObject {
         // max. 1 poplach o vzácnom lietadle denne na človeka
         if (km < 80 && this.rate("leg:" + s.id, 1, 86400e3)) this.notify(s.id, (tr === "l" ? "♛ Legendárne" : "⬟ Epické") + " lietadlo pri tebe!", `${nm} je asi ${Math.round(km)} km od teba. Pozri hore a zamávaj!`, "./");
       }
+    }
+  }
+  // ✨ „Nová kartička nad tebou“: každých 10 minút cez deň, typ, ktorý odberateľ ešte nemá, o chvíľu blízko neho.
+  // Najviac 2× denne a aspoň 90 minút od seba. Názov typu neprezradíme (v appke je to tajomstvo, kým ho hráč nemá).
+  async newTypeAlert(now) {
+    const slot = String(Math.floor(now / 600e3));
+    if (this.getMeta("ntSlot") === slot) return;
+    this.setMeta("ntSlot", slot);
+    const h = +new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Bratislava", hour: "2-digit", hourCycle: "h23"}).format(now);
+    if (h < 7 || h >= 21) return;
+    const subs = this.sql.exec("SELECT id, lat, lon, have FROM subs WHERE lat IS NOT NULL AND COALESCE(nt, 1) = 1 LIMIT 5000").toArray();
+    if (!subs.length) return;
+    const sn = await this.snapshot();
+    if (!sn || now - sn.t > 120e3) return;
+    const list = [...sn.m.values()].filter(a => a.lat != null && a.alt_baro !== "ground" && !(a.dbFlags & 12) && !String(a.hex || "").startsWith("~")
+      && !/^7[567]00$/.test(a.squawk || "") && !(a.emergency && a.emergency !== "none") && now - positionTime(a, sn.t) <= RADAR_PLANE_AGE && normalizeType(a.t));
+    if (!list.length) return;
+    for (const s of subs) {
+      let have = new Set();
+      try { have = new Set(JSON.parse(s.have || "[]")); } catch (e) {}
+      for (const r of this.sql.exec("SELECT type FROM typeseq WHERE id=?", s.id).toArray()) have.add(r.type);
+      let best = null;
+      for (const a of list) {
+        const ty = normalizeType(a.t);
+        if (have.has(ty)) continue;
+        const ap = approachMin(a, s.lat, s.lon);
+        const soon = ap.t != null && ap.t >= 1 && ap.t <= 12 && ap.d <= 8;
+        if (!soon && ap.now > 5) continue;
+        const t = soon ? ap.t : 0;
+        if (!best || t < best.t) best = {t, ty};
+      }
+      if (!best || !this.rate("ntg:" + s.id, 1, 5400e3) || !this.rate("nt:" + s.id, 2, 86400e3)) continue;
+      const tr = tierOf(best.ty), mins = Math.round(best.t);
+      const rare = {r: " A je to vzácna kartička 💎.", e: " A je to epická kartička ⬟.", l: " A je to legendárna kartička ♛!"}[tr] || "";
+      this.notify(s.id, "✨ Nová kartička nad tebou" + (mins >= 1 ? " o " + mins + " min" : ""),
+        "Letí sem typ, ktorý ešte nemáš." + rare + " Otvor radar a zamávaj!", "./", false, now + (mins + 4) * 60e3);
+      this.bump("nt_sent");
     }
   }
   // ✨ shiny = vlastnosť lietadla v daný deň (rovnaká pre všetkých, nedá sa prelosovať)
@@ -1406,6 +1449,7 @@ export class Sky extends DurableObject {
       const lim = {"401admin": 3, mint_block: 30, teleport: 200, vpn: 300, xclaim_bad: 50, "429:sky": 2000, "429:post": 1000, "429:wave": 300};
       for (const [k, n] of Object.entries(lim)) if ((S[k] || 0) >= n) await this.alert(k, `signál ${k}: ${S[k]}× dnes`);
     }
+    try { await this.newTypeAlert(now); } catch (e) { this.bump("nt_fail"); }
     // 🎅 Santa vzlietol (24.12. 15:00 SEČ = 14:00 UTC)
     const dt = new Date(now);
     const F = this.flags();
@@ -2487,6 +2531,8 @@ export class Sky extends DurableObject {
       if (!this.row("SELECT id FROM subs WHERE id=?", id)) return json({error: "subscription"}, 409);
       if (b.streak != null) this.sql.exec("UPDATE subs SET streak=? WHERE id=?", b.streak ? 1 : 0, id);
       if (b.leg != null) this.sql.exec("UPDATE subs SET leg=? WHERE id=?", b.leg ? 1 : 0, id);
+      if (b.nt != null) this.sql.exec("UPDATE subs SET nt=? WHERE id=?", b.nt ? 1 : 0, id);
+      if (Array.isArray(b.have)) this.sql.exec("UPDATE subs SET have=? WHERE id=?", cleanHave(b.have), id);
       return json({ok: true});
     }
     if (p === "/api/gift" && req.method === "POST") {
@@ -2528,6 +2574,8 @@ export class Sky extends DurableObject {
         id, JSON.stringify({endpoint: b.sub.endpoint}).slice(0, 1000), round2(b.lat), round2(b.lon), krajOf(num(b.lat), num(b.lon)), b.moment ? 1 : 0, now);
       if (b.streak != null) this.sql.exec("UPDATE subs SET streak=? WHERE id=?", b.streak ? 1 : 0, id);
       if (b.leg != null) this.sql.exec("UPDATE subs SET leg=? WHERE id=?", b.leg ? 1 : 0, id);
+      if (b.nt != null) this.sql.exec("UPDATE subs SET nt=? WHERE id=?", b.nt ? 1 : 0, id);
+      if (Array.isArray(b.have)) this.sql.exec("UPDATE subs SET have=? WHERE id=?", cleanHave(b.have), id);
       // rodinné profily na jednom mobile: jeden prehliadač = jeden odber (inak chodia upozornenia 2–3×)
       this.sql.exec("DELETE FROM subs WHERE sub=? AND id<>?", JSON.stringify({endpoint: b.sub.endpoint}).slice(0, 1000), id);
       return json({ok: true});
@@ -3102,7 +3150,7 @@ export default {
       if (req.cf && req.cf.latitude) { h.set("x-cc-lat", String(req.cf.latitude)); h.set("x-cc-lon", String(req.cf.longitude)); }
       let payload;
       if (req.method === "POST") {
-        const large = ["/api/xfer", "/api/account/finish", "/api/account/backup", "/api/pair/approve", "/api/pair/sync"].includes(url.pathname);
+        const large = ["/api/xfer", "/api/account/finish", "/api/account/backup", "/api/pair/approve", "/api/pair/sync", "/api/sub", "/api/subopt"].includes(url.pathname);
         try { payload = await boundedBody(req, large ? TRANSFER_BODY_BYTES : API_BODY_BYTES); }
         catch (e) { return json({error: "bad"}, 400); }
         if (payload === null) return json({error: "big"}, 413);

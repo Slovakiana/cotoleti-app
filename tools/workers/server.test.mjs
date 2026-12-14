@@ -1,5 +1,5 @@
 // Server v skutočnom runtime Workers: Durable Object „Sky“ so SQLite, API a bezpečnostné hlavičky.
-import {SELF} from "cloudflare:test";
+import {SELF, env, runInDurableObject} from "cloudflare:test";
 import {describe, it, expect} from "vitest";
 describe("server v prostredí Cloudflare", () => {
   it("/api/health odpovedá a ukazuje verziu aj záťaž", async () => {
@@ -45,6 +45,26 @@ describe("server v prostredí Cloudflare", () => {
     expect((await post("/api/pair/view", {id: tab.id, tok: "zly"})).status).toBe(401);
     await post("/api/pair/off", phone);
     expect((await post("/api/pair/view", tab)).status).toBe(404);
+  });
+  it("nová kartička nad tebou: upozorní len na typ, ktorý hráč nemá, najviac raz za 90 min", async () => {
+    const stub = env.SKY.get(env.SKY.idFromName("slovensko"));
+    await runInDurableObject(stub, async sky => {
+      const day = new Date(Date.now() + 86400e3).toISOString().slice(0, 10), now = Date.parse(day + "T10:00:00Z");
+      sky.sql.exec("INSERT OR REPLACE INTO subs(id, sub, lat, lon, k, moment, t, nt, have) VALUES('v2ntaaaaaaaaaaaaaaaaaaa1', '{}', 48.2, 17.4, 'BA', 0, ?, 1, '[\"B738\"]')", now);
+      // B738 (má) letí priamo nad ním, B77W (nemá) o ~4 min; obe smerujú k hráčovi zo západu
+      const ac = [{hex: "aaaaa1", t: "B738", lat: 48.2, lon: 17.38, gs: 450, track: 90, alt_baro: 10000},
+        {hex: "aaaaa2", t: "B77W", lat: 48.2, lon: 16.9, gs: 450, track: 90, alt_baro: 11000}];
+      sky._radarSnap = {t: now, f: Date.now(), provider: "test", m: new Map(ac.map(a => [a.hex, a]))};
+      sky.setMeta("ntSlot", "");
+      await sky.newTypeAlert(now);
+      const q = sky.sql.exec("SELECT title, body FROM queue WHERE id='v2ntaaaaaaaaaaaaaaaaaaa1'").toArray();
+      expect(q.length).toBe(1);
+      expect(q[0].title).toMatch(/^✨ Nová kartička nad tebou o \d+ min$/);
+      expect(q[0].body).not.toContain("777");
+      sky.setMeta("ntSlot", "");
+      await sky.newTypeAlert(now + 1);
+      expect(sky.sql.exec("SELECT COUNT(*) AS c FROM queue WHERE id='v2ntaaaaaaaaaaaaaaaaaaa1'").one().c).toBe(1);
+    });
   });
   it("/admin má prísnu bezpečnostnú politiku", async () => {
     const r = await SELF.fetch("https://x/admin");

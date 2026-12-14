@@ -25,9 +25,9 @@ async function enablePush(silent,options={}){
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
     const response=await apiPost("/api/sub",{sub:{endpoint:sub.toJSON().endpoint},...posR(),moment:options.moment??PUSH.moment,
-      streak:options.streak??LS.get("ctl_streakp",true),leg:options.leg??LS.get("ctl_legp",true)});
+      streak:options.streak??LS.get("ctl_streakp",true),leg:options.leg??LS.get("ctl_legp",true),nt:options.nt??LS.get("ctl_ntp",true),have:pushHave()});
     if(!response.ok||(await response.json()).ok!==true)throw Error("subscription");
-    PUSH.on=true;LS.set("ctl_push",true);LS.set("ctl_pushT",Date.now());swTell();syncPushUI();
+    pushHaveSig=pushHave().join(",");PUSH.on=true;LS.set("ctl_push",true);LS.set("ctl_pushT",Date.now());swTell();syncPushUI();
     return true;
   }catch(e){if(!silent)toast("Upozornenia sa nepodarilo zapnúť","Skontroluj, či máš appku pridanú na plochu, a skús znova.");return false}
 }
@@ -48,7 +48,18 @@ $("b-push-off").onclick=async()=>{
   pushPrefBusy=false;$("pushSettingsStatus").textContent="Upozornenia sú vypnuté.";
   toast("Upozornenia vypnuté","Ďalšie upozornenia z hry už tento profil nedostane.");
 };
-const pushPrefs={moment:["t-moment","ctl_moment"],streak:["t-streakp","ctl_streakp"],leg:["t-leg","ctl_legp"]};
+const pushPrefs={moment:["t-moment","ctl_moment"],streak:["t-streakp","ctl_streakp"],leg:["t-leg","ctl_legp"],nt:["t-nt","ctl_ntp"]};
+// ✨ zoznam typov v zbierke pre upozornenie „Nová kartička nad tebou“ (server pozná aj overené kartičky)
+function pushHave(){return Object.keys(COL.types||{}).filter(k=>COL.types[k]&&COL.types[k].n>0)}
+let pushHaveSig="",pushHaveT=0;
+async function pushHaveSync(){
+  if(!PUSH.on||KID()||!navigator.onLine)return;
+  const have=pushHave(),sig=have.join(",");
+  if(sig===pushHaveSig)return;
+  try{const r=await apiPost("/api/subopt",{have});if(r.ok)pushHaveSig=sig}catch(e){}
+}
+HOOKS.caught.push(()=>{clearTimeout(pushHaveT);pushHaveT=setTimeout(pushHaveSync,5000)});
+setTimeout(pushHaveSync,20000);
 let pushPrefBusy=false;
 function syncPushUI(){
   $("pushOffRow").style.display=PUSH.on&&!KID()?"":"none";
@@ -95,15 +106,23 @@ function openPushOffer(){
   const st=typeof streakLive==="function"?streakLive().n:0,ios=isIOS()&&!isStandalone();
   $("pushMLead").textContent=st>=2?`🔥 ${st} ${pl(st,"deň","dni","dní")} v rade! Aby ti nič neušlo, pošlem ti upozornenie, keď:`
     :COL.n<=1?"Prvá kartička je tvoja! Aby ti neušli ďalšie, pošlem ti upozornenie, keď:":"Aby ti neušli ďalšie kartičky, pošlem ti upozornenie, keď:";
-  $("pushMHint").textContent=ios?"Na iPhone treba appku najprv pridať na plochu (Zdieľať ⬆️ → Pridať na plochu), potom upozornenia zapneš tu.":"Najviac 4 správy denne. Vypnúť ich môžeš kedykoľvek v nastaveniach.";
-  $("pushMYes").textContent=ios?"📲 Ako pridať na plochu":"🔔 Zapnúť upozornenia";
+  const linked=!!LS.get("ctl_account_rev",0);
+  $("pushMHint").hidden=ios;$("pushMWhy").hidden=ios;$("pushMIos").hidden=!ios;
+  if(ios)$("pushMLead").textContent=(COL.n<=1?"Prvá kartička je tvoja! ":"")+"Chceš vedieť, keď k tebe poletí lietadlo, ktoré ešte nemáš v zbierke?";
+  $("pushMHint").textContent="Najviac 4 správy denne. Vypnúť ich môžeš kedykoľvek v nastaveniach.";
+  $("pushMIosWarn").textContent=linked?"✓ Zbierku máš zabezpečenú. V appke na ploche sa prihlás: ⚙️ → Účet → Mám účet.":"⚠️ Appka na ploche má vlastné úložisko. Najprv si zabezpeč zbierku e-mailom a na ploche sa prihlás, inak tam začneš od nuly.";
+  $("pushMYes").textContent=ios?(linked?"Rozumiem, idem na to":"🔒 Zabezpečiť zbierku e-mailom"):"🔔 Zapnúť upozornenia";
   $("pushM").returnFocus=document.activeElement;$("pushM").classList.add("on");
 }
 $("wavePushOffer").onclick=openPushOffer;
 async function pushAccept(){
-  LS.set("ctl_pushAsked",true);LS.set("ctl_streakp",true);LS.set("ctl_legp",true);PUSH.moment=true;LS.set("ctl_moment",true);
+  LS.set("ctl_pushAsked",true);LS.set("ctl_streakp",true);LS.set("ctl_legp",true);LS.set("ctl_ntp",true);PUSH.moment=true;LS.set("ctl_moment",true);
   $("pushAsk").classList.remove("on");$("pushM").classList.remove("on");maybeAskPush();
-  if(isIOS()&&!isStandalone()){LS.set("ctl_pushAsked",false);installGuide();return} // po pridaní na plochu sa ponuka zopakuje
+  if(isIOS()&&!isStandalone()){ // po pridaní na plochu sa ponuka zopakuje
+    LS.set("ctl_pushAsked",false);
+    if(!LS.get("ctl_account_rev",0)&&!KID()&&typeof openAccountDialog==="function"&&typeof accountRollout!=="undefined"&&accountRollout!=="off")openAccountDialog("link");
+    return;
+  }
   if(await enablePush()){ev("push_ok")}
   if(PUSH.on)toast("🔔 Hotovo!","Dám ti vedieť, keď nad tebou poletí niečo zaujímavé");
   if(typeof syncPushUI==="function")syncPushUI();
@@ -177,3 +196,16 @@ function momentFromHash(){if(!/#moment/.test(location.hash))return;try{history.r
   setTimeout(async()=>{try{await socPoll()}catch(e){}const mo=SOC.data&&SOC.data.moment;if(mo&&mo.live)return;
     if(mo&&mo.end){const ago=Math.max(1,Math.round((Date.now()-mo.end)/60e3));toast("👀 Moment skončil pred "+ago+" min",(mo.n?"Pozeralo sa "+nf(mo.n)+" "+ludia(mo.n)+". ":"")+"Ďalší bude zajtra – nech ťa nezmešká 🔔")}},1200)}
 momentFromHash();addEventListener("hashchange",momentFromHash);
+
+// 🎉 ponuka upozornení raz automaticky: po prvej kartičke a po prvom otvorení appky z plochy (iPhone)
+function pushAutoOffer(key){
+  if(!SOC.api||KID()||PUSH.on||LS.get(key,false)||!COL.n)return;
+  let tries=0;
+  const t=setInterval(()=>{
+    if(++tries>45||PUSH.on){clearInterval(t);return}
+    if(document.hidden||activeOverlay()||document.querySelector("dialog[open]")||S.view!=="now")return;
+    clearInterval(t);LS.set(key,true);LS.set("ctl_pushAsked",false);openPushOffer();
+  },2000);
+}
+HOOKS.caught.push(()=>setTimeout(()=>pushAutoOffer("ctl_pushAuto"),4000));
+if(isIOS()&&isStandalone())setTimeout(()=>pushAutoOffer("ctl_pushAutoS"),8000);
