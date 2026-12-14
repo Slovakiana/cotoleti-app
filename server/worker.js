@@ -1636,10 +1636,17 @@ export class Sky extends DurableObject {
     return {nick: m.nick || "", types, n: m.n || types.length, t: m.t};
   }
   async pairRequest(p, b, iph, now) {
-    const id = cleanId(b.id);
+    let id = cleanId(b.id);
+    // tablet (len pozerá) nepotrebuje herný účet: identifikuje ho vlastný náhodný kľúč
+    if (["/api/pair/req", "/api/pair/poll", "/api/pair/view", "/api/pair/leave"].includes(p)) {
+      const key = String(b.key || "");
+      if (!/^[A-Za-z0-9_-]{32,64}$/.test(key)) return json({error: "key"}, 400);
+      if (!this.rate("pair-ip:" + iph, 3000, 3600e3)) return json({error: "rate"}, 429);
+      id = "pv:" + (await this.accountDigest("pv:" + key)).slice(0, 32);
+    }
     // tablet si vypýta kód (QR), mobil ho potvrdí, tablet sa sám dozvie výsledok
     if (p === "/api/pair/req") {
-      if (!this.rate("pair-req:" + id, 30, 3600e3)) return json({error: "rate"}, 429);
+      if (!this.rate("pair-req:" + id, 30, 3600e3) || !this.rate("pair-req-ip:" + iph, 60, 3600e3)) return json({error: "rate"}, 429);
       this.sql.exec("DELETE FROM pair_req WHERE expires<=? OR viewer=?", now, id);
       for (let i = 0; i < 5; i++) {
         const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0");
@@ -1686,8 +1693,8 @@ export class Sky extends DurableObject {
       this.pairMirror(id, b);
       return json({viewers: c});
     }
+    if (p === "/api/pair/leave") { this.sql.exec("DELETE FROM pair_view WHERE viewer=?", id); this.sql.exec("DELETE FROM pair_req WHERE viewer=?", id); return json({ok: true}); }
     if (p === "/api/pair/off") {
-      if (b.viewer) { this.sql.exec("DELETE FROM pair_view WHERE viewer=?", id); return json({ok: true}); }
       this.sql.exec("DELETE FROM pair_view WHERE id=?", id);
       this.sql.exec("DELETE FROM pair_req WHERE owner=?", id);
       this.sql.exec("DELETE FROM pair_mirror WHERE id=?", id);
@@ -1929,7 +1936,7 @@ export class Sky extends DurableObject {
       return json({id, tok: await this.tokE(id, result.ep), pid: pd, fk: await this.fk(pd),
         epoch: Number(this.getMeta("player_reset_epoch") || 0)});
     }
-    const OPEN = ["/api/sky", "/api/msg", "/api/admin", "/api/stats", "/api/live"]; // /api/stats overuje ADMIN_KEY samostatne
+    const OPEN = ["/api/sky", "/api/msg", "/api/admin", "/api/stats", "/api/live", "/api/pair/req", "/api/pair/poll", "/api/pair/view", "/api/pair/leave"]; // /api/stats overuje ADMIN_KEY samostatne
     if (req.method === "POST" && p !== "/cron" && !OPEN.includes(p)) {
       if (!this.rate("post:" + iph, 1500, 60e3)) { this.bump("429:post"); return json({error: "rate"}, 429); }
       const b = await body();

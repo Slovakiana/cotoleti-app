@@ -749,7 +749,7 @@
 </div></div>
 <div id="ptr" aria-hidden="true">✈️</div>
 <dialog id="skyWin" class="skyWin" aria-labelledby="swTitle" hidden>
-  <div class="swStars" aria-hidden="true"></div>
+  <canvas class="swSky" id="swSky" aria-label="Obloha nad tebou: ťukni na lietadlo"></canvas>
   <header class="swTop">
     <div class="swBrand"><small>Okno do neba</small><b id="swPlace">Obloha</b></div>
     <time class="swClock" id="swClock">--:--</time>
@@ -759,7 +759,6 @@
     </div>
   </header>
   <div class="swBody">
-    <div class="swRadar"><canvas id="swCanvas" aria-hidden="true"></canvas><span class="swN">S</span></div>
     <div class="swInfo" aria-live="polite">
       <p class="swState" id="swState">Ticho na oblohe</p>
       <h2 class="swTitle" id="swTitle">Obloha je zatiaľ prázdna</h2>
