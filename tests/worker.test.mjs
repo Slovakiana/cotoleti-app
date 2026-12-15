@@ -182,14 +182,14 @@ await t("anonymný radar zachová transport v86 a kľúč obíde zdieľanú cach
   };
   try {
     db.exec("DELETE FROM meta WHERE k='radar:0'");
-    await sky.radarFeed(0,"point/48.7/19.5/250");
+    await sky.radarFeed(0,"point/49.3/17.8/250");
     assert.deepEqual(options[0].cf,{cacheTtl:5,cacheEverything:true});
     assert.equal(options[0].cache,undefined);
     assert.equal(options[0].headers["x-api-key"],undefined);
     const st=sky.radarStatus(0);
     sky.setMeta("radar:0",JSON.stringify({...st,until:Date.now()+3600e3,lastTry:0}));
     sky.env.ADSB_LOL_API_KEY="fixture-key";
-    assert.ok(await sky.radarFeed(0,"point/48.7/19.5/250"));
+    assert.ok(await sky.radarFeed(0,"point/49.3/17.8/250"));
     assert.equal(options[1].headers["x-api-key"],"fixture-key");
     assert.equal(options[1].cache,"no-store");
     assert.equal(options[1].cf,undefined);
@@ -200,7 +200,7 @@ await t("anonymný radar zachová transport v86 a kľúč obíde zdieľanú cach
 });
 await t("ADSB šetrí kvótu, rezervuje overenia a zdieľa rovnaké vyhľadanie", async () => {
   const before=globalThis.fetch;
-  const region="point/48.7/19.5/250";
+  const region="point/49.3/17.8/250";
   const env={...sky.env,ADSB_LOL_API_KEY:"fixture-key",ADSB_LOL_WEEKLY_LIMIT:"4750"};
   const radar=new mod.Sky({storage},env);
   let calls=0;

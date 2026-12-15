@@ -79,11 +79,13 @@ async function apiPost(path,obj,readJSON=false){
   return r;
 }
 const posR=()=>S.pos?{lat:Math.round(S.pos.lat*100)/100,lon:Math.round(S.pos.lon*100)/100}:{};
-const KRAJ={BA:[48.15,17.11,"Bratislavský"],TT:[48.38,17.59,"Trnavský"],TN:[48.89,18.04,"Trenčiansky"],NR:[48.31,18.08,"Nitriansky"],ZA:[49.22,18.74,"Žilinský"],BB:[48.74,19.15,"Banskobystrický"],PO:[49.0,21.24,"Prešovský"],KE:[48.72,21.26,"Košický"],XX:[0,0,"Zo zahraničia"]};
+const KRAJ={BA:[48.15,17.11,"Bratislavský"],TT:[48.38,17.59,"Trnavský"],TN:[48.89,18.04,"Trenčiansky"],NR:[48.31,18.08,"Nitriansky"],ZA:[49.22,18.74,"Žilinský"],BB:[48.74,19.15,"Banskobystrický"],PO:[49.0,21.24,"Prešovský"],KE:[48.72,21.26,"Košický"],PH:[50.088,14.42,"Pražský"],SC:[50.147,14.103,"Středočeský"],JC:[48.975,14.474,"Jihočeský"],PL:[49.747,13.378,"Plzeňský"],KV:[50.231,12.872,"Karlovarský"],UL:[50.661,14.032,"Ústecký"],LB:[50.767,15.056,"Liberecký"],HK:[50.209,15.833,"Královéhradecký"],PA:[50.038,15.779,"Pardubický"],VY:[49.396,15.591,"Vysočina"],JM:[49.195,16.608,"Jihomoravský"],OL:[49.594,17.251,"Olomoucký"],ZL:[49.226,17.667,"Zlínský"],MS:[49.835,18.282,"Moravskoslezský"],XX:[0,0,"Zo zahraničia"]};
+const KRAJ_CZ=new Set(["PH", "SC", "JC", "PL", "KV", "UL", "LB", "HK", "PA", "VY", "JM", "OL", "ZL", "MS"]);
 function krajOf(p){
+  if(typeof czTown==="function"){const cz=czTown(p);if(cz)return cz.t[3]}
   if(!p||p.lat<47.72||p.lat>49.62||p.lon<16.83||p.lon>22.57)return "XX";
   let best="BA",bd=1e9;
-  for(const [k,v] of Object.entries(KRAJ)){if(k==="XX")continue;const d=Math.hypot(p.lat-v[0],(p.lon-v[1])*Math.cos(rad(48.7)));if(d<bd){bd=d;best=k}}
+  for(const [k,v] of Object.entries(KRAJ)){if(k==="XX"||KRAJ_CZ.has(k))continue;const d=Math.hypot(p.lat-v[0],(p.lon-v[1])*Math.cos(rad(48.7)));if(d<bd){bd=d;best=k}}
   return best;
 }
 // deň podľa slovenského času (rovnako ako server), aj keď je mobil v inom pásme
@@ -208,7 +210,9 @@ let LG="k";
 const LG_SUB={w:0,m:0},LG_SUB_LABEL={w:["🇸🇰 Spolu","⚖️ Férovo"],m:["🏙️ Všetky mestá","🏘️ Menšie mestá"]};
 const lgEff=()=>LG==="w"&&LG_SUB.w?"o":LG==="m"&&LG_SUB.m?"s":LG;
 // počet obyvateľov krajov (približne, ŠÚ SR 2024) – pre derby na obyvateľa
-const KRAJ_POP={BA:736e3,TT:565e3,TN:570e3,NR:666e3,ZA:688e3,BB:615e3,PO:809e3,KE:778e3};
+const KRAJ_POP={BA:736e3,TT:565e3,TN:570e3,NR:666e3,ZA:688e3,BB:615e3,PO:809e3,KE:778e3,PH:1357e3,SC:1439e3,JC:645e3,PL:591e3,KV:294e3,UL:812e3,LB:448e3,HK:552e3,PA:525e3,VY:512e3,JM:1196e3,OL:631e3,ZL:579e3,MS:1189e3};
+// kraje krajiny hráča (prázdne „buď prvý“ len z vlastnej krajiny; Česko od v221)
+const homeKraje=me=>Object.keys(KRAJ_POP).filter(k=>KRAJ_CZ.has(k)===KRAJ_CZ.has(me));
 const LG_HEAD={k:"🇸🇰 Dnes mávalo Slovensko",w:"🇸🇰 Kraje tento týždeň",m:"🏙️ Mestá dnes",s:"🏘️ Menšie mestá dnes",a:"🃏 Zberatelia v kraji",d:"🏅 Tvoja divízia",f:"👯 Kamaráti tento týždeň",o:"⚖️ Kraje férovo (na 100 000 obyvateľov)"};
 const LG_RULES={
   k:"Do súťaže sa za deň započíta najviac 25 overených mávnutí od každého hráča (nie 25 na celý kraj). Ostatné mávnutia môžeš ďalej zbierať do Atlasu. Na ligu treba GPS na Slovensku; mesto sa na deň určí podľa prvého mávnutia.",
@@ -278,8 +282,8 @@ function renderLeague(){
   let rows=[];
   if(L==="k"||L==="w"){const me=krajOf(S.pos),src=((LG==="w"?D.krajeWeek:D.kraje)||[]).filter(x=>x.n>0&&x.k!=="XX");
     // S1: všetkých 8 krajov, aj tie bez mávnutia („buď prvý“)
-    const all=[...src,...Object.keys(KRAJ_POP).filter(k=>!src.some(x=>x.k===k)).map(k=>({k,n:0}))];
-    rows=!src.length?[]:all.slice(0,8).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.n?"":" · buď prvý 👋"),x.n,x.k===me])}
+    const all=[...src,...homeKraje(me).filter(k=>!src.some(x=>x.k===k)).map(k=>({k,n:0}))];
+    rows=!src.length?[]:all.slice(0,Math.max(8,src.length)).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.n?"":" · buď prvý 👋"),x.n,x.k===me])}
   else if(LG==="d"){
     const j=leagueData("division","d","/api/division",{},()=>SOC.dv,value=>SOC.dv=value,120e3,
       data=>data&&Object.hasOwn(data,"div"));
@@ -300,7 +304,7 @@ function renderLeague(){
       note=i>0?`${esc(String(rows[i-1][0]).split(" · ")[0])} ti uniká o ${rows[i-1][1]-rows[i][1]+1} 👋 · ${end}`:rows.length>1?`Vedieš o ${rows[0][1]-rows[1][1]} 👋 · ${end}`:end}
   }
   else if(L==="m"||L==="s"){const me=typeof townOf==="function"?townOf(S.pos):"";rows=((L==="s"?D.townsSmall:D.towns)||[]).map(x=>[x.town,x.n,x.town===me])}
-  else if(L==="o"){const me=krajOf(S.pos),wk=D.krajeWeek||[];rows=Object.keys(KRAJ_POP).map(k=>{const x=wk.find(y=>y.k===k);return {k,v:x?Math.round(x.n/KRAJ_POP[k]*1e5*10)/10:0}}).sort((a,b)=>b.v-a.v).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.v?"":" · buď prvý 👋"),x.v,x.k===me]);if(!rows.some(r=>r[1]))rows=[]}
+  else if(L==="o"){const me=krajOf(S.pos),wk=D.krajeWeek||[];rows=[...new Set([...homeKraje(me),...wk.filter(y=>KRAJ_POP[y.k]).map(y=>y.k)])].map(k=>{const x=wk.find(y=>y.k===k);return {k,v:x?Math.round(x.n/KRAJ_POP[k]*1e5*10)/10:0}}).sort((a,b)=>b.v-a.v).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.v?"":" · buď prvý 👋"),x.v,x.k===me]);if(!rows.some(r=>r[1]))rows=[]}
   const max=Math.max(1,...rows.map(r=>r[1]));
   if($("lgNote"))$("lgNote").insertAdjacentHTML("beforeend",($("lgNote").textContent&&note?" · ":"")+note);
   $("kraje").innerHTML=rows.length?rows.map((r,i)=>bar(r[0],r[1],max,r[2],i,r[3],r[4])).join(""):`<div class="lookSub" style="padding:8px 0">${LG==="f"?"Tento týždeň ešte nikto z vás nemával. Začni ty 👋":LG==="t"?"Tento týždeň zatiaľ žiadny tím nemával. Založ si tím v Hangári 👥":LG==="o"||LG==="w"?"Tento týždeň ešte nikto nemával. Začni ty 👋":LG==="p"?"Kraj sa ukáže, keď v ňom dnes mávajú aspoň 3 hráči. Pozvi kamarátov z kraja 👯":"Dnes ešte nikto nemával. Začni ty 👋"}</div>`;

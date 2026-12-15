@@ -827,7 +827,7 @@ function skyMapCity(x,night){
   if(night<.05||typeof TOWNS==="undefined")return;
   const zk=Math.pow(2,(SKYM.map.getZoom()-9)*.6),W=SKYV.W,H=SKYV.H;x.globalCompositeOperation="lighter";
   TOWNS.forEach((t,i)=>{const [px,py]=skyMapLLXY(t[1],t[2]);if(px<-80||py<-80||px>W+80||py>H+80)return;
-    const r=Math.min(180,(i<2?50:i<8?32:i<25?22:15)*zk),al=night*(i<8?.75:.6);
+    const k=t[4]??i,r=Math.min(180,(k<2?50:k<8?32:k<25?22:15)*zk),al=night*(k<8?.75:.6);
     skyLamp(x,px,py,"255,190,110",r,al);skyLamp(x,px,py,"255,236,190",r*.3,al*.9)});
   x.globalCompositeOperation="source-over";
 }

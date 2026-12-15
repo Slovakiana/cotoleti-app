@@ -47,7 +47,7 @@ function objectJSON(text) {
   catch (e) { return null; }
 }
 const EMO = ["👋","❤️","🇸🇰","🔥","😂","🫡"];
-const KRAJE = ["BA","TT","TN","NR","ZA","BB","PO","KE","XX"];
+const KRAJE = ["BA","TT","TN","NR","ZA","BB","PO","KE","PH","SC","JC","PL","KV","UL","LB","HK","PA","VY","JM","OL","ZL","MS","XX"];
 const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type, x-admin-key","Access-Control-Expose-Headers":"Retry-After, X-Next-Snapshot, X-Snapshot-Age, X-Live-Age","Access-Control-Max-Age":"86400"};
 // siete dátových centier a VPN – mávnutia z nich sa do súťaží nerátajú (AWS, Google, Azure, DigitalOcean, OVH, Hetzner, M247, Datacamp, Linode, Vultr, Contabo, Oracle, Alibaba, Scaleway, Leaseweb)
 const BIG_TOWNS = ["Bratislava", "Košice", "Prešov", "Žilina", "Banská Bystrica", "Nitra", "Trnava", "Trenčín", "Martin", "Poprad"];
@@ -99,7 +99,8 @@ function eventEditionAt(time, events = EVENTS) {
 const SNAPSHOT_AGE = 30e3, RADAR_PREVIEW_AGE = 120e3, RADAR_LIVE_AGE = 45e3, RADAR_PLANE_AGE = 90e3;
 // Snímka sa obnovuje časovačom (alarm) každých 10 s, kým sa niekto za posledné 2 min pýtal na radar.
 const RADAR_ACTIVE_INTERVAL = 10e3, RADAR_SAVING_INTERVAL = 30e3, RADAR_STRETCH_INTERVAL = 90e3, RADAR_IDLE = 120e3;
-const RADAR_REGION = "point/48.7/19.5/250";
+// v221: stred posunutý, aby 250 NM pokrylo Slovensko aj celé Česko
+const RADAR_REGION = "point/49.3/17.8/250";
 const RADAR_DAY = 86400e3, RADAR_HOUR = 3600e3;
 const ADSB_NAMES = ["adsb.lol", "airplanes.live", "adsb.fi", "adsb.lol verejný"];
 const positionTime = (a, at) => at - Math.max(0, Number(a.seen_pos) || 0) * 1000;
@@ -113,7 +114,7 @@ const ADSB_ORIGINS = ["https://api.adsb.lol/v2/", "https://api.airplanes.live/v2
 const radarCoordinates = (lat, lon, radius) => {
   if (lat == null || lon == null || lat === "" || lon === "") return null;
   const la = Number(lat), lo = Number(lon);
-  if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180 || distKm(la, lo, 48.7, 19.5) > 330) return null;
+  if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180 || distKm(la, lo, 49.3, 17.8) > 470) return null;
   // do 100 NM: appka zobrazuje aj lietadlá za obzorom (mimo zvoleného okruhu)
   return {la, lo, r: Math.min(100, Math.max(5, num(radius) || 40))};
 };
@@ -165,13 +166,27 @@ const APP_ORIGINS = ["https://cotoleti.app","https://slovakiana.github.io","http
 // kraj a mesto počíta server sám – klientovi neveríme
 const KRAJ_C = {BA:[48.15,17.11],TT:[48.38,17.59],TN:[48.89,18.04],NR:[48.31,18.08],ZA:[49.22,18.74],BB:[48.74,19.15],PO:[49.0,21.24],KE:[48.72,21.26]};
 const TOWNS = [["Bratislava",48.148,17.107],["Košice",48.716,21.261],["Prešov",48.998,21.234],["Žilina",49.223,18.739],["Banská Bystrica",48.736,19.146],["Nitra",48.306,18.076],["Trnava",48.377,17.587],["Trenčín",48.894,18.044],["Martin",49.063,18.922],["Poprad",49.059,20.297],["Prievidza",48.774,18.627],["Zvolen",48.574,19.124],["Považská Bystrica",49.121,18.448],["Michalovce",48.755,21.918],["Nové Zámky",47.986,18.162],["Spišská Nová Ves",48.944,20.565],["Komárno",47.763,18.129],["Levice",48.217,18.604],["Humenné",48.937,21.906],["Bardejov",49.292,21.276],["Liptovský Mikuláš",49.083,19.612],["Lučenec",48.330,19.667],["Piešťany",48.592,17.827],["Ružomberok",49.075,19.302],["Topoľčany",48.561,18.175],["Trebišov",48.629,21.720],["Čadca",49.438,18.789],["Dubnica nad Váhom",48.959,18.172],["Rimavská Sobota",48.383,20.022],["Partizánske",48.628,18.375],["Šaľa",48.152,17.874],["Vranov nad Topľou",48.889,21.684],["Pezinok",48.289,17.267],["Hlohovec",48.426,17.803],["Brezno",48.806,19.638],["Senica",48.680,17.367],["Nové Mesto nad Váhom",48.757,17.831],["Dunajská Streda",47.993,17.619],["Snina",48.988,22.152],["Senec",48.220,17.400],["Žiar nad Hronom",48.592,18.853],["Rožňava",48.660,20.532],["Dolný Kubín",49.209,19.296],["Bánovce nad Bebravou",48.719,18.258],["Púchov",49.124,18.326],["Malacky",48.436,17.018],["Handlová",48.728,18.762],["Kežmarok",49.135,20.429],["Stará Ľubovňa",49.300,20.687],["Sereď",48.287,17.735],["Kysucké Nové Mesto",49.300,18.786],["Galanta",48.190,17.727],["Levoča",49.025,20.588],["Detva",48.557,19.420],["Skalica",48.845,17.226],["Revúca",48.683,20.117],["Myjava",48.756,17.568],["Svidník",49.306,21.568],["Stupava",48.274,17.032],["Šurany",48.086,18.186],["Štúrovo",47.799,18.718],["Veľký Krtíš",48.211,19.338],["Sabinov",49.102,21.098],["Krupina",48.355,19.065],["Námestovo",49.408,19.480],["Tvrdošín",49.337,19.556],["Stropkov",49.202,21.651],["Gelnica",48.855,20.937],["Moldava nad Bodvou",48.614,21.000],["Medzilaborce",49.272,21.903],["Banská Štiavnica",48.449,18.910],["Turčianske Teplice",48.862,18.862],["Bytča",49.224,18.559],["Žarnovica",48.484,18.721],["Poltár",48.431,19.794],["Sobrance",48.745,22.181],["Kráľovský Chlmec",48.423,21.980],["Šamorín",48.031,17.309],["Modra",48.333,17.307]];
+// 🇨🇿 Česko (v221): mestá s krajom a zjednodušený obrys krajiny
+const CZ_TOWNS = [["Praha",50.088,14.42,"PH",0],["Brno",49.195,16.608,"JM",1],["Ostrava",49.835,18.282,"MS",2],["Plzeň",49.747,13.378,"PL",3],["Liberec",50.767,15.056,"LB",4],["Olomouc",49.594,17.251,"OL",5],["České Budějovice",48.975,14.474,"JC",6],["Hradec Králové",50.209,15.833,"HK",7],["Pardubice",50.038,15.779,"PA",8],["Ústí nad Labem",50.661,14.032,"UL",9],["Zlín",49.226,17.667,"ZL",10],["Havířov",49.78,18.43,"MS",11],["Kladno",50.147,14.103,"SC",12],["Most",50.503,13.636,"UL",13],["Opava",49.938,17.903,"MS",14],["Jihlava",49.396,15.591,"VY",15],["Frýdek-Místek",49.683,18.35,"MS",16],["Karviná",49.854,18.543,"MS",17],["Teplice",50.64,13.824,"UL",18],["Chomutov",50.46,13.418,"UL",19],["Děčín",50.773,14.196,"UL",20],["Karlovy Vary",50.231,12.872,"KV",21],["Jablonec nad Nisou",50.724,15.171,"LB",22],["Mladá Boleslav",50.411,14.906,"SC",23],["Prostějov",49.472,17.111,"OL",24],["Přerov",49.455,17.451,"OL",25],["Česká Lípa",50.686,14.538,"LB",26],["Třebíč",49.215,15.882,"VY",27],["Třinec",49.678,18.671,"MS",28],["Tábor",49.414,14.658,"JC",29],["Znojmo",48.856,16.049,"JM",30],["Kolín",50.028,15.2,"SC",31],["Příbram",49.69,14.01,"SC",32],["Cheb",50.08,12.374,"KV",33],["Písek",49.309,14.148,"JC",34],["Trutnov",50.561,15.913,"HK",35],["Kroměříž",49.298,17.393,"ZL",36],["Vsetín",49.339,17.996,"ZL",37],["Šumperk",49.965,16.97,"OL",38],["Uherské Hradiště",49.07,17.46,"ZL",39],["Břeclav",48.759,16.882,"JM",40],["Hodonín",48.849,17.132,"JM",41],["Litoměřice",50.534,14.132,"UL",42],["Nový Jičín",49.594,18.01,"MS",43],["Havlíčkův Brod",49.608,15.581,"VY",44],["Chrudim",49.951,15.795,"PA",45],["Strakonice",49.261,13.902,"JC",46],["Valašské Meziříčí",49.472,17.971,"ZL",47],["Kutná Hora",49.948,15.268,"SC",48],["Klatovy",49.395,13.295,"PL",49],["Sokolov",50.181,12.64,"KV",50],["Jindřichův Hradec",49.144,15.003,"JC",51],["Beroun",49.964,14.072,"SC",52],["Mělník",50.351,14.474,"SC",53],["Vyškov",49.278,16.999,"JM",54],["Žďár nad Sázavou",49.563,15.939,"VY",55],["Blansko",49.363,16.644,"JM",56],["Náchod",50.417,16.163,"HK",57],["Brandýs nad Labem",50.187,14.663,"SC",58],["Říčany",49.992,14.654,"SC",59],["Slaný",50.23,14.087,"SC",60],["Kralupy nad Vltavou",50.241,14.311,"SC",61],["Jičín",50.437,15.352,"HK",62],["Louny",50.357,13.797,"UL",63],["Rakovník",50.104,13.733,"SC",64],["Svitavy",49.756,16.468,"PA",65],["Uherský Brod",49.025,17.647,"ZL",66],["Rožnov pod Radhoštěm",49.458,18.143,"ZL",67],["Benešov",49.782,14.687,"SC",68],["Nymburk",50.186,15.042,"SC",69],["Pelhřimov",49.431,15.223,"VY",70],["Domažlice",49.44,12.93,"PL",71],["Ústí nad Orlicí",49.974,16.394,"PA",72],["Bruntál",49.988,17.465,"MS",73],["Český Krumlov",48.811,14.315,"JC",74],["Rokycany",49.743,13.595,"PL",75],["Tachov",49.795,12.634,"PL",76],["Prachatice",49.013,13.997,"JC",77],["Semily",50.602,15.336,"LB",78],["Jeseník",50.229,17.205,"OL",79],["Rychnov nad Kněžnou",50.163,16.275,"HK",80]];
+const CZ_POLY = [[49.511,18.832],[49.491,18.596],[49.257,18.161],[49.065,18.086],[48.888,17.758],[48.828,17.483],[48.841,17.136],[48.599,16.953],[48.704,16.884],[48.796,16.544],[48.739,16.367],[48.755,16.057],[48.864,15.825],[49.001,14.993],[48.771,14.923],[48.747,14.786],[48.599,14.691],[48.626,14.489],[48.576,14.368],[48.579,14.19],[48.602,14.049],[48.692,13.989],[48.96,13.548],[48.956,13.441],[49.33,12.917],[49.329,12.813],[49.415,12.681],[49.74,12.391],[49.896,12.512],[50.098,12.208],[50.302,12.09],[50.288,12.175],[50.181,12.277],[50.393,12.549],[50.431,12.765],[50.406,12.943],[50.49,13.016],[50.51,13.181],[50.577,13.238],[50.622,13.375],[50.601,13.436],[50.705,13.557],[50.899,14.369],[51.002,14.256],[51.029,14.283],[50.994,14.546],[50.915,14.624],[50.856,14.614],[50.815,14.723],[50.887,14.983],[51.014,14.994],[50.959,15.259],[50.812,15.354],[50.74,15.731],[50.67,15.949],[50.612,16.007],[50.656,16.282],[50.621,16.36],[50.574,16.42],[50.517,16.379],[50.424,16.21],[50.367,16.334],[50.102,16.639],[50.237,16.99],[50.427,16.88],[50.378,17.152],[50.255,17.415],[50.307,17.702],[50.231,17.735],[50.157,17.589],[50.116,17.627],[49.983,17.831],[50.035,18.028],[49.914,18.305],[49.879,18.562],[49.758,18.595],[49.614,18.807],[49.511,18.832]];
+function inPoly(la, lo, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [yi, xi] = ring[i], [yj, xj] = ring[j]; if ((yi > la) !== (yj > la) && lo < (xj - xi) * (la - yi) / (yj - yi) + xi) c = !c; } return c; }
+// v Česku: vnútri obrysu a najbližšie mesto je české (obrys je hrubý, pri hranici rozhodne mesto)
+function czTown(la, lo) {
+  if (la == null || !inPoly(la, lo, CZ_POLY)) return null;
+  let best = null, bd = 1e9;
+  for (const t of CZ_TOWNS) { const d = Math.hypot(la - t[1], (lo - t[2]) * 0.66); if (d < bd) { bd = d; best = t; } }
+  for (const t of TOWNS) if (Math.hypot(la - t[1], (lo - t[2]) * 0.66) < bd) return null;
+  return {t: best, d: bd};
+}
 function krajOf(la, lo) {
+  const cz = czTown(la, lo); if (cz) return cz.t[3];
   if (la == null || la < 47.72 || la > 49.62 || lo < 16.83 || lo > 22.57) return "XX";
   let best = "BA", bd = 1e9;
   for (const [k, v] of Object.entries(KRAJ_C)) { const d = Math.hypot(la - v[0], (lo - v[1]) * 0.66); if (d < bd) { bd = d; best = k; } }
   return best;
 }
 function townOf(la, lo) {
+  const cz = czTown(la, lo); if (cz) return cz.d < 0.3 ? cz.t[0] : "";
   if (krajOf(la, lo) === "XX") return "";
   let best = "", bd = 1e9;
   for (const t of TOWNS) { const d = Math.hypot(la - t[1], (lo - t[2]) * 0.66); if (d < bd) { bd = d; best = t[0]; } }
@@ -202,7 +217,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v220";
+const VERSION = "v221";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -412,7 +427,7 @@ export class Sky extends DurableObject {
   }
   async postWeekly(r) {
     const e = this.env; if (!e.TG_TOKEN || !e.TG_CHAT) return true;
-    const KN = {BA: "Bratislavský", TT: "Trnavský", TN: "Trenčiansky", NR: "Nitriansky", ZA: "Žilinský", BB: "Banskobystrický", PO: "Prešovský", KE: "Košický"};
+    const KN = {BA: "Bratislavský", TT: "Trnavský", TN: "Trenčiansky", NR: "Nitriansky", ZA: "Žilinský", BB: "Banskobystrický", PO: "Prešovský", KE: "Košický", PH: "Pražský", SC: "Středočeský", JC: "Jihočeský", PL: "Plzeňský", KV: "Karlovarský", UL: "Ústecký", LB: "Liberecký", HK: "Královéhradecký", PA: "Pardubický", VY: "Vysočina", JM: "Jihomoravský", OL: "Olomoucký", ZL: "Zlínský", MS: "Moravskoslezský"};
     const text = `✈️ Čo to letí? – týždeň od ${r.wk}\n👋 ${r.waves} mávnutí, ${r.users} spotterov (${r.newUsers} nových)` +
       (r.kraj ? `\n🏆 Najviac mával ${KN[r.kraj.k] || r.kraj.k} kraj (${r.kraj.n})` : "") + (r.town ? `\n🏙️ Mesto týždňa: ${r.town.name}` : "") +
       (r.plane ? `\n🥇 Lietadlo týždňa: ${r.plane.call || r.plane.hex}${r.plane.dest ? " → " + r.plane.dest : ""} (${r.plane.n}× zamávané)` : "") + (r.team ? `\n👥 Tím týždňa: ${r.team.name}` : "") +
@@ -2132,8 +2147,8 @@ export class Sky extends DurableObject {
       if(!this.row("SELECT 1 AS x FROM ids WHERE id=?",id))return json({error:"auth"},401);
       // do súťaží sa ráta len poloha zo Slovenska, ktorá sedí s IP adresou, a nie z VPN/serverov
       const asn = Number(req.headers.get("x-cc-asn") || 0);
-      let fair = country === "SK" && !ipFar(la, lo) && !DC_ASN.has(asn);
-      if (country === "SK" && DC_ASN.has(asn)) this.bump("vpn");
+      let fair = (country === "SK" || country === "CZ") && !ipFar(la, lo) && !DC_ASN.has(asn);
+      if ((country === "SK" || country === "CZ") && DC_ASN.has(asn)) this.bump("vpn");
       // jedno mesto a kraj na účet a deň (nedá sa „cestovať“ po rebríčkoch)
       let dd = this.row("SELECT town, k, n, la, lo, pla, plo, pt FROM idday WHERE day=? AND id=?", d, id);
       if (b.gps !== true) fair = false;
@@ -2179,7 +2194,7 @@ export class Sky extends DurableObject {
       if(!this.row("SELECT 1 AS x FROM ids WHERE id=?",id))return json({error:"auth"},401);
       let seq = 0, firstK = false, firstT = false, ed = null, atlasPoints = 0;
       // prečo úlovok nie je overený (appka to ukáže hráčovi)
-      const why = !fresh ? "" : !vp.found ? (vp.known ? "lietadlo sme v dátach o letoch nenašli" : "dáta o letoch boli dočasne nedostupné") : !elOk ? "nízko nad obzorom (" + (Math.floor(sel * 10) / 10).toFixed(1).replace(".", ",") + "°)" : b.gps !== true ? "poloha nebola z čerstvej GPS" : !fair ? "si mimo Slovenska alebo máš zapnutú VPN" : !near ? "viac ako 30 km od miesta, kde si dnes začal(a)" : "";
+      const why = !fresh ? "" : !vp.found ? (vp.known ? "lietadlo sme v dátach o letoch nenašli" : "dáta o letoch boli dočasne nedostupné") : !elOk ? "nízko nad obzorom (" + (Math.floor(sel * 10) / 10).toFixed(1).replace(".", ",") + "°)" : b.gps !== true ? "poloha nebola z čerstvej GPS" : !fair ? "si mimo Slovenska a Česka alebo máš zapnutú VPN" : !near ? "viac ako 30 km od miesta, kde si dnes začal(a)" : "";
       if (fresh && vp.found && elOk) this.sql.exec("INSERT INTO catches(id, hex, t, type, reg, el, ok, shiny) VALUES(?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id, hex) DO UPDATE SET type=excluded.type, ok=MAX(catches.ok, excluded.ok) WHERE catches.type='' AND excluded.type<>''", id, hex, now, ty, vp.reg || "", sel, cok ? 1 : 0, shiny ? 1 : 0);
       if (cok && ty) {
         const had = this.row("SELECT seq FROM typeseq WHERE type=? AND id=?", ty, id);
@@ -2475,7 +2490,7 @@ export class Sky extends DurableObject {
       const vp = await this.verifyPlane(hex, la, lo);
       if(!this.row("SELECT 1 AS x FROM ids WHERE id=?",id))return json({error:"auth"},401);
       if (vp.found && (vp.ground || vp.km > (Number(this.env.CHEAT_FAR_KM) || 130))) return json({error: "far"}, 422);
-      const fair = country === "SK" && !ipFar(la, lo);
+      const fair = (country === "SK" || country === "CZ") && !ipFar(la, lo);
       const cnt = (this.row("SELECT COUNT(*) AS c FROM mails WHERE day=? AND id=?", d, id) || {c: 0}).c;
       if (cnt >= 30) return json({error: "limit"}, 429);
       if (this.row("SELECT 1 AS x FROM mails WHERE day=? AND hex=? AND id=?", d, hex, id)) return json({ok: true, dup: true});
@@ -2515,7 +2530,7 @@ export class Sky extends DurableObject {
       if (!f) return json({error: "notfound"}, 404, {"Cache-Control": "public, max-age=30"});
       const towns = {}, emoji = {};
       for (const r of this.sql.exec("SELECT town, emoji, n FROM fltw WHERE fk=?", f.fk).toArray()) { emoji[r.emoji] = (emoji[r.emoji] || 0) + r.n; if (r.town) towns[r.town] = (towns[r.town] || 0) + r.n; }
-      const tl = Object.entries(towns).sort((a, c) => c[1] - a[1]).slice(0, 40).map(([t, n]) => { const c = TOWNS.find(x => x[0] === t); return {t, n, la: c ? c[1] : null, lo: c ? c[2] : null}; });
+      const tl = Object.entries(towns).sort((a, c) => c[1] - a[1]).slice(0, 40).map(([t, n]) => { const c = TOWNS.find(x => x[0] === t) || CZ_TOWNS.find(x => x[0] === t); return {t, n, la: c ? c[1] : null, lo: c ? c[2] : null}; });
       const mails = this.sql.exec("SELECT msg, txt, rep, town, emoji FROM mails WHERE day=? AND hex=? AND t>=? AND t<=? ORDER BY t LIMIT 30", f.day, f.hex, f.t0 - 3 * 3600e3, f.t1 + 3600e3).toArray()
         .map(m => ({i: m.msg | 0, m: m.rep ? "" : (m.txt || ""), town: m.town || "", e: m.emoji || "✉️"}));
       return json({...this.fltOut(f), towns: tl, emoji, mails}, 200, {"Cache-Control": "public, max-age=60"});
@@ -2606,7 +2621,7 @@ export class Sky extends DurableObject {
       const dd = this.row("SELECT town, k FROM idday WHERE day=? AND id=?", d, id);
       const nk = this.row("SELECT nick FROM nicks WHERE id=?", id), tc = (this.row("SELECT COUNT(*) AS c FROM typeseq WHERE id=?", id) || {c: 0}).c;
       const wl = (this.row("SELECT COUNT(*) AS c FROM wavelog WHERE id=? AND day=?", id, d) || {c: 0}).c;
-      return json({rows, today: dd ? {town: dd.town, k: dd.k} : null, country, fairNow: country === "SK", nick: nk ? nk.nick : "", verified: tc, wavesToday: wl, asn: Number(req.headers.get("x-cc-asn") || 0)});
+      return json({rows, today: dd ? {town: dd.town, k: dd.k} : null, country, fairNow: country === "SK" || country === "CZ", nick: nk ? nk.nick : "", verified: tc, wavesToday: wl, asn: Number(req.headers.get("x-cc-asn") || 0)});
     }
     if (p === "/api/mycards" && req.method === "POST") {
       // ✓ ktoré moje kartičky sú overené serverom (+ poradie na Slovensku)
@@ -2738,7 +2753,7 @@ export class Sky extends DurableObject {
       const candidate=cleanId(qp("id")),okId=await this.authed(candidate,qp("tok"));
       let id=okId&&this.row("SELECT 1 AS x FROM ids WHERE id=?",candidate)?candidate:"";
       const sla = num(qp("lat")), slo = num(qp("lon"));
-      const k = sla != null && country === "SK" && !ipFar(sla, slo) ? krajOf(sla, slo) : "XX";
+      const k = sla != null && (country === "SK" || country === "CZ") && !ipFar(sla, slo) ? krajOf(sla, slo) : "XX";
       if (id.length >= 8) { const pr = this.row("SELECT t FROM pres WHERE id=?", id); if (!pr || now - pr.t > 60e3) { this.sql.exec("INSERT INTO pres(id, t, k) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET t = excluded.t, k = excluded.k", id, now, k); this.sql.exec("INSERT OR IGNORE INTO seen(day, id) VALUES(?, ?)", d, id); this.sql.exec("UPDATE ids SET ls=? WHERE id=?", d, id); } }
       const G = this.snap(d, now);
       const mission = this.weeklyMission(now, id);
