@@ -213,10 +213,38 @@ function skyWinArt(a){
   if(!a||!a.type||a.type==="?"||typeof cardArtURL!=="function"||typeof catGuess!=="function")return "";
   try{const code=catGuess(a.type,a).code||a.type;if(!(typeof CAT!=="undefined"&&CAT[code])&&!(typeof cardIllustration==="function"&&cardIllustration(code,"",false)))return "";return cardArtURL("",code,false,false)}catch(e){return ""}
 }
-function skyWinFun(a){
-  const c=a&&a.type&&typeof CAT!=="undefined"?CAT[a.type]:null;if(!c)return "";
-  const list=[c.fact,c.year?"Prvý let: "+c.year:"",c.span?"Rozpätie krídel "+nf(c.span,1)+" m, dĺžka "+nf(c.len,1)+" m":"",c.range?"Dolet až "+nf(c.range)+" km":""].filter(Boolean);
-  return list.length?"💡 "+list[Math.floor(Date.now()/20e3)%list.length]:"";
+// 💡 zaujímavosti: o type (lib/plane-facts.json), o skupine lietadiel, keď je typ ešte tajný, a živé čísla z letu
+const SWF={d:null,busy:false};
+function swFactsLoad(){if(SWF.d||SWF.busy)return;SWF.busy=true;fetch("lib/plane-facts.json").then(r=>r.ok?r.json():null).then(d=>{SWF.d=d}).catch(()=>{}).finally(()=>{SWF.busy=false})}
+function swLiveFacts(a){
+  const out=[],alt=a.alt||0,spd=a.spd||0;
+  if(spd>150){
+    out.push("Takou rýchlosťou ("+nf(spd)+" km/h) by z Bratislavy do Košíc doletelo za "+Math.max(1,Math.round(313/spd*60))+" minút.");
+    const ms=spd/3.6,f=ms/105;out.push("Každú sekundu preletí asi "+nf(Math.round(ms/10)*10)+" m, to je "+(f>=1.5?nf(f,1)+" futbalového ihriska":"jedno futbalové ihrisko")+".");
+  }
+  if(alt>3000){
+    const km=alt/1000,T=km<=11?15-6.5*km:-56.5;
+    out.push("Vonku pri lietadle je asi "+(T<0?"−"+Math.round(-T):Math.round(T))+" °C, v kabíne príjemných 22 °C.");
+    out.push("Letí asi "+Math.max(2,Math.round(alt/2655))+"× vyššie, ako je Gerlachovský štít.");
+    const r=alt<=11e3?Math.pow(1-2.25577e-5*alt,5.25588):.2234*Math.exp(-(alt-11e3)/6341.6);
+    out.push("Vzduch je tam asi "+nf(1/r,1)+"× redší ako pri zemi, preto je kabína pod tlakom.");
+    out.push("Piloti odtiaľ dovidia asi "+nf(Math.round(3.57*Math.sqrt(alt)/10)*10)+" km ďaleko.");
+  }
+  return out;
+}
+function swFactsFor(a,secret){
+  if(!a||a.santa)return [];
+  const d=SWF.d||{},out=[];
+  if(a.type&&!secret){for(const f of (d.types||{})[a.type]||[])out.push(f);const c=typeof CAT!=="undefined"&&CAT[a.type];if(c&&c.fact&&!out.includes(c.fact))out.push(c.fact)}
+  if(!out.length&&a.type&&typeof catGuess==="function"){const fam=catGuess(a.type,a).fam;for(const f of (d.fam||{})[fam]||[])out.push(f)}
+  // striedavo: zaujímavosť o lietadle, živé číslo z letu
+  const live=swLiveFacts(a),mix=[];for(let i=0;i<Math.max(out.length,live.length);i++){if(out[i])mix.push(out[i]);if(live[i])mix.push(live[i])}
+  return mix;
+}
+function swFactNow(a,secret){
+  const fl=swFactsFor(a,secret);if(!fl.length)return "";
+  if(SWIN.factHex!==a.hex){SWIN.factHex=a.hex;SWIN.factT=Date.now()}
+  return fl[Math.floor((Date.now()-SWIN.factT)/9000)%fl.length];
 }
 // krátka menovka na oblohe: „Wizz · Londýn“
 function skyWinShort(a){
@@ -239,15 +267,19 @@ function swDayLog(up){
   if(ch&&Date.now()-(SWIN.dayT||0)>15e3){SWIN.dayT=Date.now();LS.set("ctl_swDay",L)}
   return L;
 }
+// DOM sa mení len pri skutočnej zmene (každé prepísanie stojí prekreslenie rozmazanej karty nad mapou)
+const SWDOM=new Map();
+function swHTML(id,h){if(SWDOM.get(id)===h)return;SWDOM.set(id,h);$(id).innerHTML=h}
+function swText(id,t){t=String(t);if(SWDOM.get(id)===t)return;SWDOM.set(id,t);$(id).textContent=t}
 function skyWinRender(){
   const w=$("skyWin");if(!w||w.hidden)return;
   const now=new Date(),hm=new Intl.DateTimeFormat("sk-SK",{timeZone:"Europe/Bratislava",hour:"2-digit",minute:"2-digit"}).format(now);
-  $("swClock").textContent=hm;
+  swText("swClock",hm);
   const h=+new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Bratislava",hour:"2-digit",hourCycle:"h23"}).format(now);
   const town=S.pos&&typeof townOf==="function"?townOf(S.pos):"";
-  $("swPlace").textContent=town||(S.pos?(S.manual?"Zvolené miesto":"Tvoja poloha"):"Miesto nevybrané");
+  let place=town||(S.pos?(S.manual?"Zvolené miesto":"Tvoja poloha"):"Miesto nevybrané");
   const pair=pairInfo();
-  $("swPlace").textContent=pair&&pair.nick?"Okno pre "+pair.nick+(town?" · "+town:""):$("swPlace").textContent;
+  if(pair&&pair.nick)place="Okno pre "+pair.nick+(town?" · "+town:"");swText("swPlace",place);
   const view=radarViewState(null),live=view.feed==="live",gps=live&&(!!pair||!S.manual&&gpsFresh());
   const up=live?skyWinUp():[];
   const picked=SKYV.pick&&Date.now()-SKYV.pickT<90e3?up.find(a=>a.hex===SKYV.pick):null;
@@ -287,7 +319,7 @@ function skyWinRender(){
     [state,title,sub]=T;mood="wait";
   }else if(focus){
     const n=skyWinName(focus),type=skyWinType(focus),el=Math.round(Math.max(0,focus.el||0));
-    secret=skyWinSecret(focus);route=skyWinRoute(focus);art=skyWinArt(focus);fun=secret?"":skyWinFun(focus);
+    secret=skyWinSecret(focus);route=skyWinRoute(focus);art=skyWinArt(focus);fun=swFactNow(focus,secret);
     if(n.al)alLine='<span class="swMono" aria-hidden="true">'+esc(String(focus.call||n.al).slice(0,3).toUpperCase())+'</span>'+esc(n.al)+(focus.call?" · let "+esc(focus.call):"");
     const can=firstWaveEligible(focus)&&!focus.emg,waved=!!SOC.waved[dayKey()+focus.hex],tier=typeTier(focus.type);
     state=can?"Práve nad vami":"Na oblohe";mood=can?"ready":"up";
@@ -303,9 +335,9 @@ function skyWinRender(){
     const chips=(RORD[tier]>=2?'<span class="swChip" style="--rc:var(--rar-'+tier+')">★ '+esc(RAR[tier].n)+' kartička</span>':"")+
       (mine===false?'<span class="swChip new">✨ Túto kartičku ešte nemáš!</span>':mine?'<span class="swChip done">✓ '+(own?"Máš ju "+own+"×":"Máš v zbierke")+'</span>':"")+
       (waved&&!pair?'<span class="swChip done">✓ Dnes zamávané</span>':"");
-    w.querySelector("#swState").innerHTML=esc(state)+chips;state=null;
+    swHTML("swState",esc(state)+chips);state=null;
     wave=can&&gps&&(pair||!waved);
-    $("swWave").textContent=pair&&mine===false?"👋 Zamávaj mobilom, je to nový typ!":"👋 Teraz sa dá zamávať mobilom";
+    swText("swWave",pair&&mine===false?"👋 Zamávaj mobilom, je to nový typ!":"👋 Teraz sa dá zamávať mobilom");
   }else{
     const soon=typeof momentSoon==="function"?momentSoon():null,arr=!soon&&typeof nextArrivalMin==="function"?nextArrivalMin():0;
     state="Ticho na oblohe";mood="quiet";
@@ -318,14 +350,18 @@ function skyWinRender(){
       facts=skyWinTile(nf(n),"lietadiel dnes")+(day.best?skyWinTile(day.best.n,"najvzácnejšie"):"")+(day.hi?skyWinTile(nf(day.hi.alt/1000,1)+" km","najvyššie"):"");
     }
   }
-  if(state!==null)$("swState").textContent=state;
+  if(state!==null)swHTML("swState",esc(state));
   w.dataset.mood=mood;
   if($("swTitle").textContent!==title){$("swTitle").textContent=title;$("swTitle").classList.toggle("long",title.length>22||Math.max(...title.split(/\s+/).map(w=>w.length))>9)}
-  $("swSub").textContent=sub;
-  $("swFacts").innerHTML=facts;$("swFacts").hidden=!facts;
-  $("swRoute").textContent=route;$("swRoute").hidden=!route;
+  swText("swSub",sub);
+  swHTML("swFacts",facts);$("swFacts").hidden=!facts;
+  swText("swRoute",route);$("swRoute").hidden=!route;
   if($("swAl").innerHTML!==alLine)$("swAl").innerHTML=alLine;$("swAl").hidden=!alLine;
-  $("swFun").textContent=fun;$("swFun").hidden=!fun;
+  // počas 3D priblíženia je zaujímavosť v bubline pri lietadle, inak na karte
+  const close3=!!(focus&&SKYM.ok&&SKYM.map&&SKYM.mode!=="over"&&SKYM.hex===focus.hex);
+  swText("swFun",fun?"💡 "+fun:"");$("swFun").hidden=!fun||close3;
+  {const b=$("swFact3");if(close3&&fun){if(b.dataset.t!==fun){b.dataset.t=fun;b.classList.remove("on");void b.offsetWidth;$("swFact3T").textContent=fun;b.classList.add("on")}b.hidden=false;
+    const v=SKYV.view;if(v){b.style.bottom=Math.round(SKYV.H-v.fb+12)+"px";b.style.maxWidth=Math.round(Math.min(520,v.fr-32))+"px"}}else{b.hidden=true;b.dataset.t=""}}
   const ai=$("swArtImg");if(art&&ai.getAttribute("src")!==art){ai.src=art}
   $("swArt").hidden=!art;$("swArt").classList.toggle("secret",!!secret);
   // 👀 odpočet preletu nad hlavou (len na pozeranie)
@@ -334,13 +370,13 @@ function skyWinRender(){
     const rem=zc.tc-(Date.now()-zc.t)/1000,where=zc.em>=80?"priamo nad hlavou":swDir(SW_LOC,zc.b);
     if(rem<=60)lk=rem>1.5?"👀 Pozri hore o 0:"+String(Math.ceil(rem)).padStart(2,"0")+" · "+where:"👀 Teraz! Pozri hore · "+where;
   }
-  look.textContent=lk;look.hidden=!lk;w.classList.toggle("swLookOn",!!lk);
+  swText("swLook",lk);look.hidden=!lk;w.classList.toggle("swLookOn",!!lk);
   // 🌦️ počasie v rohu
   const wx=typeof weatherHere==="function"?weatherHere():null,cur=wx&&wx.current;
   if(cur&&cur.temperature_2m!=null){
     const cov=cur.cloud_cover??null,vis=cur.visibility??null;
     const vt=cov!=null&&cov<=30&&(vis==null||vis>=10000)?"výborná viditeľnosť":cov!=null&&cov<=70?"dobrá viditeľnosť":cov!=null?"zamračené":"";
-    $("swWx").textContent=Math.round(cur.temperature_2m)+" °C"+(cov!=null?" · ☁️ "+Math.round(cov)+" %":"")+(vt?" · "+vt:"");$("swWx").hidden=false;
+    swText("swWx",Math.round(cur.temperature_2m)+" °C"+(cov!=null?" · ☁️ "+Math.round(cov)+" %":"")+(vt?" · "+vt:""));$("swWx").hidden=false;
   }else $("swWx").hidden=true;
   // 🌙 noc 22–6: stlmený jas a ticho; 🔊 iPad: tlačidlo na zapnutie zvuku
   const hr=swHour();w.classList.toggle("swNight",hr>=22||hr<6);
@@ -354,14 +390,14 @@ function skyWinRender(){
   const wb=$("b-wave");$("swWave").disabled=!(wb&&!wb.hidden&&!wb.disabled);
   const next=live?skyWinNext(focus):[];
   $("swNext").hidden=!next.length;
-  $("swNextL").innerHTML=next.map(({a,t,el})=>{
+  swHTML("swNextL",next.map(({a,t,el})=>{
     const n=skyWinName(a),type=skyWinType(a),when=t?"o "+Math.max(1,Math.round(t/60))+" min":"už hore";
     const where=a.bear!=null?(t?swDir(SW_FROM,a.bear):swDir(SW_LOC,a.bear)):"";
     return '<li><b>'+esc(when)+'</b><span>'+esc(n.title)+(n.title!==type?' <i>· '+esc(type)+'</i>':"")+(where?' <i>· '+esc(where)+'</i>':"")+'</span></li>';
-  }).join("");
+  }).join(""));
   const mins=Math.floor((Date.now()-SWIN.t0)/60000),n=SWIN.seen.size,r=SWIN.ready.size;
-  $("swPairBtn").textContent=pair?"Odpojiť od mobilu":"🔗 Prepojiť s mobilom";
-  $("swFoot").textContent=(pair?"📺 Prepojené s mobilom"+(pair.nick?" ("+pair.nick+")":"")+" · "+pair.n+" "+pl(pair.n,"kartička","kartičky","kartičiek")+(n?" · ":""):"")+(n?"Od otvorenia okna"+(mins>=1?" ("+mins+" min)":"")+": "+n+" "+pl(n,"lietadlo","lietadlá","lietadiel")+(r?" · "+r+" v dosahu na mávnutie":""):pair?"":"Obrazovka nezhasne, kým je okno otvorené");
+  swText("swPairBtn",pair?"Odpojiť od mobilu":"🔗 Prepojiť s mobilom");
+  swText("swFoot",(pair?"📺 Prepojené s mobilom"+(pair.nick?" ("+pair.nick+")":"")+" · "+pair.n+" "+pl(pair.n,"kartička","kartičky","kartičiek")+(n?" · ":""):"")+(n?"Od otvorenia okna"+(mins>=1?" ("+mins+" min)":"")+": "+n+" "+pl(n,"lietadlo","lietadlá","lietadiel")+(r?" · "+r+" v dosahu na mávnutie":""):pair?"":"Obrazovka nezhasne, kým je okno otvorené"));
   SWIN.focus=focus;SWIN.gps=gps;
 }
 /* 🌌 Obloha nad tebou: pohľad hore, stred = priamo nad hlavou, okraje = obzor (sever hore, východ vpravo ako na radare).
@@ -470,13 +506,17 @@ function skyTrack(now){
     seen.add(a.hex);
     let p=SKYV.planes.get(a.hex);
     const x=a.dist*Math.sin(a.bear*SKY_R),y=a.dist*Math.cos(a.bear*SKY_R);
-    if(!p){p={hex:a.hex,sx:null,sy:null,born:now};SKYV.planes.set(a.hex,p)}
-    if(p.bx!==x||p.by!==y){p.bx=x;p.by=y;p.t0=now}
-    const v=(a.spd||0)/3.6,tr=(a.trk||0)*SKY_R,dt=Math.min(90,(now-p.t0)/1000);
-    p.x=p.bx+v*Math.sin(tr)*dt;p.y=p.by+v*Math.cos(tr)*dt;p.a=a;
+    if(!p){p={hex:a.hex,sx:null,sy:null,born:now,ox:0,oy:0};SKYV.planes.set(a.hex,p)}
+    const v=(a.spd||0)/3.6,tr=(a.trk||0)*SKY_R;
+    // nová poloha z radaru: rozdiel oproti tomu, čo práve vidno, sa rozplynie za ~2 s (lietadlo neposkočí)
+    if(p.bx!==x||p.by!==y){const had=p.x!=null;const ox=had?p.x:x,oy=had?p.y:y;p.bx=x;p.by=y;p.t0=now;p.ox=ox-x;p.oy=oy-y;if(Math.hypot(p.ox,p.oy)>8000){p.ox=0;p.oy=0}}
+    const dt=Math.min(90,(now-p.t0)/1000),k=Math.exp(-dt/0.8);
+    p.x=p.bx+v*Math.sin(tr)*dt+p.ox*k;p.y=p.by+v*Math.cos(tr)*dt+p.oy*k;p.a=a;
     const g=Math.hypot(p.x,p.y);p.el=Math.atan2(a.alt-alt0,g)/SKY_R;p.bear=(Math.atan2(p.x,p.y)/SKY_R+360)%360;
     // smer sa otáča plynulo (zákruty)
-    const t1=a.trk||0;if(p.trk==null)p.trk=t1;else{let dd=((t1-p.trk+540)%360)-180;p.trk=(p.trk+dd*.08+360)%360}
+    const t1=a.trk||0;if(p.trk==null){p.trk=t1;p.bank=0}else{let dd=((t1-p.trk+540)%360)-180;p.trk=(p.trk+dd*.08+360)%360;
+      // náklon v zákrute (3D model): podľa toho, ako rýchlo sa mení smer
+      p.bank+=(Math.max(-25,Math.min(25,dd*1.5))-p.bank)*.05}
   }
   for(const h of [...SKYV.planes.keys()])if(!seen.has(h))SKYV.planes.delete(h);
 }
@@ -644,8 +684,7 @@ function skyMapCam(now){
       const c=skyMapChase(fp2);SKYM.z=c.zoom;go(c,reduce?0:3200);skyMapPaint(true);
     }else{
       const o=skyMapOver(),z=m.getZoom();
-      if(Math.abs(z-o.zoom)>.25||m.getPitch()>.5||Math.abs(m.getBearing())>.5)m.easeTo({...o,duration:reduce?0:1500});
-      else if(!m.isMoving())m.jumpTo(o);
+      if(!m.isMoving()&&(Math.abs(z-o.zoom)>.25||m.getPitch()>.5||Math.abs(m.getBearing())>.5))m.easeTo({...o,duration:reduce?0:1500});
     }
   }
   SKYM.brg=m.getBearing();SKYM.pitch=m.getPitch();
@@ -693,6 +732,98 @@ function skyMapMarks(x,now,reduce){
     x.font="600 12px Inter,system-ui,sans-serif";x.fillStyle="#c3cfe6";x.fillText(t2,bx+bw/2,by+34);
   }
 }
+/* ✈️ 3D model lietadla (v218): jednoduchý nízkopolygónový model kreslený na plátno, bez ďalšej knižnice.
+   Os x = pravé krídlo, y = nos, z = hore; jednotka = polovica dĺžky lietadla. Smerovka má farbu aerolínie. */
+const SKY3={mesh:new Map()};
+const SKY3_TAIL={RYR:[7,53,144],WZZ:[198,0,126],DLH:[10,29,61],AUA:[228,0,43],SWR:[226,0,26],THY:[200,16,46],TKJ:[227,10,23],PGT:[251,185,0],KLM:[0,161,222],AFR:[0,33,87],BAW:[7,90,170],EZY:[255,102,0],UAE:[215,25,33],QTR:[92,6,50],LOT:[12,45,130],TVS:[0,59,122],CSA:[0,66,122],ETD:[181,142,75],ELY:[0,51,160],FIN:[11,21,96],SAS:[0,15,79],IBE:[215,25,45],AEE:[0,51,102],CPA:[0,101,100],SIA:[249,159,28],FDX:[77,20,140],UPS:[53,28,21],DHK:[255,204,0],BCS:[255,204,0],EWG:[166,0,93],VLG:[255,204,0],ENT:[0,82,155],ROT:[0,45,114],TAP:[0,163,81],BEL:[0,38,84],ITY:[0,71,171],AZA:[0,71,171],ICE:[0,40,85],NOZ:[213,0,50],SXS:[255,204,0],CFG:[255,204,0],TOM:[0,163,224],JET:[0,0,0],KAL:[0,103,172],AIC:[227,24,55],CCA:[221,0,0],ANA:[19,68,155],JAL:[204,0,0],ETH:[0,128,0],RJA:[0,0,0],MSR:[0,46,109],SVA:[0,106,77],OMA:[166,126,58],KZR:[0,123,164]};
+function sky3Mesh(kind){
+  if(SKY3.mesh.has(kind))return SKY3.mesh.get(kind);
+  const V=[],T=[],add=(x,y,z)=>(V.push(x,y,z),V.length/3-1);
+  // T: [i,j,k, farba, uzavretý (dá sa skryť zadná strana), stredX,stredY,stredZ pre smer normály]
+  const tri=(i,j,k,col,closed,c)=>T.push([i,j,k,col,closed,c]);
+  const quad=(a,b,c,d,col,closed,ctr)=>{tri(a,b,c,col,closed,ctr);tri(a,c,d,col,closed,ctr)};
+  const heli=kind==="heli",K=SKY_KIND[kind]||SKY_KIND.jet;
+  const R=heli?.2:kind==="heavy"||kind==="quad"?.085:kind==="prop"?.075:.072;
+  // trup: prierezy od nosa po chvost (8 strán), chvost sa dvíha
+  const prof=heli?[[1,0],[.9,.6],[.7,.95],[.3,1],[-.05,.9],[-.2,.45],[-.25,.3]]:[[1,0],[.95,.42],[.86,.75],[.7,.95],[.4,1],[-.35,1],[-.62,.9],[-.8,.62],[-.93,.34],[-1,.12]];
+  const N=8,rings=[];
+  for(const [y,f] of prof){const zc=heli?0:y<-.45?(-.45-y)*.12:0,r=R*f,ring=[];
+    for(let k=0;k<N;k++){const an=k/N*Math.PI*2;ring.push(add(Math.sin(an)*r,y,zc+Math.cos(an)*r*(heli?1.05:1)))}rings.push({ring,y,zc})}
+  for(let i=0;i<rings.length-1;i++){const A=rings[i],B=rings[i+1];
+    for(let k=0;k<N;k++){const k2=(k+1)%N,top=k===0||k===N-1||k2===0;
+      const col=!heli&&i===1&&(k===0||k2===0||k===N-1||k===1)?"win":(k>=3&&k<=5)?"belly":"body";
+      quad(A.ring[k],B.ring[k],B.ring[k2],A.ring[k2],col,true,[0,(A.y+B.y)/2,(A.zc+B.zc)/2])}}
+  {const L=rings[rings.length-1],c=add(0,L.y-.01,L.zc);for(let k=0;k<N;k++)tri(L.ring[k],L.ring[(k+1)%N],c,"body",false)}
+  if(heli){
+    // chvostový nosník a smerovka
+    const b0=add(-.03,-.25,.05),b1=add(.03,-.25,.05),b2=add(.02,-1,.1),b3=add(-.02,-1,.1);quad(b0,b1,b2,b3,"body",false);
+    const f0=add(0,-.85,.1),f1=add(0,-1,.1),f2=add(0,-1.02,.32),f3=add(0,-.92,.3);quad(f0,f1,f2,f3,"tail",false);
+    const m0=add(0,0,.21),m1=add(0,0,.27);
+    const out={V:new Float32Array(V),T,R,heli:true,lights:[[-.2,0,0],[.2,0,0]],rotor:m1,eng:[]};SKY3.mesh.set(kind,out);return out;
+  }
+  // krídla (mierne do V), pre vrtuľové vysoko na trupe a bez šípu
+  const span=K.span,high=kind==="prop",wz=high?R*.85:-R*.35,sweep=high?.02:kind==="rj"?.2:.26;
+  const rootLE=high?.2:.18,rootTE=high?-.02:-.16,tipC=high?.14:.11;
+  for(const sg of [-1,1]){
+    const a=add(sg*R*.8,rootLE,wz),b=add(sg*span,rootLE-sweep,wz+(high?0:.07)),c=add(sg*span,rootLE-sweep-tipC,wz+(high?0:.07)),d=add(sg*R*.8,rootTE,wz);
+    quad(a,b,c,d,"wing",false);
+    // winglet
+    if(!high&&kind!=="rj"){const e=add(sg*span,rootLE-sweep-tipC*.9,wz+.07),f=add(sg*span*1.01,rootLE-sweep-tipC*.9,wz+.15),g=add(sg*span*1.01,rootLE-sweep-tipC*.3,wz+.15);tri(b,e,f,"tail",false);tri(b,f,g,"tail",false)}
+  }
+  // motory: valce pod krídlom (alebo vzadu pri trupe)
+  const eng=[];
+  const engAt=(ex,ey,ez,er,el)=>{const M=6,r0=[],r1=[];for(let k=0;k<M;k++){const an=k/M*Math.PI*2;r0.push(add(ex+Math.sin(an)*er,ey+el/2,ez+Math.cos(an)*er));r1.push(add(ex+Math.sin(an)*er*.8,ey-el/2,ez+Math.cos(an)*er*.8))}
+    for(let k=0;k<M;k++){const k2=(k+1)%M;quad(r0[k],r1[k],r1[k2],r0[k2],"eng",true,[ex,ey,ez])}
+    const c=add(ex,ey+el/2+.001,ez);for(let k=0;k<M;k++)tri(r0[k],r0[(k+1)%M],c,"intake",false);eng.push([ex,ey+el/2+.02,ez,er])};
+  if(kind==="rj")for(const sg of [-1,1])engAt(sg*(R+.06),-.55,R*.4,.045,.2);
+  else for(const e of K.eng||[])for(const sg of [-1,1]){const ey=rootLE-sweep*(e/span)+.06;engAt(sg*e,ey,wz+(high?.04:-.07),high?.035:kind==="heavy"||kind==="quad"?.06:.052,high?.26:.24)}
+  // chvost: smerovka (farba aerolínie) a výškovky (pri T-chvoste hore)
+  const tTail=kind==="rj"||kind==="prop",zt=(-.45+1)*.12,finH=kind==="heavy"||kind==="quad"?.36:.3;
+  {const a=add(0,-.62,R*.6),b=add(0,-.98,zt+R*.3),c=add(0,-1.04,zt+finH),d=add(0,-.88,zt+finH);quad(a,b,c,d,"tail",false)}
+  const hz=tTail?zt+finH*.95:zt+R*.2,hy=tTail?-.9:-.82;
+  for(const sg of [-1,1]){const a=add(sg*.02,hy,hz),b=add(sg*.34,hy-.12,hz+.03),c=add(sg*.34,hy-.2,hz+.03),d=add(sg*.02,hy-.17,hz);quad(a,b,c,d,"wing",false)}
+  const out={V:new Float32Array(V),T,R,heli:false,lights:[[-span,rootLE-sweep-tipC*.5,wz+.07],[span,rootLE-sweep-tipC*.5,wz+.07]],eng,prop:high};
+  SKY3.mesh.set(kind,out);return out;
+}
+const SKY3_COL={body:[244,246,250],belly:[214,220,229],wing:[200,207,218],eng:[176,184,197],intake:[40,44,52],win:[30,38,58]};
+// vykreslenie: otočenie (náklon, smer), pohľad kamery podľa sklonu mapy, svetlo zhora od slnka, skrytie odvrátených stien
+function sky3Draw(x,cx,cy,sz,yaw,pitch,roll,kind,tail,dim,al,tt,reduce){
+  const M=sky3Mesh(kind),V=M.V,n=V.length/3,P=new Float32Array(n*3);
+  const cy_=Math.cos(yaw),sy_=Math.sin(yaw),cr=Math.cos(roll),sr=Math.sin(roll),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const tf=(X,Y,Z,o,i)=>{const x1=X*cr+Z*sr,z1=Z*cr-X*sr,wx=x1*cy_+Y*sy_,wy=-x1*sy_+Y*cy_;o[i]=cx+wx*sz;o[i+1]=cy-(wy*cp+z1*sp)*sz;o[i+2]=z1*cp-wy*sp};
+  const W=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const X=V[i*3],Y=V[i*3+1],Z=V[i*3+2],x1=X*cr+Z*sr,z1=Z*cr-X*sr;W[i*3]=x1*cy_+Y*sy_;W[i*3+1]=-x1*sy_+Y*cy_;W[i*3+2]=z1;tf(X,Y,Z,P,i*3)}
+  const L=[-.35,-.45,.82],vv=[0,-sp,cp],list=[];
+  for(const t of M.T){
+    const [i,j,k,col,closed,ctr]=t;
+    const ax=W[j*3]-W[i*3],ay=W[j*3+1]-W[i*3+1],az=W[j*3+2]-W[i*3+2],bx=W[k*3]-W[i*3],by=W[k*3+1]-W[i*3+1],bz=W[k*3+2]-W[i*3+2];
+    let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const ln=Math.hypot(nx,ny,nz)||1;nx/=ln;ny/=ln;nz/=ln;
+    if(closed){
+      // normála smerom von zo stredu časti
+      const mx=(W[i*3]+W[j*3]+W[k*3])/3,my=(W[i*3+1]+W[j*3+1]+W[k*3+1])/3,mz=(W[i*3+2]+W[j*3+2]+W[k*3+2])/3;
+      let qx=ctr[0],qy=ctr[1],qz=ctr[2];const x1=qx*cr+qz*sr,z1=qz*cr-qx*sr;qx=x1*cy_+qy*sy_;qy=-x1*sy_+ctr[1]*cy_;qz=z1;
+      if(nx*(mx-qx)+ny*(my-qy)+nz*(mz-qz)<0){nx=-nx;ny=-ny;nz=-nz}
+      if(nx*vv[0]+ny*vv[1]+nz*vv[2]<-.05)continue;
+    }
+    const d=(P[i*3+2]+P[j*3+2]+P[k*3+2])/3,sh=.5+.5*Math.abs(nx*L[0]+ny*L[1]+nz*L[2]);
+    const c=col==="tail"?tail:SKY3_COL[col];list.push([d,i,j,k,c,sh]);
+  }
+  list.sort((a,b)=>a[0]-b[0]);
+  x.save();x.globalAlpha=al;x.lineJoin="round";x.lineWidth=.6;
+  for(const [,i,j,k,c,sh] of list){
+    const f=sh*dim,st="rgb("+(c[0]*f|0)+","+(c[1]*f|0)+","+(c[2]*f|0)+")";
+    x.fillStyle=st;x.strokeStyle=st;x.beginPath();x.moveTo(P[i*3],P[i*3+1]);x.lineTo(P[j*3],P[j*3+1]);x.lineTo(P[k*3],P[k*3+1]);x.closePath();x.fill();x.stroke();
+  }
+  // vrtule a rotor: točiaci sa priesvitný kotúč
+  const o=[0,0,0];
+  if(M.prop)for(const e of M.eng){tf(e[0],e[1],e[2],o,0);x.fillStyle="rgba(40,46,60,.25)";x.beginPath();x.ellipse(o[0],o[1],e[3]*3.2*sz,e[3]*3.2*sz*Math.max(.25,Math.abs(Math.sin(pitch))),0,0,6.283);x.fill();
+    if(!reduce){const an=tt*40;x.strokeStyle="rgba(30,34,44,.5)";x.lineWidth=Math.max(1,sz*.012);x.beginPath();x.moveTo(o[0]-Math.cos(an)*e[3]*3*sz,o[1]-Math.sin(an)*e[3]*3*sz*.6);x.lineTo(o[0]+Math.cos(an)*e[3]*3*sz,o[1]+Math.sin(an)*e[3]*3*sz*.6);x.stroke()}}
+  if(M.heli){tf(0,0,.27,o,0);x.fillStyle="rgba(30,34,44,.18)";x.beginPath();x.ellipse(o[0],o[1],.95*sz,.95*sz*Math.max(.3,Math.cos(pitch)),0,0,6.283);x.fill();
+    if(!reduce){x.strokeStyle="rgba(30,34,44,.55)";x.lineWidth=Math.max(1.2,sz*.025);for(let b=0;b<2;b++){const an=tt*16+b*Math.PI/2;x.beginPath();x.moveTo(o[0]-Math.cos(an)*.95*sz,o[1]-Math.sin(an)*.95*sz*Math.cos(pitch));x.lineTo(o[0]+Math.cos(an)*.95*sz,o[1]+Math.sin(an)*.95*sz*Math.cos(pitch));x.stroke()}}}
+  x.restore();
+  return (X,Y,Z)=>{tf(X,Y,Z,o,0);return [o[0],o[1]]};
+}
+function sky3Tail(a){const c=SKY3_TAIL[String(a.call||"").slice(0,3).toUpperCase()];return c||[150,160,176]}
 function skyWinFrame(){
   SKYV.raf=0;
   const w=$("skyWin");if(!w||w.hidden)return;
@@ -777,7 +908,7 @@ function skyWinFrame(){
       p.sx=p.sx==null?px:p.sx+(px-p.sx)*.18;p.sy=p.sy==null?py:p.sy+(py-p.sy)*.18;
       const isF=focus&&a.hex===focus.hex,kind=skyKind(a),K=SKY_KIND[kind],fade=Math.min(1,(now-p.born)/1500)*(MAP?1:Math.min(1,(p.el+1)/3));
       const near3=MAP&&SKYM.mode!=="over"&&a.hex===SKYM.hex;
-      p.sz=MAP?(near3?Math.min(W,H)*.1*Math.max(.8,K.s):mapBase*K.s*(isF?1.35:1)):base*K.s*(.42+1.3*Math.pow(Math.max(0,p.el)/90,1.15))*(isF?1.2:1);const sz=p.sz;
+      p.sz=MAP?(near3?Math.min(W,H)*.13*Math.max(.8,K.s):mapBase*K.s*(isF?1.35:1)):base*K.s*(.42+1.3*Math.pow(Math.max(0,p.el)/90,1.15))*(isF?1.2:1);const sz=p.sz;
       const rot=MAP?(p.trk-SKYM.brg)*SKY_R:p.trk*SKY_R;
       if(p.el>20)load+=Math.pow((p.el-20)/70,1.6)*(a.alt<3000?1.6:1);
       // kondenzačná stopa: podľa skutočnej vlhkosti a teploty vo výške letu (ak ju poznáme), rozširuje sa a vietor ju unáša
@@ -815,8 +946,11 @@ function skyWinFrame(){
       }
       // mapa: tieň lietadla na zemi pod ním (čím vyššie, tým ďalej a slabší)
       if(MAP&&mp&&mp[2]>0){x.save();x.globalAlpha=fade*(near3?.28:.4);x.translate(mp[3],mp[4]);x.rotate(rot);x.scale(sz*(near3?.7:.9),sz*(near3?.7:.9));skyPlanePath(x,kind);x.fillStyle="rgba(0,0,0,.85)";x.fill();x.restore()}
+      let at3=null;
+      if(MAP)at3=sky3Draw(x,p.sx,p.sy,sz,rot,SKYM.pitch*SKY_R,(p.bank||0)*SKY_R,kind,a.priv?[150,160,176]:sky3Tail(a),.55+.45*Math.max(dayL,.25),fade,tt,reduce);
+      else{
       x.save();x.globalAlpha=fade;x.translate(p.sx,p.sy);x.rotate(rot);x.scale(sz,sz);
-      const lit=MAP||dayL>.3;
+      const lit=dayL>.3;
       // spodná strana trupu a krídel: svetlejší stred, tmavšie konce krídel
       const bg=x.createLinearGradient(-1.1,0,1.1,0);
       if(lit){bg.addColorStop(0,"#c9d2e0");bg.addColorStop(.5,"#fbfcff");bg.addColorStop(1,"#c9d2e0")}else{bg.addColorStop(0,"#151b2e");bg.addColorStop(.5,"#2b3552");bg.addColorStop(1,"#151b2e")}
@@ -826,10 +960,11 @@ function skyWinFrame(){
       if(K.eng){x.fillStyle=lit?"rgba(70,84,110,.85)":"rgba(8,10,20,.9)";for(const e of K.eng)for(const sgn of [-1,1]){x.beginPath();x.ellipse(sgn*e,-.12+e*.32,.055,.13,0,0,6.283);x.fill()}}
       if(kind==="heli"&&!reduce){x.rotate(tt*18);x.strokeStyle=lit?"rgba(40,60,100,.35)":"rgba(200,210,240,.35)";x.lineWidth=.06;x.beginPath();x.moveTo(-.9,0);x.lineTo(.9,0);x.moveTo(0,-.9);x.lineTo(0,.9);x.stroke()}
       x.restore();
+      }
       // svetlá: červené vľavo, zelené vpravo, biele záblesky, červený maják, pristávacie svetlá nízko
       {
         const r=rot,span=K.span||.5,wy=-.12+(K.sw||.2)+.06,k1=(1-dayL*.85)*fade;
-        const at=(ux,uy)=>[p.sx+(ux*Math.cos(r)-uy*Math.sin(r))*sz,p.sy+(ux*Math.sin(r)+uy*Math.cos(r))*sz];
+        const at=at3?(ux,uy)=>at3(ux,-uy,.02):(ux,uy)=>[p.sx+(ux*Math.cos(r)-uy*Math.sin(r))*sz,p.sy+(ux*Math.sin(r)+uy*Math.cos(r))*sz];
         let q=at(-span,wy);skyLamp(x,q[0],q[1],"255,60,60",4+sz*.3,k1*(1-dayL*.6));q=at(span,wy);skyLamp(x,q[0],q[1],"60,255,120",4+sz*.3,k1*(1-dayL*.6));
         const ph=(tt+(parseInt(a.hex,16)%97)/97)%1.3;
         if(!reduce&&(ph<.05||(ph>.15&&ph<.2))){for(const sx2 of [-span,span]){q=at(sx2,wy);skyLamp(x,q[0],q[1],"255,255,255",8+sz*.55,fade*(dayL>.5?.75:1))}}
@@ -927,6 +1062,7 @@ function skyWinFrame(){
     vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,"+(MAP?.28:.35+.2*night)+")");x.fillStyle=vg;x.fillRect(0,0,W,H);
   }else skySound(0);
   const fps=reduce?1:document.hidden?1:30;
+  if(!reduce&&!document.hidden&&SKYM.ok&&SKYM.map){SKYV.raf=requestAnimationFrame(skyWinFrame);return}
   setTimeout(()=>{if(!SKYV.raf&&!$("skyWin").hidden)SKYV.raf=requestAnimationFrame(skyWinFrame)},1000/fps);
 }
 function skyWinStart(){if(!SKYV.raf)SKYV.raf=requestAnimationFrame(skyWinFrame)}
@@ -970,6 +1106,7 @@ function skyWinOpen(){
   const w=$("skyWin");if(!w||!w.hidden)return;
   SWIN.seen=new Set();SKYV.alerted=new Set();SKYV.zen=new Map();SWIN.ready=new Set();SWIN.first=true;SWIN.t0=Date.now();SWIN.shownT=Date.now();SWIN.autoMin=false;SKYV.issAl=false;
   try{if(typeof SPACE!=="undefined")SPACE.init()}catch(e){}
+  swFactsLoad();SWDOM.clear();
   SKYM.mode="over";SKYM.overT=Date.now();SKYM.last="";SKYM.hex="";SKYM.shown=new Map();if(SKYM.fail&&navigator.onLine&&!SKYM.map&&skyMapGL())SKYM.fail=false;
   if(S.view!=="now")setView("now");
   w.hidden=false;document.body.classList.add("swOpen");

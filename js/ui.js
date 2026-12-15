@@ -420,7 +420,8 @@ function skyLabelPoint(x,y,w,h,used=[]){
 }
 function skyFrame(){
   SKY.raf=requestAnimationFrame(skyFrame);
-  if(S.view!=="now"||document.hidden||!SKY.c)return;
+  // Okno do neba prekrýva celú obrazovku: radar pod ním nekreslíme (plynulejšie okno, menej batérie)
+  if(S.view!=="now"||document.hidden||!SKY.c||document.body.classList.contains("swOpen"))return;
   const tNow=performance.now();
   // poistka: raz za sekundu over rozmery (lacné), prázdny radar skúšaj častejšie
   if(tNow-(SKY.fitT||0)>(SKY.R?1000:250)){SKY.fitT=tNow;if(SKY.R)skyRefit();else skySize()}
