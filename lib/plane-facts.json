@@ -1,263 +1,1000 @@
 {
- "types": {
-  "A319": [
-   "A319 je skrátená A320. Vďaka menšej hmotnosti zvládne aj vysokohorské letiská, napríklad v Bolívii či v Nepále.",
-   "Z A319 vznikol aj súkromný biznis jet ACJ, ktorý lietajú vlády a hviezdy.",
-   "Airbus vyrába A319 v Hamburgu, vo Francúzsku aj v Číne."
-  ],
-  "A320": [
-   "A320 bolo prvé bežné dopravné lietadlo, ktoré piloti riadia malou pákou (sidestick) namiesto volantu. Povely do kormidiel idú cez počítače.",
-   "Rodina A320 má viac ako 18 000 objednávok. Je to najobjednávanejšie dopravné lietadlo v histórii.",
-   "Každých pár sekúnd niekde na svete vzlietne alebo pristane nejaké lietadlo z rodiny A320.",
-   "Prvá A320 vzlietla v roku 1987 v Toulouse."
-  ],
-  "A20N": [
-   "„neo“ znamená New Engine Option. Nové motory majú obrovské ventilátory a spália asi o pätinu menej paliva.",
-   "Zahnuté konce krídel (sharklety) majú 2,4 m a ušetria až 4 % paliva.",
-   "Hluk pri štarte A320neo zasiahne na zemi asi o polovicu menšiu plochu ako pri starej A320."
-  ],
-  "A321": [
-   "A321 je najdlhší člen rodiny A320: 44,5 m. Zmestí sa doň vyše 200 cestujúcich.",
-   "Kvôli dĺžke má A321 na krídlach väčšie klapky, inak by potreboval dlhšiu dráhu."
-  ],
-  "A21N": [
-   "Verzia A321XLR doletí až 8 700 km. Úzkotrupé lietadlo tak zvládne let cez Atlantik.",
-   "A321neo je dnes najpredávanejší model Airbusu. Aerolinky naň čakajú aj niekoľko rokov.",
-   "Do A321neo sa zmestí až 244 ľudí, viac ako do niektorých starších širokotrupých lietadiel."
-  ],
-  "A318": [
-   "A318 je najmenší Airbus. Pre krátky trup mu museli zväčšiť smerovku, aby bol stabilný.",
-   "Verzia A318 z British Airways lietala z mestského letiska London City do New Yorku, celá v biznis triede."
-  ],
-  "A332": [
-   "A330 vzlietol v roku 1992 a stále sa vyrába. Je to jedno z najúspešnejších širokotrupých lietadiel.",
-   "Z A330 vzniklo tankovacie lietadlo MRTT, ktoré vo vzduchu dopĺňa palivo stíhačkám."
-  ],
-  "A333": [
-   "A330-300 je dlhý 63,7 m. Je to najdlhší A330.",
-   "Obrie nákladné lietadlo Beluga XL je postavené na základe A330."
-  ],
-  "A339": [
-   "A330neo má rozpätie krídel 64 m, o 4 m viac ako pôvodný A330."
-  ],
-  "A359": [
-   "Viac ako polovica A350 je z uhlíkových kompozitov, nie z hliníka. Lietadlo je preto ľahšie a menej hrdzavie.",
-   "A350 doletí až 15 000 km. Singapore Airlines ním lieta priamo do New Yorku za vyše 18 hodín.",
-   "Krídla A350 sa počas letu mierne prehýbajú a menia tvar podľa zaťaženia, ako krídla vtáka."
-  ],
-  "A35K": [
-   "A350-1000 je najväčší dvojmotorový Airbus, dlhý 73,8 m.",
-   "Motory Trent XWB-97 sú najvýkonnejšie motory, aké Rolls-Royce vyvinul pre Airbus."
-  ],
-  "A388": [
-   "A380 je najväčšie dopravné lietadlo sveta. Má dve plné paluby a povolenie až pre 853 cestujúcich.",
-   "Krídla A380 majú plochu 845 m², viac ako tri tenisové kurty.",
-   "Výroba A380 skončila v roku 2021. Poslednú dostal Emirates, ktorý ich má najviac."
-  ],
-  "B734": [
-   "737-400 patrí do generácie Classic. Motory mali spodok sploštený, aby sa zmestili pod nízke krídlo."
-  ],
-  "B737": [
-   "Boeing 737 vzlietol v roku 1967 a vyrába sa dodnes. Žiadne dopravné lietadlo sa nevyrába dlhšie.",
-   "737 má nízko položený trup, kvôli tomu majú jeho motory spodok sploštený."
-  ],
-  "B738": [
-   "737-800 je najrozšírenejšie lietadlo v Európe. Ryanair ich má vyše 400.",
-   "Pri pristávaní má 737-800 pneumatiky nahustené asi na 14 barov, šesťkrát viac ako auto."
-  ],
-  "B739": [
-   "737-900 je najdlhšia verzia 737 NG, dlhá 42,1 m.",
-   "Pri dlhom trupe musí byť piloti pri štarte opatrní, aby chvostom neškrtli o dráhu."
-  ],
-  "B38M": [
-   "737 MAX má motory LEAP-1B s ozubenými okrajmi (chevrony) na zníženie hluku.",
-   "Konce krídel MAX sa rozdeľujú na dve časti: jedna mieri hore, druhá dolu.",
-   "Po dvoch nehodách 737 MAX dvadsať mesiacov nelietal (2019 – 2020). Vrátil sa až po zmenách softvéru a výcviku pilotov."
-  ],
-  "B39M": [
-   "737 MAX 9 vezie až 220 cestujúcich, viac ako ktorýkoľvek starší 737."
-  ],
-  "B3XM": [
-   "737 MAX 10 je najdlhší 737 v histórii: 43,8 m."
-  ],
-  "B752": [
-   "Boeingu 757 piloti hovoria „raketa“: má taký silný motor, že stúpa ako stíhačka.",
-   "757 zvládne krátke dráhy aj vysokohorské letiská, preto ho dodnes používajú aj vlády."
-  ],
-  "B763": [
-   "Boeing 767 Air Canada v roku 1983 minul palivo a bez motorov doplachtil na bývalú vojenskú základňu Gimli. Všetci prežili.",
-   "767 bol jedným z prvých dvojmotorových lietadiel, ktoré smeli pravidelne lietať cez Atlantik."
-  ],
-  "B764": [
-   "767-400 je najdlhší 767, dlhý 61,4 m."
-  ],
-  "B772": [
-   "Boeing 777 bol prvé dopravné lietadlo navrhnuté úplne v počítači, bez kresieb na papieri."
-  ],
-  "B77W": [
-   "Motor GE90-115B na 777-300ER bol dlhé roky najvýkonnejší prúdový motor na svete.",
-   "Ventilátor motora 777 má priemer 3,25 m, skoro ako trup lietadla 737.",
-   "777-300ER má podvozok so šiestimi kolesami na každej nohe."
-  ],
-  "B77L": [
-   "777 Freighter unesie až 102 ton nákladu. To je ako 70 osobných áut."
-  ],
-  "B788": [
-   "787 Dreamliner má v kabíne tlak ako vo výške 1 800 m (staršie lietadlá ako v 2 400 m), takže po lete je menšia únava.",
-   "Okná 787 nemajú clony. Zatmavujú sa elektronicky tlačidlom."
-  ],
-  "B789": [
-   "787-9 je asi z polovice z uhlíkových kompozitov. Trup sa skladá z niekoľkých veľkých rúr vyrobených vcelku.",
-   "Okná Dreamlinera sú najväčšie zo všetkých dopravných lietadiel a zatmavujú sa tlačidlom.",
-   "Krídla 787 sa počas letu prehnú nahor až o 3 m. Z okna to vyzerá, akoby sa usmievali."
-  ],
-  "B78X": [
-   "787-10 je najdlhší Dreamliner, dlhý 68,3 m."
-  ],
-  "B744": [
-   "Boeing 747 sa volá „kráľovná oblohy“. Vzlietol v roku 1969 a ako prvý mal širokú kabínu s dvoma uličkami.",
-   "Hrb na 747 je horná paluba. Pôvodne tam bol bar a salónik."
-  ],
-  "B748": [
-   "747-8 je dlhý 76,3 m. Dlho to bolo najdlhšie dopravné lietadlo sveta.",
-   "Výroba 747 skončila v roku 2023 po 54 rokoch. Vyrobili ich 1 574."
-  ],
-  "E190": [
-   "Embraer 190 je z Brazílie. Kabína má sedadlá 2 + 2, takže nikto nesedí v strede.",
-   "Embraer je tretí najväčší výrobca dopravných lietadiel na svete."
-  ],
-  "E195": [
-   "E195 vezie do 132 ľudí a stále má sedenie 2 + 2 bez stredných sedadiel."
-  ],
-  "E290": [
-   "Nová generácia E2 má motory s prevodovkou: ventilátor sa točí pomalšie ako turbína, preto je tichší."
-  ],
-  "E295": [
-   "E195-E2 je najväčšie lietadlo Embraeru a jedno z najtichších vo svojej triede."
-  ],
-  "E75L": [
-   "E175 sa veľa používa v USA na krátkych linkách medzi veľkými letiskami a menšími mestami."
-  ],
-  "BCS1": [
-   "A220 navrhol kanadský Bombardier ako CSeries. Od roku 2018 ho vyrába Airbus.",
-   "A220 má veľké okná a široké sedadlá, cestujúci ho majú veľmi radi."
-  ],
-  "BCS3": [
-   "A220-300 spáli asi o štvrtinu menej paliva na sedadlo ako staršie lietadlá rovnakej veľkosti.",
-   "A220 vyrábajú v Kanade a v Alabame (USA)."
-  ],
-  "CRJ9": [
-   "CRJ900 má motory vzadu na trupe a T-chvost. Pri pohľade zdola to vidno najlepšie.",
-   "Výroba CRJ skončila v roku 2020 po takmer 2 000 kusoch."
-  ],
-  "CRJ7": [
-   "Rodina CRJ vznikla predĺžením biznis jetu Challenger."
-  ],
-  "AT72": [
-   "ATR 72 je francúzsko-taliansky vrtuľový stroj na krátke trate. Na krátkych linkách spáli oveľa menej paliva ako prúdové lietadlá."
-  ],
-  "AT76": [
-   "ATR 72-600 má šesťlisté vrtule a krídlo vysoko nad trupom, takže z okna je dobrý výhľad dolu.",
-   "Na krátkych tratiach je ATR úspornejší ako prúdové lietadlá. Spáli o desiatky percent menej paliva.",
-   "ATR vyrábajú v Toulouse, rovnako ako Airbusy."
-  ],
-  "DH8D": [
-   "Dash 8-400 je jedno z najrýchlejších vrtuľových dopravných lietadiel: vyše 650 km/h.",
-   "Q v názve Q400 znamená Quiet. Systém v kabíne aktívne tlmí hluk a vibrácie z vrtúľ."
-  ],
-  "C172": [
-   "Cessna 172 je najvyrábanejšie lietadlo v histórii, postavili ich vyše 44 000.",
-   "Na Cessne 172 sa učia lietať tisíce pilotov na celom svete."
-  ],
-  "PC12": [
-   "Pilatus PC-12 je švajčiarsky jednomotorový stroj. Austrálski lietajúci lekári s ním lietajú k pacientom do vnútrozemia."
-  ],
-  "C130": [
-   "C-130 Hercules sa vyrába od 50. rokov. Žiadne vojenské lietadlo sa nevyrába dlhšie.",
-   "V roku 1963 C-130 dokonca pristál na lietadlovej lodi a znova vzlietol bez pomoci."
-  ],
-  "C30J": [
-   "C-130J Super Hercules má šesťlisté vrtule zo zahnutých kompozitných listov."
-  ],
-  "A400": [
-   "Airbus A400M má štyri vrtule a tie na jednom krídle sa točia proti sebe. Lietadlo je tak lepšie ovládateľné.",
-   "A400M dokáže pristáť aj na nespevnenej tráve alebo piesku."
-  ],
-  "C17": [
-   "C-17 Globemaster unesie aj tank a pristane na krátkej nespevnenej dráhe."
-  ],
-  "B06": [
-   "Bell 206 JetRanger bol prvý vrtuľník, ktorý obletel celý svet (1982)."
-  ],
-  "EC35": [
-   "H135 je jeden z najčastejších záchranných vrtuľníkov v Európe."
-  ],
-  "H135": [
-   "H135 má krytý chvostový rotor Fenestron vo chvoste. Je tichší a bezpečnejší pre ľudí na zemi."
-  ],
-  "R44": [
-   "Robinson R44 je najpredávanejší štvormiestny vrtuľník na svete."
-  ],
-  "MD11": [
-   "MD-11 má tri motory: dva pod krídlami a jeden v chvoste. Dnes ich lietajú už len nákladné spoločnosti."
-  ],
-  "A306": [
-   "A300 bol vôbec prvý Airbus (1972) a prvé dvojmotorové širokotrupé lietadlo na svete."
-  ],
-  "B762": [
-   "Prvý Boeing 767 vzlietol v roku 1981."
-  ],
-  "GLF6": [
-   "Gulfstream G650 letí rýchlosťou takmer 0,925 Machu. Je to jeden z najrýchlejších súkromných lietadiel."
-  ],
-  "C68A": [
-   "Cessna Citation Latitude má rovnú podlahu kabíny, takže sa v nej dá stáť vzpriamene."
-  ],
-  "PC24": [
-   "Pilatus PC-24 je prvý biznis jet, ktorý zvládne pristáť na tráve alebo štrku."
-  ],
-  "F16": [
-   "F-16 je jedna z najrozšírenejších stíhačiek na svete. Lietajú s ňou aj slovenské vzdušné sily."
-  ],
-  "EUFI": [
-   "Eurofighter Typhoon dokáže letieť nadzvukovou rýchlosťou aj bez prídavného spaľovania (supercruise)."
-  ]
- },
- "fam": {
-  "twin": [
-   "Dvojmotorové prúdové lietadlo tohto typu letí väčšinou okolo 830 km/h, skoro rýchlosťou zvuku vo výške.",
-   "Moderné dvojmotorové lietadlo dokáže bezpečne doletieť aj s jedným motorom. Piloti to trénujú na simulátore."
-  ],
-  "twinW": [
-   "Veľké dopravné lietadlo môže pri štarte vážiť viac ako 250 ton, ako päť nákladných vlakových vozňov.",
-   "V širokotrupom lietadle sú dve uličky a niekedy aj postele pre posádku nad kabínou."
-  ],
-  "quad": [
-   "Štvormotorové lietadlá sú dnes vzácne. Väčšinu nahradili úspornejšie dvojmotorové."
-  ],
-  "rj": [
-   "Lietadlá s motormi vzadu na trupe majú tichšiu prednú časť kabíny."
-  ],
-  "prop": [
-   "Vrtuľové dopravné lietadlá sú na krátkych tratiach úspornejšie ako prúdové."
-  ],
-  "prop4": [
-   "Štyri vrtule na krídlach má len málo lietadiel. Väčšinou sú to vojenské a nákladné stroje."
-  ],
-  "ga": [
-   "Malé lietadlá lietajú nízko, často len 1 až 3 km nad zemou, a piloti sa orientujú aj podľa krajiny."
-  ],
-  "ga1": [
-   "Malé vrtuľové lietadlo letí často rýchlosťou len 200 km/h, ako rýchle auto na diaľnici v Nemecku."
-  ],
-  "heli": [
-   "Vrtuľník dokáže visieť na mieste a letieť aj dozadu alebo bokom."
-  ],
-  "mil": [
-   "Vojenské nákladné lietadlá dokážu pristáť aj na krátkych a nespevnených dráhach."
-  ],
-  "fighter": [
-   "Stíhačka dokáže letieť rýchlejšie ako zvuk, viac ako 1 200 km/h."
-  ]
- }
+"types": {
+"A319": [
+"A319 je skrátená A320. Vďaka menšej hmotnosti zvládne aj vysokohorské letiská, napríklad v Bolívii či v Nepále.",
+"Z A319 vznikol aj súkromný biznis jet ACJ, ktorý lietajú vlády a hviezdy.",
+"Airbus vyrába A319 v Hamburgu, vo Francúzsku aj v Číne.",
+"Rozpätie krídel A319 je 35,8 m, to sú asi tri autobusy za sebou.",
+"A319 vezie okolo 140 cestujúcich. Do jeho nádrží sa zmestí okolo 24 000 litrov paliva."
+],
+"A320": [
+"A320 bolo prvé bežné dopravné lietadlo, ktoré piloti riadia malou pákou (sidestick) namiesto volantu. Povely do kormidiel idú cez počítače.",
+"Rodina A320 má viac ako 18 000 objednávok. Je to najobjednávanejšie dopravné lietadlo v histórii.",
+"Každých pár sekúnd niekde na svete vzlietne alebo pristane nejaké lietadlo z rodiny A320.",
+"Prvá A320 vzlietla v roku 1987 v Toulouse.",
+"Rozpätie krídel A320 je takmer 36 m, skoro toľko, koľko meria celé lietadlo (37,6 m)."
+],
+"A20N": [
+"„neo“ znamená New Engine Option. Nové motory majú obrovské ventilátory a spália asi o pätinu menej paliva.",
+"Zahnuté konce krídel (sharklety) majú 2,4 m a ušetria až 4 % paliva.",
+"Hluk pri štarte A320neo zasiahne na zemi asi o polovicu menšiu plochu ako pri starej A320.",
+"A320neo vezie okolo 180 cestujúcich a doletí asi 6 300 km.",
+"Prvá A320neo prišla k aerolínii v roku 2016. Dostala ju Lufthansa."
+],
+"A321": [
+"A321 je najdlhší člen rodiny A320: 44,5 m. Zmestí sa doň vyše 200 cestujúcich.",
+"Kvôli dĺžke má A321 na krídlach väčšie klapky, inak by potreboval dlhšiu dráhu.",
+"A321 sa skladá v nemeckom Hamburgu, ale aj v americkom meste Mobile v Alabame.",
+"A321 vzlietol prvý raz v roku 1993."
+],
+"A21N": [
+"Verzia A321XLR doletí až 8 700 km. Úzkotrupé lietadlo tak zvládne let cez Atlantik.",
+"A321neo je dnes najpredávanejší model Airbusu. Aerolinky naň čakajú aj niekoľko rokov.",
+"Do A321neo sa zmestí až 244 ľudí, viac ako do niektorých starších širokotrupých lietadiel.",
+"A321neo je dlhý 44,5 m, skoro ako desať osobných áut za sebou."
+],
+"A318": [
+"A318 je najmenší Airbus. Pre krátky trup mu museli zväčšiť smerovku, aby bol stabilný.",
+"Verzia A318 z British Airways lietala z mestského letiska London City do New Yorku, celá v biznis triede.",
+"A318 je dlhý len 31,4 m. Z celej rodiny A320 ich vyrobili najmenej, menej ako 100."
+],
+"A332": [
+"A330 vzlietol v roku 1992 a stále sa vyrába. Je to jedno z najúspešnejších širokotrupých lietadiel.",
+"Z A330 vzniklo tankovacie lietadlo MRTT, ktoré vo vzduchu dopĺňa palivo stíhačkám.",
+"A330 má dva motory, no doletí až okolo 13 000 km, napríklad z Európy do Južnej Ameriky.",
+"A330-200 je kratší ako A330-300, ale doletí ďalej, lebo má väčšie nádrže."
+],
+"A333": [
+"A330-300 je dlhý 63,7 m. Je to najdlhší A330.",
+"Obrie nákladné lietadlo Beluga XL je postavené na základe A330.",
+"Do A330-300 sa zmestí okolo 300 až 440 cestujúcich, podľa toho, ako ho aerolínia zariadi.",
+"A330-300 vzlietol v roku 1992 ako prvý z rodiny A330."
+],
+"A339": [
+"A330neo má rozpätie krídel 64 m, o 4 m viac ako pôvodný A330.",
+"A330neo má motory Trent 7000 s ventilátorom širokým 2,8 m. Je tichší a úspornejší ako pôvodný A330."
+],
+"A359": [
+"Viac ako polovica A350 je z uhlíkových kompozitov, nie z hliníka. Lietadlo je preto ľahšie a menej hrdzavie.",
+"A350 doletí až 15 000 km. Singapore Airlines ním lieta priamo do New Yorku za vyše 18 hodín.",
+"Krídla A350 sa počas letu mierne prehýbajú a menia tvar podľa zaťaženia, ako krídla vtáka.",
+"A350 má okná kokpitu orámované čiernou maskou, vyzerá ako keby mal slnečné okuliare.",
+"Prvá A350 vzlietla v roku 2013 v Toulouse."
+],
+"A35K": [
+"A350-1000 je najväčší dvojmotorový Airbus, dlhý 73,8 m.",
+"Motory Trent XWB-97 sú najvýkonnejšie motory, aké Rolls-Royce vyvinul pre Airbus.",
+"A350-1000 má na každej hlavnej podvozkovej nohe šesť kolies, menšia A350-900 len štyri."
+],
+"A388": [
+"A380 je najväčšie dopravné lietadlo sveta. Má dve plné paluby a povolenie až pre 853 cestujúcich.",
+"Krídla A380 majú plochu 845 m², viac ako tri tenisové kurty.",
+"Výroba A380 skončila v roku 2021. Poslednú dostal Emirates, ktorý ich má najviac.",
+"Do nádrží A380 sa zmestí asi 320 000 litrov paliva. To je ako 6 400 plných nádrží osobného auta.",
+"Rozpätie krídel A380 je takmer 80 m. Je to viac, ako je široké futbalové ihrisko.",
+"A380 vzlietol prvý raz v roku 2005. Vyrobili ich 251."
+],
+"B734": [
+"737-400 patrí do generácie Classic. Motory mali spodok sploštený, aby sa zmestili pod nízke krídlo.",
+"737-400 vzlietol v roku 1988 a vezie okolo 150 cestujúcich."
+],
+"B737": [
+"Boeing 737 vzlietol v roku 1967 a vyrába sa dodnes. Žiadne dopravné lietadlo sa nevyrába dlhšie.",
+"737 má nízko položený trup, kvôli tomu majú jeho motory spodok sploštený.",
+"Z rodiny 737 vyrobili vyše 11 000 kusov. Je to najvyrábanejšie prúdové dopravné lietadlo.",
+"737-700 je kratšia sestra 737-800. Z neho vznikol aj súkromný Boeing Business Jet."
+],
+"B738": [
+"737-800 je najrozšírenejšie lietadlo v Európe. Ryanair ich má vyše 400.",
+"Pri pristávaní má 737-800 pneumatiky nahustené asi na 14 barov, šesťkrát viac ako auto.",
+"Rozpätie krídel 737-800 s wingletmi je 35,8 m, to sú asi tri autobusy za sebou.",
+"737-800 vezie až 189 cestujúcich. Ryanair ich má toľko, že je najväčším používateľom tohto typu v Európe.",
+"737-800 vzlietol v roku 1997 a vyrobili ich vyše 4 900."
+],
+"B739": [
+"737-900 je najdlhšia verzia 737 NG, dlhá 42,1 m.",
+"Pri dlhom trupe musia byť piloti pri štarte opatrní, aby chvostom neškrtli o dráhu."
+],
+"B38M": [
+"737 MAX má motory LEAP-1B s ozubenými okrajmi (chevrony) na zníženie hluku.",
+"Konce krídel MAX sa rozdeľujú na dve časti: jedna mieri hore, druhá dolu.",
+"Po dvoch nehodách 737 MAX dvadsať mesiacov nelietal (2019 – 2020). Vrátil sa až po zmenách softvéru a výcviku pilotov.",
+"737 MAX 8 spáli asi o 14 % menej paliva ako 737-800.",
+"Ryanair má verziu MAX 8-200 so 197 sedadlami a volá ju Gamechanger."
+],
+"B39M": [
+"737 MAX 9 vezie až 220 cestujúcich, viac ako ktorýkoľvek starší 737.",
+"737 MAX 9 je dlhý 42,2 m. Vzlietol v roku 2017."
+],
+"B3XM": [
+"737 MAX 10 je najdlhší 737 v histórii: 43,8 m."
+],
+"B752": [
+"Boeingu 757 piloti hovoria „raketa“: má taký silný motor, že stúpa ako stíhačka.",
+"757 zvládne krátke dráhy aj vysokohorské letiská, preto ho dodnes používajú aj vlády.",
+"757 má tenký dlhý trup a vysoký podvozok. Aerolínie s ním lietajú aj cez Atlantik.",
+"757 vyrobili 1 050 kusov. Výroba skončila v roku 2004."
+],
+"B763": [
+"Boeing 767 Air Canada v roku 1983 minul palivo a bez motorov doplachtil na bývalú vojenskú základňu Gimli. Všetci prežili.",
+"767 bol jedným z prvých dvojmotorových lietadiel, ktoré smeli pravidelne lietať cez Atlantik.",
+"767 vzlietol v roku 1981 a dodnes sa vyrába ako nákladné lietadlo a ako tanker KC-46."
+],
+"B764": [
+"767-400 je najdlhší 767, dlhý 61,4 m."
+],
+"B772": [
+"Boeing 777 bol prvé dopravné lietadlo navrhnuté úplne v počítači, bez kresieb na papieri.",
+"777 má najväčšie motory, aké kedy viseli pod krídlom dvojmotorového lietadla.",
+"777-200 vzlietol v roku 1994. Ako prvé ho dostali United Airlines."
+],
+"B77W": [
+"Motor GE90-115B na 777-300ER bol dlhé roky najvýkonnejší prúdový motor na svete.",
+"Ventilátor motora 777 má priemer 3,25 m, skoro ako trup lietadla 737.",
+"777-300ER má podvozok so šiestimi kolesami na každej nohe.",
+"777-300ER je dlhý 73,9 m a vezie okolo 350 až 400 cestujúcich.",
+"Emirates má najviac 777 na svete, viac ako sto."
+],
+"B77L": [
+"777 Freighter unesie až 102 ton nákladu. To je ako 70 osobných áut.",
+"777 Freighter preletí s plným nákladom vyše 9 000 km, z Európy rovno do Ázie."
+],
+"B788": [
+"787 Dreamliner má v kabíne tlak ako vo výške 1 800 m (staršie lietadlá ako v 2 400 m), takže po lete je menšia únava.",
+"Okná 787 nemajú clony. Zatmavujú sa elektronicky tlačidlom.",
+"787 nemá klasický rozvod stlačeného vzduchu z motorov. Väčšinu systémov poháňa elektrina.",
+"787-8 je najkratší Dreamliner, dlhý 56,7 m."
+],
+"B789": [
+"787-9 je asi z polovice z uhlíkových kompozitov. Trup sa skladá z niekoľkých veľkých rúr vyrobených vcelku.",
+"Okná Dreamlinera sú najväčšie zo všetkých dopravných lietadiel a zatmavujú sa tlačidlom.",
+"Krídla 787 sa počas letu prehnú nahor až o 3 m. Z okna to vyzerá, akoby sa usmievali.",
+"787-9 doletí asi 14 000 km. Qantas ním lieta bez zastávky z Austrálie do Londýna za vyše 17 hodín."
+],
+"B78X": [
+"787-10 je najdlhší Dreamliner, dlhý 68,3 m.",
+"Do 787-10 sa zmestí až okolo 330 cestujúcich."
+],
+"B744": [
+"Boeing 747 sa volá „kráľovná oblohy“. Vzlietol v roku 1969 a ako prvý mal širokú kabínu s dvoma uličkami.",
+"Hrb na 747 je horná paluba. Pôvodne tam bol bar a salónik.",
+"Krídla 747-400 majú rozpätie 64,4 m a na koncoch zahnuté winglety.",
+"Z 747 sa stal aj Air Force One, lietadlo amerického prezidenta.",
+"747-400 doletí vyše 13 000 km. Vyrobili ich takmer 700."
+],
+"B748": [
+"747-8 je dlhý 76,3 m. Dlho to bolo najdlhšie dopravné lietadlo sveta.",
+"Výroba 747 skončila v roku 2023 po 54 rokoch. Vyrobili ich 1 574.",
+"747-8 je posledný 747. Najviac ich dnes lietajú nákladné spoločnosti."
+],
+"E190": [
+"Embraer 190 je z Brazílie. Kabína má sedadlá 2 + 2, takže nikto nesedí v strede.",
+"Embraer je tretí najväčší výrobca dopravných lietadiel na svete.",
+"E190 vzlietol prvý raz v roku 2004 v Brazílii.",
+"E190 je dlhý 36,2 m a vezie okolo 100 cestujúcich."
+],
+"E195": [
+"E195 vezie do 132 ľudí a stále má sedenie 2 + 2 bez stredných sedadiel.",
+"E195 je najdlhší z prvej generácie E-Jet, dlhý 38,7 m."
+],
+"E290": [
+"Nová generácia E2 má motory s prevodovkou: ventilátor sa točí pomalšie ako turbína, preto je tichší.",
+"E190-E2 vzlietol v roku 2016 a ako prvá ho dostala nórska aerolínia Widerøe."
+],
+"E295": [
+"E195-E2 je najväčšie lietadlo Embraeru a jedno z najtichších vo svojej triede."
+],
+"E75L": [
+"E175 sa veľa používa v USA na krátkych linkách medzi veľkými letiskami a menšími mestami.",
+"Embraer 175 vezie okolo 76 až 88 cestujúcich a má tiež sedenie 2 + 2.",
+"E175 je v USA najčastejšie regionálne lietadlo pre veľké aerolínie."
+],
+"BCS1": [
+"A220 navrhol kanadský Bombardier ako CSeries. Od roku 2018 ho vyrába Airbus.",
+"A220 má veľké okná a široké sedadlá, cestujúci ho majú veľmi radi.",
+"A220-100 vezie okolo 100 až 135 cestujúcich.",
+"Prvý A220 (vtedy CSeries) vzlietol v roku 2013 v Kanade."
+],
+"BCS3": [
+"A220-300 spáli asi o štvrtinu menej paliva na sedadlo ako staršie lietadlá rovnakej veľkosti.",
+"A220 vyrábajú v Kanade a v Alabame (USA).",
+"A220-300 je dlhý 38,7 m a vezie okolo 130 až 160 cestujúcich."
+],
+"CRJ9": [
+"CRJ900 má motory vzadu na trupe a T-chvost. Pri pohľade zdola to vidno najlepšie.",
+"Výroba CRJ skončila v roku 2020 po takmer 2 000 kusoch.",
+"Kabína CRJ900 je úzka a nízka, sedadlá sú v radoch po dvoch.",
+"CRJ900 vezie okolo 76 až 90 cestujúcich."
+],
+"CRJ7": [
+"Rodina CRJ vznikla predĺžením biznis jetu Challenger.",
+"CRJ700 vezie okolo 70 cestujúcich a lieta hlavne na krátkych trasách."
+],
+"AT72": [
+"ATR 72 je francúzsko-taliansky vrtuľový stroj na krátke trate. Na krátkych linkách spáli oveľa menej paliva ako prúdové lietadlá.",
+"Vrtule ATR 72 poháňajú prúdové turbíny (turbovrtuľový motor), nie piestové motory ako v aute."
+],
+"AT76": [
+"ATR 72-600 má šesťlisté vrtule a krídlo vysoko nad trupom, takže z okna je dobrý výhľad dolu.",
+"Na krátkych tratiach je ATR úspornejší ako prúdové lietadlá. Spáli o desiatky percent menej paliva.",
+"ATR vyrábajú v Toulouse, rovnako ako Airbusy.",
+"ATR 72-600 vezie okolo 70 cestujúcich a letí okolo 510 km/h."
+],
+"DH8D": [
+"Dash 8-400 je jedno z najrýchlejších vrtuľových dopravných lietadiel: vyše 650 km/h.",
+"Q v názve Q400 znamená Quiet. Systém v kabíne aktívne tlmí hluk a vibrácie z vrtúľ.",
+"Dash 8-400 vezie až okolo 90 cestujúcich. Je to jedno z najväčších vrtuľových dopravných lietadiel.",
+"Dash 8-400 vyrába dnes kanadská firma De Havilland Canada.",
+"Q400 je dlhý 32,8 m, skoro ako Airbus A319."
+],
+"C172": [
+"Cessna 172 je najvyrábanejšie lietadlo v histórii, postavili ich vyše 44 000.",
+"Na Cessne 172 sa učia lietať tisíce pilotov na celom svete.",
+"Cessna 172 letí rýchlosťou okolo 220 km/h, asi ako rýchly vlak.",
+"Prvá Cessna 172 vzlietla v roku 1955 a vyrába sa dodnes.",
+"Cessna 172 má štyri miesta a krídlo nad kabínou, takže je dobre vidieť dolu."
+],
+"PC12": [
+"Pilatus PC-12 je švajčiarsky jednomotorový stroj. Austrálski lietajúci lekári s ním lietajú k pacientom do vnútrozemia.",
+"PC-12 má jeden turbovrtuľový motor a pristane aj na tráve alebo štrku."
+],
+"C130": [
+"C-130 Hercules sa vyrába od 50. rokov. Žiadne vojenské lietadlo sa nevyrába dlhšie.",
+"V roku 1963 C-130 dokonca pristál na lietadlovej lodi a znova vzlietol bez pomoci.",
+"Z C-130 vyrobili vyše 2 500 kusov a lieta v desiatkach armád sveta."
+],
+"C30J": [
+"C-130J Super Hercules má šesťlisté vrtule zo zahnutých kompozitných listov."
+],
+"A400": [
+"Airbus A400M má štyri vrtule a tie na jednom krídle sa točia proti sebe. Lietadlo je tak lepšie ovládateľné.",
+"A400M dokáže pristáť aj na nespevnenej tráve alebo piesku.",
+"A400M unesie až 37 ton nákladu, napríklad vrtuľník alebo obrnené vozidlo."
+],
+"C17": [
+"C-17 Globemaster unesie aj tank a pristane na krátkej nespevnenej dráhe.",
+"C-17 dokáže cúvať na zemi vlastnými motormi, pomocou obrátenia ťahu."
+],
+"B06": [
+"Bell 206 JetRanger bol prvý vrtuľník, ktorý obletel celý svet (1982).",
+"JetRanger sa vyrába od 60. rokov a slúžil aj na výcvik vojenských pilotov."
+],
+"EC35": [
+"H135 je jeden z najčastejších záchranných vrtuľníkov v Európe.",
+"H135 sa vyrába od roku 1996 a postavili ich viac ako 1 500."
+],
+"H135": [
+"H135 má krytý chvostový rotor Fenestron vo chvoste. Je tichší a bezpečnejší pre ľudí na zemi."
+],
+"R44": [
+"Robinson R44 je najpredávanejší štvormiestny vrtuľník na svete.",
+"R44 má štyri miesta a jeden piestový motor podobný motoru malého lietadla."
+],
+"MD11": [
+"MD-11 má tri motory: dva pod krídlami a jeden v chvoste. Dnes ich lietajú už len nákladné spoločnosti.",
+"MD-11 vznikol z DC-10 a má na koncoch krídel malé winglety."
+],
+"A306": [
+"A300 bol vôbec prvý Airbus (1972) a prvé dvojmotorové širokotrupé lietadlo na svete.",
+"Z A300 vzniklo aj prvé lietadlo Beluga, ktoré vozilo diely Airbusov medzi továrňami."
+],
+"B762": [
+"Prvý Boeing 767 vzlietol v roku 1981.",
+"767-200 bol najkratší 767, dlhý 48,5 m."
+],
+"GLF6": [
+"Gulfstream G650 letí rýchlosťou takmer 0,925 Machu. Je to jeden z najrýchlejších súkromných lietadiel.",
+"Gulfstream G650 doletí bez medzipristátia asi 13 000 km, napríklad z Európy do Japonska."
+],
+"C68A": [
+"Cessna Citation Latitude má rovnú podlahu kabíny, takže sa v nej dá stáť vzpriamene."
+],
+"PC24": [
+"Pilatus PC-24 je prvý biznis jet, ktorý zvládne pristáť na tráve alebo štrku.",
+"PC-24 má veľké nákladné dvere, takže doň naložia aj nosidlá s pacientom."
+],
+"F16": [
+"F-16 je jedna z najrozšírenejších stíhačiek na svete. Lietajú s ňou aj slovenské vzdušné sily.",
+"F-16 dokáže zatočiť s preťažením 9 g. Pilot vtedy váži deväťkrát viac ako normálne.",
+"Prvé F-16 pre Slovensko prileteli na letisko Sliač v roku 2024."
+],
+"EUFI": [
+"Eurofighter Typhoon dokáže letieť nadzvukovou rýchlosťou aj bez prídavného spaľovania (supercruise).",
+"Eurofighter stavajú spoločne Nemecko, Spojené kráľovstvo, Taliansko a Španielsko."
+],
+"A19N": [
+"A319neo je menšia sestra A320neo s novými úspornými motormi.",
+"Aerolínie ho kupujú málo, radšej berú väčšie A320neo a A321neo."
+],
+"A310": [
+"A310 je skrátená verzia A300 a vzlietol v roku 1982.",
+"A310 bol jedno z prvých dopravných lietadiel, ktoré mali v kokpite obrazovky namiesto ručičkových prístrojov."
+],
+"A343": [
+"A340 má štyri motory, preto mohol lietať aj ďaleko od letísk nad oceánmi.",
+"A340-300 doletí asi 13 000 km."
+],
+"A346": [
+"A340-600 je dlhý 75,4 m. Pred príchodom 747-8 to bolo najdlhšie dopravné lietadlo sveta.",
+"A340-600 má pod trupom aj tretiu nohu podvozku, aby rozložil veľkú hmotnosť."
+],
+"A3ST": [
+"Beluga vznikla z A300 a vozí veľké diely Airbusov, napríklad krídla, medzi továrňami.",
+"Do Belugy sa zmestia aj celé veľké časti trupu nových lietadiel."
+],
+"A337": [
+"Beluga XL je postavená na A330 a vozí krídla pre A350. Zmestia sa do nej dve naraz.",
+"Beluga XL má namaľované oči a úsmev, aby vyzerala ako veľryba beluga."
+],
+"BLCF": [
+"Dreamlifter je prestavaný 747, ktorý vozí diely pre Boeing 787 z celého sveta.",
+"Celý chvost Dreamliftera sa otvára nabok ako dvere, aby sa dalo nakladať."
+],
+"B733": [
+"737-300 je prvý z generácie Classic. Ako prvý dostal široké motory CFM56.",
+"737-300 vzlietol v roku 1984."
+],
+"B735": [
+"737-500 je najkratší 737 generácie Classic, dlhý 31 m."
+],
+"B736": [
+"737-600 je najmenší 737 generácie NG a vyrobili ich len okolo 70."
+],
+"B712": [
+"Boeing 717 pôvodne navrhla firma McDonnell Douglas ako MD-95. Je to posledné lietadlo z jej továrne v Kalifornii.",
+"717 má motory vzadu na trupe a T-chvost."
+],
+"MD82": [
+"MD-80 má dva motory vzadu pri chvoste, preto je v kabíne vpredu ticho.",
+"MD-80 vzlietol v roku 1979 a vyrobili ich vyše 1 100."
+],
+"MD83": [
+"MD-83 je verzia MD-80 s väčšími nádržami na dlhšie lety."
+],
+"E170": [
+"E170 bol prvý z rodiny E-Jet. Vzlietol v roku 2002.",
+"E170 vezie okolo 70 až 80 cestujúcich v sedadlách 2 + 2."
+],
+"E145": [
+"ERJ 145 má v kabíne jeden rad sedadiel na jednej strane a dva na druhej. Vezie okolo 50 ľudí.",
+"Z ERJ 145 vznikla aj vojenská verzia s radarom na trupe."
+],
+"CRJ2": [
+"CRJ200 vezie 50 cestujúcich. Spolu so staršou CRJ100 ich vyrobili vyše 1 000."
+],
+"F100": [
+"Fokker 100 je z Holandska. Firma Fokker skrachovala v roku 1996, lietadlá však lietajú ďalej.",
+"Fokker 100 vezie okolo 100 cestujúcich, odtiaľ jeho meno."
+],
+"RJ85": [
+"Avro RJ85 má štyri malé motory. Pre tichý chod mu hovorili Whisperjet, šepkajúci jet.",
+"RJ85 zvládne strmé priblíženie, preto lietal aj na malé mestské letisko London City."
+],
+"B461": [
+"BAe 146 má štyri motory a vysoké krídlo. Dnes sa používa aj na hasenie lesných požiarov."
+],
+"SF34": [
+"Saab 340 je švédske vrtuľové lietadlo pre približne 34 cestujúcich."
+],
+"SB20": [
+"Saab 2000 letí až okolo 665 km/h. Je to jedno z najrýchlejších vrtuľových dopravných lietadiel."
+],
+"AT45": [
+"ATR 42 je menšia sestra ATR 72 a vezie okolo 48 cestujúcich.",
+"Verzia ATR 42-600S zvládne pristáť aj na dráhe dlhej len 800 m."
+],
+"AT75": [
+"ATR 72-500 je staršia verzia ATR 72. Ako prvá dostala šesťlisté vrtule."
+],
+"L410": [
+"L 410 Turbolet sa vyrába v Kunoviciach na Morave. Vzlietol v roku 1969.",
+"L 410 pristane aj na tráve a lieta napríklad na horské letisko Lukla pod Everestom.",
+"Slovenská armáda používa L 410 na prepravu osôb a výsadkárov."
+],
+"C208": [
+"Cessna Caravan môže mať namiesto kolies plaváky a pristáť na vode.",
+"Caravany vozia balíky aj pre FedEx na malé letiská."
+],
+"PC6": [
+"Pilatus Porter vzlietne aj na dráhe dlhej asi 200 m. Pristáva aj na ľadovcoch.",
+"Porter často vynáša parašutistov, lebo rýchlo stúpa."
+],
+"C152": [
+"Cessna 152 je dvojmiestna a na nej sa učili lietať tisíce pilotov.",
+"Vyrobili ich vyše 7 500 kusov."
+],
+"C182": [
+"Cessna 182 Skylane je silnejšia sestra Cessny 172. Vyrobili ich vyše 23 000."
+],
+"P28A": [
+"Piper PA-28 Cherokee sa vyrába od roku 1961. Postavili ich vyše 32 000."
+],
+"PA46": [
+"Piper Malibu je jedno z mála malých jednomotorových lietadiel s pretlakovou kabínou."
+],
+"SR22": [
+"Cirrus SR22 má záchranný padák pre celé lietadlo. Pilot ho vystrelí rúčkou na strope.",
+"SR22 je dlhé roky najpredávanejšie malé piestové lietadlo na svete."
+],
+"DA40": [
+"Diamond DA40 vyrábajú v rakúskom Wiener Neustadte, necelých 100 km od Bratislavy.",
+"DA40 má krídla a trup z kompozitov, nie z hliníka."
+],
+"DA42": [
+"Diamond DA42 má dva dieselové motory, ktoré spaľujú letecký petrolej.",
+"DA42 vyrábajú v Rakúsku a používa sa aj na výcvik pilotov."
+],
+"Z42": [
+"Zlín Z 42 je české cvičné akrobatické lietadlo z Otrokovíc."
+],
+"Z242": [
+"Zlín Z 242 sa vyrába v Otrokoviciach a zvládne akrobatické figúry."
+],
+"TBM9": [
+"TBM 900 je jednomotorové vrtuľové lietadlo, ktoré letí vyše 600 km/h.",
+"TBM vyrábajú vo francúzskom meste Tarbes pod Pyrenejami."
+],
+"TBM7": [
+"TBM 700 je predchodca TBM 900 a vzlietol v roku 1988."
+],
+"BE20": [
+"Beechcraft King Air sa vyrába od roku 1964. Postavili ich vyše 7 000."
+],
+"B350": [
+"King Air 350 vezie až 11 cestujúcich a používa sa aj ako lietajúca ambulancia."
+],
+"HDJT": [
+"HondaJet má motory nad krídlami. Vďaka tomu je v kabíne viac miesta a lietadlo je úspornejšie."
+],
+"E55P": [
+"Embraer Phenom 300 je už vyše desať rokov najpredávanejšie malé biznis lietadlo.",
+"Phenom 300 letí až okolo 860 km/h."
+],
+"E50P": [
+"Phenom 100 je menší brat Phenomu 300 a ľahko ho pilotuje aj jeden pilot."
+],
+"C25A": [
+"Citation CJ2 patrí do rodiny Citation, najvyrábanejšej rodiny biznis lietadiel."
+],
+"C25B": [
+"Citation CJ3 môže pilotovať aj jeden pilot."
+],
+"C25C": [
+"Citation CJ4 je najväčší z rady CJ a letí okolo 835 km/h."
+],
+"C56X": [
+"Citation Excel má kabínu, v ktorej sa dá skoro vzpriamene stáť. Je to jeden z najpredávanejších biznis jetov."
+],
+"C680": [
+"Citation Sovereign doletí asi 5 900 km, z Bratislavy až do Dubaja."
+],
+"C700": [
+"Citation Longitude je najväčší Citation a preletí bez medzipristátia z Európy do USA."
+],
+"CL35": [
+"Bombardier Challenger 350 je jeden z najpredávanejších biznis jetov strednej veľkosti."
+],
+"CL60": [
+"Challenger 600 vzlietol v roku 1978. Z neho vznikli aj regionálne lietadlá CRJ."
+],
+"GLEX": [
+"Bombardier Global Express doletí vyše 11 000 km bez medzipristátia."
+],
+"GL7T": [
+"Global 7500 doletí až okolo 14 000 km. Má štyri oddelené časti kabíny vrátane spálne."
+],
+"GLF5": [
+"Gulfstream G550 sa používa aj ako lietajúce laboratórium a na sledovanie radarom."
+],
+"F2TH": [
+"Falcon 2000 je francúzsky biznis jet od firmy Dassault, ktorá vyrába aj stíhačky Rafale."
+],
+"FA7X": [
+"Falcon 7X má tri motory. Ako prvý biznis jet ho piloti riadia pákou cez počítače (fly-by-wire)."
+],
+"FA8X": [
+"Falcon 8X má tri motory a doletí okolo 11 900 km."
+],
+"LJ45": [
+"Learjet založil vynálezca Bill Lear. Vymyslel aj jedno z prvých autorádií.",
+"Výroba Learjetov skončila v roku 2021 po takmer 60 rokoch."
+],
+"LJ75": [
+"Learjet 75 bol posledný Learjet, ktorý sa vyrábal."
+],
+"IL76": [
+"Il-76 je ruské štvormotorové nákladné lietadlo. Pristane aj na nespevnenej dráhe."
+],
+"A124": [
+"An-124 Ruslan je jedno z najväčších nákladných lietadiel sveta. Otvára sa mu nos aj chvost.",
+"An-124 vie pri nakladaní „kľaknúť“ na prednú nohu, aby sa náklad dal vtlačiť ľahšie."
+],
+"AN26": [
+"An-26 má zadnú rampu, cez ktorú sa dá nakladať aj auto."
+],
+"C27J": [
+"C-27J Spartan majú aj slovenské vzdušné sily. Vozia náklad aj vojakov.",
+"Spartan pristane aj na krátkej nespevnenej dráhe."
+],
+"C295": [
+"Airbus C295 je vojenské vrtuľové lietadlo zo Španielska. Používa sa aj na hasenie požiarov."
+],
+"L39": [
+"L-39 Albatros je česká cvičná prúdová stíhačka z Vodochod. Vyrobili ich vyše 2 800.",
+"Slovenskí vojenskí piloti sa na L-39 učia lietať na letisku Sliač."
+],
+"L159": [
+"L-159 je ľahké bojové lietadlo z Česka, odvodené od cvičného L-39."
+],
+"K35R": [
+"KC-135 je vzdušný tanker. Cez dlhú tyč pod chvostom dopĺňa palivo iným lietadlám za letu.",
+"KC-135 lieta už od 50. rokov. Niektoré stroje sú staršie ako ich piloti."
+],
+"E3TF": [
+"AWACS má na trupe otočný radar s priemerom 9 m. Vidí lietadlá stovky kilometrov ďaleko.",
+"NATO AWACS lietajú z nemeckého Geilenkirchenu a často krúžia aj nad strednou Európou."
+],
+"E3CF": [
+"AWACS je postavený na Boeingu 707. Radar na chrbte sa otočí raz za 10 sekúnd."
+],
+"F35": [
+"F-35 je stíhačka, ktorú radar vidí len veľmi ťažko. Pilot má displej priamo v prilbe."
+],
+"A139": [
+"AgustaWestland AW139 je najpredávanejší stredný dvojmotorový vrtuľník. Slúži aj pri horskej záchrane."
+],
+"EC45": [
+"H145 je obľúbený záchranný vrtuľník. Má veľké zadné dvere, cez ktoré sa ľahko naloží pacient."
+],
+"H145": [
+"H145 má päťlistý rotor a krytý chvostový rotor. Je veľmi tichý."
+],
+"EC30": [
+"H130 má veľké okná a širokú kabínu, preto sa používa na vyhliadkové lety."
+],
+"AS50": [
+"Vrtuľník Écureuil (H125) v roku 2005 pristál na vrchole Mount Everestu. Nikto iný to nedokázal."
+],
+"A109": [
+"Agusta A109 je taliansky rýchly dvojmotorový vrtuľník, letí okolo 285 km/h."
+],
+"B429": [
+"Bell 429 má dva motory a priestrannú kabínu, preto sa hodí na leteckú záchranku."
+],
+"S76": [
+"Sikorsky S-76 vozí ľudí na ropné plošiny v mori a slúži aj ako vládny vrtuľník."
+],
+"UH60": [
+"Black Hawk majú aj slovenské ozbrojené sily. Pomáhajú aj pri hasení požiarov.",
+"Black Hawk unesie pod trupom vak s vodou na hasenie."
+],
+"MI17": [
+"Rodina Mi-8 a Mi-17 je najvyrábanejší vrtuľník na svete. Vyrobili ich vyše 17 000."
+],
+"MI8": [
+"Mi-8 vzlietol v roku 1961 a stále lieta v desiatkach krajín."
+],
+"R22": [
+"Robinson R22 je dvojmiestny a veľmi ľahký. Učí sa na ňom veľa nových pilotov vrtuľníkov."
+]
+},
+"fam": {
+"twin": [
+"Dvojmotorové prúdové lietadlo tohto typu letí väčšinou okolo 830 km/h, skoro rýchlosťou zvuku vo výške.",
+"Moderné dvojmotorové lietadlo dokáže bezpečne doletieť aj s jedným motorom. Piloti to trénujú na simulátore.",
+"Keď vypadne jeden motor, lietadlo bezpečne doletí aj na druhom. Piloti to cvičia na simulátore.",
+"Prúdový motor nasáva vzduch, stlačí ho, spáli s palivom a horúci prúd vyfúkne dozadu."
+],
+"twinW": [
+"Veľké dopravné lietadlo môže pri štarte vážiť viac ako 250 ton, ako päť nákladných vlakových vozňov.",
+"V širokotrupom lietadle sú dve uličky a niekedy aj postele pre posádku nad kabínou.",
+"Širokotrupé lietadlo má v kabíne dve uličky. Zmestí sa doň aj 300 a viac ľudí.",
+"Na dlhých letoch sa piloti striedajú a spia v malej kabínke nad kabínou cestujúcich.",
+"Pod podlahou vezie aj tony nákladu, napríklad poštu, ovocie či lieky."
+],
+"quad": [
+"Štvormotorové lietadlá sú dnes vzácne. Väčšinu nahradili úspornejšie dvojmotorové.",
+"Štyri motory potrebovali kedysi lietadlá, ktoré lietali ďaleko nad oceánmi.",
+"Dnes už väčšinu dlhých letov zvládnu úspornejšie dvojmotorové lietadlá."
+],
+"rj": [
+"Lietadlá s motormi vzadu na trupe majú tichšiu prednú časť kabíny.",
+"Regionálne lietadlo spája menšie mestá s veľkými letiskami.",
+"Kabína je užšia, väčšinou len so sedadlami 2 + 2."
+],
+"prop": [
+"Vrtuľové dopravné lietadlá sú na krátkych tratiach úspornejšie ako prúdové.",
+"Vrtuľové lietadlo je na krátkych trasách úspornejšie ako prúdové.",
+"Vrtuľu poháňa malá prúdová turbína, preto sa takému motoru hovorí turbovrtuľový."
+],
+"prop4": [
+"Štyri vrtule na krídlach má len málo lietadiel. Väčšinou sú to vojenské a nákladné stroje.",
+"Štyri vrtule majú hlavne veľké nákladné a vojenské lietadlá."
+],
+"ga": [
+"Malé lietadlá lietajú nízko, často len 1 až 3 km nad zemou, a piloti sa orientujú aj podľa krajiny.",
+"Malé lietadlá lietajú nižšie ako dopravné, často len 1 až 3 km nad zemou.",
+"Na malom lietadle sa učí lietať väčšina pilotov dopravných lietadiel."
+],
+"ga1": [
+"Malé vrtuľové lietadlo letí často rýchlosťou len 200 km/h, ako rýchle auto na diaľnici v Nemecku.",
+"Jednomotorové malé lietadlo spotrebuje za hodinu asi toľko benzínu ako auto na 300 km."
+],
+"heli": [
+"Vrtuľník dokáže visieť na mieste a letieť aj dozadu alebo bokom.",
+"Vrtuľník dokáže visieť na mieste, letieť dozadu aj nabok.",
+"Malá vrtuľa na chvoste bráni tomu, aby sa vrtuľník točil dookola."
+],
+"mil": [
+"Vojenské nákladné lietadlá dokážu pristáť aj na krátkych a nespevnených dráhach.",
+"Vojenské lietadlá často nemajú zapnutý verejný odpovedač, preto ich radar vidí len niekedy."
+],
+"fighter": [
+"Stíhačka dokáže letieť rýchlejšie ako zvuk, viac ako 1 200 km/h.",
+"Stíhačka môže letieť rýchlejšie ako zvuk. Vtedy za sebou ťahá rázovú vlnu a ozve sa tresk."
+]
+},
+"al": {
+"WZZ": [
+"Wizz Air založili v roku 2003 v Maďarsku. Prvý let mala v roku 2004.",
+"Wizz Air lieta len s Airbusmi z rodiny A320. Do jej A321neo sa zmestí 239 cestujúcich."
+],
+"RYR": [
+"Ryanair prepraví najviac cestujúcich v Európe, vyše 180 miliónov za rok.",
+"Ryanair je z Írska a lieta takmer len s Boeingmi 737."
+],
+"DLH": [
+"Lufthansa má na chvoste žeriava v kruhu. Toto logo používa už od 20. rokov minulého storočia.",
+"Najväčšie letiská Lufthansy sú vo Frankfurte a v Mníchove."
+],
+"AUA": [
+"Austrian Airlines má farby rakúskej vlajky: červenú, bielu, červenú.",
+"Domovské letisko Austrian je Viedeň, len asi 50 km od Bratislavy."
+],
+"SWR": [
+"Swiss vznikla v roku 2002 po krachu slávneho Swissairu. Na chvoste má švajčiarsky kríž."
+],
+"EZY": [
+"easyJet je britská nízkonákladová aerolínia, založená v roku 1995.",
+"easyJet lieta s Airbusmi a má jasne oranžovú farbu."
+],
+"KLM": [
+"KLM je najstaršia aerolínia, ktorá dodnes lieta pod pôvodným menom. Založili ju v roku 1919.",
+"Domovské letisko KLM je Amsterdam Schiphol, ktoré leží pod úrovňou mora."
+],
+"BAW": [
+"British Airways lietala s nadzvukovým Concordom z Londýna do New Yorku za 3,5 hodiny.",
+"Domovské letisko British Airways je Londýn Heathrow, jedno z najrušnejších na svete."
+],
+"THY": [
+"Turkish Airlines lieta do viac krajín ako ktorákoľvek iná aerolínia na svete.",
+"Domovské letisko Turkish Airlines je nové obrovské letisko v Istanbule."
+],
+"UAE": [
+"Emirates má najviac A380 na svete, vyše sto.",
+"Emirates lieta z Dubaja a v A380 má pre prvú triedu aj sprchu."
+],
+"QTR": [
+"Qatar Airways lieta z Dauhy a na chvoste má antilopu oryx."
+],
+"LOT": [
+"LOT je poľská aerolínia, založená v roku 1929. Na chvoste má žeriava."
+],
+"TVS": [
+"Smartwings je česká aerolínia. Pod jej skupinu patria aj České aerolinie."
+],
+"TOM": [
+"TUI je najväčšia cestovná skupina v Európe. Jej lietadlá vozia turistov k moru."
+],
+"PGT": [
+"Pegasus je turecká nízkonákladová aerolínia z istanbulského letiska Sabiha Gökçen."
+],
+"EWG": [
+"Eurowings je nízkonákladová aerolínia zo skupiny Lufthansa."
+],
+"FDX": [
+"FedEx má najväčšiu nákladnú leteckú flotilu na svete. Hlavnú základňu má v Memphise v USA.",
+"Každú noc v Memphise pristanú a vzlietnu stovky nákladných lietadiel FedEx."
+],
+"UPS": [
+"UPS má hlavnú leteckú základňu Worldport v Louisville v USA."
+],
+"BCS": [
+"Toto lietadlo lieta pre DHL. Jeho veľká európska základňa je v Lipsku, kde sa v noci triedia balíky."
+],
+"DHK": [
+"DHL Air UK vozí balíky pre DHL, najmä v noci."
+],
+"ETD": [
+"Etihad je aerolínia Spojených arabských emirátov z Abú Zabí."
+],
+"SAS": [
+"SAS založili v roku 1946 spoločne Dánsko, Nórsko a Švédsko."
+],
+"AFR": [
+"Air France vznikla v roku 1933. Do roku 2003 lietala aj s nadzvukovým Concordom."
+],
+"FIN": [
+"Finnair je jedna z najstarších aerolínií na svete, založená v roku 1923.",
+"Cez Helsinki vedie krátka cesta z Európy do Ázie popri polárnom kruhu."
+],
+"IBE": [
+"Iberia je španielska aerolínia, založená v roku 1927."
+],
+"ITY": [
+"ITA Airways je talianska aerolínia, ktorá v roku 2021 nahradila Alitaliu."
+],
+"TAP": [
+"TAP Air Portugal lieta z Lisabonu a veľa letí do Brazílie."
+],
+"ROT": [
+"TAROM je rumunská aerolínia. Jej meno je skratka rumunských slov pre leteckú dopravu."
+],
+"AEE": [
+"Aegean je najväčšia grécka aerolínia."
+],
+"ELY": [
+"El Al je izraelská aerolínia. Jej meno znamená „k nebesiam“."
+],
+"SIA": [
+"Singapore Airlines ako prvá na svete začala lietať s A380, v roku 2007."
+],
+"ETH": [
+"Ethiopian Airlines je najväčšia aerolínia v Afrike."
+],
+"MSR": [
+"EgyptAir vznikla v roku 1932. Na chvoste má sokolieho boha Hóra."
+],
+"AIC": [
+"Air India má maskota Maharadžu s veľkými fúzmi."
+],
+"CCA": [
+"Air China má na chvoste červeného fénixa."
+],
+"SXS": [
+"SunExpress spoločne vlastnia Turkish Airlines a Lufthansa. Vozí turistov do Turecka."
+],
+"CFG": [
+"Condor je nemecká dovolenková aerolínia. Lietadlá má natreté pruhmi ako plážový uterák."
+],
+"NOZ": [
+"Norwegian má na chvostoch portréty slávnych ľudí zo severských krajín."
+],
+"VLG": [
+"Vueling je španielska nízkonákladová aerolínia z Barcelony."
+],
+"CLX": [
+"Cargolux z Luxemburska je najväčšia európska nákladná aerolínia. Lieta s Boeingmi 747."
+],
+"NJE": [
+"NetJets predáva podiely v súkromných lietadlách. Kto ho má, môže lietať, kedy potrebuje."
+],
+"KZR": [
+"Air Astana je aerolínia z Kazachstanu."
+]
+},
+"places": [
+[
+"Bratislavský hrad",
+48.1423,
+17.1,
+"Hrad so štyrmi vežami stojí nad Dunajom a je symbolom Bratislavy."
+],
+[
+"hrad Devín",
+48.1739,
+16.9783,
+"Zrúcanina stojí na skale nad sútokom Moravy a Dunaja, priamo pri hranici s Rakúskom."
+],
+[
+"Vodné dielo Gabčíkovo",
+47.88,
+17.54,
+"Je to najväčšia vodná elektráreň na Slovensku."
+],
+[
+"Trenčiansky hrad",
+48.8944,
+18.0444,
+"Na skale pod hradom je rímsky nápis z roku 179. Je to najsevernejšia známa stopa rímskych vojsk v strednej Európe."
+],
+[
+"Bojnický zámok",
+48.78,
+18.5778,
+"Vyzerá ako z rozprávky a každý rok sa v ňom koná festival duchov a strašidiel."
+],
+[
+"Spišský hrad",
+49.0,
+20.7681,
+"Patrí medzi najväčšie hradné areály v strednej Európe a je v zozname UNESCO."
+],
+[
+"Oravský hrad",
+49.2617,
+19.3586,
+"Stojí na 112 m vysokom brale nad Oravou. V roku 1922 sa tu natáčal film Nosferatu."
+],
+[
+"Oravská priehrada",
+49.39,
+19.53,
+"Na priehrade je Slanický ostrov umenia, všetko, čo zostalo zo zatopenej obce Slanica."
+],
+[
+"Liptovská Mara",
+49.1,
+19.5,
+"Je to vodná nádrž s najväčším objemom vody na Slovensku."
+],
+[
+"Kriváň",
+49.1622,
+19.9997,
+"Je to symbol Slovenska. Jeho silueta je na slovenských eurových minciach."
+],
+[
+"Gerlachovský štít",
+49.164,
+20.134,
+"Má 2 655 m. Je to najvyšší vrch Slovenska aj celých Karpát."
+],
+[
+"Lomnický štít",
+49.1953,
+20.2133,
+"Na vrchol vedie lanovka a stojí tam meteorologická stanica aj hvezdáreň."
+],
+[
+"Štrbské pleso",
+49.1194,
+20.0628,
+"Leží vo výške 1 346 m. V roku 1970 tu boli majstrovstvá sveta v klasickom lyžovaní."
+],
+[
+"Banská Štiavnica",
+48.4586,
+18.8931,
+"V roku 1762 tu vznikla Banská akadémia, jedna z prvých technických vysokých škôl na svete."
+],
+[
+"Kremnica",
+48.7047,
+18.9183,
+"Mincovňa v Kremnici razí mince od 14. storočia, dnes aj slovenské eurá."
+],
+[
+"Čachtický hrad",
+48.7247,
+17.7608,
+"Žila tu grófka Alžbeta Báthoryová. Legendy jej hovoria krvavá grófka."
+],
+[
+"Piešťany",
+48.59,
+17.83,
+"Kúpele preslávilo liečivé bahno. Symbolom je socha muža, ktorý láme barlu."
+],
+[
+"Nitriansky hrad",
+48.3164,
+18.0864,
+"Nitra patrí k najstarším mestám na Slovensku. Na hrade stojí Katedrála svätého Emeráma."
+],
+[
+"Košice",
+48.7203,
+21.2581,
+"Dóm svätej Alžbety v Košiciach je najväčší kostol na Slovensku."
+],
+[
+"Bardejov",
+49.2933,
+21.2767,
+"Stredoveké námestie Bardejova je v zozname UNESCO."
+],
+[
+"Vlkolínec",
+49.0397,
+19.2775,
+"Dedinka s drevenicami je v zozname UNESCO a ľudia v nej stále bývajú."
+],
+[
+"Jadrová elektráreň Mochovce",
+48.2614,
+18.4572,
+"To biele z chladiacich veží nie je dym, ale vodná para."
+],
+[
+"Jadrová elektráreň Bohunice",
+48.4936,
+17.6831,
+"Prvý reaktor tu spustili v roku 1972."
+],
+[
+"Zemplínska šírava",
+48.79,
+22.03,
+"Hovorí sa jej Východoslovenské more. Je to jedna z najväčších vodných nádrží na Slovensku."
+],
+[
+"Komárno",
+47.7586,
+18.1311,
+"Pevnostný systém Komárna patril k najväčším v Európe a nikto ho nedobyl."
+],
+[
+"Štúrovo",
+47.799,
+18.718,
+"Oproti cez Dunaj stojí v Ostrihome najväčší kostol Maďarska."
+],
+[
+"Senecké jazerá",
+48.21,
+17.39,
+"Slnečné jazerá vznikli tak, že sa tu ťažil štrk a piesok."
+],
+[
+"Slovenský raj",
+48.94,
+20.4,
+"Turisti tu prechádzajú roklinami po rebríkoch a reťaziach popri vodopádoch."
+],
+[
+"Dobšinská ľadová jaskyňa",
+48.8706,
+20.2967,
+"V jaskyni je ľad po celý rok. Je v zozname UNESCO."
+],
+[
+"hrad Strečno",
+49.1772,
+18.8664,
+"Hrad stojí na skale nad Váhom, po ktorom sa kedysi plavili pltníci."
+],
+[
+"Kežmarok",
+49.1378,
+20.4317,
+"Drevený artikulárny kostol v Kežmarku postavili bez jediného železného klinca."
+],
+[
+"Levoča",
+49.0256,
+20.5883,
+"V Kostole svätého Jakuba je najvyšší gotický drevený oltár na svete, vysoký 18,6 m."
+],
+[
+"Letisko Bratislava",
+48.1702,
+17.2127,
+"Letisko nesie meno Milana Rastislava Štefánika, astronóma a letca."
+],
+[
+"Letisko Košice",
+48.6631,
+21.2411,
+"Je to druhé najväčšie letisko na Slovensku."
+],
+[
+"Kráľova hoľa",
+48.8833,
+20.14,
+"Z jej svahov pramenia štyri rieky: Hron, Hnilec, Hornád a Čierny Váh."
+],
+[
+"Letisko Sliač",
+48.6378,
+19.1342,
+"Na letisku Sliač sídlia stíhačky slovenských vzdušných síl."
+],
+[
+"Letisko Viedeň",
+48.1103,
+16.5697,
+"Je to najväčšie letisko v Rakúsku, od Bratislavy len asi 50 km."
+]
+]
 }

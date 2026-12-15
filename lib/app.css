@@ -1454,7 +1454,10 @@ button.swWave:disabled{cursor:default;opacity:1}
 @media (orientation:portrait),(max-width:699px){
   .swPeek{display:grid;place-items:center;position:sticky;top:-14px;align-self:center;width:64px;height:24px;margin:-8px 0 -4px;border:0;border-radius:99px;
     background:transparent;color:var(--c-text-3);font-size:calc(16px*var(--fs,1));cursor:pointer}
-  .skyWin.swPeekOn .swInfo>*:not(.swPeek):not(.swState):not(.swTitle):not(.swLook){display:none}
+  .skyWin.swPeekOn .swInfo>*:not(.swPeek):not(.swState):not(.swTitle):not(.swLook):not(.swFacts){display:none}
+  .skyWin.swPeekOn .swFacts{gap:4px}
+  .skyWin.swPeekOn .swFact{padding:2px}
+  .skyWin.swPeekOn .swFact small{display:none}
   .skyWin.swPeekOn .swTitle{font-size:calc(22px*var(--fs,1))}
   .swRoute{font-size:calc(15px*var(--fs,1))}
   .swAl{font-size:calc(13px*var(--fs,1))}
@@ -1476,3 +1479,12 @@ button.swWave:disabled{cursor:default;opacity:1}
 .iosIco::after{content:counter(ios);position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:99px;display:grid;place-items:center;background:var(--c-gold);color:var(--c-on-action);font:800 calc(11px*var(--fs,1)) var(--body)}
 .iosStepsWarn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,207,79,.1);border:1px solid rgba(255,207,79,.35);font-size:calc(13px*var(--fs,1));line-height:1.4;color:var(--c-gold-soft)}
 #pushMWhy[hidden]{display:none}
+/* v219: zoznam „Ďalšie na oblohe“ sa neoreže, vitrína pre tablet, večer jemne stlmené */
+.swNext li span{min-width:0;white-space:normal}
+.skyWin.swEve .swDim{opacity:.2}
+.skyWin.swShow .swBtns,.skyWin.swShow .swFoot,.skyWin.swShow .swWave,.skyWin.swShow .swSndOn,.skyWin.swShow .swMinHint{opacity:0;pointer-events:none;transition:opacity var(--dur-3)}
+.skyWin.swShow .swClock{font-size:calc(70px*var(--fs,1))}
+.skyWin.swShow .swBrand b{font-size:calc(28px*var(--fs,1))}
+.skyWin.swShow .swFact3{padding:16px 22px}
+.skyWin.swShow .swFact3 b{font-size:calc(15px*var(--fs,1))}
+.skyWin.swShow .swFact3 span{font-size:calc(24px*var(--fs,1))}
