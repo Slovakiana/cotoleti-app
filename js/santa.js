@@ -56,7 +56,7 @@ function renderAdvent(){
   const A=LS.get("ctl_advent",{}),today=adventDay(),waved=LS.get("ctl_adventWave","")===dayKey();
   $("adventTxt").textContent=A[today]?"Dnešné okienko je otvorené. Zajtra ďalšie 🕯️":waved?"Zamávané! Ťukni na dnešné okienko.":"Zamávaj dnes lietadlu a otvor okienko č. "+today+".";
   $("adventGrid").innerHTML=Array.from({length:24},(_,i)=>{const d=i+1,open=!!A[d],ready=!open&&d<=today&&waved;
-    return `<button type="button" data-adv="${d}" class="${open?"open":""}${d===today?" today":""}${ready?" ready":""}" ${d>today?"disabled":""} aria-label="Okienko ${d}${open?", otvorené":d>today?", zatiaľ zamknuté":""}">${open?"⭐":d}</button>`}).join("");
+    return `<button type="button" data-adv="${d}" class="${open?"open":""}${d===today?" today":""}${ready?" ready":""}" ${d>today?"disabled":""} aria-label="Okienko ${d}${open?", už otvorené":d>today?", zatiaľ zamknuté":ready?", pripravené – ťukni a otvor":d===today?", dnešné – najprv zamávaj lietadlu":", neotvorené"}"${d===today?' aria-current="date"':""}>${open?"⭐":d}</button>`}).join("");
 }
 HOOKS.caught.push(()=>{if(!adventOn())return;if(LS.get("ctl_adventWave","")!==dayKey()){LS.set("ctl_adventWave",dayKey());renderAdvent();toast("🕯️ Adventné okienko je pripravené","Otvor ho na Oblohe v Adventnom kalendári")}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-adv]");if(!b)return;
@@ -66,7 +66,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-adv]");if(
   if(d>today)return;
   const pts=d===24?50:d===today?15:5;A[d]=Date.now();LS.set("ctl_advent",A);COL.pts+=pts;LS.set("ctl_col",COL);
   if(Object.keys(A).length>=12)grantAch("advent12");
-  confetti(d===24?80:30);toast("🕯️ Okienko "+d+" · +"+pts+" b",ADVENT_FACTS[d-1]);renderAdvent();if(typeof renderCol==="function"&&S.view==="col")renderCol()});
+  confetti(d===24?80:30);toast("🕯️ Okienko "+d+" · +"+pts+" "+pl(pts,"bod","body","bodov"),ADVENT_FACTS[d-1]);renderAdvent();if(typeof renderCol==="function"&&S.view==="col")renderCol()});
 ACH.push({id:"advent12",i:"🕯️",n:"Adventník",h:"Otvor 12 okienok adventného kalendára (1.–24. 12.)",pr:()=>[Object.keys(LS.get("ctl_advent",0)||0).length,12],c:()=>false});
 renderAdvent();setInterval(()=>{if(!document.hidden)renderAdvent()},600000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAdvent()});
 

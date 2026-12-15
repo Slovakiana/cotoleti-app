@@ -161,8 +161,8 @@ function cardGuessScene(root,k,r,done){
   if(typeof UI2==="undefined"||!UI2||LS.get("ctl_reveal",false))return false;
   const opts=cardGuessOptions(k);if(!opts)return false;
   root.innerHTML=`<div class="revealScene guessScene ${r}"><p class="guessQ" id="guessQ">Ktorá silueta je ${gameEsc(CAT[k].name)}?</p>
-    <div class="guessOpts" role="group" aria-labelledby="guessQ">${opts.map((x,i)=>`<button type="button" data-guess="${gameEsc(x)}" aria-label="Silueta ${i+1}"><svg viewBox="0 0 96 96" aria-hidden="true"><defs>${svgDefs("gs"+i,"#f2f6ff","#8ea2c6","#9fd7ff")}</defs><g transform="rotate(-30 48 48)">${planeSVG(CAT[x],{box:96,id:"gs"+i,acc:"#9fd7ff",body:"#f2f6ff",shade:"#8ea2c6"})}</g></svg></button>`).join("")}</div>
-    <button type="button" class="linkBtn" data-guess-skip>Preskočiť a odhaliť</button></div>`;
+    <div class="guessOpts" role="group" aria-labelledby="guessQ">${opts.map((x,i)=>`<button type="button" data-guess="${gameEsc(x)}" aria-label="Silueta ${i+1}"><svg viewBox="0 0 96 96" aria-hidden="true"><defs>${svgDefs("gs"+i,"#f2f6ff","#8ea2c6","#9fd7ff")}</defs><g transform="translate(48 48) scale(1.18) rotate(-30) translate(-48 -48)">${planeSVG(CAT[x],{box:96,id:"gs"+i,acc:"#9fd7ff",body:"#f2f6ff",shade:"#8ea2c6"})}</g></svg></button>`).join("")}</div>
+    <button type="button" class="btn sec guessSkip" data-guess-skip>Preskočiť a odhaliť ›</button></div>`;
   let over=false;
   const finish=()=>{if(over)return;over=true;clearTimeout(timer);done()};
   const timer=setTimeout(finish,15000);
@@ -430,7 +430,9 @@ function returnToRadar(){
 }
 function tomorrowShow(){
   const today=dayKey(),day=returnCardDay(playDay(),COL.n);
-  if(!day||!LS.get("ctl_onb",0)||!LS.get("ctl_first",0)||LS.get("ctl_tomorrowSeen","")===today||S.view!=="now"){$("tomorrowCard")?.remove();return}
+  // N5: kým čaká kartička na odhalenie, pod lietadlom neukazujeme ďalší panel
+  const waiting=typeof revealPending==="function"&&revealPending().length>0;
+  if(!day||waiting||!LS.get("ctl_onb",0)||!LS.get("ctl_first",0)||LS.get("ctl_tomorrowSeen","")===today||S.view!=="now"){$("tomorrowCard")?.remove();return}
   let c=$("tomorrowCard");
   if(!c){
     const dock=$("waveDock");if(!dock)return;

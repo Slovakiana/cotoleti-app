@@ -142,6 +142,8 @@ const DAILY_POOL=[
   {id:"rare",i:"💎",n:"Zamávaj vzácnemu lietadlu",h:"Modré, fialové alebo zlaté na radare",t:a=>["r","e","l"].includes(rarity(a))},
   {id:"zen",i:"🎯",n:"Zamávaj lietadlu vyššie ako 70°",h:"Takmer priamo nad hlavou",t:a=>a.el>=70},
   {id:"shazam",i:"👂",n:"Vyskúšaj „Čo to hučí?“",h:"Keď počuješ lietadlo",ev:true},
+  // P1: výzva, ktorá ide splniť aj pri prázdnej oblohe
+  {id:"observe",i:"👀",n:"Pozoruj oblohu 2 minúty",h:"Na Oblohe ťukni na „Pozoruj 2 minúty“. Ide to aj vtedy, keď nič neletí.",ev:true},
   // 📅 sviatočné výzvy (len v daný deň, vždy ako prvá)
   {id:"miki",sp:"12-06",i:"🎅",n:"Mikulášska výzva: zamávaj 6 lietadlám",h:"Zamávaj 6-krát · odznak Mikuláš",need:6,ev:true,ach:"mikulas"},
   {id:"civil",sp:"12-07",i:"✈️",n:"Deň civilného letectva: 3 aerolinky",h:"Zamávaj lietadlám 3 rôznych aeroliniek",need:3,key:a=>airlineOf(a),ach:"civil"},
@@ -159,7 +161,11 @@ function dailyEnsure(){
     const sp=DAILY_POOL.find(q=>q.sp===d.slice(5));if(sp)ids.push(sp.id);
     // prvá výzva vždy splniteľná aj na vidieku (nezávisí od toho, čo náhodou preletí)
     else{const easy=pool.filter(q=>["wave","five","air3","shazam"].includes(q.id));if(easy.length){const e=(Date.now()-LS.get("ctl_onbT",0)<7*864e5&&easy.find(q=>q.id==="wave"))||easy[h%easy.length];ids.push(e.id);pool.splice(pool.indexOf(e),1)}}
-    for(let k=ids.length;k<3;k++){const i=(h>>>(k*5))%pool.length;ids.push(pool.splice(i,1)[0].id)}
+    const free=["shazam","observe"].filter(id=>pool.some(q=>q.id===id));
+    for(let k=ids.length;k<2;k++){const i=(h>>>(k*5))%pool.length;ids.push(pool.splice(i,1)[0].id)}
+    // P1: aspoň jedna z 3 výziev nepotrebuje lietadlo
+    if(!ids.some(id=>id==="shazam"||id==="observe")){const f=free.filter(id=>!ids.includes(id));if(f.length)ids.push(f[(h>>>17)%f.length])}
+    for(let k=ids.length;k<3;k++){const i=(h>>>(k*5))%pool.length;const q=pool.splice(i,1)[0];if(q)ids.push(q.id)}
     // séria dní, zmrazenie, rekord a oprava sa prenášajú do nového dňa (predtým sa mazali → séria stále 1)
     DAILY={...prev,date:d,ids,prog:{},done:{},swapped:0,streak:prev.streak||0,lastFull:prev.lastFull||null};
     LS.set("ctl_daily",DAILY);
@@ -533,4 +539,6 @@ function duoCheck(){
   const shown=LS.get("ctl_duoN",0)|0;if(n>shown&&[1,3,5,8].includes(n)){LS.set("ctl_duoN",n);toast("🤝 Duo štart: "+n+"/10","Chyť 10 rôznych lietadiel do 7 dní od pozvánky a získaš odznak")}
 }
 HOOKS.caught.push(()=>setTimeout(duoCheck,1500));
-ACH.push({id:"duo",i:"🤝",n:"Duo štart",h:"Prišiel(a) si na pozvánku? Chyť 10 rôznych lietadiel do 7 dní",pr:()=>[Math.min(10,duoProgress()),10],c:()=>false});
+// Z5: postup sa počíta len hráčovi z pozvánky v jeho prvom týždni, inak by 10/10 klamalo
+function duoOpen(){const first=LS.get("ctl_first",0);return !!LS.get("ctl_ref","")&&(!first||Date.now()-first<=7*86400e3)}
+ACH.push({id:"duo",i:"🤝",n:"Duo štart",h:"Len ak si prišiel(a) na pozvánku kamaráta: chyť 10 rôznych lietadiel do 7 dní od prvého spustenia",pr:()=>[duoOpen()?Math.min(10,duoProgress()):0,10],c:()=>false});

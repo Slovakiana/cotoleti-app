@@ -211,6 +211,11 @@ details.set[open]>summary::after{transform:rotate(90deg)}
 .fine{font-size:calc(13px*var(--fs,1));color:var(--mut2);text-align:center;margin-top:12px}
 .cities{display:none;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:center}
 .cities.on{display:flex}
+.kidFirst{margin:4px 0 8px}.onbBig{align-items:center;margin:0 0 12px}#onbBig{width:22px;height:22px}
+/* 🔠 väčšie písmo: drobné texty aspoň 14 px */
+.fsBig small,.fsBig .lookSub,.fsBig .fine,.fsBig .live,.fsBig .st3 span,.fsBig .grid2 span{font-size:max(14px,1em)}
+.cityQ{display:block;width:100%;box-sizing:border-box;margin:12px 0 0;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--gline);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:calc(16px*var(--fs,1))}
+.cityQ[hidden]{display:none}
 .cities button{padding:9px 13px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid var(--gline);font-size:calc(14px*var(--fs,1))}
 .linkBtn{display:block;margin:10px auto 0;color:var(--sky);font-size:calc(14px*var(--fs,1));font-weight:600}
 
@@ -423,7 +428,7 @@ details summary small{color:var(--mut2);font-weight:500;margin-left:6px;font-siz
 
 /* vlna 4: persony, deti, spotteri */
 .modal{z-index:90}
-#onb{overflow-y:auto;justify-content:safe flex-end}
+#onb{overflow-y:auto;justify-content:safe flex-end}#onb>*{flex-shrink:0}
 .acts{flex-wrap:wrap}
 #momentBar{white-space:normal}
 body.kid .frLine{display:none}
@@ -479,7 +484,8 @@ body:has(#onb.active) #toast{visibility:hidden}
 body[data-sky=d] .glass,body[data-sky=g] .glass{background:linear-gradient(180deg,rgba(8,16,48,.42),rgba(8,16,48,.28))}
 body[data-sky=d] .pageHead p,body[data-sky=d] .kick,body[data-sky=d] .lbl,body[data-sky=d] .lookSub,body[data-sky=g] .lookSub,body[data-sky=d] .sub{color:rgba(255,255,255,.94);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .newTag{display:inline-block;font:800 10px/1 var(--body);letter-spacing:.06em;padding:3px 6px;border-radius:6px;background:var(--c-accent-pink);color:var(--c-white);vertical-align:2px}
-body.kid .lgTabs [data-t=f],body.kid .lgTabs [data-t=d],body.kid .lgTabs [data-t=t],body.kid .sr:has(#nick){display:none!important}
+body.kid .lgTabs [data-t=f],body.kid .lgTabs [data-t=d],body.kid .lgTabs [data-t=t],body.kid .sr:has(#nick),body.kid .sr:has(#t-nt),body.kid #wavePushOffer{display:none!important}
+.profChip{font-weight:800;font-size:13px;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profChip[hidden]{display:none}
 #b-cduel{background:rgba(255,255,255,.1)!important;color:var(--c-white)!important;border:1px solid var(--gline)!important}
 .onbInvite{margin:0 0 10px;padding:10px 12px;border-radius:16px;background:rgba(255,79,216,.18);border:1px solid rgba(255,79,216,.45);font-weight:700;font-size:calc(14px*var(--fs,1))}
 .shelf{display:flex;justify-content:center;gap:10px;margin:14px 0 4px;padding:14px 8px 10px;border-radius:20px;background:linear-gradient(#ffffff14,#ffffff05);border-top:1px solid #ffffff30;perspective:600px}
@@ -523,7 +529,7 @@ body.kid .lgTabs [data-t=f],body.kid .lgTabs [data-t=d],body.kid .lgTabs [data-t
 #cardM .acts{position:sticky;bottom:0;padding:10px 0 calc(var(--bot) + 6px);background:linear-gradient(transparent,rgba(5,8,20,.92) 30%);margin-top:10px!important}
 
 /* 3. run – rozloženie */
-#cdBox .acts{flex-wrap:wrap}#cdLocal{flex:1 1 100%!important;order:3}#h-links a{display:inline-block;padding:10px 8px;margin:-6px 0}footer a{display:inline-block;padding:10px 4px;margin:-10px 0}#momentBar{min-height:36px}
+#cdBox .acts{flex-wrap:wrap}#cdLocal{flex:1 1 100%!important;order:3}#h-links a{display:inline-block;padding:10px 8px;margin:-6px 0}footer a{display:inline-block;min-height:44px;box-sizing:border-box;padding:14px 6px;margin:-12px 0}#top .pill{min-height:44px;box-sizing:border-box}#momentBar{min-height:36px}
 body.moment #top{opacity:1!important;pointer-events:auto!important}
 #momentBar{top:calc(var(--top) + 58px)!important;left:auto!important;right:12px;transform:none!important}#momentBar.mini{padding:6px 10px}
 .pageHead .gearBtn{right:16px}.gearBtn.dot::after{content:"";position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--c-warn)}#accountSettings.warn small{color:var(--c-warn)}
@@ -758,8 +764,8 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){body.gestureOn #b-wave{animation:none}.waveLoot li{animation:none}}
 .guessScene{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 8px}
 .guessQ{font:800 calc(18px*var(--fs,1))/1.3 var(--disp);text-align:center;margin:0}
-.guessOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
-.guessOpts button{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);padding:6px}
+.guessOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.guessOpts button{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);padding:2px;min-height:96px}.guessSkip{width:100%;min-height:48px}
 .guessOpts button svg{width:100%;height:100%}
 .guessOpts button.right{border-color:var(--c-action);background:rgba(109,255,199,.16)}
 .guessOpts button.wrong{border-color:var(--c-bad);opacity:.7}
@@ -788,7 +794,7 @@ body.gestureOn #b-wave{animation:waveArm 1s ease-in-out infinite}
 body.ui2 #hero>.ritualLine{order:3}
 body.fewPlayers #compPulse,body.fewPlayers #community #krajeCard,body.fewPlayers #hero>#atlasQuick{display:none}
 body.kidWeek #top #streakChip{display:none}
-#goldChip.goldOn{border-color:var(--c-gold);background:rgba(255,207,79,.16);color:var(--c-gold-soft);font-weight:800}
+#goldChip{max-width:100%;overflow:hidden;text-overflow:ellipsis}#goldChip.goldOn{border-color:var(--c-gold);background:rgba(255,207,79,.16);color:var(--c-gold-soft);font-weight:800}
 #b-soon[hidden]{display:none}
 #hero .skyWindow #firstWaveHint{font-weight:700;color:var(--c-text)}
 #hero .skyWindow + #b-gesture{display:none}
@@ -944,7 +950,7 @@ body.ui2 #hero .dir #h-look{font-size:calc(16px*var(--fs,1))}
 details.prof.hangarFixed{margin-top:-8px}
 .dailyGoal>summary{font-weight:800}
 .dailyGoal .huntHome,.dailyGoal .adventCard{margin:8px 0;box-shadow:none}
-.hangarCol{display:grid;gap:12px;min-width:0;align-content:start}
+.hangarCol{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;align-content:start}
 .hangarTabs{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:4px;padding:4px;border-radius:99px;background:rgba(5,8,15,.55);border:1px solid var(--gline)}
 .hangarTabs button{min-height:44px;border:0;border-radius:99px;background:transparent;color:var(--c-text);font:700 calc(13px*var(--fs,1)) var(--body)}
 .hangarTabs [aria-selected="true"]{background:var(--c-action);color:var(--c-on-action)}
