@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self'">
+<title>Môj let · Čo to letí?</title>
+<meta name="description" content="Letel si nad Slovenskom? Pozri, kto ti zo zeme mával.">
+<meta property="og:title" content="Kto ti mával z oblohy? · Čo to letí?">
+<meta property="og:description" content="Ľudia na Slovensku mávajú lietadlám nad sebou. Zadaj číslo letu a pozri, odkiaľ ti mávali.">
+<meta property="og:image" content="https://cotoleti.app/og/let.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="lib/pages.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./">Čo to letí? ✈️</a>
+    <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-lang="sk">SK</button><button type="button" data-lang="en">EN</button></div>
+  </header>
+  <main id="main">
+    <section id="find">
+      <h1 data-t="h1">Kto ti mával z oblohy?</h1>
+      <p class="lead" data-t="lead">Ľudia na Slovensku mávajú lietadlám nad sebou cez hru Čo to letí?. Zadaj číslo svojho letu a pozri, odkiaľ ti mávali.</p>
+      <form class="search" id="form" autocomplete="off">
+        <input id="q" inputmode="text" maxlength="9" placeholder="Číslo letu, napr. W6 2201" data-tp="ph" aria-label="Číslo letu">
+        <button class="btn" type="submit" data-t="go">Hľadať</button>
+      </form>
+      <p class="hint" data-t="hint">Číslo letu nájdeš na palubnom lístku. Mávanie sa zobrazí pár minút po prelete.</p>
+      <div class="filter"><input id="city" maxlength="30" placeholder="Hľadať podľa mesta alebo aerolinky" data-tp="ph2" aria-label="Hľadať podľa mesta"></div>
+      <h2 id="todayH" data-t="today">Dnes mávali týmto letom</h2>
+      <div class="list" id="list" aria-live="polite"></div>
+    </section>
+    <section id="flight" hidden>
+      <p><a href="let.html" id="back" data-t="back">← Iný let</a></p>
+      <div class="card hero" id="hero"></div>
+      <div class="card map" id="map" hidden></div>
+      <h2 id="townsH" data-t="towns" hidden>Odkiaľ ti mávali</h2>
+      <div class="towns" id="towns"></div>
+      <h2 id="mailsH" data-t="mails" hidden>Pozdravy, ktoré niesol tvoj let</h2>
+      <div class="mails" id="mails"></div>
+      <div class="acts">
+        <button class="btn" id="save" type="button" data-t="save">⬇️ Uložiť obrázok</button>
+        <button class="btn ghost" id="share" type="button" data-t="share">↗ Zdieľať</button>
+      </div>
+      <p class="note" data-t="note">Ukazujeme len počty, mestá a emoji. Žiadne mená ani presné polohy ľudí na zemi.</p>
+    </section>
+  </main>
+</div>
+<footer class="f"><span data-t="foot">Čo to letí? je slovenská hra pre deti a rodiny: zamávaj skutočnému lietadlu a získaj jeho kartičku.</span> <a href="./" data-t="play">Hrať</a> · <a href="airlines.html" data-t="air">Pre aerolinky</a> · <a href="privacy.html" data-t="priv">Súkromie</a></footer>
+<script src="js/let.js"></script>
+</body>
+</html>

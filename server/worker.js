@@ -144,7 +144,7 @@ async function liveFeed(url, timeout, token) {
   return {ac: ac.filter(currentAircraft), at: Math.min(Date.now(), at), bytes};
 }
 function elevDeg(km, altFt) { if (altFt == null || km == null) return null; const h = altFt * 0.3048, d = Math.max(km * 1000, 1); return Math.atan2(h - d * d / (2 * 6371e3), d) * 180 / Math.PI; }
-const APP_SCRIPTS = new Set(["core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "game", "avgeek", "main"]);
+const APP_SCRIPTS = new Set(["core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "game", "avgeek", "main"]);
 const RADAR_VIEW_CODES = ["location", "gps", "city", "ready", "quiet", "stale", "unavailable"];
 const RADAR_RESULT_CODES = ["verified", "pending", "low", "gps", "stale", "other"];
 const RADAR_USE_STEPS = [...RADAR_VIEW_CODES.map(k => "radar_first_" + k), "radar_opportunity", "radar_attempt", "radar_attempt_after_opportunity", ...RADAR_RESULT_CODES.map(k => "radar_result_" + k)];
@@ -190,7 +190,19 @@ function cleanName(v, max = 20) {
   if (BAD.some(w => flat.includes(w.replace(/(.)\1+/g, "$1")))) return null;
   return s;
 }
-const VERSION = "v219";
+// ✉️ vlastný text pozdravu: krátky, bez odkazov, kontaktov, triedy/školy a vulgarizmov (slovo po slove)
+function cleanMsg(v) {
+  const s = String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "").replace(/[<>"`\\{}]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (s.replace(/[^\p{L}]/gu, "").length < 2) return "";
+  if (/https?:|www\.|\.(sk|cz|com|net|org|eu|io|me|ly|hu|pl|at|de|info|app)\b|@|\d[\d\s\-\/.]{5,}\d|instagram|insta\b|tiktok|snap|whats ?app|telegram|discord|facebook|messenger/i.test(s)) return "";
+  for (const w of s.split(/[\s,;:!?.()\-–]+/)) if (w && !cleanName(w, 40)) return "";
+  // „k u r v a“: písmená bez medzier, len dlhšie slová (krátke by vznikali náhodou na hraniciach slov)
+  const flat = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "").replace(/(.)\1+/g, "$1");
+  if (BAD.some(w => w.length >= 5 && flat.includes(w.replace(/(.)\1+/g, "$1")))) return "";
+  return s;
+}
+const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
+const VERSION = "v220";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -252,6 +264,11 @@ export class Sky extends DurableObject {
       CREATE TABLE IF NOT EXISTS mails(mid INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, hex TEXT, id TEXT, nick TEXT, town TEXT, k TEXT, msg INTEGER, emoji TEXT, t INTEGER, delivered INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS maildel(mid INTEGER, id TEXT, PRIMARY KEY(mid, id));
       CREATE TABLE IF NOT EXISTS maildeliv(mid INTEGER, town TEXT, k TEXT, t INTEGER, seen INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS flt(fk TEXT PRIMARY KEY, day TEXT, call TEXT, hex TEXT, type TEXT, iata TEXT DEFAULT '', al TEXT DEFAULT '', orig TEXT DEFAULT '', dest TEXT DEFAULT '', oi TEXT DEFAULT '', di TEXT DEFAULT '', t0 INTEGER, t1 INTEGER, n INTEGER DEFAULT 0, rt INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS fltw(fk TEXT, town TEXT, emoji TEXT, n INTEGER, PRIMARY KEY(fk, town, emoji));
+      CREATE INDEX IF NOT EXISTS flt_call ON flt(call, day);
+      CREATE INDEX IF NOT EXISTS flt_iata ON flt(iata, day);
+      CREATE INDEX IF NOT EXISTS flt_day ON flt(day, n);
       CREATE TABLE IF NOT EXISTS golden(day TEXT, seq INTEGER, hex TEXT, call TEXT, type TEXT, t INTEGER, wid TEXT, wnick TEXT, wk TEXT, wtown TEXT, wt INTEGER, state INTEGER DEFAULT 0, PRIMARY KEY(day, seq));
       CREATE TABLE IF NOT EXISTS teams(code TEXT PRIMARY KEY, name TEXT, t INTEGER);
       CREATE TABLE IF NOT EXISTS tmembers(id TEXT PRIMARY KEY, code TEXT, nick TEXT);
@@ -313,7 +330,7 @@ export class Sky extends DurableObject {
       DROP INDEX IF EXISTS friends_a;`);
     for (const q of ["ALTER TABLE ids ADD COLUMN ep INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN ls TEXT", "ALTER TABLE idday ADD COLUMN la REAL", "ALTER TABLE idday ADD COLUMN lo REAL", "ALTER TABLE idday ADD COLUMN pla REAL", "ALTER TABLE idday ADD COLUMN plo REAL", "ALTER TABLE idday ADD COLUMN pt INTEGER",
       "ALTER TABLE wavelog ADD COLUMN lg INTEGER DEFAULT 0", "ALTER TABLE tmembers ADD COLUMN jt INTEGER DEFAULT 0", "ALTER TABLE nicks ADD COLUMN lc TEXT", "ALTER TABLE nicks ADD COLUMN edited INTEGER NOT NULL DEFAULT 0", "ALTER TABLE teams ADD COLUMN lc TEXT",
-      "ALTER TABLE tmembers ADD COLUMN lc TEXT", "ALTER TABLE mails ADD COLUMN lc TEXT", "ALTER TABLE ids ADD COLUMN kid INTEGER DEFAULT 0", "ALTER TABLE reports ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN ok INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN pid TEXT", "CREATE INDEX IF NOT EXISTS ids_pid ON ids(pid)"]) { try { this.sql.exec(q); } catch (e) {} }
+      "ALTER TABLE tmembers ADD COLUMN lc TEXT", "ALTER TABLE mails ADD COLUMN lc TEXT", "ALTER TABLE mails ADD COLUMN txt TEXT DEFAULT ''", "ALTER TABLE mails ADD COLUMN rep INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN kid INTEGER DEFAULT 0", "ALTER TABLE reports ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN ok INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN pid TEXT", "CREATE INDEX IF NOT EXISTS ids_pid ON ids(pid)"]) { try { this.sql.exec(q); } catch (e) {} }
     try { this.sql.exec("CREATE INDEX IF NOT EXISTS nicks_lc ON nicks(lc); CREATE INDEX IF NOT EXISTS teams_lc ON teams(lc); CREATE INDEX IF NOT EXISTS tmem_lc ON tmembers(lc); CREATE INDEX IF NOT EXISTS mails_lc ON mails(lc); CREATE INDEX IF NOT EXISTS wavelog_lg ON wavelog(day, lg); CREATE INDEX IF NOT EXISTS tracks_nc ON tracks(notified, chk)"); } catch (e) {}
     // jednorazové doplnenie normalizovaných mien a vymazanie IP odtlačkov z účtov
     if (!this.row("SELECT 1 AS x FROM meta WHERE k='mig3'")) {
@@ -458,6 +475,9 @@ export class Sky extends DurableObject {
         this.ensureMissionWeek(this.week(now));
         this.sql.exec("DELETE FROM momentby WHERE day < ?", old);
         for (const t of ["planes", "towns", "mails", "kraje"]) this.sql.exec(`DELETE FROM ${t} WHERE day < ?`, old);
+        // ✈️ mávnutia pre cestujúcich (len počty a mestá) – 31 dní
+        { const fold = new Date(now - 31 * 86400e3).toISOString().slice(0, 10);
+          this.sql.exec("DELETE FROM fltw WHERE fk IN (SELECT fk FROM flt WHERE day < ?)", fold); this.sql.exec("DELETE FROM flt WHERE day < ?", fold); }
         this.sql.exec("DELETE FROM heatp WHERE m < ?", new Date(Date.now() - 70 * 86400e3).toISOString().slice(0, 7));
         const mm = (this.row("SELECT MIN(mid) AS m FROM mails") || {}).m; const mmin = mm == null ? 1e15 : mm;
         this.sql.exec("DELETE FROM maildel WHERE mid < ?", mmin); this.sql.exec("DELETE FROM maildeliv WHERE mid < ?", mmin);
@@ -1287,6 +1307,34 @@ export class Sky extends DurableObject {
   planeRes(a, la, lo) {
     if (a.alt_baro === "ground") return {known: true, found: true, ground: true, km: distKm(la, lo, a.lat, a.lon)};
     return {known: true, found: true, lat: a.lat, lon: a.lon, km: distKm(la, lo, a.lat, a.lon), call: a.dbFlags & 12 ? "" : String(a.flight || "").trim(), type: normalizeType(a.t), priv: !!(a.dbFlags & 12), alt: typeof a.alt_baro === "number" ? a.alt_baro : null, reg: a.dbFlags & 12 ? "" : String(a.r || "").toUpperCase().slice(0, 10), mil: !!(a.dbFlags & 1), emg: !!(a.emergency && a.emergency !== "none") || /^7[567]00$/.test(a.squawk || "")};
+  }
+  fltWave(d, call, hex, type, town, emoji, now) {
+    const fk = d + ":" + call + ":" + hex;
+    this.sql.exec("INSERT INTO flt(fk, day, call, hex, type, t0, t1, n) VALUES(?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(fk) DO UPDATE SET n = n + 1, t1 = excluded.t1, type = COALESCE(NULLIF(excluded.type, ''), type)", fk, d, call, hex, type || "", now, now);
+    this.sql.exec("INSERT INTO fltw(fk, town, emoji, n) VALUES(?, ?, ?, 1) ON CONFLICT(fk, town, emoji) DO UPDATE SET n = n + 1", fk, town, emoji);
+    const f = this.row("SELECT rt FROM flt WHERE fk=?", fk);
+    if (f && !f.rt) {
+      this.sql.exec("UPDATE flt SET rt=1 WHERE fk=?", fk);
+      const job = this.fltRoute(fk, call);
+      if (this.ctx.waitUntil) this.ctx.waitUntil(job);
+    }
+  }
+  // trasa a číslo letu z verejnej databázy (adsbdb) – len raz na let
+  async fltRoute(fk, call) {
+    try {
+      const r = await fetch("https://api.adsbdb.com/v0/callsign/" + encodeURIComponent(call), {headers: {"User-Agent": UA}, signal: AbortSignal.timeout(4000)});
+      if (!r.ok) return;
+      const fr = (await r.json()).response?.flightroute;
+      if (!fr || typeof fr !== "object") return;
+      const ap = v => String(v || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+      this.sql.exec("UPDATE flt SET iata=?, al=?, orig=?, dest=?, oi=?, di=? WHERE fk=?",
+        String(fr.callsign_iata || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8), plainTxt(fr.airline?.name, 40),
+        plainTxt(fr.origin?.municipality || fr.origin?.name, 40), plainTxt(fr.destination?.municipality || fr.destination?.name, 40),
+        ap(fr.origin?.iata_code), ap(fr.destination?.iata_code), fk);
+    } catch (e) {}
+  }
+  fltOut(f) {
+    return {fk: f.fk, day: f.day, call: f.call, iata: f.iata || "", al: f.al || "", orig: f.orig || "", dest: f.dest || "", oi: f.oi || "", di: f.di || "", type: f.type || "", t0: f.t0, t1: f.t1, n: f.n};
   }
   async verifyPlane(hex, la, lo) {
     const sn = await this.snapshot();
@@ -2182,6 +2230,9 @@ export class Sky extends DurableObject {
           golden = "no:" + (b.gps !== true ? "gps" : !league ? "league" : vp.km > 60 ? "far" : !acct || now - acct.t <= 6 * 3600e3 || acct.t >= g.t ? "new" : days < 2 ? "days" : "active");
         }
         this.sql.exec("INSERT INTO waves(day, hex, emoji, n) VALUES(?, ?, ?, 1) ON CONFLICT(day, hex, emoji) DO UPDATE SET n = n + 1", d, hex, emoji);
+        // ✈️ mávnutia pre cestujúcich: len počet, emoji a mesto (bez mien a účtov)
+        const fcall = String(vp.call || "").replace(/[^A-Z0-9]/gi, "").toUpperCase().slice(0, 8);
+        if (fcall && vp.found && !vp.priv && !vp.mil && !vp.emg && !vp.ground) this.fltWave(d, fcall, hex, ty, fair && dd && near ? (dd.town || "") : "", emoji, now);
         if (league) {
           this.sql.exec("INSERT INTO kraje(day, k, n) VALUES(?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1", d, k);
           this.sql.exec("INSERT INTO totals(day, n) VALUES(?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1", d);
@@ -2306,7 +2357,7 @@ export class Sky extends DurableObject {
         "maildeliv","golden","teams","tmembers","tweek","ids","rl","friends","reminders",
         "catches","heatp","typeseq","edcatch","wavewhy","gifts","mayorhof","mayorm",
         "yagg","yplane","seen","reports","banned","idday","funnel","refs","errs",
-        "gcand","xfer","xfer_receipts","player_accounts","account_codes","sig","hidden","streaks","duelres","mission_waves","mission_weeks","daily"];
+        "gcand","flt","fltw","xfer","xfer_receipts","player_accounts","account_codes","sig","hidden","streaks","duelres","mission_waves","mission_weeks","daily"];
       const nextEpoch = Number(this.getMeta("player_reset_epoch")||0) + 1;
       // Durable Object serializuje operácie; reset celého DB sa vykoná synchronne.
       for (const table of wipe) this.sql.exec("DELETE FROM " + table);
@@ -2429,9 +2480,56 @@ export class Sky extends DurableObject {
       if (cnt >= 30) return json({error: "limit"}, 429);
       if (this.row("SELECT 1 AS x FROM mails WHERE day=? AND hex=? AND id=?", d, hex, id)) return json({ok: true, dup: true});
       const MEMO = ["☀️","🇸🇰","✈️","👋","🌙","☁️","😊","🔥","🙏","🛋️","🌄","🪟"];
-      this.sql.exec("INSERT INTO mails(day, hex, id, nick, town, k, msg, emoji, t, lc) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", d, hex, id, this.nm(b.nick) || "", fair ? townOf(la, lo) : "", fair ? krajOf(la, lo) : "XX", msg, MEMO[msg] || "✉️", now, lc(b.nick));
+      // vlastný text (v220): filter ako pri menách; nevhodný text appka vráti hráčovi na úpravu
+      const txt = b.txt ? cleanMsg(b.txt) : "";
+      if (b.txt && !txt) { this.bump("mail_txt_bad"); return json({error: "txt"}, 422); }
+      if (txt && !this.rate("mailtxt:" + iph, 60, 86400e3)) return json({error: "limit"}, 429);
+      this.sql.exec("INSERT INTO mails(day, hex, id, nick, town, k, msg, emoji, t, lc, txt) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", d, hex, id, this.nm(b.nick) || "", fair ? townOf(la, lo) : "", fair ? krajOf(la, lo) : "XX", msg, txt ? "✉️" : (MEMO[msg] || "✉️"), now, lc(b.nick), txt);
+      if (txt) this.bump("mail_txt");
       const on = (this.row("SELECT COUNT(*) AS c FROM mails WHERE day=? AND hex=?", d, hex) || {c: 0}).c;
       return json({ok: true, on});
+    }
+    if (p === "/api/mailrep" && req.method === "POST") {
+      // 🚩 nahlásenie vlastného textu pozdravu: dôveryhodný hráč ho skryje hneď, inak dvaja
+      const b = await body(), id = cleanId(b.id), mid = num(b.mid, 0) | 0;
+      if (!mid) return json({error: "bad"}, 400);
+      if (!this.rate("rep:" + id, 10, 86400e3) || !this.rate("repip:" + iph, 100, 86400e3)) return json({error: "rate"}, 429);
+      const m = this.row("SELECT mid, rep, txt FROM mails WHERE mid=?", mid);
+      if (!m || !m.txt) return json({ok: true, hidden: true});
+      const acct = this.row("SELECT t FROM ids WHERE id=?", id), days = (this.row("SELECT COUNT(*) AS c FROM seen WHERE id=?", id) || {c: 0}).c;
+      const trusted = acct && now - acct.t >= 86400e3 && days >= 2;
+      this.sql.exec("UPDATE mails SET rep = rep + 1 WHERE mid=?", mid);
+      const hidden = trusted || m.rep + 1 >= 2;
+      if (hidden) { this.sql.exec("UPDATE mails SET txt='' WHERE mid=?", mid); this.bump("mail_hidden"); }
+      return json({ok: true, hidden});
+    }
+    if (p === "/api/flight" && req.method === "GET") {
+      // ✈️ Môj let: kto mával cestujúcim (len mestá, počty a emoji)
+      if (!this.rate("flt:" + iph, 900, 3600e3)) return json({error: "rate"}, 429);
+      const q = String(qp("q") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8), fk = String(qp("fk") || "").replace(/[^0-9A-Za-z:-]/g, "").slice(0, 40);
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(qp("day") || "") ? qp("day") : "";
+      let f = null;
+      if (fk) f = this.row("SELECT * FROM flt WHERE fk=?", fk);
+      else if (q.length >= 3) f = day ? this.row("SELECT * FROM flt WHERE (call=? OR iata=?) AND day=? ORDER BY t1 DESC LIMIT 1", q, q, day)
+        : this.row("SELECT * FROM flt WHERE (call=? OR iata=?) AND day>=? ORDER BY t1 DESC LIMIT 1", q, q, this.day(now - 2 * 86400e3));
+      if (!f) return json({error: "notfound"}, 404, {"Cache-Control": "public, max-age=30"});
+      const towns = {}, emoji = {};
+      for (const r of this.sql.exec("SELECT town, emoji, n FROM fltw WHERE fk=?", f.fk).toArray()) { emoji[r.emoji] = (emoji[r.emoji] || 0) + r.n; if (r.town) towns[r.town] = (towns[r.town] || 0) + r.n; }
+      const tl = Object.entries(towns).sort((a, c) => c[1] - a[1]).slice(0, 40).map(([t, n]) => { const c = TOWNS.find(x => x[0] === t); return {t, n, la: c ? c[1] : null, lo: c ? c[2] : null}; });
+      const mails = this.sql.exec("SELECT msg, txt, rep, town, emoji FROM mails WHERE day=? AND hex=? AND t>=? AND t<=? ORDER BY t LIMIT 30", f.day, f.hex, f.t0 - 3 * 3600e3, f.t1 + 3600e3).toArray()
+        .map(m => ({i: m.msg | 0, m: m.rep ? "" : (m.txt || ""), town: m.town || "", e: m.emoji || "✉️"}));
+      return json({...this.fltOut(f), towns: tl, emoji, mails}, 200, {"Cache-Control": "public, max-age=60"});
+    }
+    if (p === "/api/flights" && req.method === "GET") {
+      if (!this.rate("flt:" + iph, 900, 3600e3)) return json({error: "rate"}, 429);
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(qp("day") || "") ? qp("day") : d;
+      const q = String(qp("q") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+      const c = String(qp("c") || "").toLowerCase().replace(/[^\p{L} ]/gu, "").trim().slice(0, 30);
+      const rows = q ? this.sql.exec("SELECT * FROM flt WHERE day=? AND (call LIKE ? OR iata LIKE ? OR oi=? OR di=?) ORDER BY n DESC, t1 DESC LIMIT 40", day, q + "%", q + "%", q, q).toArray()
+        : c ? this.sql.exec("SELECT * FROM flt WHERE day=? AND (lower(dest) LIKE ? OR lower(orig) LIKE ? OR lower(al) LIKE ?) ORDER BY n DESC, t1 DESC LIMIT 40", day, "%" + c + "%", "%" + c + "%", "%" + c + "%").toArray()
+        : this.sql.exec("SELECT * FROM flt WHERE day=? ORDER BY n DESC, t1 DESC LIMIT 40", day).toArray();
+      const tot = this.row("SELECT COUNT(*) AS f, SUM(n) AS n FROM flt WHERE day=?", day) || {};
+      return json({day, flights: tot.f || 0, waves: tot.n || 0, list: rows.map(f => this.fltOut(f))}, 200, {"Cache-Control": "public, max-age=60"});
     }
     if (p === "/api/team" && req.method === "POST") {
       const b = await body(), id = cleanId(b.id);
@@ -2678,7 +2776,7 @@ export class Sky extends DurableObject {
             this.sql.exec("INSERT OR IGNORE INTO maildel(mid, id) VALUES(?, ?)", m.mid, id);
             this.sql.exec("UPDATE mails SET delivered = delivered + 1 WHERE mid=?", m.mid);
             this.sql.exec("INSERT INTO maildeliv(mid, town, k, t, recipient) VALUES(?, ?, ?, ?, ?)", m.mid, myTown, k, now,id);
-            mailsIn.push({nick: m.nick || "Niekto", town: "", k: m.k, msg: m.msg, emoji: m.emoji, hex: m.hex});
+            mailsIn.push({nick: m.nick || "Niekto", town: "", k: m.k, msg: m.msg, emoji: m.emoji, hex: m.hex, mid: m.mid, txt: m.rep ? "" : (m.txt || "")});
           }
         }
       }
@@ -3166,7 +3264,7 @@ export default {
       }
       const fwd = new Request(req.url, {method: req.method, headers: h, body: payload});
       // ⚡ verejné odpovede bez osobných údajov z okrajovej cache Cloudflare (menej práce pre Durable Object)
-      const EDGE = {"/api/planes": 5, "/api/radar-flight": 8, "/api/weekly": 300, "/api/heat": 600, "/api/specials": 600, "/api/year": 600, "/api/cardstat": 300, "/api/tname": 600};
+      const EDGE = {"/api/planes": 5, "/api/radar-flight": 8, "/api/weekly": 300, "/api/heat": 600, "/api/specials": 600, "/api/year": 600, "/api/cardstat": 300, "/api/tname": 600, "/api/flight": 60, "/api/flights": 60};
       const ttl = typeof caches !== "undefined" && caches.default && ctx && req.method === "GET" && !url.searchParams.has("id") ? EDGE[url.pathname] : 0;
       let ck = null;
       if (ttl) {

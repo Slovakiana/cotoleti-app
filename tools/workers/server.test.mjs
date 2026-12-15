@@ -67,6 +67,28 @@ describe("server v prostredí Cloudflare", () => {
       expect(sky.sql.exec("SELECT COUNT(*) AS c FROM queue WHERE id='v2ntaaaaaaaaaaaaaaaaaaa1'").one().c).toBe(1);
     });
   });
+  it("Môj let: mávnutia sa rátajú k letu, verejne len mestá, počty a emoji", async () => {
+    const stub = env.SKY.get(env.SKY.idFromName("slovensko")), d = new Date().toISOString().slice(0, 10);
+    await runInDurableObject(stub, async sky => {
+      sky.fltWave(d, "WZZ2201", "4a8123", "A21N", "Poprad", "👋", Date.now());
+      sky.fltWave(d, "WZZ2201", "4a8123", "A21N", "Poprad", "❤️", Date.now());
+      sky.fltWave(d, "WZZ2201", "4a8123", "A21N", "", "👋", Date.now());
+      sky.sql.exec("UPDATE flt SET iata='W62201' WHERE call='WZZ2201'");
+      sky.sql.exec("INSERT INTO mails(day, hex, id, nick, town, k, msg, emoji, t, lc, txt) VALUES(?, '4a8123', 'v2mailaaaaaaaaaaaaaaaaa1', 'Tajné meno', 'Žilina', 'ZA', 0, '✉️', ?, 'tajne meno', 'Vitajte doma!')", d, Date.now());
+    });
+    const r = await SELF.fetch("https://x/api/flight?q=W6%202201");
+    expect(r.status).toBe(200);
+    const j = await r.json();
+    expect(j.n).toBe(3);
+    expect(j.towns).toEqual([{t: "Poprad", n: 2, la: 49.059, lo: 20.297}]);
+    expect(j.emoji["👋"]).toBe(2);
+    expect(j.mails[0].m).toBe("Vitajte doma!");
+    expect(JSON.stringify(j)).not.toContain("Tajné");
+    expect(JSON.stringify(j)).not.toContain("v2mail");
+    const l = await (await SELF.fetch("https://x/api/flights?q=WZZ")).json();
+    expect(l.list[0].call).toBe("WZZ2201");
+    expect((await SELF.fetch("https://x/api/flight?q=XXX999")).status).toBe(404);
+  });
   it("/admin má prísnu bezpečnostnú politiku", async () => {
     const r = await SELF.fetch("https://x/admin");
     expect(r.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
