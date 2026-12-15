@@ -2318,6 +2318,8 @@ function fsApply(){
   // „Väčšie písmo“ = +30 %, spolu so systémovou veľkosťou najviac 1,5×
   const big=LS.get("ctl_big",false),f=Math.max(.9,Math.min(big?1.5:1.35,sys*(big?1.3:1)));
   document.documentElement.style.setProperty("--fs",f.toFixed(3));
+  // úzke pruhy (návrat, tipy) rastú najviac o 15 %, aby nezakrývali radar
+  document.documentElement.style.setProperty("--fsc",Math.min(f,1.15).toFixed(3));
   document.documentElement.classList.toggle("fsBig",big||f>=1.2);
   if($("t-big"))$("t-big").classList.toggle("on",big),$("t-big").setAttribute("aria-checked",big);
   if($("onbBig"))$("onbBig").checked=big;

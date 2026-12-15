@@ -1044,7 +1044,7 @@ body:has(#ar.on) #skyHud{display:none}
 
 /* 🌅 Zajtra ťa čaká */
 /* Návrat je krátky riadok pri akcii, nie ďalšia vysoká karta. */
-.tomorrowCard{display:flex;align-items:center;gap:4px;justify-content:space-between;margin:4px 0 0;padding:0 2px;color:var(--c-text-2)}
+.tomorrowCard:not(.pick){--fs:var(--fsc,1)}.tomorrowCard{display:flex;align-items:center;gap:4px;justify-content:space-between;margin:4px 0 0;padding:0 2px;color:var(--c-text-2)}
 .tomorrowCard h2{flex:1 1 0;min-width:0;margin:0;font:700 calc(13px*var(--fs,1))/1.25 var(--body);overflow-wrap:anywhere}
 .tomorrowCard .linkBtn{flex:0 0 auto;min-height:44px;margin:0;font-size:calc(13px*var(--fs,1));padding:4px 5px}
 .tomorrowCard [data-tomorrow-radar]{max-width:42%;white-space:normal;text-align:center}
