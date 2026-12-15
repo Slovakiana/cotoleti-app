@@ -720,7 +720,7 @@ function renderCards(){
   const root=$("c-types"),focused=root.contains(document.activeElement)?document.activeElement:null;
   const choices=["data-k","data-m","data-hsort","data-alb","data-lk","data-hunt-open","data-hunt-clear","data-first-hunt","data-all","data-open-edition"];
   const attr=choices.find(key=>focused?.hasAttribute(key));
-  const focusSelector=focused?.matches(".editionArchive > summary")?".editionArchive > summary":focused?.matches(".atlasMore > summary")?".atlasMore > summary":attr?`[${attr}="${CSS.escape(focused.getAttribute(attr))}"]`:
+  const focusSelector=focused?.matches(".editionArchive > summary")?".editionArchive > summary":focused?.matches(".editionLater > summary")?".editionLater > summary":focused?.matches(".atlasMore > summary")?".atlasMore > summary":attr?`[${attr}="${CSS.escape(focused.getAttribute(attr))}"]`:
     (focused?.matches("summary")&&focused.parentElement.dataset.setId?`[data-set-id="${CSS.escape(focused.parentElement.dataset.setId)}"] > summary`:null);
   const openSets=new Set([...root.querySelectorAll("details[data-set-id][open]")].map(el=>el.dataset.setId));
   const owned=COL.types,ownedKeys=Object.keys(owned).filter(k=>k!=="?"),inCat=ownedKeys.filter(k=>inSeries(k)&&owned[k].n).length,tot=CATALOG.filter(c=>!TROPHY.has(c[0])).length;
@@ -1373,7 +1373,7 @@ function edHTML(){
   return `<div class="sets">${edCountdown()}<p class="lookSub" style="grid-column:1/-1">Získané edície: ${collected.length} · Každá má vlastné obdobie získania.</p></div>
     ${collected.length?`<h3 class="lookSub" style="grid-column:1/-1">Moje získané edície</h3>${grid(collected)}`:""}
     ${scheduled.length?`<h3 class="lookSub" style="grid-column:1/-1">Prebiehajúce a plánované</h3>${grid(scheduled)}`:""}
-    ${later.length?`<details class="editionArchive editionLater" style="grid-column:1/-1"${laterOpen?" open":""}><summary>Neskôr v roku (${later.length})</summary>${grid(later)}</details>`:""}
+    ${later.length?`<details class="editionLater" style="grid-column:1/-1"${laterOpen?" open":""}><summary>Neskôr v roku (${later.length})</summary>${grid(later)}</details>`:""}
     ${missed.length?`<details class="editionArchive" style="grid-column:1/-1"${archOpen?" open":""}><summary>Archív nezískaných edícií (${missed.length})</summary><p class="lookSub">Tieto edície sa skončili a už sa nedajú získať.</p>${grid(missed)}</details>`:""}
     <p class="lookSub" style="grid-column:1/-1">✨ Približne 1 zo 70 lietadiel je lesklé. Pri vzácnejších typoch je šanca vyššia, pri legendárnych až 1 z 10.
       ${shinyCount?"Máš "+shinyCount+" "+pl(shinyCount,"lesklú","lesklé","lesklých")+".":"Zatiaľ nemáš žiadnu lesklú kartičku."}</p>`;
