@@ -584,7 +584,7 @@ function collectorVaultHTML(keys,owned){
   const special=all.filter(k=>collectorSpecial(k,owned[k]));
   return `<div class="collectorVault" style="grid-column:1/-1">
     <div class="vaultEyebrow">✦ TVOJ SÚKROMNÝ ATLAS</div>
-    <div class="vaultHeading"><div><strong id="hangarVaultTitle" tabindex="-1" role="heading" aria-level="3">💎 Klenotnica</strong><small>Každé stretnutie má svoj príbeh. Tie výnimočné vystav na obdiv.</small></div><span class="vaultCounter">${special.length} ${pl(special.length,"klenot","klenoty","klenotov")}</span></div>
+    <div class="vaultHeading"><div><strong id="hangarVaultTitle" tabindex="-1" role="heading" aria-level="3">💎 Klenotnica</strong><small>Klenoty sú tvoje výnimočné stretnutia: nočné, pri západe slnka alebo veľmi vzácne lietadlá.</small></div><span class="vaultCounter">${special.length} ${pl(special.length,"klenot","klenoty","klenotov")}</span></div>
     <div class="vaultGoals">${goals.map(([got,target,label,sym])=>`<div class="vaultGoal ${got>=target?"done":""}"><span>${sym}</span><div><b>${esc(label)}</b><small>${got>=target?"✓ Splnené":got+"/"+target+" · zatiaľ neobjavené"}</small></div></div>`).join("")}</div>
   </div>`;
 }
@@ -618,7 +618,7 @@ function collectorFormHuntHTML(k,v){
       const [,icon,name,rule]=huntFormInfo(form),picked=active===form;
       return `<button type="button" class="btn sec" data-hunt-form-pick="${form}" ${picked?'disabled': 'data-collector-use="hunt"'} aria-label="${esc((picked?"Môj cieľ: ":"Hľadať ")+name+" · "+rule)}">${icon} ${picked?"Hľadáš: ":"Hľadať: "}${name}</button>`;
     }).join("")}${active?'<button type="button" class="ghost" data-hunt-form-clear>Zrušiť cieľ</button>':""}</div>
-    ${options.length?'<p class="lookSub">Formu získaš stretnutím s ďalším strojom tohto typu pri správnych podmienkach. Nový cieľ nahradí predošlý.</p>':""}
+    ${options.length?'<p class="lookSub">Forma je vzácnejšia verzia tejto kartičky: získaš ju, keď zamávaš rovnakému typu lietadla v noci alebo pri západe slnka. Naraz môžeš mať jeden cieľ.</p>':""}
   </section>`;
 }
 function refreshCollectorFormHunt(focus=""){
@@ -720,7 +720,7 @@ function renderCards(){
   const root=$("c-types"),focused=root.contains(document.activeElement)?document.activeElement:null;
   const choices=["data-k","data-m","data-hsort","data-alb","data-lk","data-hunt-open","data-hunt-clear","data-first-hunt","data-all","data-open-edition"];
   const attr=choices.find(key=>focused?.hasAttribute(key));
-  const focusSelector=focused?.matches(".editionArchive > summary")?".editionArchive > summary":focused?.matches(".atlasMore > summary")?".atlasMore > summary":attr?`[${attr}="${CSS.escape(focused.getAttribute(attr))}"]`:
+  const focusSelector=focused?.matches(".editionArchive > summary")?".editionArchive > summary":focused?.matches(".editionLater > summary")?".editionLater > summary":focused?.matches(".atlasMore > summary")?".atlasMore > summary":attr?`[${attr}="${CSS.escape(focused.getAttribute(attr))}"]`:
     (focused?.matches("summary")&&focused.parentElement.dataset.setId?`[data-set-id="${CSS.escape(focused.parentElement.dataset.setId)}"] > summary`:null);
   const openSets=new Set([...root.querySelectorAll("details[data-set-id][open]")].map(el=>el.dataset.setId));
   const owned=COL.types,ownedKeys=Object.keys(owned).filter(k=>k!=="?"),inCat=ownedKeys.filter(k=>inSeries(k)&&owned[k].n).length,tot=CATALOG.filter(c=>!TROPHY.has(c[0])).length;
@@ -748,7 +748,7 @@ function renderCards(){
       edN?"📅 "+edN+" "+pl(edN,"edícia","edície","edícií"):""
     ].filter(Boolean).join(" · ")}</p>
     ${ownCount>inCat?'<p class="lookSub atlasCountNote">Moje typy zahŕňajú aj kartičky mimo Série 1.</p>':""}
-    <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine",`Moje typy · ${ownCount}${hasGift?" + 🤝":""}`)+tab("miss",`Chýbajú v sérii · ${missing.length}`):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div></div>`+
+    <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine",`Moje typy · ${ownCount}${hasGift?" + 🤝":""}`)+tab("miss",`Chýbajú v sérii · ${missing.length}`)+(vault.length?tab("vault","💎 Klenoty · "+vault.length):""):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div></div>`+
     (atlasMode==="sets"?setsHTML():atlasMode==="ed"?edHTML():"")+
     (atlasMode==="vault"?collectorVaultHTML(ownedKeys,owned):"")+
     (atlasMode==="miss"?wantedHTML():"")+
@@ -1092,7 +1092,8 @@ $("cardShare").onclick=async()=>{
     x.fillStyle="#6dffc7";x.font="900 52px Unbounded, sans-serif";x.fillText("Čo to letí? ✈️",W/2,1565);
     x.fillStyle="rgba(255,255,255,.85)";x.font="500 32px Inter, sans-serif";x.fillText("Zamávaj aj ty → "+APP_HOST,W/2,1612);
 
-    c.toBlob(b=>b&&shareBlob(b,"kartička.png",(v.shiny?"✨ Lesklá ":"")+"kartička: "+(catGuess(key).name)+(v.ver&&v.seq?" · č. "+v.seq+" na Slovensku":"")+" ✈️ "+shareUrl("c",key)+TAGS),"image/png");
+    // Z7: JPEG namiesto PNG (asi 400 kB namiesto 2,4 MB)
+    c.toBlob(b=>b&&shareBlob(b,"kartička.jpg",(v.shiny?"✨ Lesklá ":"")+"kartička: "+(catGuess(key).name)+(v.ver&&v.seq?" · č. "+v.seq+" na Slovensku":"")+" ✈️ "+shareUrl("c",key)+TAGS),"image/jpeg",.86);
   };
   img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
 };
@@ -1229,10 +1230,13 @@ function setRows(mode){
       <span class="si" aria-hidden="true">${set.i}</span><span class="sn">${set.n}<small>${set.d}</small></span><span class="sp">${done?"✓ "+got+"/"+progress.length:got+"/"+progress.length} <span aria-hidden="true">›</span></span></summary>
       <div class="setSlots">${set.steps.map(({l},i)=>`<span class="${progress[i]?"got":""}">${progress[i]?"✅":"🔒"} ${l}</span>`).join("")}</div></details>`;
   }).join("")}</div>`;
-  const list=SETS.filter(s=>s.alb===mode);
+  // Z2: najprv rozbehnuté sady, ktorým chýba najmenej; hotové na koniec
+  const miss=s=>{if(COL.sets?.[s.id])return 1e3;const pr=setProg(s),h=pr.filter(Boolean).length;return h?pr.length-h:500+pr.length};
+  const list=SETS.filter(s=>s.alb===mode).map((s,i)=>[s,miss(s),i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);
   return `<div class="sets">${list.map(s=>{const pr=setProg(s),h=pr.filter(Boolean).length,dn=!!COL.sets?.[s.id],hid=s.alb==="hid"&&!dn&&h===0;
     const lab=(x,i)=>s.t?(CAT[s.t[i]]?CAT[s.t[i]].name:s.t[i]):s.slots[i].l;
-    return `<details class="setRow ${dn?"done":""}" data-set-id="${esc(s.id)}"><summary class="setSummary">${s.alb==="typ"?setCover(s):`<span class="si" aria-hidden="true">${hid?"✉️":s.i}</span>`}<span class="sn">${hid?"Skrytá sada":s.n}<small>${hid?"Hádanka: "+s.d:s.d} · ${dn?"hotovo ✅":"odmena +"+setReward(s)+"\u00a0b"}</small></span><span class="sp">${dn?"✅":h+"/"+pr.length} <span aria-hidden="true">›</span></span></summary>
+    const left=pr.map((ok,i)=>ok?null:lab(ok,i)).filter(Boolean),hint=!dn&&!hid&&h&&left.length<=2?"chýba "+left.length+": "+left.join(", "):"";
+    return `<details class="setRow ${dn?"done":""}" data-set-id="${esc(s.id)}"><summary class="setSummary">${s.alb==="typ"?setCover(s):`<span class="si" aria-hidden="true">${hid?"✉️":s.i}</span>`}<span class="sn">${hid?"Skrytá sada":s.n}<small>${hint?esc(hint):hid?"Hádanka: "+s.d:s.d} · ${dn?"hotovo ✅":"odmena +"+setReward(s)+"\u00a0bodov"}</small></span><span class="sp">${dn?"✅":h+"/"+pr.length} <span aria-hidden="true">›</span></span></summary>
       <div class="setSlots">${hid?"":pr.map((ok,i)=>s.t?`<button data-lk="${esc(s.t[i])}" class="${ok?"got":""}">${ok?"✅":"🔒"} ${esc(lab(ok,i))}</button>`:`<span class="${ok?"got":""}">${ok?"✅":"🔒"} ${esc(lab(ok,i))}</span>`).join("")}</div></details>`}).join("")}</div>`;
 }
 function setsCheck(a){
@@ -1312,12 +1316,12 @@ function editionCard(edition,owned,preview=false){
   const now=Date.now();
   const status=owned?(owned.no>0?"Č. "+nf(owned.no):"Získaná"):({ended:"Ukončená",live:"Prebieha",between:"Medzi oknami",upcoming:"Pripravuje sa"})[editionWindowState(edition,now).phase];
   const timing=edition[6]?edition[6].length+" "+pl(edition[6].length,"okno","okná","okien"):dateLabel.split(" · ")[0];
-  return editionCardFace({id,name,ink,base,art,illustrated,detail:preview,caption:status+" · "+timing,
+  return editionCardFace({id,name,ink,base,art,illustrated,detail:preview,caption:status+" · "+timing,label:owned?"BOL SOM PRI TOM":({ended:"UKONČENÁ",live:"PREBIEHA",between:"ČOSKORO",upcoming:"ČOSKORO"})[editionWindowState(edition,now).phase],
     mark:illustrated?"":`<span class="editionIcon" aria-hidden="true">${icon}</span>`});
 }
-function editionCardFace({id,name,ink,base,art,illustrated,detail,caption,mark}){
+function editionCardFace({id,name,ink,base,art,illustrated,detail,caption,mark,label="BOL SOM PRI TOM"}){
   return `<div class="editionCard${detail?" editionCardDetail":""}" style="--ed-ink:${ink};--ed-base:${base}" data-edition-card="${id}">
-    <span class="editionLabel">BOL SOM PRI TOM</span>
+    <span class="editionLabel">${label}</span>
     <div class="editionArt${illustrated?" editionPainted":""}"><img src="${art}" alt="" loading="${detail?"eager":"lazy"}" width="386" height="310">
       ${mark}</div>
     <div class="editionCaption"><strong>${esc(name)}</strong><small>${esc(caption)}</small></div>
@@ -1356,7 +1360,10 @@ function edHTML(){
   const owned=COL.ed||{},now=Date.now();
   const shinyCount=Object.values(COL.types).filter(card=>card.shiny).length;
   const collected=EDS.filter(e=>owned[e[0]]);
-  const scheduled=EDS.filter(e=>!owned[e[0]]&&editionWindowState(e,now).phase!=="ended");
+  const scheduledAll=EDS.filter(e=>!owned[e[0]]&&editionWindowState(e,now).phase!=="ended");
+  // Z4: naplno len najbližšie 3, ďalšie v zbalenom zozname
+  const scheduled=scheduledAll.slice(0,3),later=scheduledAll.slice(3);
+  const laterOpen=$("c-types").querySelector(".editionLater")?.open;
   const missed=EDS.filter(e=>!owned[e[0]]&&editionWindowState(e,now).phase==="ended");
   const grid=items=>`<div class="editionGrid">${items.map(edition=>{
     const [id]=edition;
@@ -1366,6 +1373,7 @@ function edHTML(){
   return `<div class="sets">${edCountdown()}<p class="lookSub" style="grid-column:1/-1">Získané edície: ${collected.length} · Každá má vlastné obdobie získania.</p></div>
     ${collected.length?`<h3 class="lookSub" style="grid-column:1/-1">Moje získané edície</h3>${grid(collected)}`:""}
     ${scheduled.length?`<h3 class="lookSub" style="grid-column:1/-1">Prebiehajúce a plánované</h3>${grid(scheduled)}`:""}
+    ${later.length?`<details class="editionLater" style="grid-column:1/-1"${laterOpen?" open":""}><summary>Neskôr v roku (${later.length})</summary>${grid(later)}</details>`:""}
     ${missed.length?`<details class="editionArchive" style="grid-column:1/-1"${archOpen?" open":""}><summary>Archív nezískaných edícií (${missed.length})</summary><p class="lookSub">Tieto edície sa skončili a už sa nedajú získať.</p>${grid(missed)}</details>`:""}
     <p class="lookSub" style="grid-column:1/-1">✨ Približne 1 zo 70 lietadiel je lesklé. Pri vzácnejších typoch je šanca vyššia, pri legendárnych až 1 z 10.
       ${shinyCount?"Máš "+shinyCount+" "+pl(shinyCount,"lesklú","lesklé","lesklých")+".":"Zatiaľ nemáš žiadnu lesklú kartičku."}</p>`;

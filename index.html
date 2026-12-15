@@ -52,14 +52,16 @@
 #accountDialog input{display:block;width:100%;min-height:44px;margin:6px 0 12px;box-sizing:border-box;font-size:16px}
 #accountDialog .btn,#accountSettings button{min-height:44px}
 #accountMessage:empty{display:none}
-#nickDialog{width:min(92%,420px);max-height:88dvh;box-sizing:border-box;padding:20px;border:1px solid #48617b;border-radius:20px;background:#12223a;color:#f0f6ff;box-shadow:0 18px 56px #030b17b0}
-#nickDialog::backdrop{background:#040d1bbd}
-#nickDialog h2{margin:0;font-size:21px}
-#nickDialog p{margin:8px 0 14px}
-#nickDialog label{display:block;font-weight:700;margin-bottom:6px}
-#nick{width:100%;min-height:44px;box-sizing:border-box;padding:10px 12px;border:1px solid #7895b3;border-radius:12px;background:#0d192c;color:#f0f6ff;font:inherit;font-size:max(16px,1em)}
-#nickStatus{color:#ffd28c}
-#nickStatus:empty{display:none}
+#nickDialog,#askDialog{width:min(92%,420px);max-height:88dvh;box-sizing:border-box;padding:20px;border:1px solid #48617b;border-radius:20px;background:#12223a;color:#f0f6ff;box-shadow:0 18px 56px #030b17b0}
+#nickDialog::backdrop,#askDialog::backdrop{background:#040d1bbd}
+#nickDialog h2,#askDialog h2{margin:0;font-size:21px}
+#nickDialog p,#askDialog p{margin:8px 0 14px}
+#nickDialog label,#askDialog label{display:block;font-weight:700;margin-bottom:6px}
+#nick,#askIn{width:100%;min-height:44px;box-sizing:border-box;padding:10px 12px;border:1px solid #7895b3;border-radius:12px;background:#0d192c;color:#f0f6ff;font:inherit;font-size:max(16px,1em)}
+#nickStatus,#askStatus{color:#ffd28c}
+#nickStatus:empty,#askStatus:empty{display:none}
+#askIn.pin{letter-spacing:.5em;text-align:center;font-size:24px}
+#askDialog [hidden]{display:none}
 </style>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1320x2868.png">
@@ -74,11 +76,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=214">
-<link rel="stylesheet" href="lib/app.css?v=214">
-<link rel="stylesheet" href="lib/journal.css?v=214">
-<link rel="stylesheet" href="lib/experience.css?v=214">
-<link rel="stylesheet" href="lib/brand.css?v=214">
+<link rel="stylesheet" href="lib/tokens.css?v=215">
+<link rel="stylesheet" href="lib/app.css?v=215">
+<link rel="stylesheet" href="lib/journal.css?v=215">
+<link rel="stylesheet" href="lib/experience.css?v=215">
+<link rel="stylesheet" href="lib/brand.css?v=215">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -98,12 +100,14 @@
     </div>
   </div>
   <div class="onbLive" id="onbLive"></div>
+  <label class="fine kidLbl kidFirst onbKidRow"><input type="checkbox" id="onbKid"> <span><b>🧒 Hrá dieťa (do 16 rokov)</b><br>Zapne Detský režim: bez e-mailu a s obmedzenými spoločenskými funkciami.</span></label>
+  <label class="fine kidLbl onbBig"><input type="checkbox" id="onbBig"> <span><b>🔠 Väčšie písmo</b> · zmeníš aj neskôr v Nastaveniach</span></label>
   <button class="cta" id="go" type="button">Použiť moju polohu</button>
   <button class="linkBtn" id="noGps" type="button" aria-controls="cities" aria-expanded="false">Vybrať mesto</button>
   <button class="linkBtn" type="button" id="accountOnboarding" hidden>Mám účet</button>
+  <input class="cityQ" id="citiesQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔍 Hľadať mesto alebo obec" aria-label="Hľadať mesto alebo obec" hidden>
   <div class="cities" id="cities"></div>
   <div class="fine">Na mávnutie potrebuješ GPS. Lety môžeš sledovať aj nad vybraným mestom. <a href="#" id="onb-privacy">Súkromie</a></div>
-  <label class="fine kidLbl"><input type="checkbox" id="onbKid"> <span><b>🧒 Detský režim</b><br>Zapni ho pre hráča mladšieho ako 16 rokov. Obmedzí spoločenské funkcie.</span></label>
 </div>
 
 <div class="modal" id="pushM" role="dialog" aria-modal="true" aria-labelledby="pushMT"><div class="mcard locCard">
@@ -152,7 +156,7 @@
 </div></div>
 <header id="top">
   <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><div class="logo" id="logo">Čo to letí?</div><button class="betaTag" id="betaTag" type="button" aria-label="Testovacia verzia – viac informácií">beta</button></div>
-  <div class="hdR"><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span class="radarPlaceText"><span id="radarPlaceLabel" aria-hidden="true">Miesto</span><small id="radarPlaceMode" aria-hidden="true" hidden></small></span><span id="status" class="sr-only">Štartujem…</span></button></div>
+  <div class="hdR"><span class="pill glass profChip" id="profChip" hidden></span><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span class="radarPlaceText"><span id="radarPlaceLabel" aria-hidden="true">Miesto</span><small id="radarPlaceMode" aria-hidden="true" hidden></small></span><span id="status" class="sr-only">Štartujem…</span></button></div>
 </header>
 <div class="modal" id="postcardM" role="dialog" aria-modal="true" aria-label="Pohľadnica z cieľa"><div class="mcard postcard">
   <div id="postcardBody"></div>
@@ -168,6 +172,7 @@
   <button class="btn pri" id="placeGps" style="width:100%;margin:6px 0 12px">📍 Moja poloha (GPS)</button>
   <div class="lookSub" style="margin-bottom:8px">alebo vyber mesto:</div>
   <div class="fine" style="margin:4px 0 8px;opacity:.85">Lety uvidíš aj bez GPS. Na mávnutie použi svoju polohu.</div>
+  <input class="cityQ" id="placeQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔍 Hľadať mesto alebo obec" aria-label="Hľadať mesto alebo obec">
   <div class="cities on" id="placeCities"></div>
   <div class="acts" style="margin-top:14px"><button class="btn sec" id="placeClose">Zavrieť</button></div>
 </div></div>
@@ -178,7 +183,7 @@
   <section id="stage" aria-labelledby="radarTitle">
     <div class="stageTxt">
       <h2 id="radarTitle">Radar oblohy</h2>
-      <div class="radarStatusLine"><span id="radarState" class="radarState" role="status" aria-atomic="true" data-state="waiting">Čaká na polohu</span><span id="radarFreshness" hidden></span></div>
+      <div class="radarStatusLine"><span id="radarState" class="radarState" role="status" aria-atomic="true" data-state="waiting">Načítavam…</span><span id="radarFreshness" hidden></span></div>
     </div>
     <canvas id="sky" role="img" aria-label="Radar čaká na polohu"></canvas>
     <button id="momentBar" type="button"></button>
@@ -188,7 +193,7 @@
   <section id="hero" class="glass">
     <div class="kick"><span id="h-lbl">Práve nad tebou</span><span class="sp"></span><span class="rar" id="h-rar" style="display:none"></span><span class="lookup" id="lookupBadge">POZRI HORE 👆</span><span class="goldTag">🏆 ZLATÉ LIETADLO</span></div>
     <div class="big" id="h-call">—</div>
-    <div class="sub" id="h-type">Čakám na polohu…</div>
+    <div class="sub" id="h-type">Načítavam oblohu…</div>
     <p id="h-position-age" class="lookSub" hidden></p>
     <div id="guess"><div class="gOpts" id="gOpts"></div><button class="gSkip" id="gSkip">Neviem, ukáž cieľ</button></div>
     <p id="lowHint" class="lowHint" role="status" hidden></p>
@@ -546,13 +551,13 @@
     <div id="teamTop" class="teamTop"></div>
   </section>
   <section class="card">
-    <div class="lbl"><span>⚔️ Súboj s kamarátom</span></div>
-    <div id="duel"><div class="lookSub" style="margin-top:8px">Pošli kamarátovi výzvu. Keď otvorí odkaz, uvidí tvoje skóre.</div></div>
-    <div class="acts"><button class="btn pri" id="b-duel">⚔️ Vyzvi kamaráta</button></div>
+    <div class="lbl"><span>🏆 Výzva na body</span></div>
+    <div id="duel"><div class="lookSub" style="margin-top:8px">Pošli kamarátovi odkaz. Uvidí tvoje body a stanete sa kamarátmi – kto ich nazbiera viac?</div></div>
+    <div class="acts"><button class="btn pri" id="b-duel">🏆 Vyzvi kamaráta na body</button></div>
   </section>
   <section class="card">
     <div class="lbl"><span>🃏 Súboj kartičiek</span></div>
-    <div class="lookSub" style="margin-top:8px">Porovnaj svoje kartičky s náhodným súperom.</div>
+    <div class="lookSub" style="margin-top:8px">Vyber 3 kartičky a vyzvi kamaráta – alebo hrajte spolu na jednom mobile.</div>
     <div class="acts"><button class="btn sec" id="b-cduel">⚔️ Súboj kartičiek</button></div>
   </section>
   </details>
@@ -825,6 +830,17 @@
   <div class="fine" id="duelFine" style="margin-top:8px">Kamaráti navzájom vidia, ktorým lietadlám dnes mávali. Nikdy nie polohu.</div>
 </div></div>
 
+<dialog id="askDialog" aria-labelledby="askTitle" aria-describedby="askHelp">
+  <form id="askForm" novalidate>
+    <h2 id="askTitle" tabindex="-1"></h2>
+    <p id="askHelp"></p>
+    <label for="askIn" id="askLbl"></label>
+    <input id="askIn" autocomplete="off">
+    <label class="kidLbl" id="askKidRow" hidden><input type="checkbox" id="askKid"> 🧒 Je to profil dieťaťa do 16 rokov</label>
+    <p id="askStatus" role="status"></p>
+    <div class="acts"><button class="btn pri" id="askOk" type="submit">OK</button><button class="btn ghost" id="askNo" type="button">Zrušiť</button></div>
+  </form>
+</dialog>
 <dialog id="nickDialog" aria-labelledby="nickTitle" aria-describedby="nickHelp">
   <form id="nickForm" novalidate>
     <h2 id="nickTitle" tabindex="-1" autofocus>Vyber si prezývku</h2>
@@ -896,35 +912,35 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=214"></script>
-<script src="js/ui.js?v=214"></script>
-<script src="js/ar.js?v=214"></script>
-<script src="js/space.js?v=214"></script>
-<script src="js/weather.js?v=214"></script>
-<script src="js/extras.js?v=214"></script>
-<script src="js/account.js?v=214"></script>
-<script src="js/social.js?v=214"></script>
-<script src="js/atlas.js?v=214"></script>
-<script src="js/wrapped.js?v=214"></script>
-<script src="js/push.js?v=214"></script>
-<script src="js/track.js?v=214"></script>
-<script src="js/towns.js?v=214"></script>
-<script src="js/catalog.js?v=214"></script>
-<script src="js/cards.js?v=214"></script>
-<script src="js/journal-model.js?v=214"></script>
-<script src="js/journal-share.js?v=214"></script>
-<script src="js/journal.js?v=214"></script>
-<script src="js/mail.js?v=214"></script>
-<script src="js/golden.js?v=214"></script>
-<script src="js/teams.js?v=214"></script>
-<script src="js/duel.js?v=214"></script>
-<script src="js/sound.js?v=214"></script>
-<script src="js/santa.js?v=214"></script>
-<script src="js/brand.js?v=214"></script>
-<script src="js/moment.js?v=214"></script>
-<script src="js/game.js?v=214"></script>
-<script src="js/return-moments.js?v=214"></script>
-<script src="js/avgeek.js?v=214"></script>
-<script src="js/main.js?v=214"></script>
+<script src="js/core.js?v=215"></script>
+<script src="js/ui.js?v=215"></script>
+<script src="js/ar.js?v=215"></script>
+<script src="js/space.js?v=215"></script>
+<script src="js/weather.js?v=215"></script>
+<script src="js/extras.js?v=215"></script>
+<script src="js/account.js?v=215"></script>
+<script src="js/social.js?v=215"></script>
+<script src="js/atlas.js?v=215"></script>
+<script src="js/wrapped.js?v=215"></script>
+<script src="js/push.js?v=215"></script>
+<script src="js/track.js?v=215"></script>
+<script src="js/towns.js?v=215"></script>
+<script src="js/catalog.js?v=215"></script>
+<script src="js/cards.js?v=215"></script>
+<script src="js/journal-model.js?v=215"></script>
+<script src="js/journal-share.js?v=215"></script>
+<script src="js/journal.js?v=215"></script>
+<script src="js/mail.js?v=215"></script>
+<script src="js/golden.js?v=215"></script>
+<script src="js/teams.js?v=215"></script>
+<script src="js/duel.js?v=215"></script>
+<script src="js/sound.js?v=215"></script>
+<script src="js/santa.js?v=215"></script>
+<script src="js/brand.js?v=215"></script>
+<script src="js/moment.js?v=215"></script>
+<script src="js/game.js?v=215"></script>
+<script src="js/return-moments.js?v=215"></script>
+<script src="js/avgeek.js?v=215"></script>
+<script src="js/main.js?v=215"></script>
 </body>
 </html>

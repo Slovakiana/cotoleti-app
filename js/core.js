@@ -161,7 +161,7 @@ const nf=(n,d=0)=>n==null||isNaN(n)?"—":Number(n).toLocaleString("sk-SK",{maxi
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 
 const HOOKS={live:[],fresh:[],caught:[],heroStatic:[],radar:[],view:[],list:[]};
-const S={pick:null,pos:LS.get("ctl_pos",null)||LS.get("nm_pos",null),manual:false,raw:[],rawT:0,list:[],top:null,meta:new Map(),
+const S={pick:null,pos:LS.get("ctl_pos",null)||LS.get("nm_pos",null),manual:!!(LS.get("ctl_manual",false)&&(LS.get("ctl_pos",null)||LS.get("nm_pos",null))),raw:[],rawT:0,list:[],top:null,meta:new Map(),
   heading:null,camHead:null,camPitch:null,compassOn:false,
   voice:LS.get("ctl_voice",false),vib:LS.get("ctl_vib",true),vych:LS.get("ctl_vych",false),
   announced:new Set(),buzzed:new Set(),view:"now",arStream:null};
@@ -774,7 +774,7 @@ function tryCatch(a,serverVerified=false){
   LS.set("ctl_col",COL);
   let T=t("caught")+" +"+pts+" "+(pts===1?"bod":pts<5?"body":"bodov"),Sub=titleOf(a)+" · "+typeName(a,S.meta.get(a.hex));
   if(newType)Sub+=" · nový typ!";
-  if(newAch.length){T="🏅 "+(newAch.length>1?newAch.length+" nové odznaky":"Odznak: "+newAch[0].n);Sub=(newAch.length>1?newAch.map(x=>x.n).join(", ")+" · ":"")+"+"+pts+" b · "+titleOf(a)}
+  if(newAch.length){T="🏅 "+(newAch.length>1?newAch.length+" nové odznaky":"Odznak: "+newAch[0].n);Sub=(newAch.length>1?newAch.map(x=>x.n).join(", ")+" · ":"")+"+"+pts+" "+pl(pts,"bod","body","bodov")+" · "+titleOf(a)}
   // nový level neprekryje odznak – ukáže sa ako ďalšie oznámenie
   if(lvlOf(COL.pts)>prevLvl){COL.lvlSeen=lvlOf(COL.pts);if(newAch.length){if(!(typeof WB!=="undefined"&&WB))setTimeout(()=>toast("⬆️ Nový level: "+lvlName(lvlOf(COL.pts)),"Obloha ťa začína poznávať."),100)}else{T="⬆️ Nový level: "+lvlName(lvlOf(COL.pts));Sub="Obloha ťa začína poznávať."}}
   if(typeof WB!=="undefined"&&WB){WB.caught={type:ty,name:COL.types[ty].name||ty,title:titleOf(a),r,newType};newAch.forEach(x=>WB.items.push(["🏅 "+x.n]));if(lvlOf(COL.pts)>prevLvl){WB.items.push(["⬆️ Level "+(lvlOf(COL.pts)+1)+": "+lvlName(lvlOf(COL.pts))]);COL.lvlSeen=lvlOf(COL.pts)}}

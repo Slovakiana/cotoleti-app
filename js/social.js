@@ -137,6 +137,14 @@ function competitionPulseModel(j){
     return {eyebrow:"👑 "+divName(j).slice(3)+" · 1. z "+count,title:"Vedieš svoju divíziu!",detail:lead?"Pred druhým hráčom máš náskok "+lead+" 👋. Udrž si prvenstvo do konca týždňa.":"O prvenstvo sa delíš počtom mávnutí. Každé overené stretnutie rozhoduje.",pct:100};}
   return {eyebrow:divName(j),title:"Si prvý v divízii 👑",detail:"Zatiaľ si tu sám. Pozvi ďalších spotterov a začnite súťažiť.",pct:100};
 }
+// S2: po mávnutí krátky riadok s poradím a súperom priamo pod mávnutím
+function waveRankLine(j){
+  if(!j||!j.div||!j.rank||KID())return;
+  const rows=Array.isArray(j.rows)?j.rows:[],i=rows.findIndex(r=>r.me),up=i>0?rows[i-1]:null;
+  let el=$("waveRank");if(!el){const dock=$("waveDock");if(!dock)return;el=document.createElement("button");el.type="button";el.id="waveRank";el.className="linkBtn waveRank";el.onclick=()=>openLeague("d");dock.append(el)}
+  el.textContent="🏅 Si "+j.rank+". v divízii"+(up?" · na "+(j.rank-1)+". miesto ti chýba "+Math.max(1,(Number(up.w)||0)-(Number(rows[i].w)||0)+1)+" 👋":" · vedieš 👑")+" ›";
+  el.hidden=false;
+}
 function divName(j){return "🏅 "+(j&&j.divs>1?"Divízia "+j.div:"Hráči tento týždeň")}
 function renderCompetitionPulse(){
   const el=$("compPulse");if(!el||!SOC.api||!SOC.data)return;
@@ -201,7 +209,7 @@ const LG_SUB={w:0,m:0},LG_SUB_LABEL={w:["🇸🇰 Spolu","⚖️ Férovo"],m:["�
 const lgEff=()=>LG==="w"&&LG_SUB.w?"o":LG==="m"&&LG_SUB.m?"s":LG;
 // počet obyvateľov krajov (približne, ŠÚ SR 2024) – pre derby na obyvateľa
 const KRAJ_POP={BA:736e3,TT:565e3,TN:570e3,NR:666e3,ZA:688e3,BB:615e3,PO:809e3,KE:778e3};
-const LG_HEAD={k:"🇸🇰 Dnes mávalo Slovensko",w:"🇸🇰 Kraje tento týždeň",m:"🏙️ Mestá dnes",s:"🏘️ Menšie mestá dnes",a:"🃏 Zberatelia v kraji",d:"🏅 Tvoja divízia (30 hráčov)",f:"👯 Kamaráti tento týždeň",o:"⚖️ Kraje férovo (na 100 000 obyvateľov)"};
+const LG_HEAD={k:"🇸🇰 Dnes mávalo Slovensko",w:"🇸🇰 Kraje tento týždeň",m:"🏙️ Mestá dnes",s:"🏘️ Menšie mestá dnes",a:"🃏 Zberatelia v kraji",d:"🏅 Tvoja divízia",f:"👯 Kamaráti tento týždeň",o:"⚖️ Kraje férovo (na 100 000 obyvateľov)"};
 const LG_RULES={
   k:"Do súťaže sa za deň započíta najviac 25 overených mávnutí od každého hráča (nie 25 na celý kraj). Ostatné mávnutia môžeš ďalej zbierať do Atlasu. Na ligu treba GPS na Slovensku; mesto sa na deň určí podľa prvého mávnutia.",
   w:"Súčet ligových mávnutí za týždeň (pondelok–nedeľa) s GPS na Slovensku; najviac 25 započítaných mávnutí denne od jedného hráča, nie od celého kraja.",
@@ -268,8 +276,10 @@ function renderLeague(){
   }
   const bar=(name,n,max,me,i,rep,position)=>`<div class="kr${me?" me":""}"><div class="nm">${i===0?"👑 ":""}${esc(String(name).split(" · ")[0])}${rep?`<button class="rep" data-rep="${esc(String(name).split(" · ")[0])}" aria-label="Nahlásiť nevhodný názov">🚩</button>`:""}${String(name).includes(" · ")?"<small>"+esc(String(name).split(" · ").slice(1).join(" · "))+"</small>":""}</div><div class="bar"><i style="width:${max?n/max*100:0}%"></i></div><div class="v">${nf(n,n%1?1:0)}</div></div>`;
   let rows=[];
-  if(L==="k"||L==="w"){const me=krajOf(S.pos),all=((LG==="w"?D.krajeWeek:D.kraje)||[]).filter(x=>x.n>0&&x.k!=="XX");rows=all.slice(0,8).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2],x.n,x.k===me]);
-    const mi=all.findIndex(x=>x.k===me);if(mi>=8)rows.push([(mi+1)+". "+(KRAJ[me]||KRAJ.XX)[2]+" (tvoj kraj)",all[mi].n,true])}
+  if(L==="k"||L==="w"){const me=krajOf(S.pos),src=((LG==="w"?D.krajeWeek:D.kraje)||[]).filter(x=>x.n>0&&x.k!=="XX");
+    // S1: všetkých 8 krajov, aj tie bez mávnutia („buď prvý“)
+    const all=[...src,...Object.keys(KRAJ_POP).filter(k=>!src.some(x=>x.k===k)).map(k=>({k,n:0}))];
+    rows=!src.length?[]:all.slice(0,8).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.n?"":" · buď prvý 👋"),x.n,x.k===me])}
   else if(LG==="d"){
     const j=leagueData("division","d","/api/division",{},()=>SOC.dv,value=>SOC.dv=value,120e3,
       data=>data&&Object.hasOwn(data,"div"));
@@ -290,7 +300,7 @@ function renderLeague(){
       note=i>0?`${esc(String(rows[i-1][0]).split(" · ")[0])} ti uniká o ${rows[i-1][1]-rows[i][1]+1} 👋 · ${end}`:rows.length>1?`Vedieš o ${rows[0][1]-rows[1][1]} 👋 · ${end}`:end}
   }
   else if(L==="m"||L==="s"){const me=typeof townOf==="function"?townOf(S.pos):"";rows=((L==="s"?D.townsSmall:D.towns)||[]).map(x=>[x.town,x.n,x.town===me])}
-  else if(L==="o"){const me=krajOf(S.pos);rows=((D.krajeWeek||[]).filter(x=>KRAJ_POP[x.k])).map(x=>({k:x.k,v:Math.round(x.n/KRAJ_POP[x.k]*1e5*10)/10})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,8).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2],x.v,x.k===me])}
+  else if(L==="o"){const me=krajOf(S.pos),wk=D.krajeWeek||[];rows=Object.keys(KRAJ_POP).map(k=>{const x=wk.find(y=>y.k===k);return {k,v:x?Math.round(x.n/KRAJ_POP[k]*1e5*10)/10:0}}).sort((a,b)=>b.v-a.v).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.v?"":" · buď prvý 👋"),x.v,x.k===me]);if(!rows.some(r=>r[1]))rows=[]}
   const max=Math.max(1,...rows.map(r=>r[1]));
   if($("lgNote"))$("lgNote").insertAdjacentHTML("beforeend",($("lgNote").textContent&&note?" · ":"")+note);
   $("kraje").innerHTML=rows.length?rows.map((r,i)=>bar(r[0],r[1],max,r[2],i,r[3],r[4])).join(""):`<div class="lookSub" style="padding:8px 0">${LG==="f"?"Tento týždeň ešte nikto z vás nemával. Začni ty 👋":LG==="t"?"Tento týždeň zatiaľ žiadny tím nemával. Založ si tím v Hangári 👥":LG==="o"||LG==="w"?"Tento týždeň ešte nikto nemával. Začni ty 👋":LG==="p"?"Kraj sa ukáže, keď v ňom dnes mávajú aspoň 3 hráči. Pozvi kamarátov z kraja 👯":"Dnes ešte nikto nemával. Začni ty 👋"}</div>`;
@@ -316,7 +326,7 @@ function renderAdopt(){
   const d=A&&A.town===t?A:{d:"…",w:"…"};
   el.innerHTML=`🏡 Tvoja obec <b>${esc(t)}</b>: dnes ${d.d} 👋 · tento týždeň ${d.w} 👋 <button class="linkBtn" id="adOff">zmeniť</button><br><small>Ráta sa mesto prvého mávnutia dňa každého hráča. Pozvi susedov 😉</small>`+hb}
 document.addEventListener("change",e=>{if(e.target.id!=="adSel"||!e.target.value)return;LS.set("ctl_adopt",e.target.value);toast("🏡 Adoptoval(a) si obec "+e.target.value,"Uvidíš, koľko sa v nej dnes máva");renderAdopt();socPoll()});
-document.addEventListener("click",e=>{if(e.target.id==="heatBtn"&&typeof openHeat==="function"){openHeat();return}if(e.target.id!=="adOff")return;LS.set("ctl_adopt","");renderAdopt()});
+document.addEventListener("click",e=>{if(e.target.id==="heatBtn"&&typeof openHeat==="function"){if(leagueDialog.open)leagueDialog.close();openHeat();return}if(e.target.id!=="adOff")return;LS.set("ctl_adopt","");renderAdopt()});
 function renderMayor(){
   const M=SOC.data&&SOC.data.mayor,el=$("mayor");if(!el)return;
   const was=LS.get("ctl_mayor","");
@@ -366,6 +376,7 @@ function openLeague(tab="d",fromHangar=false){
   if(!leagueDialog.open){leagueCounted=false;leagueFromHangar=fromHangar;leagueDialog.showModal()}
   setLeagueTab(tab);
 }
+// S5: nováčik bez divízie začína na „Dnes“, nie na prázdnej divízii
 $("goLeague").onclick=()=>{useMark("league_open");openLeague(KID()?"k":"d",true)};
 $("leagueClose").onclick=()=>leagueDialog.close();
 leagueDialog.addEventListener("close",()=>{if(leagueDialog.open)return;const k=$("krajeCard");if(k&&leagueHome.parentNode){leagueHome.replaceWith(k);leagueCardVisibility()}});
@@ -623,7 +634,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
   measure(waveMeasuredResult(j));
   // 🏅 liga hneď po mávnutí: obnov poradie bez ďalšieho toastu
   if(!j.dup){const old=SOC.dv&&SOC.dv.j&&SOC.dv.j.rank;SOC.dv=SOC.frw=null;if(j.ver)SOC.atl=null;
-    if(old)setTimeout(()=>apiPost("/api/division",{}).then(r=>r.json()).then(x=>{SOC.dv={t:Date.now(),j:x};renderCompetitionPulse();if(LG==="d")renderLeague()}).catch(()=>{}),2500)}
+    if(old||j.ver)setTimeout(()=>apiPost("/api/division",{}).then(r=>r.json()).then(x=>{SOC.dv={t:Date.now(),j:x};renderCompetitionPulse();if(LG==="d")renderLeague();waveRankLine(x)}).catch(()=>{}),2500)}
   if(j.ver){const v=COL.types[a.type];if(v){v.ver=1;if(j.seq&&!v.seq)v.seq=j.seq;LS.set("ctl_col",COL)}}
   else if(j.why&&!j.dup&&COL.cx&&COL.cx[a.hex])WB&&WB.items.push(["⏳ neoverené: "+j.why]);
   if(j.seq===1)WB&&WB.items.push(["🧭 PRVÝ NA SLOVENSKU!"]);else if(j.firstK)WB&&WB.items.push(["🧭 Prvý v kraji"]);else if(j.firstT)WB&&WB.items.push(["🧭 Prvý v meste"]);else if(j.seq&&j.seq<=100)WB&&WB.items.push(["č. "+j.seq+" na Slovensku"]);

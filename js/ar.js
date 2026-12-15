@@ -243,7 +243,7 @@ function snapAR(){AR.cv.toBlob(b=>b&&shareBlob(b,"co-to-leti.png","Pozri, čo mi
 // 🔗 Instagram pri zdieľaní obrázka zahodí text – ponúkni odkaz do schránky (ťuk = povolené kopírovanie)
 function linkCopyOffer(text){const m=String(text||"").match(/https?:\/\/\S+/);if(!m)return;let el=$("linkCopy");
   if(!el){el=document.createElement("button");el.id="linkCopy";el.className="pill glass";document.body.appendChild(el)}
-  el.textContent="🔗 Skopírovať odkaz (na Instagram ako nálepku Odkaz)";el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,9000);
+  el.textContent="🔗 Skopírovať odkaz";el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,9000);
   el.onclick=async()=>{try{await navigator.clipboard.writeText(m[0]);toast("🔗 Odkaz je v schránke","V Instagrame ho vlož ako nálepku „Odkaz“")}catch(e){prompt("Skopíruj odkaz:",m[0])}el.hidden=true}}
 let sharePreviewUrl;
 function releaseSharePreview(){

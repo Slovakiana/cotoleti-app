@@ -48,7 +48,7 @@ nav button.on {
   min-width: 0;
   align-items: start;
 }
-.collectionOverview { display: grid; gap: 14px; min-width: 0; }
+.collectionOverview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .collectionBlock {
   min-width: 0;
   border: 1px solid var(--content-line);
@@ -215,7 +215,7 @@ button.collectionRow {
   appearance:none;display:block;width:100%;min-width:0;padding:0;border:0;border-radius:16px;
   background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;
 }
-.editionArchive>summary{min-height:44px;padding:10px 0;cursor:pointer;overflow-wrap:anywhere}
+.editionArchive>summary,.editionLater>summary{min-height:44px;padding:10px 0;cursor:pointer;overflow-wrap:anywhere}
 .editionTile:focus-visible{outline:3px solid var(--c-white);outline-offset:3px}
 .editionCard{
   display:grid;height:100%;grid-template-rows:auto auto 1fr;overflow:hidden;

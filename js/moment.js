@@ -155,7 +155,7 @@ function skyWinHas(a){const v=pairInfo();return v?v.types.includes(a.type):!!(CO
 function skyWinType(a){
   const v=pairInfo();if(!v||!a||a.santa||!a.type)return radarFlightName(a);
   if(skyWinHas(a))return typeName(a,S.meta.get(a.hex))||radarFlightName(a);
-  return FAM_SK[catGuess(a.type).fam]||"Neznáme lietadlo";
+  return FAM_HERO[catGuess(a.type).fam]||"Neznáme lietadlo";
 }
 function skyWinUp(){return (S.list||[]).filter(a=>(a.el??-1)>0&&!(a.fade<1))}
 function skyWinFocus(up){

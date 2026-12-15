@@ -1,13 +1,15 @@
 "use strict";
 /* ============ ⚔️ Súboj kartičiek (Top Trumps cez odkaz) ============ */
 const CD_CATS=[["spd","Rýchlosť","km/h"],["range","Dolet","km"],["span","Rozpätie","m"],["len","Dĺžka","m"],["seats","Kapacita",""]];
-const LOAN=["A320","B738","AT76"];
+// štartovacie karty sa losujú z väčšieho balíčka, aby dvaja nováčikovia nemali rovnaké karty (inak vždy remíza)
+const LOAN_POOL=["A320","B738","AT76","A321","E190","DH8D","B77W","A359","CRJ9","B752"].filter(k=>typeof CAT==="undefined"||CAT[k]);
+const loanPick=()=>LOAN_POOL.slice().sort(()=>Math.random()-.5).slice(0,4);
 let CD=null;
 // nákladné lietadlá v kategórii „Miesta/kapacita“: 1 t nosnosti = 2 body; vlastné kartičky: +3 % za ★, +5 % za shiny
 const cdStat=(k,cat,mine)=>{const c=catGuess(k);let v=cat==="seats"&&!c.seats?(SEATSX[k]||0)*2:(c[cat]||0);const o=mine&&COL.types[k];if(o&&o.n)v*=1+.03*(cardLvl(o.n,k)-1)+(o.shiny?.05:0);return Math.round(v*10)/10};
 const safeNick=n=>{n=String(n||"").replace(/https?:\S+|www\.\S+|@\S+|\b\S+\.(sk|com|cz|net)\b/gi,"").replace(/\d{4,}/g,"").replace(/[<>]/g,"").trim().slice(0,16);return n.length>=2?n:"Kamarát"};
 const cdVal=(k,cat,mine)=>{const v=cdStat(k,cat,mine),u=cat==="seats"&&!catGuess(k).seats?"b (náklad · 1 t = 2 b)":CD_CATS.find(x=>x[0]===cat)[2];return nf(v,cat==="span"||cat==="len"?1:0)+(u?" "+u:"")};
-function myDeck(){const own=Object.keys(COL.types).filter(k=>k!=="?");return own.length>=3?own:[...new Set([...own,...LOAN])]}
+function myDeck(){const own=Object.keys(COL.types).filter(k=>k!=="?");return own.length>=3?own:[...new Set([...own,...loanPick()])]}
 // vybrané karty: poradie 1/2/3, ostatné stlmené
 function cdMark(){const sel=CD.sel;[...$("cdPick").children].forEach(b=>{const i=sel.indexOf(b.dataset.k);b.classList.toggle("sel",i>=0);b.dataset.n=i>=0?String(i+1):"";b.classList.toggle("dim",sel.length>=3&&i<0)})}
 function cdMini(k,v){return cardSVG(k,v===undefined?COL.types[k]||{n:0,r:cardRar(k),first:Date.now()}:v,{id:"cd"})}
@@ -85,7 +87,8 @@ function cdReveal(mine){
 function cdResult(){
   const [them,me]=CD.score,p=CD.p,w=me>them,draw=me===them;
   // ⚡ remíza po 3 kolách → jedno rozhodujúce kolo s náhodnou kategóriou a súperovou najsilnejšou kartou v nej
-  if(draw&&!CD.tb){const k=CD_CATS[hash(String(p.s)+"tb")%CD_CATS.length][0];const c=p.c.slice().sort((x,y)=>cdStat(y,k)-cdStat(x,k))[0];CD.tb={k,c};cdRound();return}
+  // ak aj rozstrel skončí remízou, ide ďalšia kategória (najviac všetkých 5)
+  if(draw&&(CD.tbN||0)<CD_CATS.length){CD.tbN=(CD.tbN||0)+1;const k=CD_CATS[(hash(String(p.s)+"tb")+CD.tbN-1)%CD_CATS.length][0];const c=p.c.slice().sort((x,y)=>cdStat(y,k)-cdStat(x,k))[0];CD.tb={k,c};cdRound();return}
   const key="kd"+hash(JSON.stringify(p)),done=LS.get("ctl_kdDone",[]);
   // odmena max. 3× denne a 1× denne od toho istého súpera (proti farmeniu bodov); na jednom mobile bez bodov
   const dd=LS.get("ctl_kdDay",{d:"",n:0,who:[]});if(dd.d!==dayKey()){dd.d=dayKey();dd.n=0;dd.who=[]}

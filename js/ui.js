@@ -139,6 +139,8 @@ function renderPendingReveals(){
       for(const row of entries.slice(limit))more.append(add(row,-1));root.append(more);}
     if(typeof hangarUseObserve==="function")hangarUseObserve(root);
   }
+  if(renderPendingReveals.had&&!entries.length&&typeof tomorrowShow==="function")setTimeout(tomorrowShow,800);
+  renderPendingReveals.had=entries.length>0;
 }
 function offerWaveJewel(batch,type){
   const pendingKind=batch.jewel;
@@ -456,8 +458,8 @@ function skyFrame(){
       const p=deadReckon(a,age),{d,b}=distBear(S.pos.lat,S.pos.lon,p.lat,p.lon),km=d/1000;
       const an=rad(b)+rotF,sx=Math.sin(an),sy=-Math.cos(an);
       const tx=sx>1e-3?(W-8-cx)/sx:sx<-1e-3?(8-cx)/sx:1e9,ty=sy>1e-3?((SKY.fy1??H)-8-cy)/sy:sy<-1e-3?((SKY.fy0??0)+8-cy)/sy:1e9,room=Math.min(tx,ty)-(R+16);
-      if(room<4)continue;
-      const f=Math.max(0,Math.min(1,(km-radKm)/((S.farNm||RADAR_FAR_NM)*1.852-radKm))),rr=R+16+f*room,x=cx+sx*rr,y=cy+sy*rr;
+      // P3: keď okolo kruhu nie je miesto (mobil na výšku), silueta sa pritlačí k okraju namiesto vynechania
+      const f=Math.max(0,Math.min(1,(km-radKm)/((S.farNm||RADAR_FAR_NM)*1.852-radKm))),rr=room<4?Math.max(R*.9,Math.min(tx,ty)-4):R+16+f*room,x=cx+sx*rr,y=cy+sy*rr;
       let s=F.get(a.hex);if(!s){s={x,y,al:0};F.set(a.hex,s)}else{s.x+=(x-s.x)*k3;s.y+=(y-s.y)*k3}
       s.al=Math.min(1,s.al+(rm?1:dt/900));s.seen=now;
       // blíži sa (letí smerom k tebe) = o niečo výraznejšie
@@ -551,7 +553,7 @@ function skyFrame(){
   const span=a=>{if(skyShapeKey(a)==="heli")return 1;const k=typeof CAT!=="undefined"&&a.type&&CAT[a.type];return k&&k.span?Math.max(-2,Math.min(4,(k.span-34)/11)):0};
   for(const q of pts){if(Math.hypot(q.x-q.ox,q.y-q.oy)>3){c.globalAlpha=q.s.al*.6;c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=1;c.beginPath();c.moveTo(q.ox,q.oy);c.lineTo(q.x,q.y);c.stroke();c.fillStyle="rgba(255,255,255,.8)";c.beginPath();c.arc(q.ox,q.oy,1.8,0,7);c.fill();c.globalAlpha=1}}
   for(const q of pts){const {x,y,a,s,isTop,low,isNew,waved}=q,sz=(isTop?12:big)+span(a)*(isTop?.6:1),col=waved&&!isTop?"#8a94a8":q.col;
-    c.globalAlpha=s.al*(isTop?1:stale?.5:waved?.32:low?.6:1);
+    c.globalAlpha=s.al*(isTop?1:stale?.5:waved?.32:low?.45:1);
     c.save();c.translate(x,y);c.rotate(rad(a.trk??0)+rot);c.scale(sz,sz);c.lineJoin="round";
     c.fillStyle=col;c.strokeStyle=isTop?"#fff":isNew&&!stale&&!waved?"#ffffff":"rgba(0,0,0,.7)";
     c.lineWidth=(isTop?1.6:isNew&&!stale&&!waved?2.2:1)/sz;
@@ -569,8 +571,9 @@ function skyFrame(){
       c.globalAlpha=s.al;
       if(waved){c.fillStyle="#0a1823";c.strokeStyle="#fff";c.lineWidth=1;c.beginPath();c.arc(bx,by,6.5,0,7);c.fill();c.stroke();
         c.fillStyle="#fff";c.font="800 10px Inter, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("✓",bx,by+.5)}
-      // v198: dá sa mávnuť = malá zelená bodka namiesto ďalšieho odznaku
-      else{c.fillStyle="#6dffc7";c.strokeStyle="#0a1823";c.lineWidth=1.5;c.beginPath();c.arc(bx-1,by-1,4,0,7);c.fill();c.stroke()}}
+      // A3: dá sa mávnuť = zelený krúžok so znakom + (rozlíšiteľný aj bez farieb)
+      else{c.fillStyle="#6dffc7";c.strokeStyle="#0a1823";c.lineWidth=1.5;c.beginPath();c.arc(bx,by,6.5,0,7);c.fill();c.stroke();
+        c.strokeStyle="#0a1823";c.lineWidth=2;c.lineCap="round";c.beginPath();c.moveTo(bx-3.2,by);c.lineTo(bx+3.2,by);c.moveTo(bx,by-3.2);c.lineTo(bx,by+3.2);c.stroke()}}
     c.globalAlpha=1}
   // legenda: čo zaujímavé je práve na oblohe (nové typy a vzácnosti)
   if(!stale&&pts.length){const cnt={};let nw=0;for(const q of pts){if(q.waved)continue;if(q.isNew)nw++;if(RORD[q.r]>=1)cnt[q.r]=(cnt[q.r]||0)+1}
@@ -635,7 +638,7 @@ function skyTap(ev){
 
 function farTease(){
   haptic(8);if(typeof SFX!=="undefined")SFX.play("tap");
-  toast("Mimo dosahu","Lietadlo je zatiaľ mimo dosahu. Znak + označí dostupné lietadlo, keď môžeš mávnuť.");
+  toast("Toto lietadlo je ešte ďaleko","Zamávaš mu, keď priletí bližšie. Lietadlo so zeleným krúžkom a znakom + môžeš mávnuť hneď.");
 }
 // Jedna čítacia vrstva pre odznak radaru, tlačidlá, čítačku a meranie.
 function radarViewState(a=S.top){
@@ -706,7 +709,7 @@ function radarFlightName(a,m=S.meta.get(a?.hex)){
 }
 function radarFlightSub(a,al){
   const k=!a.priv?String(a.call||"").trim():"";
-  return [al,k].filter(Boolean).join(" · ");
+  return [al,k&&(typeof dataSimple==="function"&&dataSimple()?"let "+k:k)].filter(Boolean).join(" · ");
 }
 function heroEmpty(){
   $("h-position-age").hidden=true;
@@ -729,7 +732,7 @@ function heroEmpty(){
   $("h-quip").textContent="";["h-st3","h-dir","h-eta"].forEach(id=>$(id).style.display="none");
   $("b-wave").disabled=true;$("b-wave").style.opacity=.5;
   // radar má pre všetkých rovnaký okruh 46 km; čo sa blíži, ukazujú siluety za obzorom okolo kruhu
-  if(S.pos&&(S.raw.length||S.loaded)&&feed==="live"&&S.farRaw?.length)$("h-quip").textContent="Lietadlá za obzorom vidíš okolo radaru – počkaj, kým priletia.";
+  if(S.pos&&(S.raw.length||S.loaded)&&feed==="live"&&S.farRaw?.length){const eta=nextArrivalMin();$("h-quip").textContent="Lietadlá za obzorom vidíš okolo radaru"+(eta?". Ďalšie k tebe priletí asi o "+eta+" min.":" – počkaj, kým priletia.")}
   $("h-route").classList.remove("on");$("h-links").innerHTML="";$("hero").classList.remove("overhead","emerg");
 }
 function renderHeroStatic(a){
@@ -955,22 +958,43 @@ function firstWaveNext(a,intro=!firstWaveComplete(),view=radarViewState(a),windo
         s?[msg+" Ďalší pokus o "+s+" s.","Obnoviť radar",radarRetry,true]:[msg,"Obnoviť radar",radarRetry];
     }
     case "waiting":return ["Načítavam živú oblohu…"];
-    case "city":return ["Pozeráš oblohu nad vybraným mestom. Na mávnutie treba GPS.","Použiť GPS",()=>$("placeGps").click()];
+    case "city":return S.gpsErr?.code===1?["Pozeráš oblohu nad vybraným mestom. Na mávnutie treba povoliť polohu.","Ako zapnúť polohu?",gpsHelpShow]:["Pozeráš oblohu nad vybraným mestom. Na mávnutie treba GPS.","Použiť GPS",()=>$("placeGps").click()];
     case "gps":return S.gpsErr?.code===1?
-      ["Poloha je vypnutá. Lety si môžeš pozrieť nad mestom.","Vybrať mesto",()=>$("statusPill").click()]:
+      ["Poloha je vypnutá. Lety si môžeš pozrieť nad mestom, alebo polohu zapni podľa návodu.","Ako zapnúť polohu?",gpsHelpShow]:
       // prvých 20 s po otvorení je to bežné hľadanie polohy, nie chyba
       !S.gpsErr&&Date.now()-gpsAskedAt<20e3?["Zisťujem presnú polohu, o chvíľu môžeš mávať…"]:
       ["Poloha ešte nie je čerstvá. Pred mávnutím over GPS.","Overiť GPS",()=>$("placeGps").click()];
     case "alternate":return [a&&!a.emg&&a.el!=null&&a.el>=0?"Toto lietadlo je ešte nízko. Inému už môžeš zamávať.":"Na radare je vhodné lietadlo na mávnutie.","Vybrať vhodné lietadlo",selectFirstWaveTarget];
     case "low":return ["Toto lietadlo je ešte nízko. Na kartičku počkaj alebo vyber iný let."];
     case "quiet":{
-      const msg="Zatiaľ tu nie je lietadlo vhodné na mávnutie.";
+      const eta=nextArrivalMin(),msg="Zatiaľ tu nie je lietadlo vhodné na mávnutie."+(eta?" Ďalšie k tebe priletí asi o "+eta+" min.":"");
       return S.list.some(p=>(p.el??-1)>0)?[msg,"Lietadlá v okolí",openRadarList]:
         [S.farRaw?.length?msg+" Siluety okolo radaru ukazujú, čo sa blíži.":msg,"Otvoriť Denník",()=>setView("journal")];
     }
-    case "ready":return a&&a.el<10?["Nízko, ale blízko. Dá sa zamávať."]:intro?["Je v dosahu. Ťukni na „Mávni“."]:[];
+    case "ready":{
+      // N2: po mávnutí jasne povedať, že sa podarilo, a ukázať, čo ďalej
+      const day=dayKey();
+      if(a&&SOC.waved[day+a.hex]){
+        const other=S.list.find(p=>p.hex!==a.hex&&firstWaveEligible(p)&&!SOC.waved[day+p.hex]);
+        return other?["✓ Hotovo, zamávané! Ďalšiemu lietadlu môžeš zamávať tiež.","Ďalšie lietadlo",()=>skySelect(other.hex,true)]:["✓ Hotovo, zamávané! Kartičku nájdeš v Hangári."];
+      }
+      return a&&a.el<10?["Nízko, ale blízko. Dá sa zamávať."]:intro?["Je v dosahu. Ťukni na „Mávni“."]:[];
+    }
     default:return [];
   }
+}
+// P2: odhad, kedy sa niektoré lietadlo (aj spoza radaru) dostane do dosahu mávnutia
+function nextArrivalMin(){
+  if(!S.pos)return 0;let best=Infinity;const zone=25000,now=Date.now();
+  for(const a of [...(S.list||[]),...(S.farRaw||[])]){
+    if(a.priv||a.emg||a.ground||!Number.isFinite(a.spd)||!Number.isFinite(a.trk)||a.spd<150||!(a.alt>1500))continue;
+    const db=distBear(S.pos.lat,S.pos.lon,a.lat,a.lon),v=a.spd/3.6,x=db.d*Math.sin(rad(db.b)),y=db.d*Math.cos(rad(db.b));
+    const vx=v*Math.sin(rad(a.trk)),vy=v*Math.cos(rad(a.trk)),t=-(x*vx+y*vy)/(v*v),d=Math.hypot(x+vx*t,y+vy*t);
+    if(t<=0||d>zone)continue;
+    const enter=t-Math.sqrt(zone*zone-d*d)/v-(now-(a.positionAt||now))/1000;
+    if(enter>30&&enter<best)best=enter;
+  }
+  return best<45*60?Math.max(1,Math.round(best/60)):0;
 }
 function renderFirstWaveGuide(a,view=radarViewState(a)){
   const hint=$("firstWaveHint"),button=$("firstWaveAction"),intro=!firstWaveComplete();
@@ -1215,7 +1239,7 @@ function posErr(e){
   if(S.raw.length&&e.code!==1)return;
   $("posBtns").style.display="flex";
   if(!S.raw.length)$("h-type").textContent="Vyber miesto pre živý radar";
-  if(e.code===1&&!S.raw.length){heroCities();$("err").innerHTML=gpsHelpHTML();setStatus("Chýba poloha",false);$("b-man").className="solid";$("b-pos").className="ghost";return}
+  if(e.code===1&&!S.raw.length){heroCities();$("err").innerHTML=gpsHelpHTML();$("heroErr").insertAdjacentHTML("beforeend",gpsHelpHTML());setStatus("Chýba poloha",false);$("b-man").className="solid";$("b-pos").className="ghost";return}
   err(e.code===1?"Poloha je zablokovaná – návod je nižšie."
     :e.code===3?"Poloha sa ešte hľadá – si vnútri? Skúšam znova, alebo vyber mesto.":"Polohu sa nepodarilo zistiť. Skontroluj, či máš zapnutú polohu v mobile.");
   setStatus("Chýba poloha",false);
@@ -1280,7 +1304,7 @@ $("mset").onclick=()=>{
 };
 $("mgps").onclick=()=>{err("");$("placeGps").click()};
 let resetArm=0;
-$("b-reset").onclick=()=>{if(Date.now()-resetArm<3000){if(!kidPinOk("vymazať lokálnu zbierku"))return;withCollectionStorage(()=>{
+$("b-reset").onclick=async()=>{if(Date.now()-resetArm<3000){if(!(await kidPinOk("vymazanie lokálnej zbierky")))return;withCollectionStorage(()=>{
   const empty={hex:{},types:{},pts:0,ach:{},n:0},raw=JSON.stringify(empty);
   const writes=[["ctl_col",raw],["ctl_season",null]];
   if(LS.get("ctl_account_rev",0))writes.push(["ctl_account_pause","true"]);
@@ -1288,7 +1312,9 @@ $("b-reset").onclick=()=>{if(Date.now()-resetArm<3000){if(!kidPinOk("vymazať lo
   LSP.delete("ctl_col");COL=empty;collectionRaw=raw;collectionBase=empty;
   renderCol();$("b-reset").textContent="Vymazané";toast("Lokálna zbierka vymazaná","Overené kartičky sa pri najbližšej synchronizácii zobrazia znova");
 }).catch(()=>toast("Zbierka sa nedala vymazať","Obnov stránku a skús znova."))}else{resetArm=Date.now();$("b-reset").textContent="Naozaj? Ťukni znova"}};
-$("b-pos").onclick=()=>{err("");$("placeGps").click()};
+// N8: keď je poloha zamietnutá, prehliadač sa už nepýta – ukážeme rovno návod
+function gpsHelpShow(){const box=$("heroErr");box.innerHTML=gpsHelpHTML();box.style.display="";box.scrollIntoView({block:"center",behavior:RM()?"auto":"smooth"});box.querySelector("summary")?.focus({preventScroll:true})}
+$("b-pos").onclick=()=>{if(S.gpsErr?.code===1&&!S.gpsValid){gpsHelpShow();$("placeGps").click();return}err("");$("placeGps").click()};
 $("b-man").onclick=()=>{showCities(true)};
 $("sky").addEventListener("click",skyTap);
 // potiahnutie prstom po radare vyberá najbližšie lietadlo pod prstom (vibrácia pri každej zmene)
@@ -1301,13 +1327,25 @@ $("sky").addEventListener("click",skyTap);
 
 /* ============ onboarding ============ */
 const CITIES=[["Bratislava",48.1486,17.1077],["Košice",48.7164,21.2611],["Prešov",48.9984,21.2339],["Žilina",49.2231,18.7394],["Banská Bystrica",48.7363,19.1462],["Nitra",48.3061,18.0764],["Trnava",48.3774,17.5872],["Trenčín",48.8945,18.0444],["Poprad",49.0598,20.2976],["Martin",49.0636,18.9214],["Praha",50.0755,14.4378],["Viedeň",48.2082,16.3738]];
+// N9: hľadanie medzi všetkými mestami a obcami, ktoré appka pozná
+function cityFind(n){return CITIES.find(x=>x[0]===n)||(typeof TOWNS!=="undefined"?TOWNS.find(x=>x[0]===n):null)}
+function cityNorm(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
+function cityMatches(q){
+  const n=cityNorm(q);if(!n)return CITIES;
+  const all=[...CITIES,...(typeof TOWNS!=="undefined"?TOWNS:[]).filter(t=>!CITIES.some(c=>c[0]===t[0]))];
+  return all.filter(c=>cityNorm(c[0]).includes(n)).sort((a,b)=>(cityNorm(b[0]).startsWith(n)?1:0)-(cityNorm(a[0]).startsWith(n)?1:0)).slice(0,12);
+}
+function citySearchHTML(id){return `<input class="cityQ" id="${id}" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔍 Hľadať mesto alebo obec" aria-label="Hľadať mesto alebo obec">`}
+function cityButtons(list,current){return list.length?list.map(c=>`<button type="button" data-c="${esc(c[0])}"${current!==undefined?` aria-pressed="${c[0]===current}"`:""}>${esc(c[0])}</button>`).join(""):'<p class="lookSub">Také mesto nepoznám. Skús väčšie mesto v okolí.</p>'}
+function citySearchBind(input,box,current){if(!input)return;input.value="";input.oninput=()=>{box.innerHTML=cityButtons(cityMatches(input.value),current)}}
 function showCities(onb){
   const box=onb&&$("onb").style.display!=="none"?$("cities"):null;
   if(!box){heroCities();return}
-  box.innerHTML=CITIES.map(c=>`<button type="button" data-c="${c[0]}">${c[0]}</button>`).join("");
+  box.innerHTML=cityButtons(CITIES);
+  const q=$("citiesQ");q.hidden=false;citySearchBind(q,box);
   box.classList.add("on");$("noGps").setAttribute("aria-expanded","true");box.querySelector("button")?.focus({preventScroll:true});
 }
-$("cities").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=CITIES.find(x=>x[0]===b.dataset.c);if(!c)return;closeOnb();ev("onboard");setManual(c[1],c[2],c[0])};
+$("cities").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=cityFind(b.dataset.c);if(!c)return;closeOnb();ev("onboard");setManual(c[1],c[2],c[0])};
 $("noGps").onclick=()=>showCities(true);
 // 🎁 uvítací darček pre toho, kto prišiel cez pozvánku kamaráta: bežná kartička 🤝 (celá bude jeho, keď jej typu zamává)
 function welcomeGift(){if(!LS.get("ctl_ref","")||LS.get("ctl_welcome",0)||(typeof KID==="function"&&KID()))return;LS.set("ctl_welcome",1);
@@ -1343,11 +1381,11 @@ $("locCity").onclick=()=>{$("locM").classList.remove("on");$("statusPill").oncli
 /* 📍 zmena miesta jedným ťukom na pilulku hore */
 $("statusPill").onclick=()=>{
   haptic(10);const current=S.manual&&S.pos?townOf(S.pos):"";
-  $("placeCities").innerHTML=CITIES.map(c=>`<button data-c="${esc(c[0])}" aria-pressed="${c[0]===current}">${esc(c[0])}</button>`).join("");
+  $("placeCities").innerHTML=cityButtons(CITIES,current);citySearchBind($("placeQ"),$("placeCities"),current);
   $("placeM").returnFocus=$("statusPill");$("placeM").classList.add("on");
 };
 $("placeClose").onclick=()=>closeModal($("placeM"));
-$("placeCities").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=CITIES.find(x=>x[0]===b.dataset.c);if(!c)return;closeModal($("placeM"));setManual(c[1],c[2],c[0])};
+$("placeCities").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=cityFind(b.dataset.c);if(!c)return;closeModal($("placeM"));setManual(c[1],c[2],c[0])};
 let placeGpsPending=false;
 $("placeGps").onclick=async()=>{
   if(placeGpsPending)return;placeGpsPending=true;
@@ -1532,7 +1570,7 @@ $("forgetDialog").addEventListener("cancel",e=>{if(forgetBusy)e.preventDefault()
 $("forgetDialog").addEventListener("close",()=>{forgetOwner=null;$("forgetText").value=""});
 $("forgetConfirm").onclick=async()=>{
   if(forgetBusy||$("forgetConfirm").disabled||!forgetOwner)return;
-  if(!kidPinOk("zmazať účet"))return;
+  if(!(await kidPinOk("zmazanie účtu")))return;
   const {id,profile}=forgetOwner,status=$("forgetStatus");
   const current=()=>storageCurrent()&&SOC.cid===id&&LS.get("ctl_cid","")===id&&profState().cur===profile;
   forgetBusy=true;$("forgetConfirm").disabled=true;$("forgetCancel").disabled=true;$("forgetText").disabled=true;
@@ -1765,7 +1803,20 @@ const betaFirstDay="";
 ev("open");useMark("active");
 betaStep("open");
 if(betaFirstDay&&new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Bratislava"})>betaFirstDay)betaStep("return");
-{const last=LS.get("ctl_lastDay",""),td=new Date().toLocaleDateString("sv-SE");if(last&&last!==td){ev("day2");const gs=Object.values(COL.types).filter(v=>v.gift&&!v.n),g=gs.find(v=>!/uvítanie/.test(v.gift.from))||gs[0];if(g)setTimeout(()=>toast("🤝 Čaká na teba "+g.name,"Od: "+g.gift.from+" – zamávaj takému lietadlu a kartička bude celá tvoja"),7000)}LS.set("ctl_lastDay",td)}
+// N10: po aspoň 3 dňoch pauzy krátke privítanie – rekord série, zmeškané okienka, čo nové
+function welcomeBack(days){setTimeout(()=>welcomeBackShow(days),3500)}
+function welcomeBackShow(days){
+  if(!LS.get("ctl_onb",0)||!COL.n)return;
+  const D=LS.get("ctl_daily",{})||{},best=Math.max(D.best|0,D.streak|0),bits=[];
+  if(best>=2)bits.push("Tvoj rekord série je "+best+" "+pl(best,"deň","dni","dní")+". Začni novú ešte dnes.");
+  else bits.push("Pozri hore, čo nad tebou letí.");
+  if(typeof adventOn==="function"&&adventOn()){const A=LS.get("ctl_advent",{})||{},t=adventDay();let miss=0;for(let d=1;d<=t;d++)if(!A[d])miss++;
+    if(miss>1)bits.push("Po dnešnom mávnutí môžeš otvoriť až "+miss+" adventných okienok.")}
+  if(!$("newsChip")?.hidden)bits.push("Novinky nájdeš hore pri zvončeku.");
+  toast("👋 Vitaj späť po "+days+" dňoch!",bits.join(" "));
+}
+{const last=LS.get("ctl_lastDay",""),td=new Date().toLocaleDateString("sv-SE");if(last&&last!==td){ev("day2");
+  const gap=Math.round((new Date(td+"T12:00:00")-new Date(last+"T12:00:00"))/864e5);if(gap>=3)welcomeBack(gap);const gs=Object.values(COL.types).filter(v=>v.gift&&!v.n),g=gs.find(v=>!/uvítanie/.test(v.gift.from))||gs[0];if(g)setTimeout(()=>toast("🤝 Čaká na teba "+g.name,"Od: "+g.gift.from+" – zamávaj takému lietadlu a kartička bude celá tvoja"),7000)}LS.set("ctl_lastDay",td)}
 if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)ev("install");
 HOOKS.caught.push(()=>{ev("catch1");if(COL.n>=5)ev("catch5")});
 // pamätaj si údaje natrvalo (Safari inak po 7 dňoch nečinnosti maže)
@@ -1928,7 +1979,7 @@ async function xferClaim(given){
     transferBusy=false;$("b-claim").disabled=false;
   }
 }
-$("b-transfer").onclick=()=>{if(kidPinOk("prenos zbierky"))xferMake()};
+$("b-transfer").onclick=async()=>{if(await kidPinOk("prenos zbierky"))xferMake()};
 /* 💾 záloha zbierky do súboru (funguje aj bez servera) – rovnaké kľúče ako prenos medzi mobilmi */
 function backupSave(){
   if(!lsFlush()){toast("Zbierka sa zatiaľ neuložila","Uvoľni miesto a skús znova.");return}
@@ -1955,9 +2006,9 @@ async function backupLoad(file){
     });
   }catch(e){transferBusy=false;toast("Zálohu sa nepodarilo obnoviť","Vyber súbor cotoleti-zbierka-….json zo zálohy.")}
 }
-$("b-backup").onclick=()=>{if(kidPinOk("záloha zbierky"))backupSave()};
-$("backupFile").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f&&kidPinOk("obnova zbierky"))backupLoad(f)};
-$("b-claim").onclick=()=>{if(kidPinOk("prenos zbierky"))xferClaim()};
+$("b-backup").onclick=async()=>{if(await kidPinOk("zálohu zbierky"))backupSave()};
+$("backupFile").onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f&&await kidPinOk("obnovu zbierky"))backupLoad(f)};
+$("b-claim").onclick=async()=>{if(await kidPinOk("prenos zbierky"))xferClaim()};
 $("xClose").onclick=()=>$("xM").classList.remove("on");
 xferStatus();
 /* návod na pridanie na plochu */
@@ -2051,6 +2102,8 @@ function kidApply(){
   if(typeof renderNicknameSettings==="function")renderNicknameSettings();
   if(typeof renderAccountSettings==="function")renderAccountSettings();
   if(typeof renderSpotterIdentity==="function")renderSpotterIdentity();
+  // 🧒 v hlavičke vidno, ktoré dieťa práve hrá (rodinné profily)
+  const pc=$("profChip");if(pc){const has=!!LS.get("ctl_profs",null)&&k;pc.hidden=!has;if(has){const P=profState();pc.textContent="🧒 "+P.n[P.cur];pc.title="Hrá "+P.n[P.cur]}}
 }
 let kidSyncRequest=null,kidSyncTimer,kidSyncFailures=0,kidMismatchShown=false;
 function pendingKidSync(){
@@ -2110,36 +2163,55 @@ addEventListener("online",syncKidMode);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncKidMode()});
 // 🔒 rodičovský PIN: chráni vypnutie detského režimu, prenos zbierky a mazanie
 const pinH=p=>String(hash("cotoleti-pin:"+p));
-function kidPinSet(){if(LS.get("ctl_kpin",""))return;const p=prompt("Rodič: nastav 4-miestny PIN.\nBude treba na vypnutie detského režimu, prenos a mazanie zbierky.","");if(p&&/^\d{4}$/.test(p.trim()))LS.set("ctl_kpin",pinH(p.trim()));else if(p!==null)toast("PIN musí mať 4 číslice","Nastavíš ho pri ďalšom zapnutí")}
-function kidPinOk(what,force=false){
+/* 💬 vlastné okno namiesto prompt(): meno profilu a skrytý PIN (vráti text alebo null; s kid:1 vráti {v,kid}) */
+function askBox(o){
+  const d=$("askDialog");
+  if(!d||typeof d.showModal!=="function"){const v=prompt(o.t+(o.h?"\n"+o.h:""),o.v||"");return Promise.resolve(v===null?null:o.kid?{v,kid:false}:v)}
+  return new Promise(res=>{
+    const inp=$("askIn"),st=$("askStatus");let done=false;
+    $("askTitle").textContent=o.t;$("askHelp").textContent=o.h||"";$("askLbl").textContent=o.l||"";
+    inp.value=o.v||"";inp.type=o.pin?"password":"text";inp.inputMode=o.num||o.pin?"numeric":"text";inp.maxLength=o.pin?4:o.max||20;
+    inp.className=o.pin?"pin":"";inp.placeholder=o.ph||"";inp.autocomplete=o.pin?"one-time-code":"off";
+    $("askKidRow").hidden=!o.kid;$("askKid").checked=false;st.textContent="";$("askOk").textContent=o.ok||"OK";
+    const end=v=>{if(done)return;done=true;$("askForm").onsubmit=null;$("askNo").onclick=null;d.onclose=null;if(d.open)d.close();res(v)};
+    $("askForm").onsubmit=e=>{e.preventDefault();const v=inp.value.trim(),bad=o.check?o.check(v):"";if(bad){st.textContent=bad;haptic([40,30,40]);inp.focus();return}
+      end(o.kid?{v,kid:$("askKid").checked}:v)};
+    $("askNo").onclick=()=>end(null);d.onclose=()=>end(null);
+    d.showModal();setTimeout(()=>inp.focus(),60);
+  });
+}
+async function kidPinSet(){if(LS.get("ctl_kpin",""))return;
+  const p=await askBox({t:"🔒 Rodičovský PIN",h:"Nastav 4 číslice. Budú treba na vypnutie detského režimu, prenos a mazanie zbierky.",l:"PIN (4 číslice)",pin:1,ok:"Uložiť PIN",check:v=>/^\d{4}$/.test(v)?"":"PIN musí mať 4 číslice"});
+  if(p&&/^\d{4}$/.test(p))LS.set("ctl_kpin",pinH(p));else toast("PIN nie je nastavený","Nastavíš ho pri ďalšom zapnutí detského režimu")}
+async function kidPinOk(what,force=false){
   const h=LS.get("ctl_kpin","");
   if((!KID()&&!force)||!h)return true;
-  const p=prompt("🔒 Rodičovský PIN ("+what+"):","");
+  const p=await askBox({t:"🔒 Len pre rodiča",h:"Na "+what+" zadaj rodičovský PIN.",l:"PIN",pin:1,ok:"Potvrdiť"});
   if(p===null)return false;
   if(pinH(String(p).trim())===h)return true;
   toast("🔒 Nesprávny PIN","Požiadaj rodiča");haptic([60,40,60]);return false;
 }
-function authorizeKidDisable(){
-  if(LS.get("ctl_kpin",""))return kidPinOk("vypnúť detský režim",true);
+async function authorizeKidDisable(){
+  if(LS.get("ctl_kpin",""))return kidPinOk("vypnutie detského režimu",true);
   const a=6+Math.floor(Math.random()*7),b=13+Math.floor(Math.random()*7);
-  const answer=prompt("🔒 Len pre rodiča: koľko je "+a+" × "+b+"?\n(Rodičovský PIN nie je nastavený.)","");
+  const answer=await askBox({t:"🔒 Len pre rodiča",h:"Rodičovský PIN nie je nastavený. Koľko je "+a+" × "+b+"?",l:"Výsledok",num:1,max:4,ok:"Potvrdiť"});
   if(answer===null)return false;
   if(parseInt(answer,10)===a*b)return true;
   toast("🔒 Nesprávne","Detský režim ostáva zapnutý – požiadaj rodiča");
   return false;
 }
-$("t-kid").onclick=()=>{
+$("t-kid").onclick=async()=>{
   if(KID()){
-    if(!authorizeKidDisable())return;
+    if(!(await authorizeKidDisable()))return;
     kidSet(false);LS.set("ctl_kpin","");
   }else{
     kidSet(true);setTimeout(kidPinSet,300);
   }
   haptic(6);
 };
-$("kidSyncRetry").onclick=()=>{
+$("kidSyncRetry").onclick=async()=>{
   if(pendingKidSync()){syncKidMode();return}
-  if(!KID()&&!authorizeKidDisable())return;
+  if(!KID()&&!(await authorizeKidDisable()))return;
   kidSet(KID());
 };
 // Pred dokončením úvodu sú spoločenské funkcie skryté. Políčko vyjadruje iba uloženú voľbu.
@@ -2161,9 +2233,10 @@ $("b-mydata").onclick=async()=>{
   $("onbLive").innerHTML=(w?`Dnes už ${zam(w)} <b>${nf(w)}</b> ${ludia(w)}`:"")+(w&&a?" · ":"")+(a?`práve sa pozerá <b>${nf(a)}</b>`:"");}catch(e){}})();
 /* poloha nedostupná: hneď ponúknuť mestá (nie súradnice) */
 function heroCities(){
-  const box=$("heroErr");box.innerHTML=`<div style="margin:6px 0 8px">Nevadí! Vyber mesto a hneď uvidíš, čo nad ním letí 👇</div><div class="cities on" id="heroCities">${CITIES.map(c=>`<button data-c="${c[0]}">${c[0]}</button>`).join("")}</div>`;
+  const box=$("heroErr");box.innerHTML=`<div style="margin:6px 0 8px">Nevadí! Vyber mesto a hneď uvidíš, čo nad ním letí 👇</div>${citySearchHTML("heroCitiesQ")}<div class="cities on" id="heroCities">${CITIES.map(c=>`<button data-c="${c[0]}">${c[0]}</button>`).join("")}</div>`;
   box.style.display="block";
-  $("heroCities").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=CITIES.find(x=>x[0]===b.dataset.c);if(c){box.innerHTML="";setManual(c[1],c[2],c[0])}};
+  citySearchBind($("heroCitiesQ"),$("heroCities"));
+  $("heroCities").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=cityFind(b.dataset.c);if(c){box.innerHTML="";setManual(c[1],c[2],c[0])}};
 }
 
 const onboardingBackground="main,nav,#top";
@@ -2230,7 +2303,7 @@ function seasonUpd(){
   // 🏅 stupne sezóny 100/300/600 b: míle a odznaky (raz za sezónu)
   const pts=Math.max(0,COL.pts-z.base);z.tiers=z.tiers&&z.tierK===n.k?z.tiers:[];z.tierK=n.k;
   [100,300,600].forEach((t,i)=>{if(pts>=t&&!z.tiers.includes(t)){z.tiers.push(t);COL.mi=(COL.mi|0)+[50,120,250][i];LS.set("ctl_col",COL);LS.set("ctl_season",z);/* uložiť hneď – grantAch prekreslí Ja a znova zavolá seasonUpd */if(i===0)setTimeout(()=>grantAch("season100"),0);if(i===2)setTimeout(()=>grantAch("season600"),0);
-    toast("🏅 Stupeň sezóny "+(i+1)+"/3",t+" b · odmena "+SEAS_REW[i])}});
+    toast("🏅 Stupeň sezóny "+(i+1)+"/3",t+" bodov · odmena "+SEAS_REW[i])}});
   LS.set("ctl_season",z);
   const endD=new Date(n.endY,n.endM,0),left=Math.max(0,Math.ceil((endD.setHours(23,59,59)-Date.now())/864e5));
   return {...n,pts,best:z.best||0,left};
@@ -2242,11 +2315,17 @@ function fsApply(){
   let sys=1;
   try{const pr=document.createElement("div");pr.style.cssText="font:-apple-system-body;position:absolute;visibility:hidden";document.body.appendChild(pr);
     const px=parseFloat(getComputedStyle(pr).fontSize);pr.remove();if(px&&CSS.supports("font","-apple-system-body"))sys=px/17}catch(e){}
-  const big=LS.get("ctl_big",false),f=Math.max(.9,Math.min(1.35,sys*(big?1.15:1)));
+  // „Väčšie písmo“ = +30 %, spolu so systémovou veľkosťou najviac 1,5×
+  const big=LS.get("ctl_big",false),f=Math.max(.9,Math.min(big?1.5:1.35,sys*(big?1.3:1)));
   document.documentElement.style.setProperty("--fs",f.toFixed(3));
+  // úzke pruhy (návrat, tipy) rastú najviac o 15 %, aby nezakrývali radar
+  document.documentElement.style.setProperty("--fsc",Math.min(f,1.15).toFixed(3));
+  document.documentElement.classList.toggle("fsBig",big||f>=1.2);
   if($("t-big"))$("t-big").classList.toggle("on",big),$("t-big").setAttribute("aria-checked",big);
+  if($("onbBig"))$("onbBig").checked=big;
 }
 if($("t-big"))$("t-big").onclick=()=>{LS.set("ctl_big",!LS.get("ctl_big",false));fsApply();haptic(10)};
+if($("onbBig"))$("onbBig").onchange=()=>{LS.set("ctl_big",$("onbBig").checked);fsApply();haptic(10)};
 fsApply();addEventListener("pageshow",fsApply);
 
 /* ⚙️ nastavenia jedným ťukom z hlavičky Ja */
@@ -2275,9 +2354,15 @@ function profNext(P){return P.cur==="A"?"B":"A"}
 function profRender(){const P=profState(),el=$("profTxt");if(!el)return;
   el.innerHTML=`Hrá: <b>${esc(P.n[P.cur])}</b><br>`+PROF_IDS.filter(x=>x!==P.cur).map(x=>`<button class="ghost" data-prof="${x}" style="margin:6px 6px 0 0">→ ${esc(P.n[x])}</button>`).join("");
   $("b-prof").textContent="Prepnúť na: "+P.n[profNext(P)]}
-function profSwitch(to){
+async function profSwitch(to){
   const P=profState(),next=PROF_IDS.includes(to)&&to!==P.cur?to:profNext(P);
-  if(!kidPinOk("prepnúť profil"))return;
+  if(!(await kidPinOk("prepnutie profilu")))return;
+  // nový profil: meno a „je to dieťa?“ v jednom okne appky (nie systémové okná)
+  let ask=null;
+  if(!PKEYS.some(key=>localStorage.getItem("ctl_p"+next+":"+key)!==null)){
+    ask=await askBox({t:"👨‍👩‍👧 Nový profil",h:"Každý profil má vlastnú zbierku, sériu aj body.",l:"Meno profilu",v:P.n[next],ph:"napr. Miško",max:16,kid:1,ok:"Vytvoriť profil"});
+    if(ask===null)return;
+  }
   return withCollectionStorage(()=>{
     if(!storageCurrent()||!lsFlush())throw Error("storage_changed");
     const writes=new Map(),source=P.cur;
@@ -2287,10 +2372,9 @@ function profSwitch(to){
       writes.set(key,localStorage.getItem("ctl_p"+next+":"+key));
     }
     if(fresh){
-      const name=prompt("Meno profilu (napr. Miško):",P.n[next]);
-      if(name===null)return;
+      const name=ask?ask.v:"";
       if(name.trim())P.n[next]=name.trim().slice(0,16);
-      if(confirm("Je to profil dieťaťa do 16 rokov? (zapne sa detský režim)")){
+      if(ask&&ask.kid){
         writes.set("ctl_kid","true");
         const pin=LS.get("ctl_kpin","")||PROF_IDS.map(id=>LS.get("ctl_p"+id+":ctl_kpin","")).find(Boolean);
         if(pin)writes.set("ctl_kpin",JSON.stringify(pin));

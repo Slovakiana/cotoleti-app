@@ -14,7 +14,7 @@ const AVG={lock:null,lockT:0,hud:false,announce:""};
    Nastavenie „Ukazovať typ a cieľ hneď“ (ctl_reveal) vypne obe tajomstvá aj hádanky. */
 const revealAll=()=>!!LS.get("ctl_reveal",false);
 function typeSecret(a){return !!a&&!a.santa&&!revealAll()&&!!a.type&&a.type!=="?"&&!(COL.types[a.type]&&COL.types[a.type].n)}
-function typeShown(a,m){return typeSecret(a)?(FAM_SK[catGuess(a.type).fam]||"Neznáme lietadlo"):typeName(a,m)}
+function typeShown(a,m){return typeSecret(a)?((typeof KID==="function"&&KID()&&LS.get("ctl_onb",0))?"Tajomné lietadlo":FAM_HERO[catGuess(a.type).fam]||"Neznáme lietadlo"):typeName(a,m)}
 function typeCode(a){return typeSecret(a)?"?":(a&&a.type)||""}
 function destSecret(a){return !!a&&!revealAll()&&!!S.guess&&typeof guessReady==="function"&&guessReady()&&typeof GUESSED!=="undefined"&&!GUESSED[a.hex]&&!!routeOf(a)}
 // predvolene Jednoduché (bežný hráč); údaje pre spotterov sa zapínajú v nastaveniach
@@ -326,11 +326,11 @@ function rarityPips(r){const n=(RORD[r]??0)+1;return `<i class="pips" aria-hidde
 function hangarTile(k,v){
   const c=CAT[k],r=typeTier(k),own=!!v?.n,known=own||!!v,f=own?cardCoverForm(v):"",fi=f?FORMS.find(x=>x[0]===f):null;
   const src=cardArtURL(f,catGuess(k).code,true,v?.shiny);
-  const rarity=known&&RORD[r]>=RORD.r?(TROPHY.has(k)?"Trofej":RAR[r].n):"";
+  const rarity=known&&RORD[r]>=RORD.u?(TROPHY.has(k)?"Trofej":RAR[r].n):"";
   return `<span class="hTile ${r}${known?"":" miss"}${v?.shiny?" shiny":""}" data-card-form="${esc(f)}"><span class="hArt">${known?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`:'<b class="hGhost" aria-hidden="true">✈</b>'}</span>`+
-    `<span class="hMeta"><b class="mono">${esc(k)}</b>${rarityPips(r)}${fi?`<span class="hForm" aria-hidden="true">${fi[1]}</span>`:""}${own&&!v.ver?'<span class="hPend" aria-hidden="true">⏳</span>':""}</span></span>`+
-    `<span class="hName">${known?esc(c?.name||catGuess(k).name):"Ešte chýba"}</span>`+
-    (rarity?`<span class="hRarity">${esc(rarity)}</span>`:"");
+    `<span class="hMeta"><b class="mono">${esc(k)}</b>${own?`<i class="pips" aria-hidden="true">${"★".repeat(cardLvl(v.n,k))}${"☆".repeat(4-cardLvl(v.n,k))}</i>`:""}${fi?`<span class="hForm" aria-hidden="true">${fi[1]}</span>`:""}${own&&!v.ver?'<span class="hPend" aria-hidden="true">⏳</span>':""}</span></span>`+
+    `<span class="hName">${esc(c?.name||catGuess(k).name)}</span>`+
+    (known?(rarity?`<span class="hRarity">${esc(rarity)}</span>`:""):`<span class="hRarity">Ešte chýba · ${esc(TROPHY.has(k)?"Trofej":RAR[r].n)}</span>`);
 }
 const HSORT=[["new","Nové"],["maker","Výrobca"],["rar","Vzácnosť"],["az","A–Z"]];
 function hangarSortKey(){const v=LS.get("ctl_hSort","new");return HSORT.some(x=>x[0]===v)?v:"new"}

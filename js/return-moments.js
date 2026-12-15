@@ -23,8 +23,14 @@
     if(ends&&!allowed(view))finish("Pozorovanie sa prerušilo. Radar momentálne nemá použiteľné živé dáta.");
     if(ends&&S.list.some(a=>!a.priv&&!a.santa&&!a.emg&&!isMil(a)&&firstWaveEligible(a)))observed=true;
     const remaining=ends?Math.max(0,Math.ceil((ends-performance.now())/1000)):0;
-    if(ends&&!remaining)finish(observed?"Dve minúty sú za tebou. Na radare sa objavilo lietadlo v dosahu.":"Dve minúty sú za tebou. Radar nezachytil lietadlo v dosahu na mávnutie.");
-    const startable=allowed(view)&&(view.mode==="low"||view.mode==="quiet");
+    if(ends&&!remaining){
+      // P1: za dokončené pozorovanie malá odmena a splnená denná výzva
+      COL.mi=(COL.mi|0)+5;LS.set("ctl_col",COL);
+      if(typeof dailyComplete==="function")dailyComplete("observe");
+      finish((observed?"Dve minúty sú za tebou. Na radare sa objavilo lietadlo v dosahu.":"Dve minúty sú za tebou. Tentoraz nič neletelo blízko.")+" Za trpezlivosť máš +5 míľ.");
+    }
+    const due=typeof DAILY!=="undefined"&&DAILY&&DAILY.ids?.includes("observe")&&!DAILY.done?.observe;
+    const startable=allowed(view)&&(view.mode==="low"||view.mode==="quiet"||due);
     panel.hidden=!ends&&!startable&&!result;
     if(panel.hidden)return;
     text(action,ends?"Ukončiť pozorovanie":result?"Zavrieť pozorovanie":"Pozoruj 2 minúty");
@@ -37,7 +43,8 @@
   action.addEventListener("click",()=>{
     if(ends||result){finish("");update();return}
     const view=state();
-    if(visible()&&allowed(view)&&(view.mode==="low"||view.mode==="quiet")){
+    const due=typeof DAILY!=="undefined"&&DAILY&&DAILY.ids?.includes("observe")&&!DAILY.done?.observe;
+    if(visible()&&allowed(view)&&(view.mode==="low"||view.mode==="quiet"||due)){
       observed=false;ends=performance.now()+duration;
     }
     update();
