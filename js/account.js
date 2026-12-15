@@ -38,12 +38,15 @@ function hasLocalAccountProgress() {
     LS.get("ctl_team", null) || !nickIsDefault(LS.get("ctl_nick", "")));
 }
 
+// Detský režim: po úvode podľa nastavenia, počas úvodu podľa zaškrtnutého políčka
+function accountChild() { return LS.get("ctl_onb", 0) ? KID() : !!$("onbKid")?.checked; }
+
 function accountNeedsChoice() {
-  return accountRollout !== "off" && !TOK && !LS.get("ctl_account_guest", false) && !KID();
+  return accountRollout !== "off" && !TOK && !LS.get("ctl_account_guest", false) && !accountChild();
 }
 
 function accountMayNeedChoice() {
-  return accountNeedsChoice() || (!!accountStatusRequest && !TOK && !LS.get("ctl_account_guest", false) && !KID());
+  return accountNeedsChoice() || (!!accountStatusRequest && !TOK && !LS.get("ctl_account_guest", false) && !accountChild());
 }
 
 function renderAccountSettings() {
@@ -66,7 +69,7 @@ function renderAccountSettings() {
 }
 
 function openAccountDialog(mode) {
-  if (accountBusy || KID()) return false;
+  if (accountBusy || accountChild() || (mode === "link" && KID())) return false;
   const overlay=activeOverlay();
   if (!accountDialog.open && ((overlay&&!(overlay.id==="onb"&&mode==="login")) || document.querySelector("dialog[open]"))) return false;
   accountMode = mode;
