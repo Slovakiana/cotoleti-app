@@ -1408,6 +1408,45 @@ button.swWave:disabled{cursor:default;opacity:1}
 }
 @media (orientation:portrait) and (max-height:760px){.swNext{display:none}}
 @media (max-width:599px){.swAlert{padding:8px 16px}.swAlert b{font-size:calc(15px*var(--fs,1))}.swAlert span{font-size:calc(12px*var(--fs,1))}}
+/* v216 Okno do neba: počasie, odpočet, obrázok, trasa, aerolínia, zaujímavosť, noc, zvuk */
+.swWx{font:600 calc(12px*var(--fs,1)) var(--body);color:var(--c-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swWx[hidden],.swLook[hidden],.swArt[hidden],.swRoute[hidden],.swAl[hidden],.swFun[hidden],.swSndOn[hidden]{display:none}
+.swLook{margin:0;padding:8px 16px;border-radius:99px;font:800 calc(16px*var(--fs,1)) var(--body);color:var(--c-on-action);background:var(--c-gold);font-variant-numeric:tabular-nums;animation:swPulse 1.2s var(--ease-out) infinite alternate}
+.swArt{position:relative;width:min(100%,280px);aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.05)}
+.swArt img{width:100%;height:100%;object-fit:contain;display:block}
+.swArt.secret img{filter:blur(10px) brightness(.55)}
+.swArt.secret::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:700 calc(48px*var(--fs,1)) var(--disp);color:var(--c-gold)}
+.swRoute{margin:0;font:700 calc(18px*var(--fs,1))/1.35 var(--body);color:var(--c-text);text-wrap:balance}
+.swAl{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;font:600 calc(14px*var(--fs,1)) var(--body);color:var(--c-text-2)}
+.swMono{display:inline-grid;place-items:center;min-width:40px;height:24px;padding:0 6px;border-radius:6px;font:800 calc(11px*var(--fs,1)) var(--font-data);letter-spacing:.06em;color:var(--c-on-action);background:var(--c-action)}
+.swFun{margin:0;font:500 calc(14px*var(--fs,1))/1.4 var(--body);color:var(--c-text-2);max-width:40ch;font-style:italic}
+.swPeek{display:none}
+.swSndOn{position:absolute;z-index:1;right:20px;bottom:calc(var(--bot,0px) + 52px);min-height:44px;padding:10px 18px;border-radius:99px;border:0;cursor:pointer;
+  font:800 calc(15px*var(--fs,1)) var(--body);color:var(--c-on-action);background:var(--c-action)}
+.swDim{position:absolute;inset:0;z-index:3;background:black;opacity:0;pointer-events:none;transition:opacity var(--dur-3)}
+.skyWin.swNight .swDim{opacity:.45}
+.swIcon.off{opacity:.55}
+.swFoot{color:var(--c-text-2)}
+.swFoot>span:not(:empty){display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.3)}
+@media (orientation:landscape) and (min-width:700px){
+  .swAl,.swRoute{justify-content:flex-start;text-align:left}
+  .swRoute{font-size:calc(20px*var(--fs,1))}
+}
+@media (min-width:600px) and (min-height:600px){.swIcon{width:52px;height:52px;font-size:calc(22px*var(--fs,1))}.swLook{font-size:calc(20px*var(--fs,1));padding:10px 20px}}
+@media (orientation:portrait),(max-width:699px){
+  .swPeek{display:grid;place-items:center;position:sticky;top:-14px;align-self:center;width:64px;height:24px;margin:-8px 0 -4px;border:0;border-radius:99px;
+    background:transparent;color:var(--c-text-3);font-size:calc(16px*var(--fs,1));cursor:pointer}
+  .skyWin.swPeekOn .swInfo>*:not(.swPeek):not(.swState):not(.swTitle):not(.swLook){display:none}
+  .skyWin.swPeekOn .swTitle{font-size:calc(22px*var(--fs,1))}
+  .swRoute{font-size:calc(15px*var(--fs,1))}
+  .swAl{font-size:calc(13px*var(--fs,1))}
+  .swFun{font-size:calc(13px*var(--fs,1))}
+  .swArt{width:min(100%,200px)}
+}
+.swInfo>*{flex-shrink:0}
+@media (max-width:599px),(orientation:portrait) and (max-height:760px){.swArt{display:none}}
+@media (orientation:portrait) and (max-height:760px){.swFun{display:none}}
+@media (prefers-reduced-motion:reduce){.swLook{animation:none}}
 .iosSteps{margin:4px 0 14px;text-align:left}
 #pushM .mcard{max-height:calc(100dvh - 24px);overflow-y:auto}
 .iosSteps[hidden],#pushMHint[hidden]{display:none}

@@ -76,11 +76,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=215">
-<link rel="stylesheet" href="lib/app.css?v=215">
-<link rel="stylesheet" href="lib/journal.css?v=215">
-<link rel="stylesheet" href="lib/experience.css?v=215">
-<link rel="stylesheet" href="lib/brand.css?v=215">
+<link rel="stylesheet" href="lib/tokens.css?v=216">
+<link rel="stylesheet" href="lib/app.css?v=216">
+<link rel="stylesheet" href="lib/journal.css?v=216">
+<link rel="stylesheet" href="lib/experience.css?v=216">
+<link rel="stylesheet" href="lib/brand.css?v=216">
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -756,26 +756,35 @@
 <dialog id="skyWin" class="skyWin" aria-labelledby="swTitle" hidden>
   <canvas class="swSky" id="swSky" aria-label="Obloha nad tebou: ťukni na lietadlo"></canvas>
   <header class="swTop">
-    <div class="swBrand"><small>Okno do neba</small><b id="swPlace">Obloha</b></div>
+    <div class="swBrand"><small>Okno do neba</small><b id="swPlace">Obloha</b><span class="swWx" id="swWx" hidden></span></div>
     <time class="swClock" id="swClock">--:--</time>
     <div class="swBtns">
       <button type="button" class="swIcon" id="swFull" aria-pressed="false" aria-label="Celá obrazovka" hidden>⛶</button>
+      <button type="button" class="swIcon" id="swVoice" aria-pressed="false" aria-label="Hlasové ohlásenie lietadiel">🗣️</button>
       <button type="button" class="swIcon" id="swSnd" aria-pressed="true" aria-label="Zvonček pri lietadle">🔔</button>
       <button type="button" class="swIcon" id="swClose" aria-label="Zavrieť okno do neba">✕</button>
     </div>
   </header>
   <div class="swBody">
     <div class="swInfo" aria-live="polite">
+      <button type="button" class="swPeek" id="swPeek" aria-expanded="true" aria-label="Zmenšiť kartu">▾</button>
       <p class="swState" id="swState">Ticho na oblohe</p>
+      <p class="swLook" id="swLook" hidden></p>
+      <div class="swArt" id="swArt" hidden><img id="swArtImg" alt=""></div>
       <h2 class="swTitle" id="swTitle">Obloha je zatiaľ prázdna</h2>
+      <p class="swRoute" id="swRoute" hidden></p>
+      <p class="swAl" id="swAl" hidden></p>
       <p class="swSub" id="swSub"></p>
       <div class="swFacts" id="swFacts" hidden></div>
+      <p class="swFun" id="swFun" hidden></p>
       <button type="button" class="swWave" id="swWave" hidden>👋 Teraz sa dá zamávať mobilom</button>
       <div class="swNext" id="swNext" hidden><small>Ďalšie na oblohe</small><ul id="swNextL"></ul></div>
     </div>
   </div>
   <div class="swAlert" id="swAlert" role="status" aria-live="polite" hidden><b id="swAlertT"></b><span id="swAlertS"></span></div>
   <button type="button" class="swMinHint" id="swMinHint" hidden>ⓘ Ukázať lietadlo</button>
+  <button type="button" class="swSndOn" id="swSndOn" hidden>🔊 Zapnúť zvuk</button>
+  <div class="swDim" aria-hidden="true"></div>
   <div class="swPair" id="swPair" role="group" aria-labelledby="swPairH" hidden>
     <b id="swPairH">Naskenuj mobilom</b>
     <div class="swQR" id="swQR" aria-hidden="true"></div>
@@ -912,35 +921,35 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=215"></script>
-<script src="js/ui.js?v=215"></script>
-<script src="js/ar.js?v=215"></script>
-<script src="js/space.js?v=215"></script>
-<script src="js/weather.js?v=215"></script>
-<script src="js/extras.js?v=215"></script>
-<script src="js/account.js?v=215"></script>
-<script src="js/social.js?v=215"></script>
-<script src="js/atlas.js?v=215"></script>
-<script src="js/wrapped.js?v=215"></script>
-<script src="js/push.js?v=215"></script>
-<script src="js/track.js?v=215"></script>
-<script src="js/towns.js?v=215"></script>
-<script src="js/catalog.js?v=215"></script>
-<script src="js/cards.js?v=215"></script>
-<script src="js/journal-model.js?v=215"></script>
-<script src="js/journal-share.js?v=215"></script>
-<script src="js/journal.js?v=215"></script>
-<script src="js/mail.js?v=215"></script>
-<script src="js/golden.js?v=215"></script>
-<script src="js/teams.js?v=215"></script>
-<script src="js/duel.js?v=215"></script>
-<script src="js/sound.js?v=215"></script>
-<script src="js/santa.js?v=215"></script>
-<script src="js/brand.js?v=215"></script>
-<script src="js/moment.js?v=215"></script>
-<script src="js/game.js?v=215"></script>
-<script src="js/return-moments.js?v=215"></script>
-<script src="js/avgeek.js?v=215"></script>
-<script src="js/main.js?v=215"></script>
+<script src="js/core.js?v=216"></script>
+<script src="js/ui.js?v=216"></script>
+<script src="js/ar.js?v=216"></script>
+<script src="js/space.js?v=216"></script>
+<script src="js/weather.js?v=216"></script>
+<script src="js/extras.js?v=216"></script>
+<script src="js/account.js?v=216"></script>
+<script src="js/social.js?v=216"></script>
+<script src="js/atlas.js?v=216"></script>
+<script src="js/wrapped.js?v=216"></script>
+<script src="js/push.js?v=216"></script>
+<script src="js/track.js?v=216"></script>
+<script src="js/towns.js?v=216"></script>
+<script src="js/catalog.js?v=216"></script>
+<script src="js/cards.js?v=216"></script>
+<script src="js/journal-model.js?v=216"></script>
+<script src="js/journal-share.js?v=216"></script>
+<script src="js/journal.js?v=216"></script>
+<script src="js/mail.js?v=216"></script>
+<script src="js/golden.js?v=216"></script>
+<script src="js/teams.js?v=216"></script>
+<script src="js/duel.js?v=216"></script>
+<script src="js/sound.js?v=216"></script>
+<script src="js/santa.js?v=216"></script>
+<script src="js/brand.js?v=216"></script>
+<script src="js/moment.js?v=216"></script>
+<script src="js/game.js?v=216"></script>
+<script src="js/return-moments.js?v=216"></script>
+<script src="js/avgeek.js?v=216"></script>
+<script src="js/main.js?v=216"></script>
 </body>
 </html>
