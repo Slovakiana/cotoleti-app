@@ -279,7 +279,7 @@ function renderLeague(){
   if(L==="k"||L==="w"){const me=krajOf(S.pos),src=((LG==="w"?D.krajeWeek:D.kraje)||[]).filter(x=>x.n>0&&x.k!=="XX");
     // S1: všetkých 8 krajov, aj tie bez mávnutia („buď prvý“)
     const all=[...src,...Object.keys(KRAJ_POP).filter(k=>!src.some(x=>x.k===k)).map(k=>({k,n:0}))];
-    rows=all.slice(0,8).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.n?"":" · buď prvý 👋"),x.n,x.k===me])}
+    rows=!src.length?[]:all.slice(0,8).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.n?"":" · buď prvý 👋"),x.n,x.k===me])}
   else if(LG==="d"){
     const j=leagueData("division","d","/api/division",{},()=>SOC.dv,value=>SOC.dv=value,120e3,
       data=>data&&Object.hasOwn(data,"div"));
@@ -300,7 +300,7 @@ function renderLeague(){
       note=i>0?`${esc(String(rows[i-1][0]).split(" · ")[0])} ti uniká o ${rows[i-1][1]-rows[i][1]+1} 👋 · ${end}`:rows.length>1?`Vedieš o ${rows[0][1]-rows[1][1]} 👋 · ${end}`:end}
   }
   else if(L==="m"||L==="s"){const me=typeof townOf==="function"?townOf(S.pos):"";rows=((L==="s"?D.townsSmall:D.towns)||[]).map(x=>[x.town,x.n,x.town===me])}
-  else if(L==="o"){const me=krajOf(S.pos),wk=D.krajeWeek||[];rows=Object.keys(KRAJ_POP).map(k=>{const x=wk.find(y=>y.k===k);return {k,v:x?Math.round(x.n/KRAJ_POP[k]*1e5*10)/10:0}}).sort((a,b)=>b.v-a.v).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.v?"":" · buď prvý 👋"),x.v,x.k===me])}
+  else if(L==="o"){const me=krajOf(S.pos),wk=D.krajeWeek||[];rows=Object.keys(KRAJ_POP).map(k=>{const x=wk.find(y=>y.k===k);return {k,v:x?Math.round(x.n/KRAJ_POP[k]*1e5*10)/10:0}}).sort((a,b)=>b.v-a.v).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.v?"":" · buď prvý 👋"),x.v,x.k===me]);if(!rows.some(r=>r[1]))rows=[]}
   const max=Math.max(1,...rows.map(r=>r[1]));
   if($("lgNote"))$("lgNote").insertAdjacentHTML("beforeend",($("lgNote").textContent&&note?" · ":"")+note);
   $("kraje").innerHTML=rows.length?rows.map((r,i)=>bar(r[0],r[1],max,r[2],i,r[3],r[4])).join(""):`<div class="lookSub" style="padding:8px 0">${LG==="f"?"Tento týždeň ešte nikto z vás nemával. Začni ty 👋":LG==="t"?"Tento týždeň zatiaľ žiadny tím nemával. Založ si tím v Hangári 👥":LG==="o"||LG==="w"?"Tento týždeň ešte nikto nemával. Začni ty 👋":LG==="p"?"Kraj sa ukáže, keď v ňom dnes mávajú aspoň 3 hráči. Pozvi kamarátov z kraja 👯":"Dnes ešte nikto nemával. Začni ty 👋"}</div>`;
@@ -377,7 +377,7 @@ function openLeague(tab="d",fromHangar=false){
   setLeagueTab(tab);
 }
 // S5: nováčik bez divízie začína na „Dnes“, nie na prázdnej divízii
-$("goLeague").onclick=()=>{useMark("league_open");openLeague(KID()||!SOC.dv?.j?.div?"k":"d",true)};
+$("goLeague").onclick=()=>{useMark("league_open");openLeague(KID()?"k":"d",true)};
 $("leagueClose").onclick=()=>leagueDialog.close();
 leagueDialog.addEventListener("close",()=>{if(leagueDialog.open)return;const k=$("krajeCard");if(k&&leagueHome.parentNode){leagueHome.replaceWith(k);leagueCardVisibility()}});
 $("compPulseGo").onclick=()=>{openLeague("d");haptic(6)};
