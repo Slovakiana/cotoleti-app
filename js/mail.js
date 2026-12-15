@@ -51,7 +51,7 @@ function showPost(){
   if(document.hidden||!LS.get("ctl_onb",0)||activeOverlay()||document.querySelector("dialog[open]")){clearTimeout(showPost.t);showPost.t=setTimeout(showPost,4000);return}
   postCur=POSTQ.shift();const m=postCur,pl=S.list.find(x=>x.hex===m.hex);
   $("postCard").innerHTML=`<div class="stamp">${esc(m.emoji||"✉️")}</div><div class="k">✉️ Z neba ti prišiel pozdrav</div>
-    <div class="m${m.txt?" own":""}">${esc(mailText(m))}${m.txt&&m.mid?` <button class="rep" id="postTxtRep" aria-label="Nahlásiť nevhodný pozdrav">🚩</button>`:""}</div><div class="f">Posiela: <b>${esc(m.nick||"neznámy spotter")}</b>${m.nick?` <button class="rep" id="postRep" aria-label="Nahlásiť nevhodné meno">🚩</button>`:""}${m.town?" · "+esc(m.town):m.k&&KRAJ[m.k]?" · "+esc(KRAJ[m.k][2])+" kraj":""}</div>
+    <div class="m${m.txt?" own":""}"${m.txt?' translate="no"':""}>${esc(mailText(m))}${m.txt&&m.mid?` <button class="rep" id="postTxtRep" aria-label="Nahlásiť nevhodný pozdrav">🚩</button>`:""}</div><div class="f">Posiela: <b${m.nick?' translate="no"':""}>${esc(m.nick||"neznámy spotter")}</b>${m.nick?` <button class="rep" id="postRep" aria-label="Nahlásiť nevhodné meno">🚩</button>`:""}${m.town?" · "+esc(m.town):m.k&&KRAJ[m.k]?" · "+esc(KRAJ[m.k][2])+" kraj":""}</div>
     <div class="via">✈️ doručil ${esc(pl?[airlineOf(pl),titleOf(pl)].filter(Boolean).join(" "):"let nad tebou")} · ${new Date().toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"})}</div>`;
   if($("postRep"))$("postRep").onclick=e=>reportName(m.nick,e.currentTarget);
   if($("postTxtRep"))$("postTxtRep").onclick=async e=>{const btn=e.currentTarget;btn.disabled=true;

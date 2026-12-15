@@ -4,18 +4,18 @@
   const $=id=>document.getElementById(id);
   const API=/(^|\.)cotoleti\.app$|workers\.dev$/.test(location.hostname)?location.origin:"https://cotoleti.app";
   const SK={h1:"Vaši cestujúci. Zamávaní zo zeme.",
-    lead:"Deti a rodiny na Slovensku každý deň mávajú skutočným lietadlám nad sebou cez hru Čo to letí?. Vieme presne, ktorému letu mávali. Po pristátí vaši cestujúci uvidia, kto im mával – a môžu zdieľať peknú kartičku.",
-    try:"Pozrieť skutočný let →",talk:"Porozprávajme sa",alt:"Ukážka kartičky: letu zamávalo 128 ľudí na Slovensku",liveH:"Práve teraz",
+    lead:"Deti a rodiny na Slovensku a v Česku každý deň mávajú skutočným lietadlám nad sebou cez hru Čo to letí?. Vieme presne, ktorému letu mávali. Po pristátí vaši cestujúci uvidia, kto im mával – a môžu zdieľať peknú kartičku.",
+    try:"Pozrieť skutočný let →",talk:"Porozprávajme sa",alt:"Ukážka kartičky: letu zamávalo 128 ľudí zo zeme",liveH:"Práve teraz",
     howH:"Ako to funguje",s1h:"Niekto zamáva",s1:"Dieťa v Poprade uvidí lietadlo a zamáva cez appku. Z verejných letových údajov (ADS-B) vieme presne, ktorý let to je.",
     s2h:"Zbierame mávnutia",s2:"Pri každom lete rátame mávnutia, mestá, emoji a krátke pozdravy. Len počty a mestá – žiadne mená ani osobné údaje.",
-    s3h:"Cestujúci to uvidí",s3:"Po pristátí cestujúci zadá číslo letu (alebo otvorí váš odkaz) a dostane kartičku: „Zamávalo ti 128 ľudí na Slovensku.“",
+    s3h:"Cestujúci to uvidí",s3:"Po pristátí cestujúci zadá číslo letu (alebo otvorí váš odkaz) a dostane kartičku: „Zamávalo ti 128 ľudí zo zeme.“",
     whyH:"Prečo to aerolinky zaujme",w1:"Milé prekvapenie po pristátí, ktoré nikto iný neponúka – skutoční ľudia, skutočné mávanie, skutočný let.",
     w2:"Obsah na zdieľanie s vaším číslom letu, ktorý vytvoria samotní cestujúci.",w3:"Rodiny a deti: budúci cestujúci, ktorí sa hrou učia o lietaní.",
     w4:"Funguje už dnes, bez akéhokoľvek prepojenia – používame verejné letové údaje.",w5:"Bezpečné pre súkromie: len súhrnné počty a mestá, detské účty sú chránené.",
-    optH:"Ako môžeme spolupracovať",o1h:"Bez prepojenia",o1:"Hlásenie posádky alebo QR kód vo vrecku sedadla: „Letíte nad Slovenskom? Ľudia vám mávajú – pozrite kto.“",
+    optH:"Ako môžeme spolupracovať",o1h:"Bez prepojenia",o1:"Hlásenie posádky alebo QR kód vo vrecku sedadla: „Letíte nad Slovenskom alebo Českom? Ľudia vám mávajú – pozrite kto.“",
     o2h:"Jednoduché",o2:"Odkaz na let pridáte do e-mailu alebo upozornenia po pristátí. Formát odkazu aj kartičku dodáme.",
     o3h:"Partnerstvo",o3:"Spoločné kartičky, špeciálne dni (nové linky, Deň detí), mávanie priamo vo vašej appke pri detaile cesty.",
-    pilotH:"Návrh pilotu",pilot:"Jeden mesiac na vybraných linkách cez Slovensko. Meriame mávnutia na let, návštevy stránky cestujúcich a zdieľania a pošleme vám krátku správu. Pilot je bez poplatku.",
+    pilotH:"Návrh pilotu",pilot:"Jeden mesiac na vybraných linkách cez Slovensko a Česko. Meriame mávnutia na let, návštevy stránky cestujúcich a zdieľania a pošleme vám krátku správu. Pilot je bez poplatku.",
     cH:"Kontakt",c:"Čo to letí? je nezávislý nekomerčný slovenský projekt. Nie je spojený so žiadnou aerolinkou. Kontaktné údaje nájdete na <a href=\"privacy.html\">stránke o súkromí</a>.",
     play:"Hrať hru",mine:"Môj let",priv:"Súkromie",
     st:{f:"letov dnes dostalo mávnutie",w:"mávnutí letom dnes",y:"mávnutí tento rok",u:"hráčov tento rok"},title:"Pre aerolinky"};

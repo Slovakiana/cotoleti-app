@@ -215,7 +215,7 @@ function skyWinArt(a){
 }
 // 💡 zaujímavosti: o type (lib/plane-facts.json), o skupine lietadiel, keď je typ ešte tajný, a živé čísla z letu
 const SWF={d:null,busy:false};
-function swFactsLoad(){if(SWF.d||SWF.busy)return;SWF.busy=true;fetch("lib/plane-facts.json").then(r=>r.ok?r.json():null).then(d=>{SWF.d=d}).catch(()=>{}).finally(()=>{SWF.busy=false})}
+function swFactsLoad(){if(SWF.d||SWF.busy)return;SWF.busy=true;fetch(typeof I18N!=="undefined"&&I18N.lang==="cs"?"lib/plane-facts.cs.json":"lib/plane-facts.json").then(r=>r.ok?r.json():null).then(d=>{SWF.d=d}).catch(()=>{}).finally(()=>{SWF.busy=false})}
 function swLiveFacts(a,secret){
   const out=[],alt=a.alt||0,spd=a.spd||0;
   if(spd>150){
