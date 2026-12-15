@@ -39,11 +39,11 @@ function hasLocalAccountProgress() {
 }
 
 function accountNeedsChoice() {
-  return accountRollout !== "off" && !TOK && !LS.get("ctl_account_guest", false);
+  return accountRollout !== "off" && !TOK && !LS.get("ctl_account_guest", false) && !KID();
 }
 
 function accountMayNeedChoice() {
-  return accountNeedsChoice() || (!!accountStatusRequest && !TOK && !LS.get("ctl_account_guest", false));
+  return accountNeedsChoice() || (!!accountStatusRequest && !TOK && !LS.get("ctl_account_guest", false) && !KID());
 }
 
 function renderAccountSettings() {
@@ -66,7 +66,7 @@ function renderAccountSettings() {
 }
 
 function openAccountDialog(mode) {
-  if (accountBusy || (mode === "link" && KID())) return false;
+  if (accountBusy || KID()) return false;
   const overlay=activeOverlay();
   if (!accountDialog.open && ((overlay&&!(overlay.id==="onb"&&mode==="login")) || document.querySelector("dialog[open]"))) return false;
   accountMode = mode;

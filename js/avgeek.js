@@ -35,7 +35,7 @@ function lookSubText(a){
   const bearing=S.heading!=null?"Kompas zapnutý":S.compassDenied?"Kompas nedostupný. Použi slovný smer.":"Ťukni na kompas a šípka ťa navedie";
   return dataSimple()?bearing:`AZ ${String(Math.round(((a.bear%360)+360)%360)).padStart(3,"0")}° · EL ${Math.round(a.el??0)}° · ${bearing}`;
 }
-const fmtAlt=a=>a.alt==null?"":unitsAv()?(a.fl!=null?"FL"+String(a.fl).padStart(3,"0"):nf(a.alt/0.3048)+" ft"):(a.alt>=1000?nf(a.alt/1000,1)+" km":nf(a.alt)+" m");
+const fmtAlt=a=>a.alt==null?"":unitsAv()?(a.fl!=null?flTxt(a.fl):nf(a.alt/0.3048)+" ft"):(a.alt>=1000?nf(a.alt/1000,1)+" km":nf(a.alt)+" m");
 const fmtSpd=a=>a.spd==null?"":unitsAv()?(a.kt!=null?a.kt:Math.round(a.spd/1.852))+" kt":nf(a.spd)+" km/h";
 const fmtVs=a=>a.vr==null||Math.abs(a.vr)<300?"":unitsAv()?(a.vr>0?"↑ +":"↓ ")+nf(Math.abs(Math.round(a.vr/100)*100))+" ft/min":(a.vr>0?"↑ +":"↓ ")+nf(Math.abs(a.vr*0.00508),1)+" m/s";
 
@@ -97,7 +97,7 @@ function sheetExtras(){
   box.hidden=!show;
   if(!show){box.replaceChildren();return}
   const c=a.type&&!typeSecret(a)&&CAT[a.type],rows=[];
-  if(c){rows.push(["Typ",c.name+" ("+a.type+")"]);if(c.year)rows.push(["Vyrába sa od",String(c.year)]);rows.push(["Motory",engineText(c.fam)]);if(c.seats)rows.push(["Miest",String(c.seats)])}
+  if(c){rows.push(["Typ",c.name+" ("+a.type+")"]);if(c.year)rows.push(["Prvý let",String(c.year)]);rows.push(["Motory",engineText(c.fam,a.type)]);if(c.seats)rows.push(["Miest",String(c.seats)])}
   if(a.reg&&!a.priv){const seen=regSeen(a.reg);rows.push(["Registrácia",a.reg+(seen?" · stretli ste sa "+new Date(seen).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"}):"")])}
   if(a.sq&&!a.priv)rows.push(["Squawk",a.sq]);
   rows.push(["Kurz",a.trk!=null?String(Math.round(a.trk)).padStart(3,"0")+"°":"Neznámy"],["Vertikálna rýchlosť",a.vr==null?"Neznáma":fmtVs(a)||"Pod hranicou zobrazenia"],["Zdroj živej polohy","ADS-B"]);
@@ -318,7 +318,9 @@ function elevText(el){return dataSimple()?elevWords(el):"EL "+Math.round(el)+"°
 
 /* ---------- 7 Hangár: dlaždice, materiály vzácnosti, triedenie, palubný lístok ---------- */
 const ENGINES={quad:4,prop4:4,tri:3,ga:1,ga1:1,jetT:1,fighter:1,delta:1};
-function engineText(fam){return fam==="heli"?"vrtuľník":String(ENGINES[fam]||2)}
+// Typy, ktorým rodina tvaru nepovie správny počet motorov
+const ENGINES_T={C17:4,EUFI:2,Q4:1,RQ4:1,B52:8,B2:4,U2:1,VC25:4,F15:2,F18:2,FA18:2,SU27:2,MG29:2,A10:2,TOR:2,DC10:3,B742:4,B741:4,B743:4,B74S:4,IL62:4,IL86:4,IL96:4,A225:6,T144:4,CONC:4};
+function engineText(fam,type){return fam==="heli"?"vrtuľník":String(ENGINES_T[type]||ENGINES[fam]||2)}
 // vzácnosť ako 1–5 bodiek (bežná 1 … legendárna 5) a koruna pre legendy – čitateľné aj bez farby
 function rarityPips(r){const n=(RORD[r]??0)+1;return `<i class="pips" aria-hidden="true">${"●".repeat(n)}${"○".repeat(5-n)}${r==="l"?"👑":""}</i>`}
 function hangarTile(k,v){
@@ -358,8 +360,8 @@ function boardingPass(k,v){
     <header class="bpBand"><span>ATLAS OBLOHY · PALUBNÝ LÍSTOK</span>${rarityPips(r)}</header>
     <div class="bpMain"><div class="bpCode mono">${esc(k)}</div><div class="bpName">${esc(c?.name||catGuess(k).name)}<small>${esc(RAR[r].n)}${v.shiny?" · ✨ lesklá":""}</small></div></div>
     <div class="bpPerf" aria-hidden="true"></div>
-    <dl class="bpGrid"><div><dt>Prvé stretnutie</dt><dd class="mono">${esc(first)}</dd></div><div><dt>Vyrába sa od</dt><dd class="mono">${c?.year||"—"}</dd></div>
-      <div><dt>Motory</dt><dd class="mono">${esc(engineText(c?.fam||catGuess(k).fam))}</dd></div><div><dt>Nad Slovenskom</dt><dd>${dots}</dd></div></dl>
+    <dl class="bpGrid"><div><dt>Prvé stretnutie</dt><dd class="mono">${esc(first)}</dd></div><div><dt>Prvý let</dt><dd class="mono">${c?.year||"—"}</dd></div>
+      <div><dt>Motory</dt><dd class="mono">${esc(engineText(c?.fam||catGuess(k).fam,k))}</dd></div><div><dt>Nad Slovenskom</dt><dd>${dots}</dd></div></dl>
     ${v.n?`<div class="bpQR" id="bpQR" aria-label="QR kód odkazu na kartičku"></div>`:""}
     ${v.n&&typeof journalShow==="function"?`<button type="button" class="bpLog" data-log-type="${esc(k)}">Všetky stretnutia s týmto typom ›</button>`:""}
   </section>`;

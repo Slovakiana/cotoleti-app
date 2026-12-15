@@ -39,6 +39,11 @@ async function ensureTok(force=false){
     try{
       const r=await apiRequest(SOC.api+"/api/hello",{method:"POST",headers:{"Content-Type":"text/plain"},cache:"no-store",body:JSON.stringify({id:SOC.cid,tok:LS.get("ctl_tok0",""),epoch:LS.get("ctl_reset_epoch",0),r:LS.get("ctl_ref",""),kid:typeof KID==="function"&&KID()?1:0})});
       const j=await r.json().catch(()=>({error:"json"}));
+      if(r.status===409&&j.error==="reset"&&Number.isSafeInteger(j.epoch)&&j.epoch>Number(LS.get("ctl_reset_epoch",0))&&!LS.get("ctl_tok0","")){
+        // Nové zariadenie (ešte nikdy nemalo token): nie je to stará sezóna, len prevezmeme číslo sezóny a skúsime znova. Nič nemažeme.
+        LS.set("ctl_reset_epoch",j.epoch);SOC.helloP=null;
+        return ensureTok(true);
+      }
       if(r.status===409&&j.error==="reset"&&Number.isSafeInteger(j.epoch)&&j.epoch>Number(LS.get("ctl_reset_epoch",0))){
         // Presne overená vyššia generácia. Počas prechodu nepúšťame ďalšie API volania.
         SOC.resetting=true;SOC.authVerified=false;

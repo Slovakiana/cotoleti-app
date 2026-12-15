@@ -199,7 +199,7 @@ const logKm=(a,b)=>JournalModel.distanceKm(a,b);
 const logFar=e=>JournalModel.distanceToDestination(e,TOWNS);
 function logAlt(e){
   if(e.alt==null)return "";
-  return logSimple()||(typeof unitsAv==="function"&&!unitsAv())?(e.alt>=1000?nf(e.alt/1000,1)+" km":nf(e.alt)+" m"):"FL"+String(Math.max(0,Math.round(e.alt/0.3048/100))).padStart(3,"0");
+  return logSimple()||(typeof unitsAv==="function"&&!unitsAv())?(e.alt>=1000?nf(e.alt/1000,1)+" km":nf(e.alt)+" m"):flTxt(Math.max(0,Math.round(e.alt/0.3048/100)));
 }
 const logPips=r=>typeof rarityPips==="function"?rarityPips(r):"";
 const logThumb=e=>typeof cardArtURL==="function"?cardArtURL(e.fm||"",catGuess(e.ty||"?").code,true):"";

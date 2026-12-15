@@ -584,7 +584,7 @@ function skyFrame(){
   if(!(typeof dataSimple==="function"&&dataSimple())&&!stale){
     const blocks=pts.filter(q=>q.isTop&&!q.low);
     c.font="700 10px ui-monospace, SFMono-Regular, Menlo, monospace";c.textAlign="left";c.textBaseline="alphabetic";
-    for(const q of blocks){const a=q.a;if(a.priv)continue;const tc=typeof typeCode==="function"?typeCode(a):a.type||"",l1=(a.call&&!a.priv?String(a.call).trim():tc)||"",l2=[a.fl!=null?"FL"+String(a.fl).padStart(3,"0"):"",tc].filter(Boolean).join(" ");
+    for(const q of blocks){const a=q.a;if(a.priv)continue;const tc=typeof typeCode==="function"?typeCode(a):a.type||"",l1=(a.call&&!a.priv?String(a.call).trim():tc)||"",l2=[flTxt(a.fl),tc].filter(Boolean).join(" ");
       if(!l1&&!l2)continue;const right=q.x<cx+R*.45,lx=q.x+(right?22:-22),ly=q.y-16,w=Math.max(c.measureText(l1).width,c.measureText(l2).width);
       c.globalAlpha=q.s.al;c.strokeStyle=q.isTop?"rgba(109,255,199,.8)":"rgba(255,255,255,.45)";c.lineWidth=1;c.beginPath();c.moveTo(q.x+(right?9:-9),q.y-7);c.lineTo(lx-(right?2:-2),ly+4);c.stroke();
       const tx=Math.max(7,Math.min(SKY.W-w-7,right?lx:lx-w));c.fillStyle="rgba(5,8,15,.72)";c.fillRect(tx-3,ly-10,w+6,26);
@@ -743,7 +743,7 @@ function renderHeroStatic(a){
   // núdzový kód: žiadna hra ani zdieľanie, neutrálny text
   const emg=!!a.emg,disabled=emg||stale||S.manual||!!SOC.inflight;$("b-wave").disabled=disabled;$("b-wave").style.opacity=disabled?.5:1;
   if(emg)setTimeout(()=>{if(S.top&&S.top.hex===a.hex)$("h-quip").textContent="Lietadlo hlási neobvyklý kód. Hra je pre tento let vypnutá."},0);
-  $("spotLine").textContent=[a.priv?"":a.reg,a.fl!=null?"FL"+String(a.fl).padStart(3,"0"):"",a.kt!=null?a.kt+" kt":"",a.vr!=null?(a.vr>0?"+":"")+Math.round(a.vr)+" ft/min":"",a.sq&&!a.priv?"sq "+a.sq:""].filter(Boolean).join(" · ");
+  $("spotLine").textContent=[a.priv?"":a.reg,flTxt(a.fl),a.kt!=null?a.kt+" kt":"",a.vr!=null?(a.vr>0?"+":"")+Math.round(a.vr)+" ft/min":"",a.sq&&!a.priv?"sq "+a.sq:""].filter(Boolean).join(" · ");
   if(rt&&!stale){$("r-o").textContent=rt.origin.iata_code||rt.origin.icao_code||"?";$("r-on").textContent=citySk(rt.origin.municipality||rt.origin.name);
     $("r-d").textContent=rt.destination.iata_code||rt.destination.icao_code||"?";$("r-dn").textContent=citySk(rt.destination.municipality||rt.destination.name);$("h-route").classList.add("on")}
   else $("h-route").classList.remove("on");
@@ -1317,6 +1317,8 @@ function welcomeGift(){if(!LS.get("ctl_ref","")||LS.get("ctl_welcome",0)||(typeo
 function closeOnb(){
   const onb=$("onb");
   LS.set("ctl_kid",$("onbKid").checked);LS.set("ctl_onb",1);
+  // N1/K2: kto prešiel úvodom a neťukol „Mám účet“, je nový hráč – pri prvom mávnutí sa už nepýtame
+  if(!$("accountOnboarding").hidden||$("onbKid").checked)LS.set("ctl_account_guest",true);
   kidApply();onbDone();setTimeout(welcomeGift,1000);
   onb.classList.remove("active");onb.classList.add("hide");onb.inert=true;
   focusHome();
@@ -1977,7 +1979,7 @@ $("instCopy").onclick=()=>{$("instM").classList.remove("on");
   if(LS.get("ctl_account_rev",0))toast("🔒 Zbierka je už zabezpečená","V appke na ploche sa prihlás: ⚙️ → Účet → Mám účet.");else openAccountDialog("link")};
 // modálne okná: zatvorenie klávesom Esc a návrat zamerania
 const ACTIVE_OVERLAYS=".modal.on,[data-overlay].on,#onb.active";
-const FOCUSABLE='button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),video[controls],[tabindex]:not([tabindex="-1"])';
+const FOCUSABLE='button:not([disabled]),a[href],area[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),video[controls],[tabindex]:not([tabindex="-1"])';
 function activeOverlay(){
   let top=null,layer=-1;
   for(const panel of document.querySelectorAll(ACTIVE_OVERLAYS)){

@@ -60,6 +60,13 @@ assert.equal(reloaded,0,"reload is scheduled, not immediate");
 // Starý tab po prepnutí profilu nepoužije už uložený token.
 storageReady=false;SOC.resetting=false;
 assert.equal(await ensureTok(),"");
+// K1: nové zariadenie (bez tokenu) pri 409 len prevezme sezónu, nič nemaže a hneď sa prihlási.
+storageReady=true;SOC.resetting=false;SOC.helloNext=0;SOC.helloP=null;
+store.clear();store.set("ctl_onb",1);store.set("ctl_col","prvá kartička");deleted=0;reloaded=0;
+queue=[{s:409,j:{error:"reset",epoch:2}},{s:200,j:{tok:"new-token",pid:"p",fk:"f",epoch:2}}];
+assert.equal(await ensureTok(true),"new-token");
+assert.equal(deleted,0);assert.equal(store.get("ctl_col"),"prvá kartička");assert.equal(store.get("ctl_reset_epoch"),2);
+assert.ok(!SOC.resetting);
 assert.ok(worker.includes('epoch: Number(this.getMeta("player_reset_epoch") || 0)'));
 assert.ok(ui.includes('ctl_reset_epoch:result.epoch||0,ctl_onb:1'));
 console.log("✓ v69 C: offline, návrat, reset, 401, presun a prenos sezóny");

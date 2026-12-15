@@ -181,14 +181,14 @@ const TX={
 const t=k=>TX[k][S.vych?1:0];
 
 /* ============ číselníky ============ */
-const TYPES={C25B:"Cessna Citation CJ3",C25C:"Cessna Citation CJ4",LJ60:"Learjet 60",LJ75:"Learjet 75",P46T:"Piper M500",PA46:"Piper Malibu",BE9L:"Beechcraft King Air 90",BE40:"Beechcraft Premier",C56X:"Cessna Citation Excel",C140:"Cessna 140",D328:"Dornier 328",M600:"Piper M600",A319:"Airbus A319",A320:"Airbus A320",A20N:"Airbus A320neo",A321:"Airbus A321",A21N:"Airbus A321neo",A318:"Airbus A318",
-A306:"Airbus A300",A310:"Airbus A310",A332:"Airbus A330-200",A333:"Airbus A330-300",A338:"Airbus A330-800neo",A339:"Airbus A330-900neo",A343:"Airbus A340-300",A346:"Airbus A340-600",A359:"Airbus A350-900",A35K:"Airbus A350-1000",A388:"Airbus A380",
+const TYPES={U2:"Lockheed U-2",AN22:"Antonov An-22",B2:"Northrop B-2 Spirit",VC25:"Boeing VC-25 (Air Force One)",F18:"F/A-18 Hornet",F15:"F-15 Eagle",RQ4:"RQ-4 Global Hawk",P8:"Boeing P-8 Poseidon",CN35:"CASA CN-235",C390:"Embraer C-390",DC3:"Douglas DC-3",JU52:"Junkers Ju 52",C25B:"Cessna Citation CJ3",C25C:"Cessna Citation CJ4",LJ60:"Learjet 60",LJ75:"Learjet 75",P46T:"Piper M500",PA46:"Piper Malibu",BE9L:"Beechcraft King Air 90",BE40:"Beechjet 400",C56X:"Cessna Citation Excel",C140:"Cessna 140",D328:"Dornier 328",M600:"Piper M500/M600",A319:"Airbus A319",A320:"Airbus A320",A20N:"Airbus A320neo",A321:"Airbus A321",A21N:"Airbus A321neo",A318:"Airbus A318",
+A306:"Airbus A300",A310:"Airbus A310",A332:"Airbus A330-200",A333:"Airbus A330-300",A338:"Airbus A330-800",A339:"Airbus A330-900neo",A343:"Airbus A340-300",A346:"Airbus A340-600",A359:"Airbus A350-900",A35K:"Airbus A350-1000",A388:"Airbus A380",
 BCS1:"Airbus A220-100",BCS3:"Airbus A220-300",B733:"Boeing 737-300",B734:"Boeing 737-400",B737:"Boeing 737-700",B738:"Boeing 737-800",B739:"Boeing 737-900",B37M:"Boeing 737 MAX 7",B38M:"Boeing 737 MAX 8",B39M:"Boeing 737 MAX 9",B3XM:"Boeing 737 MAX 10",
 B742:"Boeing 747-200",B744:"Boeing 747-400",B748:"Boeing 747-8",B752:"Boeing 757-200",B753:"Boeing 757-300",B762:"Boeing 767-200",B763:"Boeing 767-300",B764:"Boeing 767-400",B772:"Boeing 777-200",B77W:"Boeing 777-300ER",B77L:"Boeing 777-200LR",B778:"Boeing 777-8",B779:"Boeing 777-9",B788:"Boeing 787-8",B789:"Boeing 787-9",B78X:"Boeing 787-10",
 E170:"Embraer E170",E75L:"Embraer E175",E190:"Embraer E190",E195:"Embraer E195",E290:"Embraer E190-E2",E295:"Embraer E195-E2",AT72:"ATR 72",AT75:"ATR 72-500",AT76:"ATR 72-600",AT43:"ATR 42",DH8D:"Dash 8 Q400",
 CRJ2:"Bombardier CRJ200",CRJ7:"Bombardier CRJ700",CRJ9:"Bombardier CRJ900",CRJX:"Bombardier CRJ1000",MD11:"McDonnell Douglas MD-11",SU95:"Suchoj Superjet 100",
 C172:"Cessna 172",C152:"Cessna 152",C182:"Cessna 182",P28A:"Piper Cherokee",DA40:"Diamond DA40",DA42:"Diamond DA42",SR22:"Cirrus SR22",PC12:"Pilatus PC-12",PC24:"Pilatus PC-24",C25A:"Cessna Citation CJ2",C56X:"Cessna Citation Excel",C68A:"Cessna Citation Latitude",C700:"Cessna Citation Longitude",
-GLF4:"Gulfstream IV",GLF5:"Gulfstream V",GLF6:"Gulfstream G650",GL5T:"Bombardier Global 5000",GLEX:"Bombardier Global Express",GL7T:"Bombardier Global 7500",CL35:"Bombardier Challenger 350",CL60:"Bombardier Challenger 600",F900:"Dassault Falcon 900",FA7X:"Dassault Falcon 7X",FA8X:"Dassault Falcon 8X",LJ45:"Learjet 45",E55P:"Embraer Phenom 300",
+GLF4:"Gulfstream IV",GLF5:"Gulfstream G550",GLF6:"Gulfstream G650",GL5T:"Bombardier Global 5000",GLEX:"Bombardier Global Express",GL7T:"Bombardier Global 7500",CL35:"Bombardier Challenger 350",CL60:"Bombardier Challenger 600",F900:"Dassault Falcon 900",FA7X:"Dassault Falcon 7X",FA8X:"Dassault Falcon 8X",LJ45:"Learjet 45",E55P:"Embraer Phenom 300",
 A400:"Airbus A400M Atlas",C130:"C-130 Hercules",C30J:"C-130J Super Hercules",C17:"Boeing C-17 Globemaster",K35R:"KC-135 Stratotanker",A332MRTT_:"Airbus A330 MRTT",E3TF:"Boeing E-3 AWACS",E3CF:"Boeing E-3 AWACS",B52:"B-52 Stratofortress",C5M:"C-5 Galaxy",
 A124:"Antonov An-124 Ruslan",A225:"Antonov An-225 Mrija",AN12:"Antonov An-12",AN26:"Antonov An-26",IL76:"Iljušin Il-76",BLCF:"Boeing Dreamlifter",A3ST:"Airbus Beluga",A337:"Airbus BelugaXL",
 F16:"F-16 Fighting Falcon",F35:"F-35 Lightning II",EUFI:"Eurofighter Typhoon",GRIF:"Saab Gripen",L39:"Aero L-39 Albatros",C27J:"Alenia C-27J Spartan",
@@ -203,7 +203,7 @@ Object.assign(AIRLINES,{MSC:"Air Cairo",MNE:"Air Montenegro",TVQ:"Smartwings Slo
 RLX:"Go2Sky",ABP:"ABS Jets",ELJ:"Elite Jet",TTJ:"Tatra Jet",ABY:"Air Arabia",FIA:"FlyOne",FIE:"FlyOne Armenia",JBU:"JetBlue",SWA:"Southwest Airlines",
 JAL:"Japan Airlines",ANA:"ANA",EVA:"EVA Air",THA:"Thai Airways",HVN:"Vietnam Airlines",MAS:"Malaysia Airlines",QFA:"Qantas",
 AAR:"Asiana Airlines",KQA:"Kenya Airways",ETH:"Ethiopian Airlines",RAM:"Royal Air Maroc",RJA:"Royal Jordanian",OMA:"Oman Air",
-TKJ:"AJet",FHY:"Freebird Airlines",FHM:"Freebird Airlines Europe",BUC:"European Air Charter",SEH:"SKY express",GWI:"Germanwings",
+TKJ:"AJet",FHY:"Freebird Airlines",FHM:"Freebird Airlines Europe",BUC:"Bulgarian Air Charter",EAF:"European Air Charter",PEV:"People's",SEH:"SKY express",GWI:"Germanwings",
 BEE:"Flybe",ICE:"Icelandair",NAX:"Norwegian",EDW:"Edelweiss Air",ANE:"Air Nostrum",
 TJT:"Twin Jet",VOE:"Volotea",AEA:"Air Europa",EXS:"Jet2.com",DAH:"Air Algérie",TAR:"Tunisair",AUI:"Ukraine International Airlines",
 KMM:"KM Malta Airlines",UZB:"Uzbekistan Airways"});
@@ -212,9 +212,9 @@ const AIRLINE_BRANDS={RUK:"RYR",WMT:"WZZ",WUK:"WZZ",WAZ:"WZZ",EJU:"EZY",EZS:"EZY
 const airlineBrand=code=>Object.hasOwn(AIRLINE_BRANDS,code)?AIRLINE_BRANDS[code]:code;
 const NON_AIRLINE_CODES=new Set(["RCH","GAF","IAM","CEF","PLF","BAF","NATO","HUF","AME","FAF","RRR"]);
 /* 🃏 5 stupňov vzácnosti (zhodné so serverom): ● Bežná · ◆ Nezvyčajná · ▲ Vzácna · ⬟ Epická · ♛ Legendárna */
-const LEG=new Set(["B779","AN30","DC6","A124","A225","BLCF","A3ST","A337","C5M","B52","U2","AN22","B2","VC25","F35","MD11","A346","IL76"]);
+const LEG=new Set(["B778","B3XM","B742","DC10","B779","AN30","DC6","A124","A225","BLCF","A3ST","A337","C5M","B52","U2","AN22","B2","VC25","F35","MD11","A346","IL76"]);
 const EPIC=new Set(["A400","C17","K35R","E3TF","E3CF","AN12","L39","F16","GRIF","EUFI","F18","F15","C130","C30J","C27J","RQ4","Q4","P8","R135","C295","CN35","C390","E390","L159","MI24","UH1Y","H47"]);
-const RARE=new Set(["A388","B744","B748","B742","A343","B778","GL7T","GLF5","AN26","DC10","L410","AN2","DC3","JU52","Z37","Z37T","Z26","PZ04","H60","MI8","B735","CRJ2","SF34","A338","B762","B3XM","F100","A189","W3","EC25","M28"]);
+const RARE=new Set(["A388","B744","B748","A343","GL7T","GLF5","AN26","L410","AN2","DC3","JU52","Z37","Z37T","Z26","PZ04","H60","MI8","B735","CRJ2","SF34","A338","B762","F100","A189","W3","EC25","M28"]);
 // legendy, ktoré nad Slovenskom takmer nelietajú – trofejná polička, nerátajú sa do 100 %
 const TROPHY=new Set(["B779","A124","BLCF","A3ST","A337","F35"]);
 const WIDE=new Set(["A306","A310","A332","A333","A338","A339","A359","A35K","B762","B763","B764","B772","B77W","B77L","B788","B789","B78X","B773"]);
@@ -343,7 +343,9 @@ function approach(a){
 
 /* ============ dáta ============ */
 // rovnaké lietadlo pod rôznymi kódmi → jedna kartička (zhodné so serverom T_ALIAS)
-const T_ALIAS={AT44:"AT43",AT45:"AT43",AT46:"AT43",E75S:"E75L",CRJX:"CRJ9",MI17:"MI8",MI171:"MI8",UH60:"H60",S70:"H60",C390:"E390",RQ4:"Q4",S22T:"SR22",P28R:"P28A",P28T:"P28A",P28B:"P28A",C150:"C152",CL30:"CL35"};
+const T_ALIAS={AT44:"AT43",AT45:"AT43",AT46:"AT43",E75S:"E75L",CRJX:"CRJ9",MI17:"MI8",MI171:"MI8",UH60:"H60",S70:"H60",C390:"E390",RQ4:"Q4",S22T:"SR22",P28R:"P28A",P28T:"P28A",P28B:"P28A",C150:"C152",CL30:"CL35",L13:"BL13",BLAN:"BL13",P46T:"M600"};
+// Letová hladina: pod 10 000 stôp (pri letisku) sa píše výška v stopách
+function flTxt(fl){return fl==null?"":fl<100?nf(Math.round(fl)*100)+" ft":"FL"+String(Math.round(fl)).padStart(3,"0")}
 function normalizeType(value){
   const type=String(value||"").trim().toUpperCase();
   return /^[A-Z0-9]{2,5}$/.test(type)&&!["UNK","UNKN","ZZZZ","NONE","NA","NIL","GLID"].includes(type)
