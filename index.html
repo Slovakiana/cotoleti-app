@@ -76,11 +76,12 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=221">
-<link rel="stylesheet" href="lib/app.css?v=221">
-<link rel="stylesheet" href="lib/journal.css?v=221">
-<link rel="stylesheet" href="lib/experience.css?v=221">
-<link rel="stylesheet" href="lib/brand.css?v=221">
+<link rel="stylesheet" href="lib/tokens.css?v=222">
+<link rel="stylesheet" href="lib/app.css?v=222">
+<link rel="stylesheet" href="lib/journal.css?v=222">
+<link rel="stylesheet" href="lib/experience.css?v=222">
+<link rel="stylesheet" href="lib/brand.css?v=222">
+<script src="js/i18n.js?v=222"></script>
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -566,12 +567,13 @@
   </div>
   <details class="set glass" id="settings">
     <summary class="collectionRow"><span>Nastavenia</span></summary>
+    <div class="sr"><div>🌐 Jazyk<small>Slovenčina alebo čeština</small></div><select id="langSel" aria-label="Jazyk" translate="no"><option value="sk">Slovenčina</option><option value="cs">Čeština</option></select></div>
     <div class="setH">Zbierka a účet</div>
     <div id="hidBox" class="mayor" hidden></div>
     <div class="sr" id="accountSettings" hidden><div>Účet<small id="accountSettingsStatus"></small></div>
       <div><button class="ghost" type="button" id="accountSave">Zabezpečiť zbierku</button>
       <button class="ghost" type="button" id="accountLogin">Mám účet</button></div></div>
-    <div class="sr" id="nickSettings"><div>😎 Prezývka<small id="nickCurrent">Spotter</small></div><button class="ghost" type="button" id="nickEdit">Vybrať</button></div>
+    <div class="sr" id="nickSettings"><div>😎 Prezývka<small id="nickCurrent" translate="no">Spotter</small></div><button class="ghost" type="button" id="nickEdit">Vybrať</button></div>
     <div class="setH">Prístupnosť a rodina</div>
     <div class="sr"><div>☀️ Režim slnko<small>Vyšší kontrast a plné plochy, keď hráš vonku na slnku</small></div><button class="tog" id="t-sun" role="switch" aria-label="Režim slnko"></button></div>
     <div class="sr"><div>🔠 Väčšie písmo<small>Riadi sa aj veľkosťou textu v nastaveniach iPhonu</small></div><button class="tog" id="t-big" role="switch" aria-label="Väčšie písmo"></button></div>
@@ -926,35 +928,35 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=221"></script>
-<script src="js/ui.js?v=221"></script>
-<script src="js/ar.js?v=221"></script>
-<script src="js/space.js?v=221"></script>
-<script src="js/weather.js?v=221"></script>
-<script src="js/extras.js?v=221"></script>
-<script src="js/account.js?v=221"></script>
-<script src="js/social.js?v=221"></script>
-<script src="js/atlas.js?v=221"></script>
-<script src="js/wrapped.js?v=221"></script>
-<script src="js/push.js?v=221"></script>
-<script src="js/track.js?v=221"></script>
-<script src="js/towns.js?v=221"></script>
-<script src="js/catalog.js?v=221"></script>
-<script src="js/cards.js?v=221"></script>
-<script src="js/journal-model.js?v=221"></script>
-<script src="js/journal-share.js?v=221"></script>
-<script src="js/journal.js?v=221"></script>
-<script src="js/mail.js?v=221"></script>
-<script src="js/golden.js?v=221"></script>
-<script src="js/teams.js?v=221"></script>
-<script src="js/duel.js?v=221"></script>
-<script src="js/sound.js?v=221"></script>
-<script src="js/santa.js?v=221"></script>
-<script src="js/brand.js?v=221"></script>
-<script src="js/moment.js?v=221"></script>
-<script src="js/game.js?v=221"></script>
-<script src="js/return-moments.js?v=221"></script>
-<script src="js/avgeek.js?v=221"></script>
-<script src="js/main.js?v=221"></script>
+<script src="js/core.js?v=222"></script>
+<script src="js/ui.js?v=222"></script>
+<script src="js/ar.js?v=222"></script>
+<script src="js/space.js?v=222"></script>
+<script src="js/weather.js?v=222"></script>
+<script src="js/extras.js?v=222"></script>
+<script src="js/account.js?v=222"></script>
+<script src="js/social.js?v=222"></script>
+<script src="js/atlas.js?v=222"></script>
+<script src="js/wrapped.js?v=222"></script>
+<script src="js/push.js?v=222"></script>
+<script src="js/track.js?v=222"></script>
+<script src="js/towns.js?v=222"></script>
+<script src="js/catalog.js?v=222"></script>
+<script src="js/cards.js?v=222"></script>
+<script src="js/journal-model.js?v=222"></script>
+<script src="js/journal-share.js?v=222"></script>
+<script src="js/journal.js?v=222"></script>
+<script src="js/mail.js?v=222"></script>
+<script src="js/golden.js?v=222"></script>
+<script src="js/teams.js?v=222"></script>
+<script src="js/duel.js?v=222"></script>
+<script src="js/sound.js?v=222"></script>
+<script src="js/santa.js?v=222"></script>
+<script src="js/brand.js?v=222"></script>
+<script src="js/moment.js?v=222"></script>
+<script src="js/game.js?v=222"></script>
+<script src="js/return-moments.js?v=222"></script>
+<script src="js/avgeek.js?v=222"></script>
+<script src="js/main.js?v=222"></script>
 </body>
 </html>

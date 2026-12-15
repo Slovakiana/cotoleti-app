@@ -1489,3 +1489,5 @@ button.swWave:disabled{cursor:default;opacity:1}
 .skyWin.swShow .swFact3{padding:16px 22px}
 .skyWin.swShow .swFact3 b{font-size:calc(15px*var(--fs,1))}
 .skyWin.swShow .swFact3 span{font-size:calc(24px*var(--fs,1))}
+/* 🇨🇿 kým sa načíta slovník, obrazovka sa neukazuje po slovensky (najviac 1,5 s) */
+.i18nWait body{visibility:hidden}
