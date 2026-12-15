@@ -1,6 +1,6 @@
 "use strict";
 /* ============ 🔔 Upozornenia + spoločný moment ============ */
-const PUSH={on:LS.get("ctl_push",false),moment:LS.get("ctl_moment",true),joined:LS.get("ctl_momJoined","")};
+const PUSH={on:LS.get("ctl_push",false),moment:LS.get("ctl_moment",false),joined:LS.get("ctl_momJoined","")};
 const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
@@ -109,14 +109,14 @@ function openPushOffer(){
   const linked=!!LS.get("ctl_account_rev",0);
   $("pushMHint").hidden=ios;$("pushMWhy").hidden=ios;$("pushMIos").hidden=!ios;
   if(ios)$("pushMLead").textContent=(COL.n<=1?"Prvá kartička je tvoja! ":"")+"Chceš vedieť, keď k tebe poletí lietadlo, ktoré ešte nemáš v zbierke?";
-  $("pushMHint").textContent="Najviac 4 správy denne. Vypnúť ich môžeš kedykoľvek v nastaveniach.";
+  $("pushMHint").textContent="Najviac 4 správy denne. Spoločný moment (raz denne sa celé Slovensko pozrie hore) si môžeš zapnúť v nastaveniach, počíta sa do limitu.";
   $("pushMIosWarn").textContent=linked?"✓ Zbierku máš zabezpečenú. V appke na ploche sa prihlás: ⚙️ → Účet → Mám účet.":"⚠️ Appka na ploche má vlastné úložisko. Najprv si zabezpeč zbierku e-mailom a na ploche sa prihlás, inak tam začneš od nuly.";
   $("pushMYes").textContent=ios?(linked?"Rozumiem, idem na to":"🔒 Zabezpečiť zbierku e-mailom"):"🔔 Zapnúť upozornenia";
   $("pushM").returnFocus=document.activeElement;$("pushM").classList.add("on");
 }
 $("wavePushOffer").onclick=openPushOffer;
 async function pushAccept(){
-  LS.set("ctl_pushAsked",true);LS.set("ctl_streakp",true);LS.set("ctl_legp",true);LS.set("ctl_ntp",true);PUSH.moment=true;LS.set("ctl_moment",true);
+  LS.set("ctl_pushAsked",true);LS.set("ctl_streakp",true);LS.set("ctl_legp",true);LS.set("ctl_ntp",true);if(LS.get("ctl_moment",null)===null){PUSH.moment=false;LS.set("ctl_moment",false)}
   $("pushAsk").classList.remove("on");$("pushM").classList.remove("on");maybeAskPush();
   if(isIOS()&&!isStandalone()){ // po pridaní na plochu sa ponuka zopakuje
     LS.set("ctl_pushAsked",false);

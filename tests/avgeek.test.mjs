@@ -6,6 +6,8 @@ const src=readFileSync(new URL("../js/avgeek.js",import.meta.url),"utf8");
 const cut=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 const store={};
 const ctx={S:{heading:null},LS:{get:(k,d)=>k in store?store[k]:d},KID:()=>false,nf:(x,d=0)=>Number(x).toFixed(d).replace(".",","),angDiff:(a,b)=>((b-a+540)%360)-180};
+const core=readFileSync(new URL("../js/core.js",import.meta.url),"utf8");
+ctx.flTxt=new Function("nf","return "+core.slice(core.indexOf("function flTxt"),core.indexOf("\n",core.indexOf("function flTxt"))))(ctx.nf);
 vm.createContext(ctx);
 vm.runInContext(cut("function dataSimple","function avApply")+cut("const fmtAlt","\n",)+"\n"+cut("const fmtSpd","\n")+"\n"+cut("const fmtVs","\n")+"\n"+cut("const LOCK_IN","function hudRender")+";this.r={dataSimple,unitsAv,fmtAlt,fmtSpd,fmtVs,aimError,skyLockState,setPitch:p=>{skyPitch=p}}",ctx);
 const r=ctx.r;
@@ -14,6 +16,7 @@ assert.equal(r.dataSimple(),true,"predvolene jednoduchý režim pre bežného hr
 store.ctl_data="spotter";assert.equal(r.dataSimple(),false);
 // jednotky (spotter)
 assert.equal(r.fmtAlt({alt:3353,fl:110}),"FL110");
+assert.equal(r.fmtAlt({alt:1433,fl:47}),"4700 ft","pod 10 000 stôp stopy, nie letová hladina");
 assert.equal(r.fmtSpd({spd:796,kt:430}),"430 kt");
 assert.equal(r.fmtVs({vr:-640}),"↓ 600 ft/min");assert.equal(r.fmtVs({vr:100}),"","vodorovný let bez šípky");
 store.ctl_units="metric";assert.equal(r.fmtAlt({alt:3353,fl:110}),"3,4 km");delete store.ctl_units;

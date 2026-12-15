@@ -1340,7 +1340,7 @@ def main():
                 tryCatch({...aircraft,type});
                 tryCatch({...aircraft,type});
                 waveBatchEnd();
-                if(COL.cx[aircraft.hex].ty!==type||COL.types[type].name!=="Piper M600"
+                if(COL.cx[aircraft.hex].ty!==type||COL.types[type].name!=="Piper M500/M600"
                     ||COL.types[type].n!==1||COL.n!==n||COL.pts!==pts)
                     throw Error("Doplnenie typu zmenilo počet úlovkov alebo body");
             }""")

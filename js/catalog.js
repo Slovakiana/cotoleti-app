@@ -149,7 +149,7 @@ const CATALOG=[
 ["R66","Robinson R66","Robinson","heli",9.0,10.1,200,650,5,2010,"Väčší brat R44 s turbínovým motorom."],
 ["C140","Cessna 140","Cessna","ga",6.4,10.01,185,732,2,1945,"Sesterská Cessna 120 mala jednoduchšiu výbavu. Model 140 dostal klapky aj okná za sedadlami."],
 ["D328","Dornier 328","Dornier","prop",21.28,20.98,620,1852,33,1991,"Na krátkych regionálnych linkách vozil do 33 cestujúcich. Jeho tryskový príbuzný dostal označenie 328JET."],
-["M600","Piper M600","Piper","ga1",9.1,13.2,482,2408,6,null,"Verzia M600/SLS priniesla Garmin Autoland, systém, ktorý v núdzi dokáže prevziať riadenie a sám pristáť."],
+["M600","Piper M500/M600","Piper","ga1",9.1,13.2,482,2408,6,null,"Turbovrtuľová rodina Malibu. Vysielačom sa M500 a M600 nerozlíšia, preto majú spoločnú kartičku. Verzia M600/SLS priniesla Garmin Autoland, systém, ktorý v núdzi dokáže prevziať riadenie a sám pristáť."],
 ["B3XM","Boeing 737 MAX 10","Boeing","twin",43.8,35.9,840,5740,230,2021,"Najdlhší člen rodiny 737 MAX. Prvýkrát vzlietol v júni 2021 a v najhustejšom usporiadaní má až 230 sedadiel."],
 ["B779","Boeing 777-9","Boeing","twinW",76.7,71.8,905,13500,426,2020,"Najdlhšie dvojmotorové lietadlo sveta – konce krídel sa mu sklápajú."],
 ["AN30","Antonov An-30","Antonov","prop",24.3,29.2,430,2600,0,1967,"Lietajúci fotoaparát – fotí a mapuje krajinu zhora."],
