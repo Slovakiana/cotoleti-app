@@ -174,6 +174,69 @@ function skyWinNext(focus){
   return out.sort((x,y)=>x.t-y.t||y.el-x.el).slice(0,3);
 }
 function skyWinTile(v,l){return '<div class="swFact"><b>'+esc(v)+'</b><small>'+esc(l)+'</small></div>'}
+// v216: smer slovami („na juhozápade“, „z východu“), tajný typ, trasa s vlajkami, aerolínia, obrázok a zaujímavosť
+const SW_LOC=["na severe","na severovýchode","na východe","na juhovýchode","na juhu","na juhozápade","na západe","na severozápade"];
+const SW_FROM=["zo severu","zo severovýchodu","z východu","z juhovýchodu","z juhu","z juhozápadu","zo západu","zo severozápadu"];
+const swDir=(arr,b)=>arr[Math.round(((b%360)+360)%360/45)%8];
+function skyWinSecret(a){
+  if(!a||!a.type||a.santa)return false;
+  const v=pairInfo();return v?!v.types.includes(a.type):(typeof typeSecret==="function"&&typeSecret(a));
+}
+function swHour(){return +new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Bratislava",hour:"2-digit",hourCycle:"h23"}).format(new Date())}
+// zvuky: vypnuté, „len cez deň“ (8–20) alebo zapnuté; v noci (22–6) je okno vždy ticho
+function skySndOn(){
+  const v=LS.get("ctl_swSnd",true);if(v===false)return false;
+  const h=swHour();if(h>=22||h<6)return false;
+  return !(v==="day"&&(h<8||h>=20));
+}
+function swPlace(x){
+  if(!x)return "";
+  const cc=String(x.country_iso_name||"").toUpperCase(),city=citySk(x.municipality||x.name)||x.iata_code||"";
+  return ((/^[A-Z]{2}$/.test(cc)&&typeof flagOf==="function"?flagOf(cc)+" ":"")+city).trim();
+}
+function skyWinRoute(a){
+  const rt=!a.priv&&typeof routeOf==="function"?routeOf(a):null;if(!rt)return "";
+  const o=rt.origin,d=rt.destination,sec=typeof destSecret==="function"&&destSecret(a);
+  const from=swPlace(o),to=sec?"❓ cieľ prezradí mávnutie":swPlace(d);
+  if(!from&&!to)return "";
+  let eta="";
+  const dla=d&&Number(d.latitude),dlo=d&&Number(d.longitude);
+  if(!sec&&Number.isFinite(dla)&&Number.isFinite(dlo)&&Number.isFinite(a.lat)&&(a.spd||0)>250&&typeof distBear==="function"){
+    const km=distBear(a.lat,a.lon,dla,dlo).d/1000;
+    if(km>40){const min=Math.round(km/(a.spd*.92)*60+12),h=Math.floor(min/60),m=min%60;eta=" · pristane asi o "+(h?h+" h "+(m?m+" min":""):m+" min").trim()}
+  }
+  return (from?from+" → ":"→ ")+(to||"?")+eta;
+}
+function skyWinArt(a){
+  if(!a||!a.type||a.type==="?"||typeof cardArtURL!=="function"||typeof catGuess!=="function")return "";
+  try{const code=catGuess(a.type,a).code||a.type;if(!(typeof CAT!=="undefined"&&CAT[code])&&!(typeof cardIllustration==="function"&&cardIllustration(code,"",false)))return "";return cardArtURL("",code,false,false)}catch(e){return ""}
+}
+function skyWinFun(a){
+  const c=a&&a.type&&typeof CAT!=="undefined"?CAT[a.type]:null;if(!c)return "";
+  const list=[c.fact,c.year?"Prvý let: "+c.year:"",c.span?"Rozpätie krídel "+nf(c.span,1)+" m, dĺžka "+nf(c.len,1)+" m":"",c.range?"Dolet až "+nf(c.range)+" km":""].filter(Boolean);
+  return list.length?"💡 "+list[Math.floor(Date.now()/20e3)%list.length]:"";
+}
+// krátka menovka na oblohe: „Wizz · Londýn“
+function skyWinShort(a){
+  const al=a.priv?"":(airlineOf(a)||"").split(/\s+/)[0],rt=!a.priv&&typeof routeOf==="function"?routeOf(a):null,d=rt&&rt.destination;
+  const dest=d&&!(typeof destSecret==="function"&&destSecret(a))?citySk(d.municipality||d.name)||d.iata_code||"":"";
+  return [al,dest].filter(Boolean).join(" · ");
+}
+// 📅 dnešná obloha v tomto zariadení: koľko lietadiel preletelo, najvzácnejšie a najvyššie (nič sa neposiela na server)
+function swDayLog(up){
+  const d=dayKey();let L=SWIN.day;
+  if(!L||L.d!==d){L=LS.get("ctl_swDay",null);if(!L||L.d!==d)L={d,h:[],best:null,hi:null}}
+  const set=new Set(L.h);let ch=false;
+  for(const a of up){
+    if(!set.has(a.hex)&&set.size<1500){set.add(a.hex);ch=true}
+    const ro=a.type?RORD[typeTier(a.type)]||0:-1;
+    if(ro>=1&&(!L.best||ro>L.best.r)){L.best={r:ro,t:a.type,n:skyWinSecret(a)?(FAM_HERO[catGuess(a.type).fam]||"Vzácne lietadlo"):typeName(a,S.meta.get(a.hex))};ch=true}
+    if(a.alt>0&&(!L.hi||a.alt>L.hi.alt+50)){L.hi={alt:Math.round(a.alt),n:skyWinName(a).title};ch=true}
+  }
+  L.h=[...set];SWIN.day=L;
+  if(ch&&Date.now()-(SWIN.dayT||0)>15e3){SWIN.dayT=Date.now();LS.set("ctl_swDay",L)}
+  return L;
+}
 function skyWinRender(){
   const w=$("skyWin");if(!w||w.hidden)return;
   const now=new Date(),hm=new Intl.DateTimeFormat("sk-SK",{timeZone:"Europe/Bratislava",hour:"2-digit",minute:"2-digit"}).format(now);
@@ -191,12 +254,27 @@ function skyWinRender(){
   for(const a of up)SWIN.seen.add(a.hex);
   for(const a of up)if(gps&&firstWaveEligible(a)&&!a.emg&&!SWIN.ready.has(a.hex)){
     SWIN.ready.add(a.hex);
-    if(!SWIN.first&&LS.get("ctl_swSnd",true)!==false&&!document.hidden&&typeof SFX!=="undefined"){try{
-      if(pair&&a.type&&!skyWinHas(a))SFX.seq([78,81,86,90,93],.13,{k:"bell",v:.055});else SFX.seq([81,86,90],.16,{k:"bell",v:.05});
+    if(!SWIN.first&&skySndOn()&&!document.hidden&&typeof SFX!=="undefined"){try{
+      // zvonček podľa vzácnosti: bežné tichšie a kratšie, vzácnejšie dlhšie a slávnostnejšie
+      const ro=a.type?RORD[typeTier(a.type)]||0:0;
+      if(ro>=4)SFX.seq([74,79,83,86,91,95],.12,{k:"bell",v:.06});
+      else if(ro>=2)SFX.seq([79,83,86,91],.13,{k:"bell",v:.055});
+      else if(pair&&a.type&&!skyWinHas(a))SFX.seq([78,81,86,90,93],.13,{k:"bell",v:.055});
+      else if(ro===1)SFX.seq([81,86,90],.16,{k:"bell",v:.05});
+      else SFX.seq([81,86],.18,{k:"bell",v:.035});
     }catch(e){}}
+    // 🗣️ hlasové ohlásenie (dá sa vypnúť), najviac raz za 20 s
+    if(!SWIN.first&&LS.get("ctl_swVoice",false)&&skySndOn()&&!document.hidden&&typeof voiceSay==="function"&&Date.now()-(SWIN.voiceT||0)>20e3){
+      SWIN.voiceT=Date.now();
+      const al=a.priv?"":airlineOf(a),rt=!a.priv&&typeof routeOf==="function"?routeOf(a):null,d=rt&&rt.destination;
+      const dest=d&&!(typeof destSecret==="function"&&destSecret(a))?citySk(d.municipality||d.name)||"":"";
+      const who=al||(skyWinSecret(a)?"nové lietadlo":skyWinType(a));
+      voiceSay("Nad nami letí "+who+(dest?", smer "+dest:"")+".");
+    }
   }
   SWIN.first=false;
-  let state="",title="",sub="",facts="",wave=false,mood="quiet";
+  const day=live?swDayLog(up):SWIN.day;
+  let state="",title="",sub="",facts="",wave=false,mood="quiet",route="",alLine="",art="",secret=false,fun="";
   if(!live){
     const T={location:["Bez polohy","Vyber miesto","Okno potrebuje vedieť, nad akým miestom sa má pozerať. Zavri ho a ťukni na miesto hore."],
       "location-denied":["Poloha vypnutá","Vyber mesto","Bez polohy sa dá okno pustiť pre vybrané mesto."],
@@ -207,40 +285,77 @@ function skyWinRender(){
     [state,title,sub]=T;mood="wait";
   }else if(focus){
     const n=skyWinName(focus),type=skyWinType(focus),el=Math.round(Math.max(0,focus.el||0));
+    secret=skyWinSecret(focus);route=skyWinRoute(focus);art=skyWinArt(focus);fun=secret?"":skyWinFun(focus);
+    if(n.al)alLine='<span class="swMono" aria-hidden="true">'+esc(String(focus.call||n.al).slice(0,3).toUpperCase())+'</span>'+esc(n.al)+(focus.call?" · let "+esc(focus.call):"");
     const can=firstWaveEligible(focus)&&!focus.emg,waved=!!SOC.waved[dayKey()+focus.hex],tier=typeTier(focus.type);
     state=can?"Práve nad vami":"Na oblohe";mood=can?"ready":"up";
-    title=n.title;
-    sub=[n.title!==type?type:"",el>=75?"priamo nad hlavou":el+"° nad obzorom, smer "+dirL(focus.bear)].filter(Boolean).join(" · ");
+    // nadpis = lietadlo; odkiaľ a kam a aerolínia majú vlastné riadky
+    title=/nepoznáme/.test(type)&&n.al?n.al:type;
+    sub=el>=75?"priamo nad hlavou":el+"° nad obzorom, "+swDir(SW_LOC,focus.bear);
     const seats=typeof catGuess==="function"&&focus.type&&(pair?skyWinHas(focus):!(typeof typeSecret==="function"&&typeSecret(focus)))?catGuess(focus.type,focus)?.seats:null;
-    const mine=pair&&focus.type&&!focus.santa?skyWinHas(focus):null;
+    const mine=focus.type&&!focus.santa&&(pair||LS.get("ctl_onb",0))?skyWinHas(focus):null,own=!pair&&focus.type&&COL.types[focus.type]?COL.types[focus.type].n|0:0;
     facts=(focus.alt!=null?skyWinTile(focus.alt>=1000?nf(focus.alt/1000,1)+" km":nf(focus.alt)+" m","výška"):"")+
       (Number.isFinite(focus.dist)?skyWinTile(nf(Math.hypot(focus.dist,focus.alt||0)/1000,1)+" km","od teba"):"")+
       (focus.spd!=null?skyWinTile(nf(focus.spd)+" km/h","rýchlosť"):"")+
       (seats?skyWinTile("až "+nf(seats),"miest na palube"):"");
     const chips=(RORD[tier]>=2?'<span class="swChip" style="--rc:var(--rar-'+tier+')">★ '+esc(RAR[tier].n)+' kartička</span>':"")+
-      (mine===false?'<span class="swChip new">✨ Nová kartička pre teba</span>':mine?'<span class="swChip done">✓ Máš v zbierke</span>':"")+
+      (mine===false?'<span class="swChip new">✨ Túto kartičku ešte nemáš!</span>':mine?'<span class="swChip done">✓ '+(own?"Máš ju "+own+"×":"Máš v zbierke")+'</span>':"")+
       (waved&&!pair?'<span class="swChip done">✓ Dnes zamávané</span>':"");
     w.querySelector("#swState").innerHTML=esc(state)+chips;state=null;
     wave=can&&gps&&(pair||!waved);
     $("swWave").textContent=pair&&mine===false?"👋 Zamávaj mobilom, je to nový typ!":"👋 Teraz sa dá zamávať mobilom";
   }else{
-    const soon=typeof momentSoon==="function"?momentSoon():null;
+    const soon=typeof momentSoon==="function"?momentSoon():null,arr=!soon&&typeof nextArrivalMin==="function"?nextArrivalMin():0;
     state="Ticho na oblohe";mood="quiet";
-    title=soon?"Ďalšie lietadlo asi o "+Math.max(1,Math.round(soon/60))+" min":"Obloha si dáva pauzu";
+    title=soon?"Ďalšie lietadlo asi o "+Math.max(1,Math.round(soon/60))+" min":arr?"Ďalšie lietadlo asi o "+arr+" min":"Obloha si dáva pauzu";
     sub="Okno ostane otvorené. Keď sa objaví lietadlo, zazvoní zvonček.";
+    // dnešná obloha: aby okno nebolo prázdne ani v tichu
+    const n=day&&day.h?day.h.length:0;
+    if(n){
+      sub="Dnes tu preletelo "+n+" "+pl(n,"lietadlo","lietadlá","lietadiel")+". Okno ostane otvorené.";
+      facts=skyWinTile(nf(n),"lietadiel dnes")+(day.best?skyWinTile(day.best.n,"najvzácnejšie"):"")+(day.hi?skyWinTile(nf(day.hi.alt/1000,1)+" km","najvyššie"):"");
+    }
   }
   if(state!==null)$("swState").textContent=state;
   w.dataset.mood=mood;
   if($("swTitle").textContent!==title){$("swTitle").textContent=title;$("swTitle").classList.toggle("long",title.length>22||Math.max(...title.split(/\s+/).map(w=>w.length))>9)}
   $("swSub").textContent=sub;
   $("swFacts").innerHTML=facts;$("swFacts").hidden=!facts;
+  $("swRoute").textContent=route;$("swRoute").hidden=!route;
+  if($("swAl").innerHTML!==alLine)$("swAl").innerHTML=alLine;$("swAl").hidden=!alLine;
+  $("swFun").textContent=fun;$("swFun").hidden=!fun;
+  const ai=$("swArtImg");if(art&&ai.getAttribute("src")!==art){ai.src=art}
+  $("swArt").hidden=!art;$("swArt").classList.toggle("secret",!!secret);
+  // 👀 odpočet preletu nad hlavou (len na pozeranie)
+  const zc=SWIN.zc,look=$("swLook");let lk="";
+  if(live&&zc&&Date.now()-zc.t<4000){
+    const rem=zc.tc-(Date.now()-zc.t)/1000,where=zc.em>=80?"priamo nad hlavou":swDir(SW_LOC,zc.b);
+    if(rem<=60)lk=rem>1.5?"👀 Pozri hore o 0:"+String(Math.ceil(rem)).padStart(2,"0")+" · "+where:"👀 Teraz! Pozri hore · "+where;
+  }
+  look.textContent=lk;look.hidden=!lk;w.classList.toggle("swLookOn",!!lk);
+  // 🌦️ počasie v rohu
+  const wx=typeof weatherHere==="function"?weatherHere():null,cur=wx&&wx.current;
+  if(cur&&cur.temperature_2m!=null){
+    const cov=cur.cloud_cover??null,vis=cur.visibility??null;
+    const vt=cov!=null&&cov<=30&&(vis==null||vis>=10000)?"výborná viditeľnosť":cov!=null&&cov<=70?"dobrá viditeľnosť":cov!=null?"zamračené":"";
+    $("swWx").textContent=Math.round(cur.temperature_2m)+" °C"+(cov!=null?" · ☁️ "+Math.round(cov)+" %":"")+(vt?" · "+vt:"");$("swWx").hidden=false;
+  }else $("swWx").hidden=true;
+  // 🌙 noc 22–6: stlmený jas a ticho; 🔊 iPad: tlačidlo na zapnutie zvuku
+  const hr=swHour();w.classList.toggle("swNight",hr>=22||hr<6);
+  $("swSndOn").hidden=!(skySndOn()&&!skyAudioOk());
+  // 🖼️ obraz na stene: na tablete sa karta po 30 s sama schová a vráti sa pri novom lietadle alebo prelete
+  const fh=focus?focus.hex:"";
+  if(fh!==SWIN.fHex){SWIN.fHex=fh;SWIN.shownT=Date.now();if(SWIN.autoMin){SWIN.autoMin=false;skyWinMin(false)}}
+  else if(lk&&SWIN.autoMin){SWIN.autoMin=false;skyWinMin(false);SWIN.shownT=Date.now()}
+  else if(Math.min(innerWidth,innerHeight)>=600&&!w.classList.contains("swMin")&&$("swPair").hidden&&Date.now()-(SWIN.shownT||0)>30e3&&!lk){SWIN.autoMin=true;skyWinMin(true)}
   $("swWave").hidden=!wave;
   const wb=$("b-wave");$("swWave").disabled=!(wb&&!wb.hidden&&!wb.disabled);
   const next=live?skyWinNext(focus):[];
   $("swNext").hidden=!next.length;
   $("swNextL").innerHTML=next.map(({a,t,el})=>{
-    const n=skyWinName(a),type=skyWinType(a),when=t?"o "+Math.max(1,Math.round(t/60))+" min":"teraz";
-    return '<li><b>'+esc(when)+'</b><span>'+esc(n.title)+(n.title!==type?' <i>· '+esc(type)+'</i>':"")+'</span></li>';
+    const n=skyWinName(a),type=skyWinType(a),when=t?"o "+Math.max(1,Math.round(t/60))+" min":"už hore";
+    const where=a.bear!=null?(t?swDir(SW_FROM,a.bear):swDir(SW_LOC,a.bear)):"";
+    return '<li><b>'+esc(when)+'</b><span>'+esc(n.title)+(n.title!==type?' <i>· '+esc(type)+'</i>':"")+(where?' <i>· '+esc(where)+'</i>':"")+'</span></li>';
   }).join("");
   const mins=Math.floor((Date.now()-SWIN.t0)/60000),n=SWIN.seen.size,r=SWIN.ready.size;
   $("swPairBtn").textContent=pair?"Odpojiť od mobilu":"🔗 Prepojiť s mobilom";
@@ -387,7 +502,7 @@ function skyPlanePath(x,k){
 }
 // hukot motorov: tichý šum, silnie, keď je lietadlo vysoko nad hlavou (len keď je zapnutý zvonček)
 function skySound(load){
-  const on=LS.get("ctl_swSnd",true)!==false&&!document.hidden&&!$("skyWin").hidden&&typeof SFX!=="undefined";
+  const on=skySndOn()&&!document.hidden&&!$("skyWin").hidden&&typeof SFX!=="undefined";
   let s=SKYV.snd;
   if(!s){
     if(!on||load<.02)return;
@@ -410,7 +525,7 @@ function skyAlert(t,sub,col,lvl){
   if(!el.hidden&&(skyAlert.lvl||0)>lvl)return;skyAlert.lvl=lvl;
   $("swAlertT").textContent=t;$("swAlertS").textContent=sub||"";el.style.setProperty("--rc",col);
   el.hidden=false;el.classList.remove("on");void el.offsetWidth;el.classList.add("on");clearTimeout(skyAlert.t);skyAlert.t=setTimeout(()=>{el.hidden=true},6500);
-  if(lvl>0&&LS.get("ctl_swSnd",true)!==false&&typeof SFX!=="undefined"&&!document.hidden)try{SFX.seq(lvl>=5?[74,79,83,86,91]:lvl>=4?[79,83,86,91,95]:lvl>=3?[79,83,86,91]:[81,86,90],.1,{k:"bell",v:.05})}catch(e){}
+  if(lvl>0&&skySndOn()&&typeof SFX!=="undefined"&&!document.hidden)try{SFX.seq(lvl>=5?[74,79,83,86,91]:lvl>=4?[79,83,86,91,95]:lvl>=3?[79,83,86,91]:[81,86,90],.1,{k:"bell",v:.05})}catch(e){}
 }
 function skyLamp(x,px,py,col,rad,al){if(al<=.01)return;const lg=x.createRadialGradient(px,py,0,px,py,rad);lg.addColorStop(0,"rgba("+col+","+al+")");lg.addColorStop(.35,"rgba("+col+","+al*.35+")");lg.addColorStop(1,"rgba("+col+",0)");x.fillStyle=lg;x.beginPath();x.arc(px,py,rad,0,6.283);x.fill()}
 function skyWinFrame(){
@@ -467,6 +582,18 @@ function skyWinFrame(){
       const rx=mr*Math.abs(1-2*mo.k);x.arc(0,0,mr,-Math.PI/2,Math.PI/2,false);x.ellipse(0,0,Math.max(.01,rx),mr,0,Math.PI/2,-Math.PI/2,mo.k<.5);x.fill();
       x.globalAlpha=vis*.1;x.fillStyle="#7d7f8c";for(const [ox,oy,orr] of [[.25,-.3,.22],[-.2,.15,.28],[.35,.35,.16]]){x.beginPath();x.arc(ox*mr,oy*mr,orr*mr,0,6.283);x.fill()}
       x.restore();x.globalAlpha=1;
+    }
+    // 3b) 🛰️ ISS, Tiangong a jasné satelity: svetielko s menovkou (v noci jasné, cez deň len slabá značka)
+    if(typeof SPACE!=="undefined"&&S.pos){
+      for(const st of SPACE.visibleNow().slice(0,12)){
+        const big=st.kind==="iss"||st.kind==="css";if(!big&&!st.sunlit)continue;
+        const [qx,qy]=skyProject(st.el,st.az),al=st.sunlit?1:.45;
+        x.globalCompositeOperation="lighter";skyLamp(x,qx,qy,"235,245,255",big?16:7,.8*al);x.globalCompositeOperation="source-over";
+        x.fillStyle="rgba(255,255,255,"+al+")";x.beginPath();x.arc(qx,qy,big?3.2:1.8,0,6.283);x.fill();
+        if(big){x.font="700 12px Inter,system-ui,sans-serif";x.textAlign="left";x.textBaseline="middle";const lab=st.kind==="iss"?"ISS":"Tiangong";const tw=x.measureText(lab).width;
+          x.fillStyle="rgba(5,7,15,.5)";x.beginPath();x.roundRect(qx+10,qy-10,tw+14,20,10);x.fill();x.fillStyle="#cfe3ff";x.fillText(lab,qx+17,qy+.5);
+          if(st.el>10&&!SKYV.issAl){SKYV.issAl=true;skyAlert("🛰️ "+(st.kind==="iss"?"Vesmírna stanica ISS":"Stanica Tiangong")+" je nad obzorom",st.sunlit?"Hľadaj jasnú hviezdu, ktorá sa pohybuje "+swDir(SW_LOC,st.az):"Je svetlo, voľným okom ju teraz neuvidíš","var(--c-action)",2)}}
+      }
     }
     // 4) lietadlá: stopy, telo, svetlá (menovky až nad mrakmi)
     skyTrack(now);
@@ -558,7 +685,7 @@ function skyWinFrame(){
     }
     // 7a) 👀 Prelet nad hlavou: odpočet a miesto, kde bude lietadlo najvyššie; v tej chvíli „Pozri hore!“
     zenC.sort((a,b)=>a.tc-b.tc);
-    const zc=zenC[0];
+    const zc=zenC[0];SWIN.zc=zc?{tc:zc.tc,b:zc.b,em:zc.em,t:now,hex:zc.p.a.hex}:null;
     if(zc){
       const [zx,zy]=skyProject(zc.em,zc.b),cnt=Math.max(0,Math.ceil(zc.tc)),p=zc.p,col=zc.tc<=10?"255,207,79":"255,255,255";
       x.setLineDash([3,7]);x.strokeStyle="rgba("+col+",.55)";x.lineWidth=1.6;x.beginPath();x.moveTo(p.sx,p.sy);x.lineTo(zx,zy);x.stroke();x.setLineDash([]);
@@ -590,8 +717,9 @@ function skyWinFrame(){
         x.fillStyle="#fff";x.textAlign="center";x.textBaseline="middle";x.fillText(lab,hx,hy+.5);
       }
     }
-    // 7) vybrané lietadlo a menovky navrch, aby boli čitateľné
-    for(const p of list){
+    // 7) vybrané lietadlo a menovky navrch, aby boli čitateľné; na tablete má menovku každé lietadlo („Wizz · Londýn“)
+    const wide=v.land||W>=600,boxes=[];
+    for(const p of [...list].sort((a,b)=>(b.a.hex===(focus&&focus.hex))-(a.a.hex===(focus&&focus.hex))||b.el-a.el)){
       const a=p.a,isF=focus&&a.hex===focus.hex,ok=gps&&firstWaveEligible(a)&&!a.emg,sz=p.sz;
       if(isF){
         const pr=sz*2.1,pulse=reduce?0:(tt%2)/2;
@@ -599,12 +727,15 @@ function skyWinFrame(){
         if(ok){x.strokeStyle="rgba(109,255,199,"+(.6*(1-pulse))+")";x.beginPath();x.arc(p.sx,p.sy,pr*(1+pulse*1.3),0,6.283);x.stroke()}
       }
       const ro2=RORD[p.tier]||0;
-      if(isF||ro2>=2||(p.el>25&&p.sy>84&&p.sy<v.fb-20)){
-        const n=skyWinName(a),label=(ro2>=2?RAR[p.tier].s+" "+RAR[p.tier].n+(isF?" · ":""):"")+(isF?n.title:ro2>=2?"":(n.al||""));
+      if(isF||ro2>=2||(p.el>(wide?6:25)&&p.sy>84&&p.sy<v.fb-20)){
+        const n=skyWinName(a),short=skyWinShort(a),label=(ro2>=2?RAR[p.tier].s+" "+RAR[p.tier].n+(isF||short?" · ":""):"")+(isF?n.title:(wide?short:(ro2>=2?"":(n.al||""))));
         if(label){
           x.font=(isF?"700 15px":"600 12px")+" Inter,system-ui,sans-serif";x.textAlign="left";x.textBaseline="middle";
           const tw=x.measureText(label).width,off=sz*(isF?2.4:1.4);let lx=p.sx+off;const ly=p.sy-sz*(isF?2.4:1.2);
           if(lx+tw+12>v.fr)lx=p.sx-off-tw;
+          const ph0=isF?28:20,bx=[lx-8,ly-ph0/2,tw+16,ph0];
+          if(!isF&&boxes.some(q=>bx[0]<q[0]+q[2]&&q[0]<bx[0]+bx[2]&&bx[1]<q[1]+q[3]&&q[1]<bx[1]+bx[3]))continue;
+          boxes.push(bx);
           x.fillStyle="rgba(5,7,15,"+(isF?.62:.4)+")";const ph2=isF?28:20;x.beginPath();x.roundRect(lx-8,ly-ph2/2,tw+16,ph2,ph2/2);x.fill();
           if(ro2>=2){x.strokeStyle="rgba("+SKY_RAR[p.tier]+",.9)";x.lineWidth=1.5;x.stroke()}
           x.fillStyle=ro2>=2&&!isF?"rgb("+SKY_RAR[p.tier]+")":isF?(ok?"#6dffc7":"#ffcf4f"):"rgba(255,255,255,.88)";x.fillText(label,lx,ly+.5);
@@ -635,6 +766,7 @@ function skyAudioOk(){try{return !!(SFX.ctx&&SFX.ctx.state==="running")||!!(SND.
 $("skyWin")?.addEventListener("pointerdown",skyAudioUnlock);
 function skyWinMin(on){
   const w=$("skyWin");if(!w)return;
+  if(!on){SWIN.shownT=Date.now();SWIN.autoMin=false}
   w.classList.toggle("swMin",on);$("swMinHint").hidden=!on;
 }
 $("swMinHint")?.addEventListener("click",()=>skyWinMin(false));
@@ -656,16 +788,15 @@ $("swWave")?.addEventListener("click",()=>{
 });
 function skyWinOpen(){
   const w=$("skyWin");if(!w||!w.hidden)return;
-  SWIN.seen=new Set();SKYV.alerted=new Set();SKYV.zen=new Map();SWIN.ready=new Set();SWIN.first=true;SWIN.t0=Date.now();
+  SWIN.seen=new Set();SKYV.alerted=new Set();SKYV.zen=new Map();SWIN.ready=new Set();SWIN.first=true;SWIN.t0=Date.now();SWIN.shownT=Date.now();SWIN.autoMin=false;SKYV.issAl=false;
+  try{if(typeof SPACE!=="undefined")SPACE.init()}catch(e){}
   if(S.view!=="now")setView("now");
   w.hidden=false;document.body.classList.add("swOpen");
   // ako modálne okno v najvyššej vrstve: iné okienka appky ho nezakryjú a nezablokujú ťuknutia
   try{if(!w.open)w.showModal()}catch(e){w.setAttribute("open","")}
-  const snd=LS.get("ctl_swSnd",true)!==false;
-  $("swSnd").setAttribute("aria-pressed",String(snd));$("swSnd").textContent=snd?"🔔":"🔕";
+  swSndSync();swPeek(false);
   if(typeof wakeOn==="function")wakeOn();
   skyWinMin(false);skyAudioUnlock();
-  if(LS.get("ctl_swSnd",true)!==false)setTimeout(()=>{if(!$("skyWin").hidden&&!skyAudioOk())skyAlert("🔔 Ťukni na obrazovku","Potom bude počuť zvonček pri lietadlách","var(--c-action)",0)},1500);
   const fs=$("swFull"),fsOk=Math.min(innerWidth,innerHeight)>=600&&!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!matchMedia("(display-mode: standalone)").matches;
   if(fs){fs.hidden=!fsOk;skyWinFsSync()}
   // tablet si pamätá otvorené okno: po zapnutí appky sa otvorí rovno obloha
@@ -688,12 +819,32 @@ function skyWinClose(){
 }
 $("b-skyWin")?.addEventListener("click",skyWinOpen);
 $("swClose")?.addEventListener("click",skyWinClose);
+// 🔔 → 🌤️ (len 8–20) → 🔕; v noci 22–6 je okno vždy ticho
+function swSndSync(){
+  const v=LS.get("ctl_swSnd",true),b=$("swSnd");
+  b.setAttribute("aria-pressed",String(v!==false));b.textContent=v===false?"🔕":v==="day"?"🌤️":"🔔";
+  b.setAttribute("aria-label",v===false?"Zvuky vypnuté":v==="day"?"Zvuky len cez deň (8–20)":"Zvonček pri lietadle zapnutý");
+  const vo=$("swVoice"),von=!!LS.get("ctl_swVoice",false);vo.setAttribute("aria-pressed",String(von));vo.classList.toggle("off",!von);
+}
 $("swSnd")?.addEventListener("click",()=>{
-  const on=LS.get("ctl_swSnd",true)===false;LS.set("ctl_swSnd",on);
-  $("swSnd").setAttribute("aria-pressed",String(on));$("swSnd").textContent=on?"🔔":"🔕";
-  if(on)skyAudioUnlock();
-  if(on&&typeof SFX!=="undefined")try{SFX.seq([81,86,90],.16,{k:"bell",v:.05})}catch(e){}
+  const v=LS.get("ctl_swSnd",true),next=v===false?true:v==="day"?false:"day";LS.set("ctl_swSnd",next);swSndSync();
+  skyAlert(next===false?"🔕 Zvuky vypnuté":next==="day"?"🌤️ Zvuky len cez deň":"🔔 Zvuky zapnuté",next===false?"Okno bude úplne ticho":next==="day"?"Od 8:00 do 20:00. V noci je okno vždy ticho.":"V noci od 22:00 do 6:00 je okno aj tak ticho","var(--c-action)",0);
+  if(next!==false)skyAudioUnlock();
+  if(next!==false&&skySndOn()&&typeof SFX!=="undefined")try{SFX.seq([81,86,90],.16,{k:"bell",v:.05})}catch(e){}
 });
+$("swVoice")?.addEventListener("click",()=>{
+  const on=!LS.get("ctl_swVoice",false);LS.set("ctl_swVoice",on);swSndSync();
+  skyAlert(on?"🗣️ Hlasové ohlásenie zapnuté":"🗣️ Hlasové ohlásenie vypnuté",on?"Okno povie, ktoré lietadlo je nad vami":"","var(--c-action)",0);
+  if(on){skyAudioUnlock();if(typeof voiceSay==="function"&&skySndOn())voiceSay("Hlasové ohlásenie je zapnuté.")}
+});
+$("swSndOn")?.addEventListener("click",()=>{skyAudioUnlock();setTimeout(()=>{try{SFX.seq([81,86,90],.16,{k:"bell",v:.05})}catch(e){}skyWinRender()},150)});
+// 📱 mobil na výšku: kartu sa dá stiahnuť na tenký pruh, aby nezakrývala oblohu
+function swPeek(on){const w=$("skyWin");if(!w)return;w.classList.toggle("swPeekOn",on);const b=$("swPeek");b.setAttribute("aria-expanded",String(!on));b.setAttribute("aria-label",on?"Zväčšiť kartu":"Zmenšiť kartu");b.textContent=on?"▴":"▾"}
+$("swPeek")?.addEventListener("click",e=>{e.stopPropagation();swPeek(!$("skyWin").classList.contains("swPeekOn"))});
+{let y0=null;const info=document.querySelector(".skyWin .swInfo");
+  info?.addEventListener("pointerdown",e=>{y0=e.clientY});
+  info?.addEventListener("pointerup",e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;if(dy>50)swPeek(true);else if(dy<-50)swPeek(false)});
+  info?.addEventListener("click",e=>{if($("skyWin").classList.contains("swPeekOn")&&!e.target.closest("button"))swPeek(false)});}
 $("skyWin")?.addEventListener("cancel",e=>{e.preventDefault();skyWinClose()});
 $("skyWin")?.addEventListener("close",()=>skyWinClose());
 HOOKS.live.push(()=>skyWinRender());
