@@ -16,7 +16,7 @@
     o2h:"Jednoduché",o2:"Odkaz na let pridáte do e-mailu alebo upozornenia po pristátí. Formát odkazu aj kartičku dodáme.",
     o3h:"Partnerstvo",o3:"Spoločné kartičky, špeciálne dni (nové linky, Deň detí), mávanie priamo vo vašej appke pri detaile cesty.",
     pilotH:"Návrh pilotu",pilot:"Jeden mesiac na vybraných linkách cez Slovensko a Česko. Meriame mávnutia na let, návštevy stránky cestujúcich a zdieľania a pošleme vám krátku správu. Pilot je bez poplatku.",
-    cH:"Kontakt",c:"Čo to letí? je nezávislý nekomerčný slovenský projekt. Nie je spojený so žiadnou aerolinkou. Kontaktné údaje nájdete na <a href=\"privacy.html\">stránke o súkromí</a>.",
+    cH:"Kontakt",c:"Čo to letí? je nezávislý nekomerčný slovenský projekt. Nie je spojený so žiadnou aerolinkou. Napíšte nám: <a href=\"mailto:radovan.kudela@icloud.com?subject=%C4%8Co%20to%20let%C3%AD%3F\">radovan.kudela@icloud.com</a>.",
     play:"Hrať hru",mine:"Môj let",priv:"Súkromie",
     st:{f:"letov dnes dostalo mávnutie",w:"mávnutí letom dnes",y:"mávnutí tento rok",u:"hráčov tento rok"},title:"Pre aerolinky"};
   const EN={};
