@@ -1665,6 +1665,7 @@ function useMark(k,after="",unless=[]){
       b.p=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?"ios":/Android/.test(ua)?"android":"other";
       b.m=matchMedia("(display-mode: standalone)").matches||navigator.standalone?"pwa":"web";
       b.v=(document.querySelector('script[src*="core.js"]')?.getAttribute("src")||"").match(/v=(\d+)/)?.[1]||"";
+      b.l=typeof I18N!=="undefined"&&I18N.lang==="cs"?"cs":"sk";
     }
     fetch(DEFAULT_PROXY+"/api/ev",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(b),keepalive:true}).catch(()=>{});
   }catch(e){}

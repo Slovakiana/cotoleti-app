@@ -31,3 +31,11 @@ const cl = c => ctx.typeTier(ctx.T_ALIAS[c] || c); // appka typ normalizuje už 
 const diff = [...codes].filter(c => cl(c) !== srv.tierOf(c)).map(c => `${c}: appka ${cl(c)}, server ${srv.tierOf(c)}`);
 assert.deepEqual(diff, [], "Rozdielne vzácnosti:\n" + diff.join("\n"));
 console.log(`✓ vzácnosť ${codes.size} typov je v appke aj na serveri rovnaká`);
+
+// Štatistika „Lietadlá bez kartičky“ na serveri pozná rovnaké typy ako Atlas v appke.
+{
+  const codes = [...catalog.matchAll(/^\["([A-Z0-9]+)"/gm)].map(m => m[1]).sort().join(" ");
+  const m = raw.match(/const ATLAS_TYPES = new Set\("([^"]+)"/);
+  if (!m || m[1].split(" ").sort().join(" ") !== codes) { console.error("FAIL ATLAS_TYPES v server/worker.js nesedí s js/catalog.js"); process.exit(1); }
+  console.log("ok ATLAS_TYPES = katalóg");
+}
