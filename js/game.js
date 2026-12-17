@@ -432,8 +432,7 @@ function tomorrowShow(){
   const today=dayKey(),day=returnCardDay(playDay(),COL.n);
   // N5: kým čaká kartička na odhalenie, pod lietadlom neukazujeme ďalší panel
   const waiting=typeof revealPending==="function"&&revealPending().length>0;
-  const starting=day===1&&!starterState().done&&!KID();
-  if(!day||waiting||starting||!LS.get("ctl_onb",0)||!LS.get("ctl_first",0)||LS.get("ctl_tomorrowSeen","")===today||S.view!=="now"){$("tomorrowCard")?.remove();return}
+  if(!day||waiting||!LS.get("ctl_onb",0)||!LS.get("ctl_first",0)||LS.get("ctl_tomorrowSeen","")===today||S.view!=="now"){$("tomorrowCard")?.remove();return}
   let c=$("tomorrowCard");
   if(!c){
     const dock=$("waveDock");if(!dock)return;
