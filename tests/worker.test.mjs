@@ -694,6 +694,10 @@ await t("štatistiky len s kľúčom", async () => {
   assert.equal(j.funnel.find(f => f.step === "open").n, 1); // anonymný lievik (PM-02)
   for (const k of ["users", "dau", "wau", "mau", "waves7", "verified7", "pushSubs"]) assert.ok(k in j.kpi, k);
   assert.ok(j.cohorts.length === 5 && j.segments.activeDays30.length === 5 && j.hours.length === 24);
+  // 🧭 Obraz hry: otázky s hodnotením a tabuľka lietadiel bez kartičky
+  assert.ok(Array.isArray(j.picture) && j.picture.length >= 15, "obraz hry");
+  for (const r of j.picture) { assert.ok(r.area && r.label && typeof r.note === "string", r.label); assert.ok(["ok", "warn", "bad", ""].includes(r.status), r.label); }
+  assert.ok(Array.isArray(j.mystery) && Array.isArray(j.langs));
   // súhrn nesmie obsahovať ID hráčov ani prezývky
   const ids = db.prepare("SELECT id FROM ids").all().map(r => r.id), nicks = db.prepare("SELECT nick FROM nicks").all().map(r => r.nick);
   const dump = JSON.stringify(j);
