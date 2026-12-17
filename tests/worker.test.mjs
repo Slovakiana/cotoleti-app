@@ -292,6 +292,15 @@ await t("posledná snímka prežije reštart, údaje z hry a výpadok", async ()
     Date.now=()=>now+121e3;
     const expired=await restarted.fetch(new Request("https://x"+path));
     assert.equal((await expired.json()).state,"unavailable");
+    // v226: spoločná snímka zlyhá (limit), malý výrez okolo hráča zaskočí
+    const asked=[];
+    const t0=clock();Date.now=()=>now+121e3+(clock()-t0);
+    globalThis.fetch=async u=>{asked.push(String(u));return String(u).includes("/point/49.3/17.8/250")?new Response("",{status:503}):Response.json({ac:[{...plane}],now:Date.now()})};
+    db.exec("DELETE FROM meta WHERE k LIKE 'radar:%'");restarted._radarSnapRetryAt=0;restarted.mem=new Map();
+    const local=await restarted.fetch(new Request("https://x"+path,{headers:{"cf-connecting-ip":"5.6.7.8"}}));
+    assert.equal(local.status,200,"záložný výrez okolo hráča");
+    assert.equal((await local.json()).ac[0].hex,plane.hex);
+    assert.ok(asked.some(u=>/point\/48\.25\/17\.00\/50$/.test(u)),asked.join(" "));
   } finally {Date.now=clock;globalThis.fetch=before;sky._radarSnap=null;}
 });
 await t("ADS-B: časovač obnovuje snímku každých 10 s, striedá zdroje a radí klientovi", async () => {
@@ -399,6 +408,11 @@ await t("náhľady: kartička, darček, lietadlo s hashom; crawler bez limitu", 
   assert.match(await get("/s/c/AT76?r=ABCDEFGHIJKLMNOP"), /\?r=ABCDEFGHIJKLMNOP/);
   assert.match(await get("/s/g/ABC123?n=Janka&ty=A320"), /#dar=ABC123/);
   assert.match(await get("/s/p/abc123?c=RYR1"), /#p=abc123/);
+  // v226: český náhľad a krátky odkaz /cz
+  const cz = await get("/s/p/abc123?c=RYR1&l=cs");
+  assert.match(cz, /lang="cs"/); assert.match(cz, /Právě letí RYR1/); assert.match(cz, /\?l=cs#p=abc123/);
+  assert.match(await get("/cz"), /Co to letí\? · Kartičky ze skutečných přeletů/);
+  assert.doesNotMatch(await get("/s/p/abc123?c=RYR1"), /Právě/);
   let last = ""; for (let i = 0; i < 70; i++) last = await get("/s/x/", "WhatsApp/2.23");
   assert.match(last, /og:image/);
 });
@@ -444,6 +458,8 @@ await t("kamarát vidí len prezývku", async () => {
   await call("/api/friend", {id: A, tok: ha.tok, pid: hc.pid, fk: hc.fk});
   const s = (await call(`/api/sky?id=${A}&tok=${ha.tok}&lat=48.15&lon=17.11&hexes=aabbcc`)).j;
   assert.deepEqual(s.friends.aabbcc, [{n: "Maťo"}]); assert.ok(Array.isArray(s.krajeWeek));
+  // v226: súboj Slovensko – Česko (len súčty a priemer na hráča)
+  assert.ok(s.land && s.land.sk && s.land.cz); assert.deepEqual(Object.keys(s.land.sk).sort(), ["avg", "p", "w"]);
 });
 await t("spoločné mávnutie s kamarátom", async () => {
   db.exec(`DELETE FROM wavelog WHERE id='${A}'`); db.exec(`UPDATE wavelog SET t=${Date.now()} WHERE id='${C}'`);
@@ -529,9 +545,10 @@ await t("anonymný lievik zapisuje len povolené kroky (bez ID) a diagnostika le
   assert.deepEqual(db.prepare("PRAGMA table_info(funnel)").all().map(r => r.name), ["day", "step", "n"]);
   await call("/api/err", {m: "TypeError x at https://a.b/c.js"});
   await call("/api/err", {m: "wave fail 503/busy"});
+  await call("/api/err", {m: "hello net"}); await call("/api/err", {m: "hello 500/<b>"});
   await call("/api/err", {m: "runtime ui.js:12", v: "173"});
   await call("/api/err", {m: "runtime ui.js:12", v: "<b>"});
-  assert.deepEqual(db.prepare("SELECT msg FROM errs ORDER BY msg").all().map(r => r.msg), ["runtime", "runtime:ui.js:12", "runtime:ui.js:12 · v173", "wave"]);
+  assert.deepEqual(db.prepare("SELECT msg FROM errs ORDER BY msg").all().map(r => r.msg).sort(), ["hello", "hello net", "runtime", "runtime:ui.js:12", "runtime:ui.js:12 · v173", "wave 503/busy"]);
 });
 await t("vážne nahlásenie skryje meno hneď, admin ho vie vrátiť", async () => {
   await call("/api/team", {id: C, tok: hc.tok, action: "create", name: "Janka Novakova"}, "9.9.9.9");

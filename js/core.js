@@ -399,6 +399,8 @@ const MYPROXY=DEFAULT_PROXY;
 const SHARE_BASE=IS_WORKER_PREVIEW?location.origin:"https://cotoleti.app"; // pekné odkazy na novej adrese (v167); API ostáva na workers.dev
 function shareUrl(kind,data,q=""){
   try{const p=typeof PID!=="undefined"?PID:"";if(/^[A-Za-z0-9]{16}$/.test(p)&&!(typeof KID==="function"&&KID())&&!/(^|&)r=/.test(q))q=(q?q+"&":"")+"r="+p}catch(e){}
+  // v226: hráč s appkou po česky zdieľa český náhľad odkazu
+  try{if(typeof I18N!=="undefined"&&I18N.lang==="cs"&&!/(^|&)l=/.test(q))q=(q?q+"&":"")+"l=cs"}catch(e){}
   return SHARE_BASE+"/s/"+kind+"/"+data+(q?"?"+q:"");
 }
 const appLink=()=>shareUrl("x","");

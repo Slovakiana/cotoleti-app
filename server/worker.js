@@ -147,7 +147,7 @@ async function liveFeed(url, timeout, token) {
   return {ac: ac.filter(currentAircraft), at: Math.min(Date.now(), at), bytes};
 }
 function elevDeg(km, altFt) { if (altFt == null || km == null) return null; const h = altFt * 0.3048, d = Math.max(km * 1000, 1); return Math.atan2(h - d * d / (2 * 6371e3), d) * 180 / Math.PI; }
-const APP_SCRIPTS = new Set(["i18n", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "game", "avgeek", "main"]);
+const APP_SCRIPTS = new Set(["i18n", "deti", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "game", "avgeek", "main"]);
 const RADAR_VIEW_CODES = ["location", "gps", "city", "ready", "quiet", "stale", "unavailable"];
 const RADAR_RESULT_CODES = ["verified", "pending", "low", "gps", "stale", "other"];
 const RADAR_USE_STEPS = [...RADAR_VIEW_CODES.map(k => "radar_first_" + k), "radar_opportunity", "radar_attempt", "radar_attempt_after_opportunity", ...RADAR_RESULT_CODES.map(k => "radar_result_" + k)];
@@ -219,7 +219,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v225";
+const VERSION = "v226";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -477,8 +477,26 @@ export class Sky extends DurableObject {
       if (!mo.live && !mo.past) delete mo.start; // čas momentu neprezrádzame vopred
       // hráči, ktorí za posledných 7 dní aspoň raz zamávali – appka podľa toho skryje súťaže pri malej komunite
       const players7 = (this.row("SELECT COUNT(DISTINCT id) AS c FROM wavelog WHERE day >= ?", this.day(now - 7 * 86400e3)) || {c: 0}).c;
-      const v = {active, players7, wavesToday, allTime, record: rec ? {day: rec.day, n: rec.n} : null, kraje, krajeWeek, krajePP, moment: mo, towns, townsSmall, golden, teamsTop, weekTop};
+      const land = this.landDuel(now);
+      const v = {active, players7, wavesToday, allTime, record: rec ? {day: rec.day, n: rec.n} : null, kraje, krajeWeek, krajePP, moment: mo, towns, townsSmall, golden, teamsTop, weekTop, land};
     this._gameSnap = {d, at: now, v};
+    return v;
+  }
+  // v226: 🇸🇰 vs 🇨🇿 – overené ligové mávnutia na hráča za týždeň (len súčty, bez hráčov); výsledok týždňa ostáva v meta
+  landDuel(now) {
+    if (this._land && now - this._land.at < 5 * 60e3) return this._land.v;
+    const wk = this.week(now), cz = KRAJE.slice(8, 22), q = cz.map(() => "?").join(",");
+    const side = (inCz) => {
+      const r = this.row(`SELECT SUM(n) AS s, COUNT(DISTINCT id) AS c FROM idday WHERE day >= ? AND n > 0 AND k <> 'XX' AND k ${inCz ? "" : "NOT "}IN (${q})`, wk, ...cz) || {};
+      const w = r.s || 0, p = r.c || 0;
+      return {w, p, avg: p ? Math.round(w / p * 10) / 10 : 0};
+    };
+    const sk = side(false), cs = side(true);
+    this.setMeta("land:" + wk, JSON.stringify({sk, cz: cs}));
+    const prevRaw = JSON.parse(this.getMeta("land:" + this.week(now - 7 * 86400e3)) || "null");
+    const winner = x => !x || !x.sk.p || !x.cz.p || x.sk.avg === x.cz.avg ? null : x.sk.avg > x.cz.avg ? "sk" : "cz";
+    const v = {wk, sk, cz: cs, prev: winner(prevRaw)};
+    this._land = {at: now, v};
     return v;
   }
   cleanup(d, now) {
@@ -521,7 +539,7 @@ export class Sky extends DurableObject {
             this.sql.exec("INSERT OR IGNORE INTO mayorhof(m, town, id, nick, n) VALUES(?, ?, ?, ?, ?)", w.m, w.town, w.id, kid || !nk ? "Spotter" : nk.nick, w.n);
             if (!kid && this.row("SELECT 1 AS x FROM subs WHERE id=?", w.id)) this.notify(w.id, "🏛️ Si Starosta oblohy!", w.town + " – najaktívnejší spotter mesiaca (" + w.n + " 👋)", "./", true);
           }
-          this.sql.exec("DELETE FROM mayorm WHERE m < ?", d.slice(0, 7)); this.sql.exec("DELETE FROM meta WHERE k LIKE 'la:%' AND k < ?", "la:" + d); this.sql.exec("DELETE FROM wavewhy WHERE t < ?", now - 7 * 86400e3); }
+          this.sql.exec("DELETE FROM mayorm WHERE m < ?", d.slice(0, 7)); this.sql.exec("DELETE FROM meta WHERE k LIKE 'la:%' AND k < ?", "la:" + d); this.sql.exec("DELETE FROM meta WHERE k LIKE 'land:%' AND k < ?", "land:" + this.week(now - 15 * 86400e3)); this.sql.exec("DELETE FROM wavewhy WHERE t < ?", now - 7 * 86400e3); }
         if (this.getMeta("rlDay") !== d) { this.setMeta("rlDay", d); this.sql.exec("DELETE FROM rl"); this.sql.exec("DELETE FROM idday WHERE day < ?", old); this.sql.exec("UPDATE idday SET pla=NULL, plo=NULL, pt=NULL WHERE day < ? AND pt IS NOT NULL", d); }
         this.sql.exec("DELETE FROM funnel WHERE day < ?", new Date(now - 60 * 86400e3).toISOString().slice(0, 10));
         this.sql.exec("DELETE FROM errs WHERE day < ?", new Date(now - 14 * 86400e3).toISOString().slice(0, 10));
@@ -724,6 +742,9 @@ export class Sky extends DurableObject {
     if (path.startsWith("point/")) return null;
     let empty = null;
     for (const i of this.radarOrder()) {
+      // zdroj sa práve pýtal na veľkú snímku – počkaj na jeho minimálny odstup (najviac 2 s)
+      const wait = (this.radarStatus(i).lastTry || 0) + 1800 - Date.now();
+      if (wait > 0 && wait <= 2000) await new Promise(ok => setTimeout(ok, wait));
       const feed = await this.radarFeed(i, path);
       if (feed) {
         const ac = feed.ac.filter(a => Date.now() - positionTime(a, feed.at) <= SNAPSHOT_AGE);
@@ -983,7 +1004,9 @@ export class Sky extends DurableObject {
     const budget = this.radarBudget(i);
     // Časť rozpočtu je vyhradená len na overenie úlovkov mimo spoločnej snímky.
     const share = limited ? (verification ? 1 : path === RADAR_REGION ? .9 : .8) : path === RADAR_REGION ? 1 : .8;
-    if (now < (status.until || 0) || status.count >= Math.floor(budget.daily * share)
+    // v226: výpadok veľkej snímky (časový limit, chyba 5xx) neblokuje malý záložný výrez; limit (429) a odmietnutie áno
+    const blocked = now < (status.until || 0) && (path === RADAR_REGION || [401, 403, 429].includes(status.status));
+    if (blocked || status.count >= Math.floor(budget.daily * share)
       || status.monthCount >= Math.floor(budget.monthly * share) || status.weekCount >= Math.floor(budget.weekly * share)
       || (limited && (status.hourCount >= (verification ? 260 : 235) || status.dayBytes >= 900e6 || status.monthBytes >= 3600e6))
       || now < (status.lastTry || 0) + (limited ? 1700 : 1100)) return null;
@@ -1377,6 +1400,20 @@ export class Sky extends DurableObject {
     this._radarSnapRetryAt = Date.now() + 5e3;
     this.bump(same ? "snap_same" : "snap_fail");
     return previous;
+  }
+  // v226: záložný výrez okolo hráča (zaokrúhlená poloha, zdieľaná cache 12 s), keď spoločná snímka nie je čerstvá
+  async radarLocal(la, lo, r) {
+    const path = "point/" + (Math.round(la * 4) / 4).toFixed(2) + "/" + (Math.round(lo * 4) / 4).toFixed(2) + "/" + Math.min(100, Math.ceil(r / 10) * 10 + 20);
+    for (const i of this.radarOrder()) {
+      // zdroj sa práve pýtal na veľkú snímku – počkaj na jeho minimálny odstup (najviac 2 s)
+      const wait = (this.radarStatus(i).lastTry || 0) + 1800 - Date.now();
+      if (wait > 0 && wait <= 2000) await new Promise(ok => setTimeout(ok, wait));
+      const feed = await this.radarFeed(i, path);
+      if (!feed) continue;
+      this.bump("snap_local");
+      return {t: feed.at, f: Date.now(), provider: ADSB_NAMES[i], m: new Map(feed.ac.slice(0, 600).map(a => [cleanHex(a.hex), privateAircraft(a)]))};
+    }
+    return null;
   }
   async fillPlaneType(plane, hex) {
     if (plane.type || plane.priv || plane.ground || !/^[0-9a-f]{6}$/.test(hex)) return plane;
@@ -2033,6 +2070,9 @@ export class Sky extends DurableObject {
       let kind = "runtime";
       if (/^hello\b/i.test(message)) kind = "hello";
       if (/^wave fail\b/i.test(message)) kind = "wave";
+      // v226: krátky kód príčiny (sieť alebo stav servera) – bez voľného textu
+      const hc = message.match(/^(hello|wave fail) (net|\d{3}(?:\/[a-z_?]{1,16})?)(?: h(net|\d{3}(?:\/[a-z_?]{1,16})?))?$/i);
+      if (hc) kind += " " + hc[2].toLowerCase() + (hc[3] ? " h" + hc[3].toLowerCase() : "");
       if (/^quota\b/i.test(message)) kind = "storage";
       // QA-05: pád appky – len názov nášho skriptu a riadok (žiadny voľný text ani údaje hráča)
       const rt = message.match(/^runtime ([a-z]{2,12})\.js:(\d{1,5})$/);
@@ -2126,9 +2166,14 @@ export class Sky extends DurableObject {
       if (!this.rate("pl:" + iph, 400, 60e3)) return json({error: "rate"}, 429);
       const wasIdle = !this.radarWanted();
       this._radarWant = Date.now();
-      const sn = await this.snapshot();
+      let sn = await this.snapshot();
       if (wasIdle || !(this._alarmAt > Date.now())) await this.kick();
-      const age = sn ? Date.now() - sn.t : Infinity;
+      let age = sn ? Date.now() - sn.t : Infinity;
+      // v226: záložná snímka – keď spoločná snímka zlyhala (limit zdroja), skús malý výrez okolo hráča
+      if (age > this.radarLiveAge() && this.rate("plfb:" + iph, 6, 60e3)) {
+        const local = await this.radarLocal(la, lo, r);
+        if (local) { sn = local; age = Date.now() - local.t; }
+      }
       if (age > RADAR_PREVIEW_AGE) return json({state: "unavailable", error: "stale"}, 503, {"Retry-After": "15"});
       // pri šetrení (snímka raz za 30–90 s) je snímka „živá“ o niečo dlhšie, appka polohu medzitým dopočíta
       const liveAge = this.radarLiveAge(), stale = age > liveAge, planeAge = Math.max(RADAR_PLANE_AGE, liveAge + 30e3);
@@ -3326,13 +3371,28 @@ async function sharePage(url, env, ctx) {
   else if (kind === "rok") { hash = "rok"; img = "m/rok"; title = `🇸🇰 Slovensko ${new Date().getUTCMonth() < 1 ? new Date().getUTCFullYear() - 1 : new Date().getUTCFullYear()} na oblohe`; desc = "Koľkokrát sme zamávali, ktoré lietadlo bolo najobľúbenejšie a ktorý kraj vyhral? Pozri súhrn roka."; }
   // obrázok s mestom pre veľké mestá (pripravené v og/m/)
   { const m = cleanName(url.searchParams.get("m"), 24) || ""; if ((kind === "santa" || kind === "p") && BIG_TOWNS.includes(m)) img = "m/" + (kind === "santa" ? "santa-" : "let-") + m.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-"); }
+  // v226: český náhľad (zdieľal hráč s appkou po česky, alebo krátky odkaz cotoleti.app/cz)
+  const cs = url.searchParams.get("l") === "cs" || url.pathname === "/cz";
+  if (cs) {
+    const CZ = {v: [`⚔️ ${nm(b64json(data)?.n)} tě vyzývá!`, "Zkusíš ho překonat ve sbírce kartiček letadel?"],
+      k: [`🃏 ${nm(b64json(data)?.n)} tě vyzývá na souboj kartiček`, "3 kola, 3 letadla. Které je rychlejší, větší, doletí dál? Troufneš si?"],
+      t: ["👥 Přidej se do týmu", "Máváme letadlům a soupeříme o 1. místo ✈️"],
+      l: [title.replace(/je na ceste/, "je na cestě").replace(/zamávaj, keď poletí nad tebou/, "zamávej, až poletí nad tebou"), "Dáme ti vědět, až bude nad tebou. Vyjdi ven a zamávej 👋"],
+      p: [title.replace("práve letí", "právě letí").replace("Práve letí", "Právě letí").replace("lietadlo", "letadlo"), "A co letí nad tebou? Podívej se nahoru."],
+      g: [`🎁 ${nm(url.searchParams.get("n"))} ti posílá kartičku`, "Otevři ji v appce Co to letí? – a až letadlu sám zamáváš, bude celá tvoje."],
+      c: [title.replace("Čo to letí?", "Co to letí?"), desc]};
+    const hit = CZ[kind];
+    if (hit) { title = hit[0]; desc = hit[1]; }
+    else if (kind !== "santa" && kind !== "rok") { title = "Co to letí? · Kartičky ze skutečných přeletů"; desc = "Zamávej skutečnému letadlu nad hlavou a získej jeho kartičku. Zdarma, bez registrace."; }
+  }
   const r = /^[A-Za-z0-9]{16}$/.test(url.searchParams.get("r") || "") ? url.searchParams.get("r") : "";
-  const to = APP_URL + (r ? "?r=" + r : "") + (hash ? "#" + hash : "");
-  const html = `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${he(title)}</title>
+  const q0 = [r ? "r=" + r : "", cs ? "l=cs" : ""].filter(Boolean).join("&");
+  const to = APP_URL + (q0 ? "?" + q0 : "") + (hash ? "#" + hash : "");
+  const html = `<!doctype html><html lang="${cs ? "cs" : "sk"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${he(title)}</title>
 <meta property="og:title" content="${he(title)}"><meta property="og:description" content="${he(desc)}"><meta property="og:image" content="${OGI + img}.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:url" content="${he(cardPreview ? url.origin + url.pathname : url.href)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Čo to letí?"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="${he(cardPreview ? url.origin + url.pathname : url.href)}"><meta property="og:type" content="website"><meta property="og:site_name" content="${cs ? "Co to letí?" : "Čo to letí?"}"><meta name="twitter:card" content="summary_large_image">
 ${cardPreview ? "" : `<meta http-equiv="refresh" content="0;url=${he(to)}">`}<style>body{background:#0d1430;color:#fff;font-family:system-ui;display:grid;place-items:center;min-height:100vh;margin:0}main{max-width:540px;padding:24px;text-align:center}img{display:block;width:100%;height:auto;border-radius:16px}h1{font-size:clamp(1.4rem,5vw,2rem)}a{display:inline-flex;align-items:center;min-height:44px;color:#6dffc7}</style></head>
-<body><main>${cardPreview ? `<h1>${he(title)}</h1><img width="1200" height="630" src="${OGI + img}.jpg" alt=""><p>${he(desc)}</p>` : ""}<a href="${he(to)}">${cardPreview ? "Pozrieť kartičku v Atlase" : "Otvoriť Čo to letí?"}</a></main></body></html>`;
+<body><main>${cardPreview ? `<h1>${he(title)}</h1><img width="1200" height="630" src="${OGI + img}.jpg" alt=""><p>${he(desc)}</p>` : ""}<a href="${he(to)}">${cardPreview ? (cs ? "Podívat se na kartičku v Atlasu" : "Pozrieť kartičku v Atlase") : cs ? "Otevřít Co to letí?" : "Otvoriť Čo to letí?"}</a></main></body></html>`;
   return new Response(html, {headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https:"}});
 }
 
@@ -3408,6 +3468,7 @@ export default {
     }
     if (url.pathname === "/admin") return adminPage();
     if (url.pathname === "/admin.js") return adminPage(true);
+    if (url.pathname === "/cz") return sharePage(url, env, ctx);
     if (url.pathname.startsWith("/s/")) {
       // náhľady pre WhatsApp/Facebook/Telegram chodia z mála IP – tie nebrzdíme (pri virálnej vlne by odkazy ostali bez obrázka)
       const bot = /facebookexternalhit|facebot|WhatsApp|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Applebot|SkypeUriPreview|viber/i.test(req.headers.get("user-agent") || "");
