@@ -751,7 +751,7 @@ function renderCards(){
     <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine",`Moje typy · ${ownCount}${hasGift?" + 🤝":""}`)+tab("miss",`Chýbajú v sérii · ${missing.length}`)+(vault.length?tab("vault","💎 Klenoty · "+vault.length):""):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div></div>`+
     (atlasMode==="sets"?setsHTML():atlasMode==="ed"?edHTML():"")+
     (atlasMode==="vault"?collectorVaultHTML(ownedKeys,owned):"")+
-    (atlasMode==="miss"?wantedHTML():"")+
+    (atlasMode==="miss"?wantedHTML()+(typeof huntListHTML==="function"?huntListHTML():""):"")+
     (atlasMode==="trophy"?`<div class="lookSub" style="grid-column:1/-1">Legendy, ktoré nad Slovenskom takmer nelietajú. Bonus, nie povinnosť – nerátajú sa do 100 %.</div>`:"")+
     (atlasMode==="sets"||atlasMode==="ed"?"":list.length?list.map(k=>`${typeof hangarGroup==="function"&&(atlasMode==="mine"||atlasMode==="miss")?hangarGroup(k,owned):""}<button class="mini ${typeof hangarTile==="function"?"hBtn":""} ${owned[k]&&owned[k].shiny?"shiny":""} ${typeTier(k)} ${owned[k]?"owned":"lock"}" data-k="${esc(k)}"${k===measured?` data-hangar-use="hangar_${atlasMode==="vault"?"vault_cards":"album"}_seen"`:""} aria-label="${esc((CAT[k]?CAT[k].name:k)+" · "+RAR[typeTier(k)].n+(owned[k]?.shiny?" · lesklá":"")+(owned[k]?.n?" · hviezdy "+cardLvl(owned[k].n,k)+" zo 4":owned[k]?.gift?" · darovaná kópia":" · ešte nemáš"))}">${typeof hangarTile==="function"?hangarTile(k,owned[k]):cardMini(k,owned[k])}${atlasMode==="vault"?`<b class="vaultCardBadge">${esc(collectorTitle(k,owned[k]))}</b>`:""}${atlasMode==="miss"&&seenToday(k)?'<b class="seenB">👀 dnes</b>':""}</button>`).join(""):`<div class="lookSub" style="grid-column:1/-1;padding:10px 0">${atlasMode==="mine"?'<span class="journeyEmpty"><strong>Tvoja prvá kartička ešte len čaká.</strong><span>Nájdi na radare vhodné lietadlo a zamávaj mu.</span><button class="ghost" type="button" data-first-hunt>Na oblohu</button></span>' :atlasMode==="vault"?"Tvoja prvá výnimočná kartička ešte len čaká. Stretni vzácny typ alebo objav špeciálnu formu.":"Máš celú sériu! 🏆"}</div>`);
   if(list.length>1&&typeof hangarSortHTML==="function"&&(atlasMode==="mine"||atlasMode==="miss"))
@@ -1413,10 +1413,12 @@ function openLocked(k){
     <p style="margin:12px 0 6px;line-height:1.45">💡 ${esc(c.fact)}</p>
     <p class="lookSub" style="margin:0">🔭 ${hint}</p>
     ${(()=>{const ls=lastSeenType(k);return ls?`<p class="lookSub" style="margin:8px 0 0">👀 Naposledy nad tebou: ${ls}</p>`:""})()}
+    <div class="acts" style="margin-top:8px"><button class="btn sec" data-where="${esc(k)}">📍 Kde je teraz?</button><button class="btn ${typeWatched(k)?"sec":"pri"}" data-watch="${esc(k)}">${typeWatched(k)?"🎯 V loveckom zozname – zrušiť":"🎯 Pridať do loveckého zoznamu"}</button></div>
+    <div class="whereOut lookSub" hidden></div>
     <div class="acts" style="margin-top:8px"><button class="btn ${(collectorHuntKey()===k&&!collectorHuntModel().form)?"sec":"pri"}" data-hunt-pick="${esc(k)}">${(collectorHuntKey()===k&&!collectorHuntModel().form)?"🎯 Toto je môj cieľ":"🎯 Chcem získať túto kartičku"}</button></div>
     <details class="cardDetails"><summary>Ďalšie možnosti</summary>
     ${["c","u"].includes(r)&&!(typeof KID==="function"&&KID())?`<div class="acts" style="margin-top:8px"><button class="btn sec" data-ask="${esc(k)}">🤝 Popros kamaráta o kópiu</button></div>`:""}
-    <div class="acts" style="margin-top:8px"><button class="btn ${typeWatched(k)?"sec":"pri"}" data-watch="${esc(k)}">${typeWatched(k)?"🔔 Upozorním ťa – zrušiť":"🔔 Upozorni ma, keď poletí nado mnou"}</button></div></details>
+</details>
   </div>`;
   $("cardShare").style.display="none";$("cardM").classList.add("on","locked");
 }
@@ -1731,8 +1733,11 @@ function lastSeenType(k){const L=LS.get("ctl_seenT",{}),t=L[k];if(!t)return "";c
   return (today?"dnes ":d.toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})+" ")+d.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"})}
 const typeWatched=k=>(LS.get("ctl_watchT",[])||[]).includes(k);
 $("cardBig").addEventListener("click",e=>{const w=e.target.closest("[data-watch]");if(!w)return;const k=w.dataset.watch;let L=LS.get("ctl_watchT",[]);
-  if(L.includes(k))L=L.filter(x=>x!==k);else{L=[...L,k].slice(-10);toast("🔔 Dám ti vedieť","Keď "+catGuess(k).name+" poletí nad tebou a appka bude otvorená"+(typeof PUSH!=="undefined"&&PUSH.on?"":" (zapni aj upozornenia)"))}
-  LS.set("ctl_watchT",L);w.textContent=L.includes(k)?"🔔 Upozorním ťa – zrušiť":"🔔 Upozorni ma, keď poletí nado mnou";w.className="btn "+(L.includes(k)?"sec":"pri");haptic(8)});
+  // v227: lovecký zoznam – najviac 3 chýbajúce typy; upozornenie príde aj pri zatvorenej appke (so zapnutými upozorneniami)
+  L=L.filter(x=>!(COL.types[x]&&COL.types[x].n));
+  if(L.includes(k))L=L.filter(x=>x!==k);else{const out=L.length>=3?L[0]:"";L=[...L,k].slice(-3);toast("🎯 Pridané do loveckého zoznamu",(typeof PUSH!=="undefined"&&PUSH.on?"Dám ti vedieť, keď poletí k tebe 🔔":"Dám ti vedieť, keď poletí k tebe – zapni si upozornenia v Nastaveniach")+(out?". Zo zoznamu vypadlo: "+catGuess(out).name:""))}
+  LS.set("ctl_watchT",L);w.textContent=L.includes(k)?"🎯 V loveckom zozname – zrušiť":"🎯 Pridať do loveckého zoznamu";w.className="btn "+(L.includes(k)?"sec":"pri");haptic(8);
+  if(typeof huntSync==="function")huntSync(true)});
 HOOKS.live.push(()=>{if(!S.list||!S.loaded||S.failN||skyStale()||!navigator.onLine)return;const now=Date.now(),L=LS.get("ctl_seenT",{});let ch=false;
   for(const a of S.list){if(!a.type||!waveEl(a))continue;if(!L[a.type]||now-L[a.type]>60e3){L[a.type]=now;ch=true}
     if(typeWatched(a.type)&&!(COL.types[a.type]&&COL.types[a.type].n)&&!(SOC.watchHit||{})[a.hex]){SOC.watchHit=SOC.watchHit||{};SOC.watchHit[a.hex]=1;S.pick=a.hex;try{tick(true)}catch(e){}
