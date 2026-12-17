@@ -547,3 +547,87 @@ function regMilestone(){try{
     LS.set("ctl_col",COL)}
   if(hangarTab==="regs"&&S.view==="col")regRender()}catch(e){}}
 HOOKS.caught.push(()=>{if(WB)regMilestone();else setTimeout(regMilestone,1200)});
+
+/* ---------- v225 Prvý deň a návrat ---------- */
+// Štartovacia trojka (prvý deň) → zajtrajšie prekvapenie (zamknutá kartička) · upozornenia a zdieľanie po mávnutí · odmena za pozvanie
+const STARTER_GIFTS=["B77W","A359","B789","B744","A388","B748","A333","B763","A339","B77L"];
+// polovičná kartička ako uvítací darček: celá bude hráčova, keď takému lietadlu zamává
+function halfCardGift(pool,from){
+  const free=pool.filter(k=>!(COL.types[k]&&(COL.types[k].n||COL.types[k].gift)));
+  const k=free[Math.floor(Math.random()*free.length)];if(!k)return null;
+  COL.types[k]=COL.types[k]||{n:0,r:typeTier(k),name:catGuess(k).name,first:Date.now()};
+  COL.types[k].gift={from,t:Date.now()};LS.set("ctl_col",COL);return k;
+}
+function starterState(){return LS.get("ctl_starter",null)||{}}
+function starterSteps(){
+  const st=starterState(),n=COL.n|0;
+  return [[n>=1,"Zamávaj prvému lietadlu"],[n>=3,"Zamávaj 3 rôznym lietadlám"],[!!st.col,"Pozri si svoje kartičky v Hangári"]];
+}
+function dockCard(id){
+  let c=$(id);if(c)return c;
+  const dock=$("waveDock");if(!dock)return null;
+  c=document.createElement("section");c.id=id;c.className="tomorrowCard pick";c.setAttribute("aria-labelledby",id+"T");dock.append(c);return c;
+}
+function starterShow(){
+  const st=starterState(),day=typeof playDay==="function"?playDay():1,today=dayKey();
+  const waiting=typeof revealPending==="function"&&revealPending().length>0;
+  const show=!KID()&&LS.get("ctl_onb",0)&&S.view==="now"&&!waiting&&(day===1&&!st.done||st.done===today&&!st.seen);
+  if(!show){$("starterCard")?.remove();return}
+  const steps=starterSteps(),ok=steps.filter(s=>s[0]).length;
+  if(ok===3&&!st.done){st.done=today;LS.set("ctl_starter",st);confetti(60);haptic(20);
+    if(PUSH.on&&typeof apiPost==="function"){const at=new Date();at.setDate(at.getDate()+1);at.setHours(17,0,0,0);apiPost("/api/remind",{at:at.getTime(),kind:"gift"}).catch(()=>{})}}
+  const c=dockCard("starterCard");if(!c)return;
+  const sig=ok+"|"+(st.done||"");if(c.dataset.sig===sig)return;c.dataset.sig=sig;
+  c.innerHTML=st.done?
+    '<h2 id="starterCardT">🎁 Prvý deň zvládnutý!</h2><button type="button" class="linkBtn" data-starter-x aria-label="Zavrieť">×</button>'+
+    '<p class="tomorrowWhy">Zajtra sa ti otvorí zamknutá kartička vzácneho lietadla. Príď sa pozrieť.</p>':
+    '<h2 id="starterCardT">🎯 Prvý deň: '+ok+'/3</h2>'+
+    '<ul class="tomorrowWhy dockSteps">'+steps.map(s=>'<li>'+(s[0]?"✅ ":"⬜ ")+esc(s[1])+'</li>').join("")+'</ul>'+
+    '<p class="tomorrowWhy">Za splnenie ťa zajtra čaká zamknutá kartička 🎁</p>';
+  const x=c.querySelector("[data-starter-x]");if(x)x.onclick=()=>{const s=starterState();s.seen=1;LS.set("ctl_starter",s);c.remove()};
+}
+// druhý deň: otvor zamknutú kartičku (polovičnú – celá bude hráčova po mávnutí takému lietadlu)
+function starterOpen(){
+  const st=starterState();if(!st.done||st.opened||st.done===dayKey()||KID())return;
+  const k=halfCardGift(STARTER_GIFTS,"zajtrajšie prekvapenie");st.opened=k||"-";LS.set("ctl_starter",st);
+  if(k)setTimeout(()=>{toast("🎁 Zamknutá kartička sa otvorila!",catGuess(k).name+" · keď takému lietadlu zamávaš, bude celá tvoja","#ffcf4f");confetti(80)},2500);
+}
+HOOKS.view.push(v=>{if(v==="col"&&!starterState().col&&playDay()===1){const s=starterState();s.col=1;LS.set("ctl_starter",s)}});
+HOOKS.view.push(()=>setTimeout(starterShow,50));
+HOOKS.caught.push(()=>setTimeout(starterShow,2600));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){starterOpen();starterShow()}});
+setTimeout(()=>{starterOpen();starterShow()},1200);
+
+// Po overenom mávnutí: pochváľ sa obrázkom + (raz) ponuka upozornení priamo pri akcii, nie schovaná v paneli
+function pushCardOk(){
+  return !!SOC.api&&!KID()&&!PUSH.on&&!LS.get("ctl_pushAsked",false)&&pushSupported()&&(LS.get("ctl_pushCard",0)|0)<2;
+}
+function afterWaveShow(a){
+  if(!a||KID()||S.view!=="now")return;
+  const c=dockCard("afterWave");if(!c)return;
+  const canShare=!a.priv&&!a.emg,push=pushCardOk();
+  if(!canShare&&!push){c.remove();return}
+  c.dataset.hex=a.hex;
+  c.innerHTML='<h2 id="afterWaveT">👋 Zamávané! Čo ďalej?</h2><button type="button" class="linkBtn" data-aw-x aria-label="Zavrieť">×</button>'+
+    (push?'<p class="tomorrowWhy">Chceš vedieť, keď nad tebou poletí lietadlo, ktoré ešte nemáš?</p>':"")+
+    '<div class="dockActs">'+(push?'<button type="button" class="btn sec" data-aw-push>🔔 Áno, upozorni ma</button>':"")+
+    (canShare?'<button type="button" class="btn sec" data-aw-share>📸 Pochváľ sa obrázkom</button>':"")+'</div>';
+  c.querySelector("[data-aw-x]").onclick=()=>{if(push)LS.set("ctl_pushCard",(LS.get("ctl_pushCard",0)|0)+1);c.remove()};
+  const sh=c.querySelector("[data-aw-share]");if(sh)sh.onclick=()=>share(a);
+  const pu=c.querySelector("[data-aw-push]");if(pu)pu.onclick=()=>{LS.set("ctl_pushCard",9);c.remove();if(isIOS()&&!isStandalone())openPushOffer();else pushAccept()};
+  clearTimeout(afterWaveShow.t);afterWaveShow.t=setTimeout(()=>{if($("afterWave")?.dataset.hex===a.hex)$("afterWave").remove()},180e3);
+}
+HOOKS.caught.push((a,r,o)=>{if(o&&o.upgrading)return;setTimeout(()=>afterWaveShow(a),3200)});
+HOOKS.view.push(v=>{if(v!=="now")$("afterWave")?.remove()});
+
+// 🤝 Odmena za pozvanie pre oboch: pozývajúci dostane polovičnú kartičku, keď pozvaný kamarát prvýkrát overene zamáva
+function inviteRewardCheck(okN){
+  okN=okN|0;const was=LS.get("ctl_invOk",-1)|0;
+  if(was<0){LS.set("ctl_invOk",okN);return} // prvé načítanie po aktualizácii: staré pozvania len zapíšeme
+  if(okN<=was||KID())return;
+  LS.set("ctl_invOk",okN);
+  const k=halfCardGift(STARTER_GIFTS,"kamarát, ktorého si pozval(a)");
+  toast("🤝 Tvoj kamarát prvýkrát zamával!",k?"Darček pre teba: kartička "+catGuess(k).name+" 🎁":"Ďakujeme, že šíriš Čo to letí? 💚","#ffcf4f");confetti(60);
+}
+HOOKS.caught.push((a,r,o)=>{if(o&&o.upgrading||!LS.get("ctl_ref","")||LS.get("ctl_refThanks",0)||KID())return;LS.set("ctl_refThanks",1);
+  setTimeout(()=>toast("🤝 Kamarát, ktorý ťa pozval, dostal darček","Za tvoje prvé mávnutie. Pozvi aj ty niekoho a dostaneš kartičku.","#ffcf4f"),6000)});

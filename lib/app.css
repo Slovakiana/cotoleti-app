@@ -1054,6 +1054,8 @@ body:has(#ar.on) #skyHud{display:none}
 .tomorrowWhy{flex:1 0 100%;margin:0;font-size:calc(13px*var(--fs,1));line-height:1.35}
 .tomorrowRemind{flex:1 0 100%;min-height:44px;margin-top:8px}
 .tomorrowOk{flex:1 0 100%;margin-top:8px;color:var(--c-good)}
+.dockSteps{list-style:none;padding:0;margin:6px 0}.dockSteps li{margin:2px 0}
+.dockActs{flex:1 0 100%;display:grid;gap:8px;margin-top:8px}.dockActs .btn{width:100%;min-height:44px}
 .tomorrowCard [data-tomorrow-x]{width:44px;font-size:calc(20px*var(--fs,1))}
 /* Hangár: 5 záložiek sa zmestí aj na 320 px */
 .hangarTabs button{padding:0 10px}

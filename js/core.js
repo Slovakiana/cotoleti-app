@@ -526,7 +526,8 @@ async function refreshRadar(request,query){
       return;
     }
     S.failN=(S.failN||0)+1;
-    S.nextTry=now+Math.max(retry*1000,Math.min(60000,10000*S.failN));S.nextPoll=S.nextTry;
+    // v225: kým hráč ešte nevidel žiadne lietadlá, skúšame rýchlejšie (3, 6, 10 s), potom ako doteraz
+    S.nextTry=now+Math.max(retry*1000,!S.rawT&&S.failN<=3?[3e3,6e3,10e3][S.failN-1]:Math.min(60000,10000*S.failN));S.nextPoll=S.nextTry;
     S.lastKnown=!!S.rawT&&Date.now()-S.rawT<=RADAR_PREVIEW_AGE;
     if(!S.lastKnown)S.raw=[];
     setStatus(S.lastKnown?staleSkyLabel():"Živé dáta nedostupné",false);
