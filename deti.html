@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Ako hrať s deťmi · Čo to letí?</title>
+  <meta name="description" content="Čo to letí? s deťmi: bezpečnosť, Detský režim, nápady na vychádzku a pracovný list na vytlačenie pre rodičov a školy.">
+  <meta property="og:title" content="Ako hrať Čo to letí? s deťmi">
+  <meta property="og:description" content="Bezpečnosť, Detský režim, nápady na vychádzku a pracovný list na vytlačenie pre rodičov a školy.">
+  <meta property="og:image" content="https://cotoleti.app/og/default.jpg">
+  <link rel="stylesheet" href="lib/legal.css">
+  <style>
+    .tip{background:#ffffff10;border-radius:12px;padding:12px 14px;margin:12px 0}
+    .btnPrint{font:inherit;font-weight:700;background:#9af1cd;color:#06281c;border:0;border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer}
+    .sheet{background:#fff;color:#111;border-radius:12px;padding:18px;margin-top:14px}
+    .sheet h2{color:#111;margin-top:0}.sheet h3{margin:18px 0 6px}
+    .sheet table{border-collapse:collapse;width:100%;font-size:14px}
+    .sheet th,.sheet td{border:1px solid #444;padding:6px;text-align:left;height:30px}
+    .draw{border:2px dashed #777;border-radius:8px;height:180px;margin-top:6px}
+    .line{border-bottom:1px solid #777;height:30px}
+    @media print{
+      :root{background:#fff;color:#111}body{padding:0}.noPrint{display:none}
+      .sheet{border-radius:0;padding:0;margin:0}
+    }
+  </style>
+  <script src="js/i18n.js"></script>
+  <script src="js/deti.js" defer></script>
+</head>
+<body>
+<header class="noPrint"><nav aria-label="Hlavné odkazy"><a href="./">Čo to letí?</a><a href="rules.html">Pravidlá</a><a href="privacy.html">Súkromie</a></nav></header>
+<main>
+<div class="noPrint">
+<h1>Ako hrať s deťmi</h1>
+<p>Čo to letí? je bezplatná hra, v ktorej deti pozerajú na skutočné lietadlá nad hlavou, mávajú im a zbierajú ich kartičky. Hrá sa vonku, s pohľadom na oblohu. Táto stránka je pre rodičov, starých rodičov a učiteľov.</p>
+
+<h2>Bezpečnosť</h2>
+<ul>
+<li>Pri hraní sa zastavte. Na oblohu pozerajte len na bezpečnom mieste, nie pri ceste ani na priechode.</li>
+<li>Nikdy nepozerajte priamo do slnka.</li>
+<li>Hra nepotrebuje meno, e-mail ani fotku dieťaťa. Poloha slúži len na určenie lietadiel nad vami.</li>
+<li>Údaje o lietadlách sú orientačné, nie na navigáciu.</li>
+<li>Pri menších deťoch odporúčame hrať spolu, na jednom telefóne.</li>
+</ul>
+
+<h2>Detský režim</h2>
+<p>Pri prvom spustení appka položí otázku, či hrá dieťa. Neskôr sa dá Detský režim zapnúť v Nastaveniach (🧒 Detský režim). Čo robí:</p>
+<ul>
+<li>nepýta e-mail ani prihlásenie,</li>
+<li>vypne prezývku, pozdravy, kamarátov, výzvy od cudzích ľudí a upozornenia,</li>
+<li>vypnúť ho môže len dospelý: cez rodičovský PIN alebo príklad na násobenie.</li>
+</ul>
+<p>Kartičky, Atlas, Denník a pozorovanie oblohy fungujú normálne.</p>
+
+<h2>Nápady na vychádzku</h2>
+<ol>
+<li><b>Lovci kartičiek:</b> kto prvý nájde lietadlo, ktoré ešte nemá v zbierke?</li>
+<li><b>Kam letí?</b> Pozrite, kam lietadlo letí, a nájdite to mesto na mape alebo na glóbuse.</li>
+<li><b>Hádaj výšku:</b> najprv tipnite, ako vysoko letí, potom sa pozrite do appky. Kto bol bližšie?</li>
+<li><b>Svetové strany:</b> zistite, z ktorej strany lietadlá prilietajú najčastejšie.</li>
+<li><b>Lietadlo dňa:</b> na konci vychádzky si vyberte najzaujímavejšie lietadlo a pozrite si jeho kartičku v Atlase.</li>
+</ol>
+
+<h2>Pre učiteľov</h2>
+<ul>
+<li><b>Geografia:</b> mestá a krajiny, kam lietadlá letia, a svetové strany.</li>
+<li><b>Matematika:</b> prevod výšky zo stôp na metre (1 stopa je asi 0,3 m) a rýchlosti z uzlov na km/h (1 uzol je asi 1,85 km/h).</li>
+<li><b>Angličtina:</b> názvy aeroliniek a lietadiel, abeceda pilotov (Alfa, Bravo, Charlie…).</li>
+<li><b>Prírodoveda:</b> prečo lietadlá zanechávajú biele čiary (kondenzačné stopy) a prečo ich niekedy nevidno.</li>
+</ul>
+<div class="tip">Tip pre triedu: na vychádzku stačí jeden telefón pre učiteľa. Deti pozorujú a zapisujú do pracovného listu, appka pomôže s typom lietadla a cieľom letu.</div>
+
+<h2>Pracovný list</h2>
+<p>Pracovný list na vytlačenie (jedna strana A4) pre vychádzku alebo hodinu vonku.</p>
+<p><button type="button" class="btnPrint" id="printSheet">🖨️ Vytlačiť pracovný list</button></p>
+</div>
+
+<section class="sheet" aria-label="Pracovný list">
+<h2>✈️ Čo to letí? · Moje pozorovanie lietadiel</h2>
+<p>Meno: ______________________ &nbsp; Dátum: ____________ &nbsp; Miesto: ____________________</p>
+<table>
+<thead><tr><th>Čas</th><th>Smer (S, J, V, Z)</th><th>Typ lietadla alebo aerolinka</th><th>Výška</th><th>Kam letí?</th></tr></thead>
+<tbody><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td></tr></tbody>
+</table>
+<h3>Otázky</h3>
+<ol>
+<li>Koľko lietadiel si videl(a) za 15 minút?<div class="line"></div></li>
+<li>Z ktorej strany ich prilietalo najviac?<div class="line"></div></li>
+<li>Ktoré mesto, kam lietadlo letelo, je najďalej? Nájdi ho na mape.<div class="line"></div></li>
+</ol>
+<h3>Nakresli lietadlo, ktoré sa ti páčilo najviac</h3>
+<div class="draw"></div>
+<p><small>cotoleti.app · Na oblohu pozeraj len na bezpečnom mieste a nikdy nie do slnka.</small></p>
+</section>
+</main>
+<footer class="noPrint"><p><a href="./">Späť do appky</a></p></footer>
+</body>
+</html>

@@ -5,6 +5,9 @@
 const I18N=(()=>{
   const read=()=>{try{const v=localStorage.getItem("ctl_lang");if(v)return JSON.parse(v)}catch(e){}return null};
   const auto=/^cs\b/i.test(navigator.language||"")?"cs":"sk";
+  // v226: odkaz s ?l=cs (český náhľad) – len pri prvej návšteve, kým si hráč jazyk nezvolil
+  const hint=(()=>{try{const l=new URLSearchParams(location.search).get("l");return l==="cs"||l==="sk"?l:null}catch(e){return null}})();
+  if(hint&&read()==null)try{localStorage.setItem("ctl_lang",JSON.stringify(hint))}catch(e){}
   const lang=read()==="cs"||read()==="sk"?read():auto;
   const I={lang,auto,ready:lang==="sk",dict:null,cache:new Map(),match:null,
     set(l){try{localStorage.setItem("ctl_lang",JSON.stringify(l))}catch(e){}location.reload()}};
@@ -33,6 +36,11 @@ const I18N=(()=>{
     if(I.cache.size>6000)I.cache.clear();I.cache.set(s,out);return out;
   }
   I.tr=tr;
+  // v226: text pri zdieľaní (správa pod obrázkom, kópia odkazu) po česky – adresy odkazov ostávajú bez zmeny
+  const trShare=t=>typeof t==="string"?t.split(/(https?:\/\/\S+)/).map((x,i)=>i%2?x:tr(x)).join(""):t;
+  I.trShare=trShare;
+  try{if(typeof navigator.share==="function"){const sh=navigator.share.bind(navigator);navigator.share=d=>sh(d&&typeof d==="object"?{...d,...(d.text!=null?{text:trShare(d.text)}:{}),...(d.title!=null?{title:trShare(d.title)}:{})}:d)}}catch(e){}
+  try{const cb=navigator.clipboard;if(cb&&typeof cb.writeText==="function"){const wt=cb.writeText.bind(cb);cb.writeText=t=>wt(trShare(t))}}catch(e){}
   const SKIP=new Set(["SCRIPT","STYLE","TEXTAREA","INPUT","CODE","NOSCRIPT"]);
   const keep=el=>!!(el&&el.closest&&el.closest('[translate="no"],.notranslate'));
   // text: nie v skriptoch, štýloch a poliach; popisy (placeholder, aria-label…) aj na poliach

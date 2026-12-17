@@ -35,7 +35,8 @@ async function ensureTok(force=false){
   }
   if(SOC.helloNext&&Date.now()<SOC.helloNext)return "";
   SOC.helloP=(async()=>{
-    const fail=er=>{SOC.helloErr=er;SOC.helloFail=(SOC.helloFail||0)+1;SOC.helloNext=Date.now()+Math.min(120e3,10e3*SOC.helloFail);SOC.authVerified=false;errBeacon("hello "+er)};
+    // v226: prvý výpadok siete (prebudenie mobilu) sa skúsi znova o 2 s a nehlási sa; hlási sa až opakovaný
+    const fail=er=>{SOC.helloErr=er;SOC.helloFail=(SOC.helloFail||0)+1;const quiet=er==="net"&&(SOC.helloFail===1||!navigator.onLine||document.hidden);SOC.helloNext=Date.now()+(er==="net"&&SOC.helloFail===1?2e3:Math.min(120e3,10e3*SOC.helloFail));SOC.authVerified=false;if(!quiet)errBeacon("hello "+er)};
     try{
       const r=await apiRequest(SOC.api+"/api/hello",{method:"POST",headers:{"Content-Type":"text/plain"},cache:"no-store",body:JSON.stringify({id:SOC.cid,tok:LS.get("ctl_tok0",""),epoch:LS.get("ctl_reset_epoch",0),r:LS.get("ctl_ref",""),kid:typeof KID==="function"&&KID()?1:0})});
       const j=await r.json().catch(()=>({error:"json"}));
@@ -268,6 +269,14 @@ function leagueCardVisibility(){
   k.style.display=$("leagueSlot").contains(k)||(D&&((D.kraje||[]).some(x=>x.n>0)||D.allTime))?"":"none";
 }
 function loadLeagueSky(){if(SOC.api&&navigator.onLine&&!SOC.data&&LG!=="d"&&LG!=="f")socPoll();renderLeague()}
+// v226: 🇸🇰 vs 🇨🇿 – priemer overených mávnutí na hráča tento týždeň (férové pre malú aj veľkú krajinu)
+function landNote(L){
+  const f=n=>String(n).replace(".",","),sk=L.sk||{},cz=L.cz||{};
+  const prev=L.prev==="sk"?" · minulý týždeň vyhralo 🏆 Slovensko":L.prev==="cz"?" · minulý týždeň vyhralo 🏆 Česko":"";
+  if(!cz.p||!sk.p)return `🇸🇰 vs 🇨🇿 Súboj krajín: ${!cz.p?"Česko":"Slovensko"} tento týždeň ešte čaká na prvého hráča – pozvi kamaráta 👋${prev}`;
+  const lead=sk.avg===cz.avg?"zatiaľ remíza":sk.avg>cz.avg?"vedie 🇸🇰 Slovensko":"vedie 🇨🇿 Česko";
+  return `🇸🇰 vs 🇨🇿 Súboj krajín (mávnutia na hráča): Slovensko <b>${f(sk.avg)}</b> · Česko <b>${f(cz.avg)}</b> – ${lead}${prev}`;
+}
 function renderLeague(){
   const D=SOC.data;let note="";
   const L=lgEff(),sub=$("lgSub");
@@ -285,6 +294,7 @@ function renderLeague(){
     // S1: všetkých 8 krajov, aj tie bez mávnutia („buď prvý“)
     const all=[...src,...homeKraje(me).filter(k=>!src.some(x=>x.k===k)).map(k=>({k,n:0}))];
     rows=!src.length?[]:all.slice(0,Math.max(8,src.length)).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.n?"":" · buď prvý 👋"),x.n,x.k===me])}
+  if(L==="w"&&D.land)note=landNote(D.land);
   else if(LG==="d"){
     const j=leagueData("division","d","/api/division",{},()=>SOC.dv,value=>SOC.dv=value,120e3,
       data=>data&&Object.hasOwn(data,"div"));
