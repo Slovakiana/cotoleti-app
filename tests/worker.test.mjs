@@ -344,6 +344,18 @@ await t("nízko zamávané lietadlo sa overí, keď je neskôr vysoko", async ()
   plane.hex = "aabbcc";
   assert.equal(r2.j.ver, 1, JSON.stringify(r2.j));
 });
+await t("pozývajúci dostane odmenu, keď pozvaný prvýkrát overene zamáva", async () => {
+  const hi = (await call("/api/hello", {id: "v2inviterinviterinviter001"}, "4.4.5.1")).j;
+  const sky0 = async () => (await call("/api/sky", {id: "v2inviterinviterinviter001", tok: hi.tok, lat: 48.15, lon: 17.11}, "4.4.5.1")).j;
+  assert.equal((await sky0()).myInvitesOk, 0);
+  const id = "v2inviteeinviteeinvitee001", tok = (await call("/api/hello", {id, r: hi.pid}, "4.4.5.2")).j.tok;
+  assert.equal((await sky0()).myInvites, 1); assert.equal((await sky0()).myInvitesOk, 0);
+  plane.hex = "ee0010";
+  const w = await call("/api/wave", {id, tok, hex: "ee0010", lat: 48.15, lon: 17.11}, "4.4.5.2");
+  plane.hex = "aabbcc";
+  assert.equal(w.j.ver, 1, JSON.stringify(w.j));
+  assert.equal((await sky0()).myInvitesOk, 1);
+});
 await t("odložené mávnutie sa overí podľa polohy lietadla v čase mávnutia", async () => {
   const id = "v2latelatelatelatelatelate01", tok = (await call("/api/hello", {id}, "4.4.4.5")).j.tok;
   plane.hex = "ee0002"; plane.lat = 49.2; // teraz už ďaleko a nízko

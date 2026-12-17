@@ -9,7 +9,7 @@ const DEVICE = ["ctl_forget_intents", "ctl_account_rollout", "ctl_moveIn", "ctl_
   "ctl_keepHint", "ctl_lastDay", "ctl_lastSky", "ctl_manual", "ctl_momMini", "ctl_night", "ctl_noinst", "ctl_noinstT", "ctl_onb",
   "ctl_onbT", "ctl_p", "ctl_pos", "ctl_profs", "ctl_radarTap", "ctl_radius", "ctl_recCel", "ctl_ref", "ctl_reset_epoch",
   "ctl_santatest", "ctl_spec", "ctl_storage_recovery", "ctl_storage_version", "ctl_tle", "ctl_transfer_pending", "ctl_vib",
-  "ctl_voice", "ctl_vych", "ctl_weekNudge", "ctl_visits"];
+  "ctl_voice", "ctl_vych", "ctl_weekNudge", "ctl_visits", "ctl_pushCard"];
 
 const dir = new URL("../js/", import.meta.url), used = new Map();
 for (const f of readdirSync(dir).filter(f => f.endsWith(".js")))

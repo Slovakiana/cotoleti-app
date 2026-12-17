@@ -114,6 +114,7 @@ async function socPoll(){
       {const n=SOC.data.myInvites|0,was=LS.get("ctl_inv",0)|0,el=$("invCount");if(el){el.hidden=!n;el.textContent=n?`👋 Cez tvoje odkazy ${n===1?"prišiel":n<5?"prišli":"prišlo"} ${n} ${ludia(n)}`:""}
         // 🎁 za každého nového spottera cez tvoj odkaz +100 míľ
         if(n>was){LS.set("ctl_inv",n);if(LS.get("ctl_invSeen",0)){COL.mi=(COL.mi|0)+100*(n-was);LS.set("ctl_col",COL);toast("👋 Cez tvoj odkaz prišiel nový spotter!","+"+100*(n-was)+" míľ ✈ · spolu už "+n)}LS.set("ctl_invSeen",1)}}
+      if(typeof inviteRewardCheck==="function"&&SOC.data.myInvitesOk!=null)inviteRewardCheck(SOC.data.myInvitesOk);
       const gk=dayKey()+SOC.data.goldMine;if(SOC.data.goldMine&&LS.get("ctl_goldWon","")!==gk&&typeof goldenWon==="function")goldenWon(null)}
     else if(r.status===429||r.status>=500)SOC.back=Math.min(8,(SOC.back||1)*2);
   }catch(e){SOC.back=Math.min(8,(SOC.back||1)*2)}
@@ -908,10 +909,10 @@ function divTab(){const b=document.querySelector('#lgTabs [data-t="d"]'),j=SOC.d
 setInterval(divTab,5000);
 // 🎁 pozvi kamaráta: odkaz nesie tvoje anonymné verejné id (r=) -> +100 míľ, kamarát dostane uvítaciu kartičku
 async function inviteShare(){ev("invite_tap");
-  const text="✈️ Hrám Čo to letí? – mávam lietadlám nad Slovenskom a zbieram kartičky. Cez môj odkaz dostaneš uvítaciu kartičku 🎁",url=appLink();
+  const text="✈️ Hrám Čo to letí? – mávam lietadlám nad Slovenskom a zbieram kartičky. Cez môj odkaz dostaneš uvítaciu kartičku 🎁 a keď prvýkrát zamávaš, darček dostanem aj ja.",url=appLink();
   try{if(navigator.share){await navigator.share({text,url});return}}catch(er){if(er.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text+" "+url);toast("📋 Odkaz skopírovaný","Pošli ho kamarátom")}catch(er){prompt("Skopíruj:",text+" "+url)}}
 {const b=$("goInvite");if(b){b.onclick=inviteShare;const upd=()=>{b.hidden=KID()};upd();HOOKS.view.push(upd)}}
 // po vzácnom úlovku raz za 7 dní ponúkni pozvanie
 HOOKS.caught.push(a=>{try{if(!a||!["r","e","l"].includes(typeTier(a.type))||KID()||Date.now()-LS.get("ctl_inviteNudge",0)<7*864e5)return;
-  LS.set("ctl_inviteNudge",Date.now());if(WB)toast("🎁 Pochváľ sa kamarátom","Hangár → Pozvi kamaráta · +100 míľ za každého, kto príde","#ffcf4f")}catch(e){}});
+  LS.set("ctl_inviteNudge",Date.now());if(WB)toast("🎁 Pochváľ sa kamarátom","Hangár → Pozvi kamaráta · +100 míľ a kartička za každého, kto príde a zamáva","#ffcf4f")}catch(e){}});

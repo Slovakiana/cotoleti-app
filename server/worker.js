@@ -219,7 +219,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v224";
+const VERSION = "v225";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -227,7 +227,7 @@ const PLAYER_DATA_TABLES = [
   "mission_waves", "relay_waves", "wavelog", "waveby", "maildel", "nicks",
   "subs", "tracks", "msgs", "queue", "tmembers", "pres", "momentby", "reports",
   "gcand", "xfer", "seen", "idday", "reminders", "streaks", "hidden", "mails",
-  "pair_mirror"
+  "pair_mirror", "refl"
 ];
 const SKDAY = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Bratislava", year: "numeric", month: "2-digit", day: "2-digit"});
 const lc = v => String(v || "").normalize("NFKC").trim().toLocaleLowerCase("sk");
@@ -319,6 +319,8 @@ export class Sky extends DurableObject {
       CREATE TABLE IF NOT EXISTS idday(day TEXT, id TEXT, town TEXT, k TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(day, id));
       CREATE TABLE IF NOT EXISTS funnel(day TEXT, step TEXT, n INTEGER, PRIMARY KEY(day, step));
       CREATE TABLE IF NOT EXISTS refs(pid TEXT PRIMARY KEY, n INTEGER);
+      CREATE TABLE IF NOT EXISTS refl(id TEXT PRIMARY KEY, pid TEXT, t INTEGER, ok INTEGER DEFAULT 0);
+      CREATE INDEX IF NOT EXISTS refl_pid ON refl(pid, ok);
       CREATE TABLE IF NOT EXISTS errs(day TEXT, msg TEXT, n INTEGER, PRIMARY KEY(day, msg));
       CREATE INDEX IF NOT EXISTS tweek_wk ON tweek(wk, n);
       CREATE INDEX IF NOT EXISTS tmem_code ON tmembers(code);
@@ -824,6 +826,7 @@ export class Sky extends DurableObject {
     this.sql.exec("DELETE FROM duelres WHERE pid=? OR src=?", pd, id);
     this.sql.exec("DELETE FROM friends WHERE a=? OR b=?", pd, pd);
     this.sql.exec("DELETE FROM refs WHERE pid=?", pd);
+    this.sql.exec("DELETE FROM refl WHERE pid=?", pd);
     this.sql.exec("DELETE FROM rl WHERE k LIKE ?", "%:" + id);
     this.sql.exec("DELETE FROM meta WHERE k IN (?,?,?) OR k LIKE ?", "sp:" + id, "fo:" + pd, "fo:" + pd + ":wk", "la:%:" + id);
     for(const entry of this.sql.exec("SELECT k,v FROM meta WHERE k LIKE 'fo:%' AND k NOT LIKE '%:wk'").toArray()){
@@ -1400,6 +1403,9 @@ export class Sky extends DurableObject {
     await entry.pending;
     return entry.type ? {...plane, type: entry.type} : plane;
   }
+  // 🤝 väzba pozvaný → pozývajúci (anonymné verejné id); maže sa so zmazaním ktoréhokoľvek z nich
+  refJoin(id, pid, now) { this.sql.exec("INSERT OR IGNORE INTO refl(id, pid, t, ok) VALUES(?, ?, ?, 0)", id, pid, now); }
+  refOk(pid) { return (this.row("SELECT COUNT(*) AS c FROM refl WHERE pid=? AND ok=1", pid) || {c: 0}).c; }
   planeRes(a, la, lo) {
     if (a.alt_baro === "ground") return {known: true, found: true, ground: true, km: distKm(la, lo, a.lat, a.lon)};
     return {known: true, found: true, lat: a.lat, lon: a.lon, km: distKm(la, lo, a.lat, a.lon), call: a.dbFlags & 12 ? "" : String(a.flight || "").trim(), type: normalizeType(a.t), priv: !!(a.dbFlags & 12), alt: typeof a.alt_baro === "number" ? a.alt_baro : null, reg: a.dbFlags & 12 ? "" : String(a.r || "").toUpperCase().slice(0, 10), mil: !!(a.dbFlags & 1), emg: !!(a.emergency && a.emergency !== "none") || /^7[567]00$/.test(a.squawk || "")};
@@ -1990,7 +1996,7 @@ export class Sky extends DurableObject {
         const signingEpoch = epoch > 0 ? ((high & 0x000fffff) * 2 ** 32 + low + 1) : 0;
         this.sql.exec("INSERT INTO ids(id, t, iph, ep) VALUES(?, ?, '', ?)", id, now, signingEpoch);
         // pozvanie sa ráta len pri skutočne novom zariadení
-        if (!legacy && /^[A-Za-z0-9]{16}$/.test(b.r || "") && this.row("SELECT 1 AS x FROM ids WHERE pid=? AND COALESCE(kid,0)=0",b.r) && this.rate("ref:" + iph, 3, 86400e3)) this.sql.exec("INSERT INTO refs(pid, n) VALUES(?, 1) ON CONFLICT(pid) DO UPDATE SET n = n + 1", b.r);
+        if (!legacy && /^[A-Za-z0-9]{16}$/.test(b.r || "") && this.row("SELECT 1 AS x FROM ids WHERE pid=? AND COALESCE(kid,0)=0",b.r) && this.rate("ref:" + iph, 3, 86400e3)) this.refJoin(id, b.r, now), this.sql.exec("INSERT INTO refs(pid, n) VALUES(?, 1) ON CONFLICT(pid) DO UPDATE SET n = n + 1", b.r);
       } else if (ex.ep && !sameStr(await this.tokE(id, ex.ep), b.tok || "")) {
         // účet bol prenesený na iné zariadenie – staré zariadenie už token nedostane
         return json({error: "moved"}, 401);
@@ -2344,6 +2350,8 @@ export class Sky extends DurableObject {
       let together = null;
       if (!seen) { const fw = this.row("SELECT w.id AS id FROM wavelog w JOIN friends f ON f.b = w.pid WHERE f.a=? AND w.day=? AND w.hex=? AND w.t > ? AND w.id <> ? LIMIT 1", pdx, d, hex, now - 10 * 60e3, id); if (fw) { const nk = this.row("SELECT nick FROM nicks WHERE id=?", fw.id); together = {n: (nk && nk.nick) || "Kamarát"}; } }
       // 🔎 diagnostika overenia (pre /admin, 7 dní)
+      // 🤝 pozvaný kamarát prvýkrát overene zamával – pozývajúci dostane odmenu (pri ďalšej obnove /api/sky)
+      if (cok) this.sql.exec("UPDATE refl SET ok=1 WHERE id=? AND ok=0", id);
       if (fresh) this.sql.exec("INSERT INTO wavewhy(id, t, hex, type, el, ok, why) VALUES(?, ?, ?, ?, ?, ?, ?)", id, now, hex, ty || String(b.type || "").replace(/[^A-Z0-9]/gi, "").slice(0, 5).toUpperCase(), sel, cok ? 1 : 0, cok ? "" : why);
       return json({ok: true, dup: seen, golden, together, plane: this.plane(d, hex), shiny, seq, firstK, firstT, ed, atlasPoints, el: sel == null ? null : Math.round(sel), ver: cok ? 1 : 0, why: cok ? "" : why, type: ty});
     }
@@ -2453,7 +2461,7 @@ export class Sky extends DurableObject {
         "tracks","msgs","queue","moments","momentby","planes","towns","mails","maildel",
         "maildeliv","golden","teams","tmembers","tweek","ids","rl","friends","reminders",
         "catches","heatp","typeseq","edcatch","wavewhy","gifts","mayorhof","mayorm",
-        "yagg","yplane","seen","reports","banned","idday","funnel","refs","errs",
+        "yagg","yplane","seen","reports","banned","idday","funnel","refs","refl","errs",
         "gcand","flt","fltw","xfer","xfer_receipts","player_accounts","account_codes","sig","hidden","streaks","duelres","mission_waves","mission_weeks","daily"];
       const nextEpoch = Number(this.getMeta("player_reset_epoch")||0) + 1;
       // Durable Object serializuje operácie; reset celého DB sa vykoná synchronne.
@@ -2665,6 +2673,11 @@ export class Sky extends DurableObject {
         this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, "✈️ O minútu nad tebou", `${what} priletí${dir2 ? " zo smeru " + dir2 : ""}. Pozri hore a zamávaj!`);
         return json({ok: true});
       }
+      if (b.kind === "gift") {
+        // 🎁 zajtrajšie prekvapenie po splnení prvého dňa
+        this.sql.exec("INSERT OR REPLACE INTO reminders(id, at, title, body) VALUES(?, ?, ?, ?)", id, at, "🎁 Zamknutá kartička sa otvorila", "Otvor appku a pozri, aké vzácne lietadlo ti pribudlo. Keď mu zamávaš, kartička bude celá tvoja.");
+        return json({ok: true});
+      }
       if (b.kind === "tomorrow") {
         // 🔔 „Pripomeň mi zajtra“: typ, ktorý bol včera nad hráčom a kartičku nemá
         const what = cleanName(String(b.what || ""), 40) || "Lietadlo", hm = /^\d{1,2}:\d{2}$/.test(String(b.hm || "")) ? String(b.hm) : "";
@@ -2843,9 +2856,9 @@ export class Sky extends DurableObject {
       if (this.flags().social === "min") {
         // aj v šetriacom režime: počet pozvaných a výhra starostu (2 lacné dotazy podľa kľúča) – inak by sa nepripísali odznaky
         const pidM = id ? await this.pid(id) : "", prevM = new Date(new Date(d + "T12:00:00Z").setUTCDate(0)).toISOString().slice(0, 7);
-        const myInvites = pidM ? (this.row("SELECT n FROM refs WHERE pid=?", pidM) || {n: 0}).n : 0;
+        const myInvites = pidM ? (this.row("SELECT n FROM refs WHERE pid=?", pidM) || {n: 0}).n : 0, myInvitesOk = pidM ? this.refOk(pidM) : 0;
         const won = id.length >= 8 ? (this.row("SELECT town FROM mayorhof WHERE id=? AND m=?", id, prevM) || {}).town || "" : "";
-        return json({...G, mission, teamsTop: G.teamsTop.map(r => ({name: r.name, n: r.n})), planes: {}, friends: {}, now, mailsIn: [], mailsOut: [], mailOn: {}, myTeam: null, myInvites, goldMine: 0, mayor: won ? {won} : null, flags: this.flags()});
+        return json({...G, mission, teamsTop: G.teamsTop.map(r => ({name: r.name, n: r.n})), planes: {}, friends: {}, now, mailsIn: [], mailsOut: [], mailOn: {}, myTeam: null, myInvites, myInvitesOk, goldMine: 0, mayor: won ? {won} : null, flags: this.flags()});
       }
       const hexes = (qp("hexes") || "").split(",").map(cleanHex).filter(Boolean).slice(0, 25);
       // čo hráč práve vidí na oblohe (pamäť pár minút) – liga verí mávnutiu nového účtu, len ak to lietadlo naozaj videl
@@ -2895,7 +2908,7 @@ export class Sky extends DurableObject {
           myTeam = {code: t.code, name: t.name, n, rank, members: [], count: cnt};
         }
       }
-      const myInvites = myPid ? (this.row("SELECT n FROM refs WHERE pid=?", myPid) || {n: 0}).n : 0;
+      const myInvites = myPid ? (this.row("SELECT n FROM refs WHERE pid=?", myPid) || {n: 0}).n : 0, myInvitesOk = myPid ? this.refOk(myPid) : 0;
       const gw = id ? this.row("SELECT g.seq FROM golden g JOIN gcand c ON c.day = g.day AND c.seq = g.seq AND c.id = ? WHERE g.day=? AND g.state=1 AND g.crew >= 20 ORDER BY g.seq DESC LIMIT 1", id, d) : null;
       const goldIn = id && G.golden && G.golden.state === 0 ? !!this.row("SELECT 1 AS x FROM gcand WHERE day=? AND seq=? AND id=?", d, G.golden.seq, id) : false;
       // 🏛️ Starosta oblohy: najaktívnejší spotter mesta v tomto mesiaci (len overené mávnutia do líg, deti bez mena)
@@ -2920,7 +2933,7 @@ export class Sky extends DurableObject {
       let adopt = null; const ad = cleanName(qp("ad") || "", 40);
       if (ad) { const wk = this.week(now); adopt = {town: ad, d: (this.row("SELECT n FROM towns WHERE day=? AND town=?", d, ad) || {n: 0}).n || 0, w: (this.row("SELECT SUM(n) AS s FROM towns WHERE day >= ? AND town=?", wk, ad) || {s: 0}).s || 0}; }
       const hid = id.length >= 8 ? this.row("SELECT name, appeal FROM hidden WHERE id=?", id) : null;
-      return json({...G, mission, planes, friends, now, relay: this.relayCards(id, now), mailsIn, mailsOut, mailOn, teamsTop, myTeam, myInvites, goldMine: gw ? gw.seq : 0, goldIn, mayor, duelIn, adopt, myHidden: hid ? {name: hid.name, appeal: hid.appeal | 0} : null, flags: this.flags()});
+      return json({...G, mission, planes, friends, now, relay: this.relayCards(id, now), mailsIn, mailsOut, mailOn, teamsTop, myTeam, myInvites, myInvitesOk, goldMine: gw ? gw.seq : 0, goldIn, mayor, duelIn, adopt, myHidden: hid ? {name: hid.name, appeal: hid.appeal | 0} : null, flags: this.flags()});
     }
     return json({error: "not found"}, 404);
   }
