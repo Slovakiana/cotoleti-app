@@ -631,3 +631,91 @@ function inviteRewardCheck(okN){
 }
 HOOKS.caught.push((a,r,o)=>{if(o&&o.upgrading||!LS.get("ctl_ref","")||LS.get("ctl_refThanks",0)||KID())return;LS.set("ctl_refThanks",1);
   setTimeout(()=>toast("🤝 Kamarát, ktorý ťa pozval, dostal darček","Za tvoje prvé mávnutie. Pozvi aj ty niekoho a dostaneš kartičku.","#ffcf4f"),6000)});
+
+/* ---------- v227 Pre skúsených zberateľov ---------- */
+// 🎯 Lovecký zoznam = sledované chýbajúce typy (najviac 3), server pošle upozornenie, keď niektorý letí k hráčovi
+const HUNT_MAX=3,DIRW={S:"sever",SV:"severovýchod",V:"východ",JV:"juhovýchod",J:"juh",JZ:"juhozápad",Z:"západ",SZ:"severozápad"};
+const huntList=()=>(LS.get("ctl_watchT",[])||[]).filter(k=>!(COL.types[k]&&COL.types[k].n)).slice(-HUNT_MAX);
+async function huntSync(force=false){
+  if(KID()||typeof apiPost!=="function"||!SOC.api)return;
+  const list=huntList(),sig=list.join(",")+"|"+dayKey();
+  if(!force&&LS.get("ctl_huntSync","")===sig)return;
+  try{const r=await apiPost("/api/hunt",{types:list,names:Object.fromEntries(list.map(k=>[k,catGuess(k).name]))});if(r.ok)LS.set("ctl_huntSync",sig)}catch(e){}
+}
+setTimeout(()=>huntSync(),9000);
+HOOKS.caught.push(()=>{if(LS.get("ctl_watchT",[]).length)setTimeout(()=>huntSync(true),3000)});
+// 📍 Kde je teraz?
+async function whereNow(types){
+  if(!S.pos)return {error:"pos"};
+  try{
+    const r=await fetch(DEFAULT_PROXY+"/api/where?types="+types.join(",")+"&lat="+(Math.round(S.pos.lat*100)/100)+"&lon="+(Math.round(S.pos.lon*100)/100),{cache:"no-store"});
+    if(!r.ok)return {error:r.status};return await r.json();
+  }catch(e){return {error:"net"}}
+}
+function whereText(p){
+  const name=catGuess(p.ty).name;
+  if(!p.found)return `${name}: teraz nad Slovenskom, Českom ani okolím nelieta.`;
+  return `${name}: ${p.km} km na ${DIRW[p.dir]||p.dir}${p.place?" (oblasť: "+p.place+")":""}${p.hdg?", letí na "+(DIRW[p.hdg]||p.hdg):""}${p.alt?", výška "+p.alt.toLocaleString("sk-SK")+" m":""}.${p.soon?" Ak nezmení smer, bude pri tebe asi o "+p.soon+" min 👀":""}`;
+}
+async function whereShow(types,out){
+  if(!out)return;out.hidden=false;out.textContent="📡 Hľadám na radare…";
+  const j=await whereNow(types);
+  if(!out.isConnected)return;
+  if(j.error==="pos"){out.textContent="Najprv povoľ polohu alebo vyber mesto – potrebujem vedieť, odkiaľ rátať vzdialenosť.";return}
+  if(j.error||!Array.isArray(j.planes)){out.textContent="Radar teraz neodpovedá. Skús to o chvíľu.";return}
+  out.innerHTML=j.planes.map(p=>`<div>${p.found?"📍":"🌫️"} ${esc(whereText(p))}</div>`).join("")+
+    (j.planes.some(p=>!p.found)&&!j.planes.every(p=>huntList().includes(p.ty))?'<div class="lookSub">Pridaj si ho do loveckého zoznamu a dám ti vedieť, keď poletí k tebe.</div>':"");
+}
+function huntListHTML(){
+  const L=huntList();
+  if(!L.length)return '<div class="huntPanel" style="grid-column:1/-1"><b>🎯 Lovecký zoznam</b><div class="lookSub">Otvor chýbajúcu kartičku a ťukni na 🎯 Pridať do loveckého zoznamu. Vyber si až 3 lietadlá a dám ti vedieť, keď niektoré poletí k tebe.</div></div>';
+  return `<div class="huntPanel" style="grid-column:1/-1"><b>🎯 Lovecký zoznam · ${L.length}/${HUNT_MAX}</b><div class="huntActs">${L.map(k=>`<button class="ghost" data-hunt-open="${esc(k)}">${esc(catGuess(k).name)}</button>`).join("")}<button class="ghost" data-where-all>📍 Kde sú teraz?</button></div><div class="whereOut lookSub" hidden></div></div>`;
+}
+document.addEventListener("click",e=>{
+  const all=e.target.closest("[data-where-all]");
+  if(all){whereShow(huntList(),all.closest(".huntPanel")?.querySelector(".whereOut"));haptic(6);return}
+  const one=e.target.closest("[data-where]");
+  if(one){whereShow([one.dataset.where],one.closest(".mcard")?.querySelector(".whereOut"));haptic(6)}
+});
+
+// 🎓 Mentor: odmena, keď pozvaný kamarát získa 5 a 20 kartičiek
+function mentorCheck(m){
+  if(!m||KID())return;
+  const was=LS.get("ctl_mentor",null),now={m5:m.m5|0,m20:m.m20|0};
+  if(!was){LS.set("ctl_mentor",now);return} // prvé načítanie: staré úspechy len zapíšeme
+  if(now.m5<=(was.m5|0)&&now.m20<=(was.m20|0))return;
+  LS.set("ctl_mentor",now);
+  const big=now.m20>(was.m20|0);
+  COL.pts+=big?40:20;LS.set("ctl_col",COL);grantAch("mentor");
+  const k=big?halfCardGift(STARTER_GIFTS,"kamarát, ktorého učíš"):null;
+  toast(big?"🎓 Tvoj kamarát má už 20 kartičiek!":"🎓 Tvoj kamarát má už 5 kartičiek!","Mentorská odmena: +"+(big?40:20)+" b"+(k?" a kartička "+catGuess(k).name+" 🎁":""),"#ffcf4f");confetti(60);
+}
+ACH.push({id:"mentor",i:"🎓",n:"Mentor",h:"Pozvaný kamarát získa 5 kartičiek",soc:1,c:()=>false});
+ACH.push({id:"master",i:"🏅",n:"Majster týždňa",h:"Splň majstrovskú výzvu týždňa (Hangár → Rekordy týždňa)",c:()=>false});
+ACH.push({id:"record",i:"🏆",n:"Rekordman týždňa",h:"Vyhraj niektorý týždenný rekord: najvyššie, najrýchlejšie alebo najďalej",c:()=>false});
+
+// 🏆 Týždenné rekordy a 🏅 majstrovská výzva
+const REC_CAT={alt:["⬆️ Najvyššie","m"],spd:["⚡ Najrýchlejšie","km/h"],far:["🔭 Najďalej od teba","km"]};
+const MASTER_TXT={trio:["Trojka za 10 minút","Zamávaj 3 rôznym typom lietadiel do 10 minút."],ten:["Desiatka typov","Zamávaj 10 rôznym typom lietadiel tento týždeň."],rare:["Vzácny úlovok","Zamávaj vzácnemu, epickému alebo legendárnemu lietadlu."],days:["Päť dní pod oblohou","Zamávaj aspoň v 5 rôznych dňoch tohto týždňa."]};
+function masterHTML(m){
+  if(!m||!MASTER_TXT[m.key])return "";
+  const [n,h]=MASTER_TXT[m.key],pct=Math.round(100*Math.min(1,m.prog/m.goal));
+  return `<div class="recMaster"><b>🏅 Majstrovská výzva týždňa: ${esc(n)}</b><div class="lookSub">${esc(h)}</div>
+    <div class="recBar" role="progressbar" aria-valuemin="0" aria-valuemax="${m.goal}" aria-valuenow="${m.prog}"><i style="width:${pct}%"></i></div>
+    <div class="lookSub">${m.done?`✓ Splnené! Si ${m.order}. majster týždňa · odznak Majster týždňa`:`${m.prog}/${m.goal}`}${m.winners&&!m.done?` · splnilo už ${m.winners} ${pl(m.winners,"hráč","hráči","hráčov")}`:""}</div></div>`;
+}
+function recordsHTML(j){
+  const f=(v,u)=>(u==="km"?String(v).replace(".",","):Number(v).toLocaleString("sk-SK"))+" "+u;
+  return masterHTML(j.master)+j.cats.map(c=>{const [t,u]=REC_CAT[c.cat]||[c.cat,""];
+    const rows=c.rows.length?c.rows.map((r,i)=>`<li class="${r.me?"me":""}"><span>${i===0?"👑":i+1+"."}</span><b>${esc(r.n)}</b><em>${esc(r.ty?catGuess(r.ty).name:"")}</em><strong>${f(r.v,u)}</strong></li>`).join(""):'<li><span></span><b class="lookSub">Zatiaľ nikto – buď prvý 👋</b></li>';
+    const mine=c.mine&&!c.rows.some(r=>r.me)?`<div class="lookSub">Tvoj najlepší: ${f(c.mine.v,u)} · ${c.mine.rank}. miesto</div>`:"";
+    const prev=c.prev?`<div class="lookSub">Minulý týždeň: 👑 ${esc(c.prev.n)} · ${f(c.prev.v,u)}</div>`:"";
+    return `<section class="recCat"><h3>${t}</h3><ol class="recList">${rows}</ol>${mine}${prev}</section>`}).join("");
+}
+function recordsRewards(j){
+  if(!j||KID())return;
+  const m=j.master;
+  if(m&&m.done&&LS.get("ctl_master","")!==j.wk){LS.set("ctl_master",j.wk);COL.pts+=30;LS.set("ctl_col",COL);grantAch("master");toast("🏅 Majstrovská výzva splnená!","+30 b · odznak Majster týždňa","#ffcf4f");confetti(80)}
+  if(j.cats.some(c=>c.prev&&c.prev.me))grantAch("record");
+}
+$("goRecords")&&($("goRecords").onclick=()=>{if(typeof openLeague==="function")openLeague("r",true);haptic(6)});

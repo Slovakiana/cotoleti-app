@@ -1493,3 +1493,13 @@ button.swWave:disabled{cursor:default;opacity:1}
 .skyWin.swShow .swFact3 span{font-size:calc(24px*var(--fs,1))}
 /* 🇨🇿 kým sa načíta slovník, obrazovka sa neukazuje po slovensky (najviac 1,5 s) */
 .i18nWait body{visibility:hidden}
+/* v227 🎯 lovecký zoznam, 📍 kde je teraz, 🏆 rekordy týždňa */
+.whereOut{margin-top:8px;line-height:1.45}.whereOut div{margin:4px 0}
+.huntPanel .whereOut{flex:1 0 100%}
+.recMaster{background:var(--c-surface-2);border:1px solid var(--c-gold-soft);border-radius:12px;padding:12px;margin:4px 0 12px}
+.recBar{height:8px;border-radius:99px;background:var(--c-surface-3);margin:8px 0 4px;overflow:hidden}.recBar i{display:block;height:100%;background:var(--c-gold);border-radius:99px}
+.recCat{margin:10px 0}.recCat h3{font-size:var(--fs-md);margin:0 0 4px}
+.recList{list-style:none;padding:0;margin:0}.recList li{display:grid;grid-template-columns:28px 1fr auto;gap:2px 8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--c-line)}
+.recList li em{grid-column:2;font-style:normal;color:var(--mut);font-size:var(--fs-xs)}.recList li strong{grid-column:3;grid-row:1;font-variant-numeric:tabular-nums}
+.recList li.me b{color:var(--c-gold)}
+.lgTabs[hidden]{display:none}

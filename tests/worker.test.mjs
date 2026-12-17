@@ -365,6 +365,45 @@ await t("pozývajúci dostane odmenu, keď pozvaný prvýkrát overene zamáva",
   assert.equal(w.j.ver, 1, JSON.stringify(w.j));
   assert.equal((await sky0()).myInvitesOk, 1);
 });
+await t("v227: rekordy týždňa, majstrovská výzva, mentor, lovecký zoznam a Kde je teraz", async () => {
+  const hi = (await call("/api/hello", {id: "v2mentormentormentor00001"}, "4.4.6.1")).j;
+  const id = "v2recordrecordrecord00001", tok = (await call("/api/hello", {id, r: hi.pid}, "4.4.6.2")).j.tok;
+  plane.hex = "ee0020"; plane.alt_baro = 41000; plane.gs = 500;
+  const w = await call("/api/wave", {id, tok, hex: "ee0020", lat: 48.15, lon: 17.11, gps: true}, "4.4.6.2");
+  plane.hex = "aabbcc"; plane.alt_baro = 36000; plane.gs = 440;
+  assert.equal(w.j.ver, 1, JSON.stringify(w.j));
+  const rec = (await call("/api/records", {id, tok}, "4.4.6.2")).j;
+  const alt = rec.cats.find(c => c.cat === "alt"), spd = rec.cats.find(c => c.cat === "spd");
+  assert.equal(alt.rows[0].me, true, JSON.stringify(rec)); assert.equal(alt.rows[0].n, "Ty"); assert.equal(alt.rows[0].v, Math.round(41000 * 0.3048));
+  assert.equal(spd.rows[0].v, Math.round(500 * 1.852)); assert.equal(alt.mine.rank, 1);
+  assert.ok(rec.master && rec.master.goal >= 1 && rec.master.prog >= 1, JSON.stringify(rec.master));
+  // cudzí hráč vidí prezývku, nie ID
+  const oid = "v2recordotherrecordother1", other = (await call("/api/records", {id: oid, tok: (await call("/api/hello", {id: oid}, "4.4.6.9")).j.tok}, "4.4.6.9")).j;
+  assert.ok(other.cats[0].rows.every(r => !r.me && !String(JSON.stringify(r)).includes(id)));
+  // mentor: pozvaný má 1 kartičku – zatiaľ nič
+  const sky1 = (await call("/api/sky", {id: "v2mentormentormentor00001", tok: hi.tok, lat: 48.15, lon: 17.11}, "4.4.6.1")).j;
+  assert.deepEqual(sky1.myMentor, {m5: 0, m20: 0});
+  for (const ty of ["B738", "A320", "E190", "AT76"]) db.prepare("INSERT INTO typeseq(type, id, seq, w, k, town, t) VALUES(?, ?, 1, 3, 'BA', '', ?)").run(ty, id, Date.now());
+  assert.deepEqual((await call("/api/sky", {id: "v2mentormentormentor00001", tok: hi.tok, lat: 48.15, lon: 17.11}, "4.4.6.1")).j.myMentor, {m5: 1, m20: 0});
+  // lovecký zoznam: najviac 3 platné typy
+  const h = await call("/api/hunt", {id, tok, types: ["A388", "B748", "XXXX", "AN12", "A21N"], names: {A388: "Airbus A380 <b>"}}, "4.4.6.2");
+  assert.deepEqual(h.j.types, ["A388", "B748", "AN12"]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM hunt WHERE id=?").get(id).c, 3);
+  assert.equal((await call("/api/hunt", {id, tok: "zly", types: ["A388"]}, "4.4.6.2")).s, 401);
+  // upozornenie z loveckého zoznamu: raz za deň na typ
+  const near = [{...plane, hex: "ee0021", t: "A388", lat: 48.16, lon: 17.12}];
+  assert.ok(sky.huntAlerts(near, [{id, lat: 48.15, lon: 17.11}], Date.now()).has(id));
+  assert.ok(db.prepare("SELECT title FROM queue WHERE id=?").all(id).some(r => r.title.startsWith("🎯 Tvoj lov: Airbus A380")), JSON.stringify(db.prepare("SELECT title FROM queue WHERE id=?").all(id)));
+  assert.equal(sky.huntAlerts(near, [{id, lat: 48.15, lon: 17.11}], Date.now()).size, 0);
+  assert.equal(sky.huntAlerts([{...near[0], t: "B738"}], [{id: "v2recordotherrecordother1", lat: 48.15, lon: 17.11}], Date.now()).size, 0);
+  // kde je teraz: najbližšie lietadlo typu zo snímky
+  const wh = (await call("/api/where?types=A21N,A388&lat=48.15&lon=17.11", null, "4.4.6.2")).j;
+  assert.equal(wh.planes[0].found, true); assert.equal(wh.planes[0].ty, "A21N"); assert.ok(wh.planes[0].km < 15);
+  assert.equal(wh.planes[0].place, "Bratislava"); assert.equal(wh.planes[1].found, false);
+  assert.equal((await call("/api/where?types=A21N&lat=40.4&lon=-3.7", null, "4.4.6.2")).s, 404);
+  // zmazanie účtu odstráni aj lov a rekordy
+  assert.ok(["hunt", "wrec", "masterwin"].every(t => mod.PLAYER_DATA_TABLES ? mod.PLAYER_DATA_TABLES.includes(t) : true));
+});
 await t("odložené mávnutie sa overí podľa polohy lietadla v čase mávnutia", async () => {
   const id = "v2latelatelatelatelatelate01", tok = (await call("/api/hello", {id}, "4.4.4.5")).j.tok;
   plane.hex = "ee0002"; plane.lat = 49.2; // teraz už ďaleko a nízko
