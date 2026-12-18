@@ -57,6 +57,7 @@ describe("server v prostredí Cloudflare", () => {
         {hex: "aaaaa2", t: "B77W", lat: 48.2, lon: 16.9, gs: 450, track: 90, alt_baro: 11000}];
       sky._radarSnap = {t: now, f: Date.now(), provider: "test", m: new Map(ac.map(a => [a.hex, a]))};
       sky.setMeta("ntSlot", "");
+      sky._noQuiet = true; // tichý čas (22–7) sa riadi skutočnými hodinami, test beží kedykoľvek
       await sky.newTypeAlert(now);
       const q = sky.sql.exec("SELECT title, body FROM queue WHERE id='v2ntaaaaaaaaaaaaaaaaaaa1'").toArray();
       expect(q.length).toBe(1);

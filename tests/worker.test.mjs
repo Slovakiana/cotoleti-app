@@ -7,7 +7,7 @@ import {join} from "node:path";
 import assert from "node:assert/strict";
 
 const src = readFileSync(new URL("../server/worker.js", import.meta.url), "utf8")
-  .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject{constructor(ctx,env){this.ctx=ctx;this.env=env}}");
+  .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject{constructor(ctx,env){this.ctx=ctx;this.env=env}}") + "\nexport {pushCs};";
 const dir = mkdtempSync(join(tmpdir(), "ctl-")), file = join(dir, "w.mjs");
 writeFileSync(file, src);
 const mod = await import(file);
@@ -22,6 +22,7 @@ const sql = {exec(q, ...p) {
 const kv = new Map(); let alarm = null;
 const storage = {sql, get: async k => kv.get(k), put: async (k, v) => kv.set(k, v), getAlarm: async () => alarm, setAlarm: async t => { alarm = t; }};
 const sky = new mod.Sky({storage}, {ADMIN_KEY: "tajne"});
+sky._noQuiet = true; // tichý čas 22–7 sa testuje zvlášť, ostatné testy bežia v ktorúkoľvek hodinu
 const env = {SKY: {idFromName: () => 1, get: () => ({fetch: r => sky.fetch(typeof r === "string" ? new Request(r) : r)})}};
 const W = mod.default;
 
@@ -1318,4 +1319,52 @@ await t("ranné upozornenie v deň edície a 19. 12. o Santovi – raz, dá sa v
     Date.now=()=>Date.parse("2026-12-21T09:00:00Z");await sky.cron();
     assert.equal(seen.filter(s=>s.includes("edícia")).length,0,"vypnuté v administrácii");
   }finally{Date.now=now;sky.notify=notify;sky.setMeta("flags","{}");db.prepare("DELETE FROM subs WHERE id=?").run(id)}
+});
+await t("v228: upozornenia po česky, tichý čas a nedeľný súhrn", async () => {
+  const {pushCs} = mod;
+  assert.equal(pushCs("✨ Nová kartička nad tebou o 4 min"), "✨ Nová kartička nad tebou za 4 min");
+  assert.equal(pushCs("Letí sem typ, ktorý ešte nemáš. A je to legendárna kartička ♛! Otvor radar a zamávaj!"), "Letí sem typ, který ještě nemáš. A je to legendární kartička ♛! Otevři radar a zamávej!");
+  assert.equal(pushCs("🔥 7 dní v rade"), "🔥 7 dní v řadě");
+  assert.equal(pushCs("🛰️ ISS o 5 minút nad tebou"), "🛰️ ISS za 5 minut nad tebou");
+  assert.equal(pushCs("📅 Dnes edícia Štedrý deň"), "📅 Dnes edice Štědrý den");
+  assert.equal(pushCs("✈️ RYR12 bude nad tebou o ~6 min"), "✈️ RYR12 bude nad tebou za ~6 min");
+  // jazyk sa uloží pri odbere a server podľa neho prekladá
+  const id = "v228pushcsplayerfixture001", h = (await call("/api/hello", {id, epoch: Number(sky.getMeta("player_reset_epoch") || 0)}, "4.4.7.1")).j;
+  assert.equal((await call("/api/sub", {id, tok: h.tok, sub: {endpoint: "https://fcm.googleapis.com/fcm/send/cs228"}, lat: 49.2, lon: 16.6, lang: "cs"}, "4.4.7.1")).s, 200);
+  assert.equal(db.prepare("SELECT lang, wk, hunt FROM subs WHERE id=?").get(id).lang, "cs");
+  assert.ok(sky.notify(id, "🔥 5 dní v rade", "Dnes ešte chýba jedno 👋 – pozri hore, lietadlá letia.", "./", true));
+  assert.deepEqual({...db.prepare("SELECT title, body FROM queue WHERE id=? ORDER BY qid DESC LIMIT 1").get(id)}, {title: "🔥 5 dní v řadě", body: "Dnes ještě chybí jedno 👋 – podívej se nahoru, letadla létají."});
+  assert.equal((await call("/api/subopt", {id, tok: h.tok, lang: "sk", wk: false, hunt: false}, "4.4.7.1")).s, 200);
+  assert.deepEqual({...db.prepare("SELECT lang, wk, hunt FROM subs WHERE id=?").get(id)}, {lang: "sk", wk: 0, hunt: 0});
+  // lovecký zoznam sa dá vypnúť zvlášť
+  db.prepare("INSERT OR REPLACE INTO hunt(id, ty, t, nm) VALUES(?, 'A388', ?, 'Airbus A380')").run(id, Date.now());
+  assert.equal(sky.huntAlerts([{...plane, hex: "ee0228", t: "A388", lat: 49.21, lon: 16.61}], [{id, lat: 49.2, lon: 16.6, hunt: 0}], Date.now()).size, 0);
+  db.prepare("DELETE FROM hunt WHERE id=?").run(id);
+  // tichý čas: v noci nič nevyžiadané, sledovaný let áno
+  const old = Date.now;
+  sky._noQuiet = false;
+  try {
+    Date.now = () => Date.parse("2026-12-18T22:30:00Z"); // 23:30 v Bratislave
+    assert.equal(sky.notify(id, "x", "y", "./"), false);
+    assert.equal(sky.notify(id, "✈️ Let", "y", "./#let=RYR1"), true);
+    Date.now = () => Date.parse("2026-12-18T09:30:00Z");
+    assert.equal(sky.notify(id, "x", "y", "./"), true);
+  } finally { Date.now = old; sky._noQuiet = true; }
+  // nedeľný súhrn: len kto tento týždeň mával a súhrn nevypol
+  const other = "v228pushweekotherfixture02";
+  db.prepare("INSERT OR REPLACE INTO subs(id, sub, moment, t, wk, lang) VALUES(?, '{}', 0, ?, 1, 'cs')").run(other, Date.now());
+  const wk = sky.week(), seen = [], notify = sky.notify;
+  db.prepare("INSERT OR REPLACE INTO wavelog(day, hex, id, t, k, pid, lg) VALUES(?, 'abc228', ?, ?, 'JM', 'p228', 1)").run(wk, other, Date.now());
+  db.prepare("INSERT OR REPLACE INTO wavelog(day, hex, id, t, k, pid, lg) VALUES(?, 'abc229', ?, ?, 'JM', 'p229', 1)").run(wk, id, Date.now());
+  db.prepare("INSERT OR REPLACE INTO catches(id, hex, t, type, ok) VALUES(?, 'abc228', ?, 'B744', 1)").run(other, Date.now());
+  sky.notify = (who, title, body) => { seen.push([who, title, body]); return true; };
+  try { sky.weekPush(Date.now()); } finally { sky.notify = notify; }
+  assert.deepEqual(seen.map(s => s[0]), [other], "vypnutý súhrn neprišiel");
+  assert.match(seen[0][2], /^Tento týždeň: 1 👋 · 1 nová kartička\./);
+  for (const x of [id, other]) for (const tb of ["subs", "queue", "wavelog", "catches"]) db.prepare(`DELETE FROM ${tb} WHERE id=?`).run(x);
+  // rýchlosť spustenia: len pásma, nič iné sa neuloží
+  await call("/api/ev", {step: "u:radar_ready", b: "2", r: "4"}, "4.4.7.9");
+  await call("/api/ev", {step: "u:radar_ready", b: "7", r: "<script>"}, "4.4.7.9");
+  const steps = db.prepare("SELECT step FROM funnel WHERE step LIKE 's:%' OR step LIKE 'r:%'").all().map(r => r.step).sort();
+  assert.deepEqual(steps, ["r:4", "s:2"]);
 });

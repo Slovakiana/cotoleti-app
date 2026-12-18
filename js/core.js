@@ -233,7 +233,7 @@ const isHeli=a=>a.cat==="A7"||HELI.has(a.type);
 function typeTier(t){
   if(!t)return "c";
   if(LEG.has(t))return "l";if(EPIC.has(t))return "e";if(RARE.has(t))return "r";
-  if(WIDE.has(t)||HELI.has(t)||/^(B75|AT4|AT7|DH8|GLF|GL|CL|FA|F9|C68|C700|PC24|LJ|E55|E50|C56|C25|C510|BE20|B350|TBM|P180|C208|PC12|GA[5-8]C|F2TH|B73[234]|A30B|A306|AT72|Z42|SHRK|A169|PC7|F900)/.test(t))return "u";
+  if(WIDE.has(t)||HELI.has(t)||/^(B75|AT4|AT7|DH8|GLF|GL|CL|FA|F9|C68|C700|PC24|LJ|E55|E50|E35|E545|E550|H25|PRM1|BE40|C650|C750|HDJT|SF50|C56|C25|C510|BE20|B350|TBM|P180|C208|PC12|GA[5-8]C|F2TH|B73[234]|A30B|A306|AT72|Z42|SHRK|A169|PC7|F900)/.test(t))return "u";
   return "c";
 }
 // vzácnosť ÚLOVKU: typ + osobitosti kusu (vojenské, 🇸🇰 OM-, zaujímavé) o stupeň vyššie
