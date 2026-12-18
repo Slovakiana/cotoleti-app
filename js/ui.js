@@ -1667,6 +1667,12 @@ function useMark(k,after="",unless=[]){
       b.v=(document.querySelector('script[src*="core.js"]')?.getAttribute("src")||"").match(/v=(\d+)/)?.[1]||"";
       b.l=typeof I18N!=="undefined"&&I18N.lang==="cs"?"cs":"sk";
     }
+    // v228: ako rýchlo sa appka spustila a ukázala radar (len pásmo sekúnd, anonymne)
+    if(k==="radar_ready"){
+      const bk=ms=>ms<1000?"1":ms<2000?"2":ms<4000?"4":ms<8000?"8":"9";
+      if(typeof BOOT_MS==="number")b.b=bk(BOOT_MS);
+      const now=typeof performance!=="undefined"?performance.now():1e9;if(now<60000)b.r=bk(now);
+    }
     fetch(DEFAULT_PROXY+"/api/ev",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(b),keepalive:true}).catch(()=>{});
   }catch(e){}
 }

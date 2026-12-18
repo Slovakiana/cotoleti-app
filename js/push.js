@@ -25,9 +25,10 @@ async function enablePush(silent,options={}){
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
     const response=await apiPost("/api/sub",{sub:{endpoint:sub.toJSON().endpoint},...posR(),moment:options.moment??PUSH.moment,
-      streak:options.streak??LS.get("ctl_streakp",true),leg:options.leg??LS.get("ctl_legp",true),nt:options.nt??LS.get("ctl_ntp",true),have:pushHave()});
+      streak:options.streak??LS.get("ctl_streakp",true),leg:options.leg??LS.get("ctl_legp",true),nt:options.nt??LS.get("ctl_ntp",true),
+      wk:options.wk??LS.get("ctl_wkp",true),hunt:options.hunt??LS.get("ctl_huntp",true),lang:pushLang(),have:pushHave()});
     if(!response.ok||(await response.json()).ok!==true)throw Error("subscription");
-    pushHaveSig=pushHave().join(",");PUSH.on=true;LS.set("ctl_push",true);LS.set("ctl_pushT",Date.now());swTell();syncPushUI();
+    pushHaveSig=pushHave().join(",");LS.set("ctl_pushLang",pushLang());PUSH.on=true;LS.set("ctl_push",true);LS.set("ctl_pushT",Date.now());swTell();syncPushUI();
     return true;
   }catch(e){if(!silent)toast("Upozornenia sa nepodarilo zapnúť","Skontroluj, či máš appku pridanú na plochu, a skús znova.");return false}
 }
@@ -48,7 +49,14 @@ $("b-push-off").onclick=async()=>{
   pushPrefBusy=false;$("pushSettingsStatus").textContent="Upozornenia sú vypnuté.";
   toast("Upozornenia vypnuté","Ďalšie upozornenia z hry už tento profil nedostane.");
 };
-const pushPrefs={moment:["t-moment","ctl_moment"],streak:["t-streakp","ctl_streakp"],leg:["t-leg","ctl_legp"],nt:["t-nt","ctl_ntp"]};
+const pushPrefs={moment:["t-moment","ctl_moment"],streak:["t-streakp","ctl_streakp"],leg:["t-leg","ctl_legp"],nt:["t-nt","ctl_ntp"],hunt:["t-huntp","ctl_huntp"],wk:["t-wkp","ctl_wkp"]};
+// 🇨🇿 jazyk upozornení = jazyk appky (server ho pozná až po odbere, pri zmene jazyka ho dorovná)
+function pushLang(){return typeof I18N!=="undefined"&&I18N.lang==="cs"?"cs":"sk"}
+async function pushLangSync(){
+  if(!PUSH.on||KID()||!navigator.onLine||LS.get("ctl_pushLang","")===pushLang())return;
+  try{const r=await apiPost("/api/subopt",{lang:pushLang()});if(r.ok)LS.set("ctl_pushLang",pushLang())}catch(e){}
+}
+setTimeout(pushLangSync,15000);
 // ✨ zoznam typov v zbierke pre upozornenie „Nová kartička nad tebou“ (server pozná aj overené kartičky)
 function pushHave(){return Object.keys(COL.types||{}).filter(k=>COL.types[k]&&COL.types[k].n>0)}
 let pushHaveSig="",pushHaveT=0;
@@ -116,7 +124,7 @@ function openPushOffer(){
 }
 $("wavePushOffer").onclick=openPushOffer;
 async function pushAccept(){
-  LS.set("ctl_pushAsked",true);LS.set("ctl_streakp",true);LS.set("ctl_legp",true);LS.set("ctl_ntp",true);if(LS.get("ctl_moment",null)===null){PUSH.moment=false;LS.set("ctl_moment",false)}
+  LS.set("ctl_pushAsked",true);LS.set("ctl_streakp",true);LS.set("ctl_legp",true);LS.set("ctl_ntp",true);LS.set("ctl_wkp",true);LS.set("ctl_huntp",true);if(LS.get("ctl_moment",null)===null){PUSH.moment=false;LS.set("ctl_moment",false)}
   $("pushAsk").classList.remove("on");$("pushM").classList.remove("on");maybeAskPush();
   if(isIOS()&&!isStandalone()){ // po pridaní na plochu sa ponuka zopakuje
     LS.set("ctl_pushAsked",false);

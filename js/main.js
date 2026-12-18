@@ -17,3 +17,5 @@ setInterval(()=>{if(document.hidden||S.view!=="now"||!S.pos)return;loadWx();if(D
 for(const [fn,k] of [["openAR","ar"],["sndStart","sound"],["sndRecord","record"],["doWave","wave"],["shareBlob","share"],["openCard","card"],["trStart","track"],["giftMake","gift"],["openWrapped","wrapped"],["openPassSheet","pass"],["openLogEntry","entry"],["logShareTrip","tripshare"]]){
   const f=window[fn];if(typeof f==="function")window[fn]=function(...a){useMark(k);return f.apply(this,a)};
 }
+// v228: čas od otvorenia stránky po spustenie appky (meria sa len pásmo, pozri useMark)
+var BOOT_MS=typeof performance!=="undefined"?Math.round(performance.now()):null;

@@ -59,7 +59,7 @@ const UA = "cotoleti-app/1.0 (+https://github.com/Slovakiana/cotoleti-app)";
 const T_L = new Set(["B778","B3XM","B742","DC10","B779","AN30","DC6","A124","A225","BLCF","A3ST","A337","C5M","B52","U2","AN22","B2","VC25","F35","MD11","A346","IL76"]);
 const T_E = new Set(["A400","C17","K35R","E3TF","E3CF","AN12","L39","F16","GRIF","EUFI","F18","F15","C130","C30J","C27J","RQ4","Q4","P8","R135","C295","CN35","C390","E390","L159","MI24","UH1Y","H47"]);
 const T_R = new Set(["A388","B744","B748","A343","GL7T","GLF5","AN26","L410","AN2","DC3","JU52","Z37","Z37T","Z26","PZ04","H60","MI8","B735","CRJ2","SF34","A338","B762","F100","A189","W3","EC25","M28"]);
-const T_U = /^(F2TH|B734|AT72|Z42|SHRK|PC7|F900|B73[23]|AS3|AS6|H160|B412|B212|B505|A119|R66|NH90|S76|A30B|A306|A310|A33|A35|B76|B77|B78|B75|AT4|AT7|DH8|EC|AS5|A109|A139|A169|B06|B407|B429|R44|R22|S92|GLF|GL|CL|FA|F9|C68|C700|PC24|LJ|E55|E50|C56|C25|C510|BE20|B350|TBM|P180|C208|PC12|GA[5-8]C)/;
+const T_U = /^(F2TH|B734|AT72|Z42|SHRK|PC7|F900|B73[23]|AS3|AS6|H160|B412|B212|B505|A119|R66|NH90|S76|A30B|A306|A310|A33|A35|B76|B77|B78|B75|AT4|AT7|DH8|EC|AS5|A109|A139|A169|B06|B407|B429|R44|R22|S92|GLF|GL|CL|FA|F9|C68|C700|PC24|LJ|E55|E50|E35|E545|E550|H25|PRM1|BE40|C650|C750|HDJT|SF50|C56|C25|C510|BE20|B350|TBM|P180|C208|PC12|GA[5-8]C)/;
 const TYPES_SRV = {C140: "Cessna 140", D328: "Dornier 328", M600: "Piper M500/M600", B779: "Boeing 777-9", AN30: "Antonov An-30", DC6: "Douglas DC-6", E390: "Embraer C-390", C295: "Airbus C295", L159: "Aero L-159", MI24: "Mi-24", UH1Y: "UH-1Y Venom", H47: "CH-47 Chinook", R135: "RC-135", Q4: "Global Hawk", RQ4: "Global Hawk", P8: "P-8 Poseidon", Z37: "Čmelák", A124: "Antonov An-124", BLCF: "Boeing Dreamlifter", A3ST: "Airbus Beluga", A337: "Airbus BelugaXL", C5M: "C-5 Galaxy", B52: "B-52", F35: "F-35", MD11: "MD-11", A346: "Airbus A340-600", IL76: "Iljušin Il-76", A400: "Airbus A400M", C17: "C-17 Globemaster", K35R: "KC-135 tanker", E3TF: "AWACS", F16: "F-16", GRIF: "Gripen", EUFI: "Eurofighter", C130: "C-130 Hercules", C30J: "C-130J", C27J: "C-27J Spartan", H60: "Black Hawk", MI8: "Mi-17", L39: "L-39", VC25: "Air Force One", U2: "U-2", B2: "B-2"};
 const T_ALIAS = {AT44: "AT43", AT45: "AT43", AT46: "AT43", E75S: "E75L", CRJX: "CRJ9", MI17: "MI8", MI171: "MI8", UH60: "H60", S70: "H60", C390: "E390", RQ4: "Q4", S22T: "SR22", P28R: "P28A", P28T: "P28A", P28B: "P28A", C150: "C152", CL30: "CL35", L13: "BL13", BLAN: "BL13", P46T: "M600"};
 Object.assign(TYPES_SRV, {Z43: "Zlín Z-43", BL13: "Let L-13 Blaník", L13S: "Aerotechnik L-13 Vivat"});
@@ -95,6 +95,54 @@ const EVENTS = [
 function eventEditionAt(time, events = EVENTS) {
   return events.find(event => (event.windows || [[event.from, event.to]]).some(([from, to]) =>
     time >= Date.parse(from) && time < Date.parse(to))) || null;
+}
+// 🇨🇿 upozornenia pre hráčov s appkou po česky (jazyk si server pamätá pri odbere)
+const PUSH_CS = [
+  ["Si Starosta oblohy!", "Jsi Starosta oblohy!"], [" – najaktívnejší spotter mesiaca (", " – nejaktivnější spotter měsíce ("],
+  ["Spolu ste to dali – každý dostáva +25 bodov navyše!", "Společně jste to dali – každý dostává +25 bodů navíc!"],
+  ["Zlaté lietadlo odletelo. Tvoja zlatá kartička ostáva ✨", "Zlaté letadlo odletělo. Tvoje zlatá kartička zůstává ✨"],
+  ["Pozri hore. Teraz.", "Podívej se nahoru. Teď."], ["Celé Slovensko sa práve pozerá na oblohu.", "Všichni se právě dívají na oblohu."],
+  ["Nad Slovenskom letí ", "Nad Slovenskem letí "], ["Máš 3 minúty.", "Máš 3 minuty."],
+  ["Legendárne lietadlo pri tebe!", "Legendární letadlo u tebe!"], ["Epické lietadlo pri tebe!", "Epické letadlo u tebe!"],
+  [" km od teba. Pozri hore a zamávaj!", " km od tebe. Podívej se nahoru a zamávej!"],
+  ["Letí sem typ, ktorý ešte nemáš.", "Letí sem typ, který ještě nemáš."], ["A je to vzácna kartička", "A je to vzácná kartička"], ["A je to legendárna kartička", "A je to legendární kartička"],
+  ["Tvoj lov: ", "Tvůj lov: "], ["Lietadlo z tvojho loveckého zoznamu letí k tebe. Vyjdi von a zamávaj", "Letadlo z tvého loveckého seznamu letí k tobě. Vyjdi ven a zamávej"],
+  ["Santa práve vzlietol!", "Santa právě vzlétl!"], ["Do 22:00 preletí aj nad vašou strechou. Zavolaj deti k oknu.", "Do 22:00 přeletí i nad vaší střechou. Zavolej děti k oknu."],
+  ["O 5 minút mávame všetci", "Za 5 minut máváme všichni"], ["Nedeľná vlna o 18:00. Pomôž svojmu kraju vyhrať.", "Nedělní vlna v 18:00. Pomoz svému kraji vyhrát."],
+  ["Dnes edícia ", "Dnes edice "], ["Zamávaj lietadlu a môžeš získať číslovanú kartičku.", "Zamávej letadlu a můžeš získat číslovanou kartičku."],
+  ["O 15:00 vzlieta Santa", "V 15:00 vzlétá Santa"], ["Platí len do polnoci.", "Platí jen do půlnoci."], ["Platí len dnes.", "Platí jen dnes."],
+  ["Prvá adventná nedeľa", "První adventní neděle"], ["Mikulášske lietadlo", "Mikulášské letadlo"], ["Zimný slnovrat", "Zimní slunovrat"], ["Štedrý deň", "Štědrý den"],
+  ["Posledné lietadlo", "Poslední letadlo"], ["Prvé lietadlo", "První letadlo"], ["Valentínske lietadlo", "Valentýnské letadlo"], ["Jarná rovnodennosť", "Jarní rovnodennost"],
+  ["Deň Štefánika", "Den Štefánika"], ["Deň detí", "Den dětí"], ["Letný slnovrat", "Letní slunovrat"], ["Zatmenie Slnka", "Zatmění Slunce"], ["Noc Perzeíd", "Noc Perseid"],
+  ["Výročie SNP", "Výročí SNP"], ["Strašidelné lietadlo", "Strašidelné letadlo"],
+  ["O 5 dní letí Santa", "Za 5 dní letí Santa"], ["Pozri, kedy preletí nad tvojím mestom, a pošli to rodine.", "Podívej se, kdy přeletí nad tvým městem, a pošli to rodině."],
+  [" dní v rade", " dní v řadě"], ["Dnes ešte chýba jedno 👋 – pozri hore, lietadlá letia.", "Dnes ještě chybí jedno 👋 – podívej se nahoru, letadla létají."],
+  ["Do konca mesiaca 3 dni", "Do konce měsíce 3 dny"], [" ťa v meste ", " tě ve městě "], [" vedie o ", " vede o "],
+  [" ťa predbehol(a)", " tě předběhl(a)"], ["V lige kamarátov ti chýba ", "V lize kamarádů ti chybí "], ["Kamarát", "Kamarád"],
+  ["práve teraz", "právě teď"], ["Vybehni von a zamávaj. Ťukni a ukážeme ti, kam sa pozrieť.", "Vyběhni ven a zamávej. Ťukni a ukážeme ti, kam se podívat."],
+  [" ťa porazil(a) ", " tě porazil(a) "], [" prehral(a) s tebou ", " prohrál(a) s tebou "], ["Súboj kartičiek – daj si odvetu!", "Souboj kartiček – dej si odvetu!"],
+  ["O minútu nad tebou", "Za minutu nad tebou"], [" priletí", " přiletí"], [" zo smeru ", " ze směru "],
+  ["Zamknutá kartička sa otvorila", "Zamčená kartička se otevřela"],
+  ["Otvor appku a pozri, aké vzácne lietadlo ti pribudlo. Keď mu zamávaš, kartička bude celá tvoja.", "Otevři appku a podívej se, jaké vzácné letadlo ti přibylo. Až mu zamáváš, kartička bude celá tvoje."],
+  ["Dnes okolo ", "Dnes kolem "], ["Čoskoro", "Brzy"], ["Včera tu letel ", "Včera tu letěl "], [" a jeho kartičku ešte nemáš.", " a jeho kartičku ještě nemáš."],
+  ["Pohľadnica z mesta ", "Pohlednice z města "], ["Pohľadnice z ", "Pohlednice z "], [" miest", " míst"],
+  ["Lietadlá, ktorým si zamával(a), pristáli v mestách: ", "Letadla, kterým jsi zamával(a), přistála ve městech: "], [" a ďalších ", " a dalších "],
+  ["Pozri si pohľadnice v appke.", "Podívej se na pohlednice v appce."], [", ktorému si zamával(a), práve pristálo.", ", kterému jsi zamával(a), právě přistálo."],
+  ["Pozri si pohľadnicu v appke.", "Podívej se na pohlednici v appce."], ["cieľa", "cíle"],
+  ["Čínska stanica Tiangong", "Čínská stanice Tiangong"], [" minút nad tebou", " minut nad tebou"], [", vystúpi až ", ", vystoupá až "],
+  ["Jasná „hviezda“, ktorá nebliká.", "Jasná „hvězda“, která nebliká."],
+  ["Nad tebou sa niečo deje", "Nad tebou se něco děje"], ["Ťukni a pozri, čo to letí.", "Ťukni a podívej se, co to letí."],
+  ["Tvoj týždeň na oblohe", "Tvůj týden na obloze"], ["Tento týždeň: ", "Tento týden: "], [" nové kartičky", " nové kartičky"], [" nových kartičiek", " nových kartiček"], [" nová kartička", " nová kartička"],
+  ["Máš rekord týždňa!", "Máš rekord týdne!"], ["Súboj krajín: vedie Slovensko", "Souboj zemí: vede Slovensko"], ["Súboj krajín: vedie Česko", "Souboj zemí: vede Česko"],
+  ["Súboj krajín: zatiaľ remíza", "Souboj zemí: zatím remíza"],
+  ["Pozri hore a zamávaj!", "Podívej se nahoru a zamávej!"], ["Otvor radar a zamávaj!", "Otevři radar a zamávej!"], ["Pozri na ", "Podívej se na "],
+  ["vzácne lietadlo", "vzácné letadlo"], ["Lietadlo", "Letadlo"], ["človek", "člověk"], ["ľudia", "lidé"], ["ľudí", "lidí"],
+  ["severovýchod", "severovýchod"], ["juhovýchod", "jihovýchod"], ["juhozápad", "jihozápad"], ["juh", "jih"],
+];
+function pushCs(s) {
+  let out = String(s || "").replace(/ o (~?\d+) min/g, " za $1 min");
+  for (const [sk, cs] of PUSH_CS) if (out.includes(sk)) out = out.split(sk).join(cs);
+  return out;
 }
 // SNAPSHOT_AGE: čerstvosť polohy na overenie mávnutia. Radar pre klienta je živý do 45 s,
 // jednotlivé lietadlo do 90 s (klient ho dopočítava sám), ako posledná známa obloha do 2 min.
@@ -219,7 +267,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v227";
+const VERSION = "v228";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -407,6 +455,7 @@ export class Sky extends DurableObject {
     try { this.sql.exec("ALTER TABLE subs ADD COLUMN leg INTEGER DEFAULT 1"); } catch (e) {}
     try { this.sql.exec("ALTER TABLE subs ADD COLUMN nt INTEGER DEFAULT 1"); } catch (e) {}
     try { this.sql.exec("ALTER TABLE subs ADD COLUMN have TEXT"); } catch (e) {}
+    for (const c of ["lang TEXT", "wk INTEGER DEFAULT 1", "hunt INTEGER DEFAULT 1"]) try { this.sql.exec("ALTER TABLE subs ADD COLUMN " + c); } catch (e) {}
     this.sql.exec("CREATE TABLE IF NOT EXISTS streaks(id TEXT PRIMARY KEY, n INTEGER, day TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS duelres(pid TEXT, t INTEGER, n TEXT, res TEXT)");
     // denný archív súhrnných štatistík (bez ID) – surové tabuľky sa mažú po 7–35 dňoch, súhrn ostáva 400 dní
@@ -724,6 +773,22 @@ export class Sky extends DurableObject {
     }
     return m;
   }
+  // 📊 týždenný súhrn: počet mávnutí, nové kartičky, rekord týždňa, súboj krajín
+  weekPush(now) {
+    const wk = this.week(now), t0 = Date.parse(wk + "T00:00:00Z") - 3600e3;
+    const top = new Set(["alt", "spd", "far"].map(cat => this.recordTop(wk, cat, 1)[0]?.id).filter(Boolean));
+    const L = this.landDuel(now);
+    const land = !L.sk.p || !L.cz.p ? "" : L.sk.avg > L.cz.avg ? " Súboj krajín: vedie Slovensko." : L.sk.avg < L.cz.avg ? " Súboj krajín: vedie Česko." : " Súboj krajín: zatiaľ remíza.";
+    let sent = 0;
+    for (const s of this.sql.exec("SELECT id FROM subs WHERE COALESCE(wk, 1) = 1 LIMIT 5000").toArray()) {
+      const w = (this.row("SELECT COUNT(*) AS c FROM wavelog WHERE id=? AND day>=?", s.id, wk) || {c: 0}).c;
+      if (!w) continue;
+      const nw = (this.row("SELECT COUNT(*) AS c FROM (SELECT type, MIN(t) AS f FROM catches WHERE id=? AND ok=1 AND type IS NOT NULL AND type<>'' GROUP BY type) WHERE f>=?", s.id, t0) || {c: 0}).c;
+      const cards = nw ? " · " + nw + (nw === 1 ? " nová kartička" : nw < 5 ? " nové kartičky" : " nových kartičiek") : "";
+      if (this.notify(s.id, "📊 Tvoj týždeň na oblohe", "Tento týždeň: " + w + " 👋" + cards + "." + (top.has(s.id) ? " 🥇 Máš rekord týždňa!" : "") + land, "./", false, now + 3 * 3600e3)) { sent++; this.bump("week_push"); }
+    }
+    return sent;
+  }
   momentFew() {
     const few = Number(this.env.MOMENT_FEW || 20);
     return few > 0 && (this.row("SELECT COUNT(*) AS n FROM subs WHERE moment=1") || {}).n < few;
@@ -792,7 +857,7 @@ export class Sky extends DurableObject {
     this.setMeta("ntSlot", slot);
     const h = +new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Bratislava", hour: "2-digit", hourCycle: "h23"}).format(now);
     if (h < 7 || h >= 21) return;
-    const subs = this.sql.exec("SELECT id, lat, lon, have FROM subs WHERE lat IS NOT NULL AND COALESCE(nt, 1) = 1 LIMIT 5000").toArray();
+    const subs = this.sql.exec("SELECT id, lat, lon, have, COALESCE(nt, 1) AS nt, COALESCE(hunt, 1) AS hunt FROM subs WHERE lat IS NOT NULL AND (COALESCE(nt, 1) = 1 OR COALESCE(hunt, 1) = 1) LIMIT 5000").toArray();
     if (!subs.length) return;
     const sn = await this.snapshot();
     if (!sn || now - sn.t > 120e3) return;
@@ -802,7 +867,7 @@ export class Sky extends DurableObject {
     let hunted = new Set();
     try { hunted = this.huntAlerts(list, subs, now); } catch (e) {}
     for (const s of subs) {
-      if (hunted.has(s.id)) continue;
+      if (hunted.has(s.id) || s.nt === 0) continue;
       let have = new Set();
       try { have = new Set(JSON.parse(s.have || "[]")); } catch (e) {}
       for (const r of this.sql.exec("SELECT type FROM typeseq WHERE id=?", s.id).toArray()) have.add(r.type);
@@ -1289,6 +1354,8 @@ export class Sky extends DurableObject {
     // 🧭 Obraz hry: pár otázok s odpoveďou, porovnaním s predchádzajúcimi 7 dňami a hodnotením.
     // Všetko sú súčty bez ID hráčov; zdrojom sú existujúce tabuľky.
     const langs = pick("l:");
+    const SPEED = ["1", "2", "4", "8", "9"], speedOf = p => SPEED.map(key => ({key, n: (pick(p).find(r => r.key === key) || {}).n || 0}));
+    const speed = speedOf("s:"), radarSpeed = speedOf("r:");
     const wk = (a, b) => [dayAgo(b), dayAgo(a)];
     const [p0, p1] = wk(7, 13);
     const span = (q, from, to, ...x) => c(q, from, to, ...x);
@@ -1366,7 +1433,7 @@ export class Sky extends DurableObject {
       P("Prevádzka", "Chyby appky za 7 dní", errNow, "", errPrev, lvl(errNow, 20, 60, false), "Zoznam je v časti Technika."),
     ].map(r => ({...r, value: r1(r.value)}));
     let dbBytes = null; try { dbBytes = this.ctx.storage.sql?.databaseSize ?? null; } catch (e) {}
-    return {generated: new Date(now).toISOString(), today, range, picture, mystery, langs, kpi, metrics, days, cohorts, segments, hours, weekdays, regions, towns, types, planes, reasons, reasonGroups, emoji, funnel, usage, journal, radarUsage, hangarUsage, hangarWindow, collectorUsage, collectorWindow, platforms, versions, sig, errors, radar, dbBytes,
+    return {generated: new Date(now).toISOString(), today, range, picture, mystery, langs, speed, radarSpeed, kpi, metrics, days, cohorts, segments, hours, weekdays, regions, towns, types, planes, reasons, reasonGroups, emoji, funnel, usage, journal, radarUsage, hangarUsage, hangarWindow, collectorUsage, collectorWindow, platforms, versions, sig, errors, radar, dbBytes,
       users: kpi.users, pushSubs: kpi.pushSubs, teams: kpi.teams};
   }
   // Snímku obnovuje časovač; dotaz klienta ju obnoví len vtedy, keď časovač zaspal.
@@ -1536,7 +1603,7 @@ export class Sky extends DurableObject {
     const sent = new Set();
     if (!hunts.size) return sent;
     for (const s of subs) {
-      const want = hunts.get(s.id);
+      const want = s.hunt === 0 ? null : hunts.get(s.id);
       if (!want) continue;
       let best = null;
       for (const a of list) {
@@ -1660,6 +1727,12 @@ export class Sky extends DurableObject {
     if (!force && !this.rate("ntf:" + id, 4, 86400e3)) { this.bump("ntf_cap"); return false; }
     const now = Date.now();
     if (expires <= now) return false;
+    // 🌙 tichý čas 22:00–7:00: len to, o čo si hráč sám požiadal (sledovaný let, prelet stanice)
+    if (!force && !this._noQuiet && !/^\.\/#(let=|vesmir)/.test(url)) {
+      const h = +new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Bratislava", hour: "2-digit", hourCycle: "h23"}).format(now);
+      if (h >= 22 || h < 7) { this.bump("ntf_quiet"); return false; }
+    }
+    if (this.row("SELECT lang FROM subs WHERE id=?", id)?.lang === "cs") { title = pushCs(title); body = pushCs(body); }
     this.sql.exec("INSERT INTO queue(id, title, body, url, created, expires, next, source) VALUES(?, ?, ?, ?, ?, ?, ?, ?)", id, title, body, url, now, expires, now,source);
     return true;
   }
@@ -1762,6 +1835,11 @@ export class Sky extends DurableObject {
     if (F.sunWave && skD === "Sun" && skH === 17 && dt.getUTCMinutes() >= 55 && this.getMeta("sunwave") !== d) {
       this.setMeta("sunwave", d);
       for (const s of this.sql.exec("SELECT id FROM subs WHERE moment=1").toArray()) this.notify(s.id, "🌊 O 5 minút mávame všetci", "Nedeľná vlna o 18:00. Pomôž svojmu kraju vyhrať.", "./");
+    }
+    // 📊 nedeľa 19:00: týždenný súhrn pre hráča (len kto tento týždeň mával a súhrn nevypol)
+    if (skD === "Sun" && skH === 19 && this.getMeta("plweek") !== d) {
+      this.setMeta("plweek", d);
+      try { this.weekPush(now); } catch (e) { this.bump("week_push_fail"); }
     }
     // 📅 ráno (od 9:00) v deň edície „Bol som pri tom“ – raz za edíciu; 19. 12. pripomienka Santovho letu
     if (F.edPush && skH >= 9 && skH <= 20) {
@@ -2172,6 +2250,11 @@ export class Sky extends DurableObject {
         if (["pwa", "web"].includes(evb.m)) steps.push("m:" + evb.m);
         if (/^\d{1,4}$/.test(String(evb.v || ""))) steps.push("v:" + evb.v);
         if (["sk", "cs"].includes(evb.l)) steps.push("l:" + evb.l);
+      }
+      // v228: rýchlosť spustenia appky a prvého radaru – len pásmo (do 1/2/4/8 s alebo viac), nič iné
+      if (step === "u:radar_ready") {
+        if (["1", "2", "4", "8", "9"].includes(String(evb.b))) steps.push("s:" + evb.b);
+        if (["1", "2", "4", "8", "9"].includes(String(evb.r))) steps.push("r:" + evb.r);
       }
       if (steps.length && this.rate("ev:" + iph, 120, 3600e3))
         for (const s of steps) this.sql.exec("INSERT INTO funnel(day, step, n) VALUES(?, ?, 1) ON CONFLICT(day, step) DO UPDATE SET n = n + 1", d, s);
@@ -2936,6 +3019,9 @@ export class Sky extends DurableObject {
       if (b.streak != null) this.sql.exec("UPDATE subs SET streak=? WHERE id=?", b.streak ? 1 : 0, id);
       if (b.leg != null) this.sql.exec("UPDATE subs SET leg=? WHERE id=?", b.leg ? 1 : 0, id);
       if (b.nt != null) this.sql.exec("UPDATE subs SET nt=? WHERE id=?", b.nt ? 1 : 0, id);
+      if (b.wk != null) this.sql.exec("UPDATE subs SET wk=? WHERE id=?", b.wk ? 1 : 0, id);
+      if (b.hunt != null) this.sql.exec("UPDATE subs SET hunt=? WHERE id=?", b.hunt ? 1 : 0, id);
+      if (b.lang === "cs" || b.lang === "sk") this.sql.exec("UPDATE subs SET lang=? WHERE id=?", b.lang, id);
       if (Array.isArray(b.have)) this.sql.exec("UPDATE subs SET have=? WHERE id=?", cleanHave(b.have), id);
       return json({ok: true});
     }
@@ -2979,6 +3065,9 @@ export class Sky extends DurableObject {
       if (b.streak != null) this.sql.exec("UPDATE subs SET streak=? WHERE id=?", b.streak ? 1 : 0, id);
       if (b.leg != null) this.sql.exec("UPDATE subs SET leg=? WHERE id=?", b.leg ? 1 : 0, id);
       if (b.nt != null) this.sql.exec("UPDATE subs SET nt=? WHERE id=?", b.nt ? 1 : 0, id);
+      if (b.wk != null) this.sql.exec("UPDATE subs SET wk=? WHERE id=?", b.wk ? 1 : 0, id);
+      if (b.hunt != null) this.sql.exec("UPDATE subs SET hunt=? WHERE id=?", b.hunt ? 1 : 0, id);
+      if (b.lang === "cs" || b.lang === "sk") this.sql.exec("UPDATE subs SET lang=? WHERE id=?", b.lang, id);
       if (Array.isArray(b.have)) this.sql.exec("UPDATE subs SET have=? WHERE id=?", cleanHave(b.have), id);
       // rodinné profily na jednom mobile: jeden prehliadač = jeden odber (inak chodia upozornenia 2–3×)
       this.sql.exec("DELETE FROM subs WHERE sub=? AND id<>?", JSON.stringify({endpoint: b.sub.endpoint}).slice(0, 1000), id);
@@ -3021,7 +3110,9 @@ export class Sky extends DurableObject {
         return json({messages});
       }
       const m = allowed ? this.row("SELECT title, body, url FROM msgs WHERE id=? AND t>?", mid, now - 15 * 60e3) : null;
-      return json(m || {title: "✈️ Nad tebou sa niečo deje", body: "Ťukni a pozri, čo to letí.", url: "./"});
+      const fb = {title: "✈️ Nad tebou sa niečo deje", body: "Ťukni a pozri, čo to letí.", url: "./"};
+      if (!m && this.row("SELECT lang FROM subs WHERE id=?", mid)?.lang === "cs") { fb.title = pushCs(fb.title); fb.body = pushCs(fb.body); }
+      return json(m || fb);
     }
     if (p === "/api/moment" && req.method === "POST") {
       const b = await body(), id = cleanId(b.id), m = this.moment(d);
@@ -3232,6 +3323,7 @@ const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const x in a){i
 const nf=v=>v==null||v===""?"–":typeof v==="number"?v.toLocaleString("sk-SK"):String(v);
 const pc=v=>v==null?"–":String(v).replace(".",",")+" %";
 const L={active:"Aktívni hráči",newPlayers:"Noví hráči",returning:"Vracajúci sa",waves:"Ligové mávnutia",wavers:"Mávajúci hráči",d1Cohort:"Včera noví",d1Back:"Z nich dnes späť",waveChecks:"Overovania mávnutí",waveVerified:"Overené mávnutia",newPlanes:"Nové lietadlá v zbierkach",newCards:"Nové kartičky",collectors:"Zberatelia dňa",pushNew:"Nové odbery upozornení",moment:"Spoločný moment",mails:"Pohľadnice",golden:"Zlaté lietadlá",duels:"Súboje",errors:"Chyby appky"};
+const SPD={"1":"do 1 s","2":"1 – 2 s","4":"2 – 4 s","8":"4 – 8 s","9":"viac ako 8 s"};
 const U={active:"Otvorili appku",v_now:"Otvorenie Oblohy",v_journal:"Otvorenie Denníka",v_col:"Otvorenie Hangára",league:"Zobrazená Liga",national_atlas:"Zobrazený Atlas Slovenska",competition_seen:"Viditeľné skratky Liga a Atlas",league_open:"Ťuknutie na skratku Liga",league_loaded:"Načítaná Liga zo skratky",atlas_open:"Ťuknutie na skratku Atlas",atlas_loaded:"Načítaný Atlas zo skratky",radar_ready:"Načítaný živý radar",radar_eligible:"Na radare vhodné lietadlo s GPS",ar:"Pokus o otvorenie kamery (AR)",sound:"Spustenie Počúvaj oblohu",record:"Pokus o nahrávanie hudby",wave:"Pokus o mávnutie",share:"Otvorenie zdieľania obrázka",card:"Detail kartičky",track:"Sledovanie letu",gift:"Darček",wrapped:"Týždenný súhrn",pass:"Pas / album",entry:"Záznam v denníku",tripshare:"Pokus o zdieľanie výpravy",journal_first_empty:"Denník: prvé otvorenie bez záznamov",journal_first_filled:"Denník: prvé otvorenie so záznamami",journal_history_seen:"Denník: zobrazená história",journal_list_entry:"Denník: otvorený záznam zo zoznamu",journal_pass_seen:"Denník: viditeľná skratka pasu",journal_pass_open:"Denník: pas otvorený zo skratky",journal_preview_ready:"Denník: vytvorený náhľad výpravy",journal_map_failed:"Denník: mapu sa nepodarilo načítať",ios:"iPhone / iPad",android:"Android",other:"Iné zariadenie",pwa:"Z plochy (appka)",web:"V prehliadači"};
 const J={firstEmpty:"Prvé otvorenie bez záznamov / všetky klasifikované",entryFromList:"Otvorený záznam zo zoznamu / zobrazená história",passFromShortcut:"Pas otvorený zo skratky / zobrazená skratka",previewReady:"Vytvorený náhľad výpravy",mapFailed:"Mapu sa nepodarilo načítať"};
 const R={first_location:"Prvý stav: bez použiteľnej polohy",first_gps:"Prvý stav: čaká na GPS",first_city:"Prvý stav: režim mesta",first_ready:"Prvý stav: vhodný let",first_quiet:"Prvý stav: bez vhodného letu",first_stale:"Prvý stav: posledné známe dáta",first_unavailable:"Prvý stav: radar nedostupný alebo offline",attempt_after_opportunity:"Pokus po zobrazení vhodného letu / dni s príležitosťou",opportunity:"Deň s príležitosťou zamávať",attempt:"Pokus o mávnutie",result_verified:"Overené / dni s pokusom",result_pending:"Čaká na overenie / dni s pokusom",result_low:"Príliš nízko / dni s pokusom",result_gps:"Poloha nebola k dispozícii / dni s pokusom",result_stale:"Neaktuálne dáta / dni s pokusom",result_other:"Iný výsledok / dni s pokusom"};
@@ -3295,7 +3387,7 @@ function render(j){REP=j;$("picture").replaceChildren(...pictureView(j));
   hbars("✈️ Najviac zamávané lietadlá (7 dní)",j.planes,r=>[r.call,r.type,r.dest].filter(Boolean).join(" · ")||r.hex,"waves"),
   hbars("✅ Výsledok overenia mávnutí (7 dní)",j.reasonGroups,r=>r.why,"n"),hbars("😊 Reakcie (7 dní)",j.emoji,r=>r.emoji,"n"));
  $("feat").replaceChildren(hbars("Jednorazové udalosti zariadení (7 dní)",j.funnel.filter(r=>r.n>0),r=>F[r.step]||r.step,"n"),
-  hbars("Používanie funkcií (súčet denných počtov za 7 dní)",j.usage,r=>usageLabel(r.key),"n"),hbars("Zariadenia a spôsob spustenia",j.platforms,r=>U[r.key]||r.key,"n"),hbars("Jazyk appky",j.langs||[],r=>r.key==="cs"?"Čeština":"Slovenčina","n"),hbars("Verzie appky",j.versions,r=>"v"+r.key,"n"));
+  hbars("Používanie funkcií (súčet denných počtov za 7 dní)",j.usage,r=>usageLabel(r.key),"n"),hbars("Zariadenia a spôsob spustenia",j.platforms,r=>U[r.key]||r.key,"n"),hbars("Jazyk appky",j.langs||[],r=>r.key==="cs"?"Čeština":"Slovenčina","n"),hbars("Spustenie appky (7 dní)",j.speed||[],r=>SPD[r.key]||r.key,"n"),hbars("Prvý radar od otvorenia (7 dní)",j.radarSpeed||[],r=>SPD[r.key]||r.key,"n"),hbars("Verzie appky",j.versions,r=>"v"+r.key,"n"));
  const jm=j.journal||[];
  $("journalMetrics").replaceChildren(jm.some(r=>r.completed||r.eligible)
   ?table([["metric","Ukazovateľ",v=>J[v]||v],["completed","Počet"],["eligible","Základ"],["percent","Podiel",pc]],jm)
