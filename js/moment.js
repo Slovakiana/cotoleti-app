@@ -694,7 +694,7 @@ async function skyMapInit(){
         sat:{type:"raster",tiles:[SKYM_SAT],tileSize:256,maxzoom:18},
         lab:{type:"raster",tiles:[SKYM_LAB],tileSize:256,maxzoom:15},
         dem:{type:"raster-dem",tiles:[SKYM_DEM],tileSize:256,maxzoom:12,encoding:"terrarium"}},
-        layers:[{id:"bg",type:"background",paint:{"background-color":"#b7cbe2"}},{id:"sat",type:"raster",source:"sat",paint:{"raster-fade-duration":250,"raster-brightness-max":.82}},
+        layers:[{id:"bg",type:"background",paint:{"background-color":"#6f7a5c"}},{id:"sat",type:"raster",source:"sat",paint:{"raster-fade-duration":250,"raster-brightness-max":.82}},
           {id:"lab",type:"raster",source:"lab",paint:{"raster-opacity":.9,"raster-fade-duration":250}}]}});
     SKYM.map=m;SKYM.loadT=Date.now();SKYM.tiles=0;SKYM.mode="over";SKYM.overT=Date.now();SKYM.last="";SKYM.z=0;
     m.on("sourcedata",e=>{if(e.sourceId==="sat"&&e.tile)SKYM.tiles++});
@@ -726,8 +726,9 @@ function skyMapPaint(force){
   const m=SKYM.map;if(!m||!SKYM.ok)return;const now=Date.now();if(!force&&now-SKYM.paintT<4000)return;SKYM.paintT=now;
   const A=skyAstro(now),sq=skyEcl(A,skySunLon(A)),sun=skyAltAz(A,sq.ra,sq.dec),night=Math.max(0,Math.min(1,(-sun.alt-2)/8));
   const close=SKYM.mode!=="over";
-  try{m.setPaintProperty("sat","raster-brightness-max",(close?1:.82)*(1-.7*night));m.setPaintProperty("sat","raster-saturation",-.45*night);m.setPaintProperty("lab","raster-opacity",(close?.55:.9)*(1-.4*night));
-    m.setPaintProperty("bg","background-color",night>.5?"#0b1430":"#b7cbe2");
+  try{m.setPaintProperty("sat","raster-brightness-max",(close?1:.82)*(1-.7*night));m.setPaintProperty("sat","raster-saturation",-.45*night);m.setPaintProperty("lab","raster-opacity",close?0:.9*(1-.4*night));
+    // v229: kým sa nenačíta satelitná snímka, je pod ňou farba krajiny (nie svetlá plocha s nápismi)
+    m.setPaintProperty("bg","background-color",night>.5?"#0b1430":"#6f7a5c");
     if(m.setSky)m.setSky(night>.5?{"sky-color":"#050a1c","horizon-color":"#1b2a6b","fog-color":"#141d44","sky-horizon-blend":.6,"horizon-fog-blend":.7,"fog-ground-blend":.25,"atmosphere-blend":0}:{"sky-color":"#3f74b8","horizon-color":"#cfdff0","fog-color":"#c4d6ea","sky-horizon-blend":.6,"horizon-fog-blend":.7,"fog-ground-blend":.25,"atmosphere-blend":0})}catch(e){}
 }
 // mapa sa stiahne vopred: okolie lietadla a pás pred ním (aj hrubšie úrovne pre vzdialenú krajinu), kým tam kamera priletí
