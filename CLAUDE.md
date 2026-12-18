@@ -16,7 +16,7 @@ Majiteľ nie je programátor a pracuje z iPhonu.
 
 ## Architektúra
 - **Klient:** klasické skripty (nie moduly) so spoločným globálnym priestorom v `js/`. Poradie načítania je v `index.html`:
-  core, ui, ar, space, weather, extras, account, social, atlas, wrapped, push, track, towns, catalog, cards, journal, mail, golden, teams, duel, sound, santa, brand, moment, game, avgeek, main.
+  core, ui, ar, space, weather, extras, account, social, atlas, wrapped, push, track, towns, catalog, cards, journal, mail, golden, teams, duel, sound, santa, brand, moment, skyreal, game, avgeek, main.
   Pozor na kolízie globálnych mien (`tests/globals.test.mjs`).
 - Rozširovanie cez `HOOKS` (live, heroStatic, caught, view, list, radar, fresh). Úložisko `LS`, stav `S`, zbierka `COL`.
 - Nový kľúč v localStorage → pridaj ho do zoznamu v `tests/keys.test.mjs`.

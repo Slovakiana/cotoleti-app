@@ -195,7 +195,7 @@ async function liveFeed(url, timeout, token) {
   return {ac: ac.filter(currentAircraft), at: Math.min(Date.now(), at), bytes};
 }
 function elevDeg(km, altFt) { if (altFt == null || km == null) return null; const h = altFt * 0.3048, d = Math.max(km * 1000, 1); return Math.atan2(h - d * d / (2 * 6371e3), d) * 180 / Math.PI; }
-const APP_SCRIPTS = new Set(["i18n", "deti", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "game", "avgeek", "main"]);
+const APP_SCRIPTS = new Set(["i18n", "deti", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "skyreal", "game", "avgeek", "main"]);
 const RADAR_VIEW_CODES = ["location", "gps", "city", "ready", "quiet", "stale", "unavailable"];
 const RADAR_RESULT_CODES = ["verified", "pending", "low", "gps", "stale", "other"];
 const RADAR_USE_STEPS = [...RADAR_VIEW_CODES.map(k => "radar_first_" + k), "radar_opportunity", "radar_attempt", "radar_attempt_after_opportunity", ...RADAR_RESULT_CODES.map(k => "radar_result_" + k)];
@@ -267,7 +267,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v228";
+const VERSION = "v229";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
