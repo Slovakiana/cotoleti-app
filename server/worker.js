@@ -65,6 +65,8 @@ const T_ALIAS = {AS32: "EC25", C25C: "C25B", B733: "B734", AT44: "AT43", AT45: "
 Object.assign(TYPES_SRV, {Z43: "Zlín Z-43", BL13: "Let L-13 Blaník", L13S: "Aerotechnik L-13 Vivat"});
 const tAlias = t => T_ALIAS[t] || t;
 const WAVE_DAY_LIMIT = 400;
+// v234: do ligy sa za deň ráta najviac 100 overených mávnutí na hráča (predtým 25)
+const LEAGUE_DAY_LIMIT = 100;
 function normalizeType(value) {
   const type = String(value || "").trim().toUpperCase();
   return /^[A-Z0-9]{2,5}$/.test(type) && !["UNK", "UNKN", "ZZZZ", "NONE", "NA", "NIL", "GLID"].includes(type) ? tAlias(type) : "";
@@ -268,7 +270,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v233";
+const VERSION = "v234";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -2496,11 +2498,13 @@ export class Sky extends DurableObject {
       if (dd && !near) this.bump("teleport");
       if (nearTrip) this.bump("trip");
       if (dd && near && fair) this.sql.exec("UPDATE idday SET pla=?, plo=?, pt=? WHERE day=? AND id=?", la, lo, now, d, id);
-      // do líg sa ráta max 25 mávnutí na účet a 60 na sieť za deň a len overené lietadlo
+      // do líg sa ráta max LEAGUE_DAY_LIMIT mávnutí na účet za deň a len overené lietadlo
       // ochrana ligy pred skriptami: účet mladší ako 10 min sa ráta len pri lietadle, ktoré appka naozaj ukazovala
       const acc = this.row("SELECT t FROM ids WHERE id=?", id), sb = this.seenBy && this.seenBy.get(id);
       const trusted = !acc || now - (acc.t || 0) > 600e3 || (sb && now - sb.t < 300e3 && sb.h.has(hex));
-      const league = trusted && fair && dd && near && vp.known && vp.found && vp.km <= 60 && dd.n < 25 && this.rate("lg:" + iph, 5000, 86400e3);
+      const league = trusted && fair && dd && near && vp.known && vp.found && vp.km <= 60 && dd.n < LEAGUE_DAY_LIMIT && this.rate("lg:" + iph, 5000, 86400e3);
+      // appka pri plnom dennom limite povie, že ďalšie mávnutia idú len do zbierky
+      const lgCap = !league && trusted && fair && dd && near && vp.known && vp.found && vp.km <= 60 && dd.n >= LEAGUE_DAY_LIMIT ? LEAGUE_DAY_LIMIT : 0;
       const k = fair && dd ? dd.k : "XX";
       const kid = this.isKid(id), savedNick = kid ? null : this.row("SELECT nick, edited FROM nicks WHERE id=?", id);
       const nk = kid ? "" : savedNick?.edited ? savedNick.nick : this.nm(b.nick);
@@ -2598,7 +2602,7 @@ export class Sky extends DurableObject {
       if (cok) this.sql.exec("UPDATE refl SET ok=1 WHERE id=? AND ok=0", id);
       if (cok && !vp.priv && !vp.late && !vp.emg) this.recordWave(id, vp, ty, now);
       if (fresh) this.sql.exec("INSERT INTO wavewhy(id, t, hex, type, el, ok, why) VALUES(?, ?, ?, ?, ?, ?, ?)", id, now, hex, ty || String(b.type || "").replace(/[^A-Z0-9]/gi, "").slice(0, 5).toUpperCase(), sel, cok ? 1 : 0, cok ? "" : why);
-      return json({ok: true, dup: seen, golden, together, plane: this.plane(d, hex), shiny, seq, firstK, firstT, ed, atlasPoints, el: sel == null ? null : Math.round(sel), ver: cok ? 1 : 0, why: cok ? "" : why, type: ty});
+      return json({ok: true, lgCap, dup: seen, golden, together, plane: this.plane(d, hex), shiny, seq, firstK, firstT, ed, atlasPoints, el: sel == null ? null : Math.round(sel), ver: cok ? 1 : 0, why: cok ? "" : why, type: ty});
     }
     if (p === "/api/nick" && req.method === "POST") {
       const id = cleanId(B.id);

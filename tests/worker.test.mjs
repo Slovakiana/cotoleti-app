@@ -566,11 +566,13 @@ await t("nevhodné meno zmizne po 3 nahláseniach", async () => {
   assert.equal(db.prepare("SELECT name FROM teams").get().name.startsWith("Tím "), true);
   assert.equal((await call("/api/team", {id: A, tok: ha.tok, action: "create", name: "zlý tím"})).s, 400);
 });
-await t("liga: max 25 mávnutí na účet a deň, mesto pevné", async () => {
+await t("liga: max 100 mávnutí na účet a deň, mesto pevné", async () => {
   const before = db.prepare("SELECT SUM(n) s FROM kraje").get().s;
-  for (let i = 0; i < 30; i++) { plane.hex = "ab" + String(1000 + i); await call("/api/wave", {id: C, tok: hc.tok, hex: plane.hex, lat: 48.15 + (i % 2) * 0.6, lon: 17.11 + (i % 2) * 1.5}, "9.9.9.9"); }
+  let capSeen = 0;
+  for (let i = 0; i < 205; i++) { plane.hex = "ab" + String(1000 + i); const r = await call("/api/wave", {id: C, tok: hc.tok, hex: plane.hex, lat: 48.15 + (i % 2) * 0.6, lon: 17.11 + (i % 2) * 1.5}, "9.9.9.9"); if (r.j && r.j.lgCap === 100) capSeen++; }
   plane.hex = "aabbcc";
-  assert.ok(db.prepare("SELECT SUM(n) s FROM kraje").get().s - before <= 25);
+  assert.ok(db.prepare("SELECT SUM(n) s FROM kraje").get().s - before <= 100);
+  assert.ok(capSeen > 0, "appka sa dozvie o plnom dennom limite ligy");
   assert.deepEqual(db.prepare("SELECT DISTINCT town FROM towns").all().map(r => r.town), ["Bratislava"]);
 });
 await t("IPv6 z jedného bloku = jedna sieť", async () => {
