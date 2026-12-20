@@ -137,7 +137,7 @@ function competitionPulseModel(j){
   const rank=rows.findIndex(r=>r.me)+1,up=rank>1?rows[rank-2]:null,down=rank===1?rows[1]:null;
   const count=Math.max(1,j.of||rows.length),mine=Math.max(0,Number(my.w)||0);
   if(up){const gap=Math.max(1,Math.floor((Number(up.w)||0)-mine)+1);
-    return {eyebrow:divName(j)+" · "+rank+". z "+count,title:"Do vyššieho miesta: "+gap+" 👋",detail:"Najbližší súper: "+String(up.n||"Spotter")+". Rátajú sa overené mávnutia, najviac 25 za deň.",pct:Math.max(0,Math.min(100,Math.round(100*mine/Math.max(mine+gap,Number(up.w)||1))))};}
+    return {eyebrow:divName(j)+" · "+rank+". z "+count,title:"Do vyššieho miesta: "+gap+" 👋",detail:"Najbližší súper: "+String(up.n||"Spotter")+". Rátajú sa overené mávnutia, najviac 100 za deň.",pct:Math.max(0,Math.min(100,Math.round(100*mine/Math.max(mine+gap,Number(up.w)||1))))};}
   if(down){const lead=Math.max(0,mine-(Number(down.w)||0));
     return {eyebrow:"👑 "+divName(j).slice(3)+" · 1. z "+count,title:"Vedieš svoju divíziu!",detail:lead?"Pred druhým hráčom máš náskok "+lead+" 👋. Udrž si prvenstvo do konca týždňa.":"O prvenstvo sa delíš počtom mávnutí. Každé overené stretnutie rozhoduje.",pct:100};}
   return {eyebrow:divName(j),title:"Si prvý v divízii 👑",detail:"Zatiaľ si tu sám. Pozvi ďalších spotterov a začnite súťažiť.",pct:100};
@@ -218,8 +218,8 @@ const KRAJ_POP={BA:736e3,TT:565e3,TN:570e3,NR:666e3,ZA:688e3,BB:615e3,PO:809e3,K
 const homeKraje=me=>Object.keys(KRAJ_POP).filter(k=>KRAJ_CZ.has(k)===KRAJ_CZ.has(me));
 const LG_HEAD={k:"🇸🇰 Dnes mávalo Slovensko",w:"🇸🇰 Kraje tento týždeň",m:"🏙️ Mestá dnes",s:"🏘️ Menšie mestá dnes",a:"🃏 Zberatelia v kraji",d:"🏅 Tvoja divízia",f:"👯 Kamaráti tento týždeň",r:"🏆 Rekordy týždňa",o:"⚖️ Kraje férovo (na 100 000 obyvateľov)"};
 const LG_RULES={
-  k:"Do súťaže sa za deň započíta najviac 25 overených mávnutí od každého hráča (nie 25 na celý kraj). Ostatné mávnutia môžeš ďalej zbierať do Atlasu. Na ligu treba GPS na Slovensku; mesto sa na deň určí podľa prvého mávnutia.",
-  w:"Súčet ligových mávnutí za týždeň (pondelok–nedeľa) s GPS na Slovensku; najviac 25 započítaných mávnutí denne od jedného hráča, nie od celého kraja.",
+  k:"Do súťaže sa za deň započíta najviac 100 overených mávnutí od každého hráča (nie 100 na celý kraj). Ostatné mávnutia môžeš ďalej zbierať do Atlasu. Na ligu treba GPS na Slovensku; mesto sa na deň určí podľa prvého mávnutia.",
+  w:"Súčet ligových mávnutí za týždeň (pondelok–nedeľa) s GPS na Slovensku; najviac 100 započítaných mávnutí denne od jedného hráča, nie od celého kraja.",
   m:"Mávnutia z GPS podľa mesta, kde si dnes prvýkrát zamával(a). Mestá do 20 000 obyvateľov nájdeš pod prepínačom Menšie mestá.",
   s:"Mestá do 20 000 obyvateľov. Mávnutia z GPS podľa mesta prvého mávnutia dňa.",
   f:"Overené mávnutia do ligy od pondelka. Kamaráti ste cez pozvánku – obaja ste ju potvrdili.",
@@ -303,7 +303,7 @@ function renderLeague(){
     if(!j)return;
     if(!j.div){$("kraje").innerHTML=`<div class="lookSub" style="padding:8px 0">Tento týždeň ešte nemáš overené mávnutie. Zamávaj a zaradíme ťa do divízie s hráčmi, ktorí mávajú podobne ako ty 👋</div>`;leagueReady();return}
     {const me=(j.rows||[]).findIndex(r=>r.me),up=me>0?j.rows[me-1].w-j.rows[me].w+1:0;
-    note=`🏅 ${j.divs>1?`Divízia ${j.div} z ${j.divs} (1 = najlepšia)`:"Hráči tento týždeň"} · si <b>${j.rank}.</b> z ${j.of}${up?` · na ${j.rank-1}. miesto ti chýba ${up} 👋`:j.rank===1?" · vedieš 👑":""}${lgDelta("d",j.rank)}`}
+    note=`🏅 ${j.divs>1?`Divízia ${j.div} z ${j.divs} (1 = najlepšia)`:"Hráči tento týždeň"} · si <b>${j.rank}.</b> z ${j.of}${up?` · na ${j.rank-1}. miesto ti chýba ${up} 👋`:j.rank===1?" · vedieš 👑":""}${lgDelta("d",j.rank)}${leagueCapToday()?`<br>✅ Dnes máš do ligy maximum 100 mávnutí. Ďalšie sa ti rátajú do zbierky a Atlasu, do ligy zase zajtra.`:""}`}
     rows=(j.rows||[]).map(r=>[r.n,r.w,r.me,!r.me&&r.n!=="Spotter"]);
   }
   else if(LG==="f"){
@@ -505,7 +505,12 @@ function flyEmoji(e,fromEl){
   }
 }
 // odmeny z odpovede servera (živé mávnutie, opakované mávnutie aj odložené z fronty)
+// v234: denný limit ligy – raz za deň vysvetlí, že ďalšie mávnutia idú do zbierky
+function leagueCapNotice(n){const d=dayKey();if(LS.get("ctl_lgCap","")===d)return;LS.set("ctl_lgCap",d);
+  toast("🏅 Dnes máš v lige maximum: "+n+" mávnutí","Ďalšie mávnutia sa ti rátajú do zbierky a Atlasu. Do ligy zase zajtra.")}
+function leagueCapToday(){return LS.get("ctl_lgCap","")===dayKey()}
 function waveRewards(j,a){
+  if(j.lgCap)leagueCapNotice(j.lgCap);
   const k=j.type||a.type||"?",v=COL.types[k];
   if(j.seq===1&&j.ver&&!(v&&v.discShown)){grantAch("discover");confetti(160);if(v){v.discShown=1;LS.set("ctl_col",COL)}}
   if(j.together&&j.together.n){COL.pts+=2;LS.set("ctl_col",COL);grantAch("together");WB&&WB.items.push(["👯 Spoločné mávnutie s kamarátmi ("+j.together.n+")"]);confetti(40)}
