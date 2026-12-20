@@ -128,11 +128,14 @@ if(UI2)for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>moment
   const sync=()=>{q=0;
     const r=w.getBoundingClientRect(),nav=document.querySelector("nav"),edge=nav?nav.getBoundingClientRect().top:innerHeight;
     const on=r.height>0&&r.top+r.height*.6>edge&&!w.disabled&&!w.hidden&&$("v-now").classList.contains("on");
-    if(f.hidden===on)f.hidden=!on};
+    if(f.hidden===on)f.hidden=!on;
+    // v235: plávajúce tlačidlo vyzerá rovnako ako skutočné (po mávnutí sivé „✓ Zamávané“)
+    const done=w.classList.contains("waved"),lbl=($("waveLbl")||w).textContent.trim()||"👋 Mávni";
+    f.classList.toggle("waved",done);if(f.textContent!==lbl)f.textContent=lbl};
   const later=()=>{if(!q)q=requestAnimationFrame(sync)};
   addEventListener("scroll",later,{passive:true});addEventListener("resize",later);
   if(window.ResizeObserver)new ResizeObserver(later).observe(document.body);
-  new MutationObserver(later).observe(w,{attributes:true,attributeFilter:["disabled","hidden"]});
+  new MutationObserver(later).observe(w,{attributes:true,attributeFilter:["disabled","hidden","class"],childList:true,subtree:true,characterData:true});
   document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>setTimeout(later,50)));
   f.onclick=()=>{f.hidden=true;w.click()};
 })();

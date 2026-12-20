@@ -1274,6 +1274,7 @@ body.ui2 #hero .waveDock>.acts>#b-wave{white-space:normal;overflow-wrap:anywhere
 .seasonLine{width:100%;margin:12px 0 0;justify-content:center;white-space:normal;text-align:center}
 .waveFloat{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + 92px);z-index:39;width:auto;min-width:160px;padding:12px 24px}
 .waveFloat[hidden]{display:none}
+.waveFloat.waved{background:var(--c-surface-3);color:var(--c-white);border:1px solid var(--c-line);box-shadow:0 8px 24px rgba(0,0,0,.45)}
 /* odborné skratky (FL, kt) len v režime Spotter */
 body.dataSimple #spotLine{display:none}
 /* Nástroje vyzerajú ako tlačidlá, nie ako text */

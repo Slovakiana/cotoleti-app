@@ -1496,7 +1496,11 @@ function guessUI(a,rt){
 }
 function guessDone(hex){GUESSED[hex]=Date.now();const ks=Object.keys(GUESSED);if(ks.length>300)ks.slice(0,ks.length-300).forEach(k=>delete GUESSED[k]);LS.set("ctl_guessed",GUESSED);$("guess").classList.remove("on");if(S.top)renderHeroStatic(S.top)}
 $("gOpts").onclick=e=>{
-  const b=e.target.closest("button");if(!b)return;const box=$("guess"),ok=b.dataset.c===box.dataset.right;
+  const b=e.target.closest("button");if(!b)return;const box=$("guess"),hx=box.dataset.hex;
+  // v235: jedna odpoveď na lietadlo – opakované ťuknutie už nepridá body ani sériu
+  if(!hx||GUESSED[hx]||LS.get("ctl_guessed",{})[hx]||!box.classList.contains("on"))return;
+  GUESSED[hx]=Date.now();$("gOpts").querySelectorAll("button").forEach(x=>x.disabled=true);
+  const ok=b.dataset.c===box.dataset.right;
   if(ok){if(typeof SFX!=="undefined")SFX.play("right");const st=(LS.get("ctl_gstreak",0)|0)+1;LS.set("ctl_gstreak",st);const gd=LS.get("ctl_gday",{d:"",n:0});if(gd.d!==dayKey()){gd.d=dayKey();gd.n=0}const gp=gd.n<5?2+(st>=3?1:0):0;gd.n++;LS.set("ctl_gday",gd);COL.pts+=gp;LS.set("ctl_col",COL);toast(gp?"🎯 Trafené! +"+gp+" body":"🎯 Trafené!",st>1?"Séria "+st+" za sebou 🔥":"Cieľ: "+box.dataset.right,"#6dffc7");haptic([20,40,20]);confetti(st>=3?60:25);ping("u");if(st>=5)grantAch("oracle")}
   else{LS.set("ctl_gstreak",0);toast("😅 Vedľa!","Cieľ: "+box.dataset.right);haptic(60);if(typeof SFX!=="undefined")SFX.play("wrong")}
   guessDone(box.dataset.hex);
