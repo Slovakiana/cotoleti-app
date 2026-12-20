@@ -160,6 +160,8 @@ function renderCompetitionPulse(){
   $("compPulseDetail").textContent=model.detail;
   $("compPulseBar").style.width=model.pct+"%";
   if(j&&j.div&&j.rank)$("goLeaguePlace").textContent=j.rank+". miesto v divízii";
+  // v236: rovnaké poradie aj na Oblohe hneď pod mávnutím (deti bez ligy)
+  {const h=$("homeLeague");if(h){h.hidden=KID();$("hlEye").textContent=model.eyebrow;$("hlTitle").textContent=model.title;$("hlBar").style.width=model.pct+"%"}}
   if(!old||Date.now()-old.t>120e3){
     if(!SOC.pulseLoading&&!leagueRequests.has("division")&&(!SOC.pulseRetry||Date.now()>SOC.pulseRetry)){
       SOC.pulseLoading=true;
@@ -403,6 +405,7 @@ function openLeague(tab="d",fromHangar=false){
 }
 // S5: nováčik bez divízie začína na „Dnes“, nie na prázdnej divízii
 $("goLeague").onclick=()=>{useMark("league_open");openLeague(KID()?"k":"d",true)};
+$("homeLeague").onclick=()=>{useMark("league_open");openLeague("d",true)};
 $("leagueClose").onclick=()=>leagueDialog.close();
 leagueDialog.addEventListener("close",()=>{if(leagueDialog.open)return;const k=$("krajeCard");if(k&&leagueHome.parentNode){leagueHome.replaceWith(k);leagueCardVisibility()}});
 $("compPulseGo").onclick=()=>{openLeague("d");haptic(6)};
