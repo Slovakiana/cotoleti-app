@@ -969,6 +969,8 @@ function firstWaveNext(a,intro=!firstWaveComplete(),view=radarViewState(a),windo
     case "low":return ["Toto lietadlo je ešte nízko. Na kartičku počkaj alebo vyber iný let."];
     case "quiet":{
       const eta=nextArrivalMin(),msg="Zatiaľ tu nie je lietadlo vhodné na mávnutie."+(eta?" Ďalšie k tebe priletí asi o "+eta+" min.":"");
+      // v231: dlhšie čakanie → ponuka pripomienky (prázdna obloha nemusí znamenať zatvorenú appku navždy)
+      if(eta>=3&&!S.manual&&!(typeof KID==="function"&&KID())&&Date.now()>quietArmed)return [msg,"Upozorni ma",()=>quietArm(eta)];
       return S.list.some(p=>(p.el??-1)>0)?[msg,"Lietadlá v okolí",openRadarList]:
         [S.farRaw?.length?msg+" Siluety okolo radaru ukazujú, čo sa blíži.":msg,"Otvoriť Denník",()=>setView("journal")];
     }
@@ -983,6 +985,16 @@ function firstWaveNext(a,intro=!firstWaveComplete(),view=radarViewState(a),windo
     }
     default:return [];
   }
+}
+// v231: pripomienka pri prázdnej oblohe – v appke zazvoní, s upozorneniami príde aj do zamknutého mobilu
+let quietArmed=0,quietTimer=null;
+async function quietArm(eta){
+  const at=Date.now()+Math.max(60e3,(eta-1)*60e3);quietArmed=at+60e3;
+  clearTimeout(quietTimer);quietTimer=setTimeout(()=>{if(typeof SFX!=="undefined")SFX.play("soon");toast("✈️ Lietadlo sa blíži","Pozri na radar a priprav sa zamávať.","#6dffc7");haptic([200,100,200])},at-Date.now());
+  let pushed=false;
+  try{if((typeof PUSH!=="undefined"&&PUSH.on)||(typeof enablePush==="function"&&await enablePush(false))){const r=await apiPost("/api/remind",{at,kind:"soon",what:"Lietadlo"});pushed=!!(r&&r.ok)}}catch(e){}
+  toast("🔔 Dám ti vedieť",pushed?"Upozornenie príde asi minútu pred preletom.":"Pred preletom zazvoním v appke – nechaj ju otvorenú.");
+  haptic(12);renderFirstWaveGuide(S.top);
 }
 // P2: odhad, kedy sa niektoré lietadlo (aj spoza radaru) dostane do dosahu mávnutia
 function nextArrivalMin(){
@@ -1693,7 +1705,8 @@ const radarUseVisible=()=>!ROBOT&&!document.hidden&&S.view==="now"&&!!LS.get("ct
 function radarUseView(code,hasOpportunity){
   if(!radarUseVisible()||!RADAR_VIEW_CODES.includes(code))return;
   // v225: GPS po otvorení appky chvíľu trvá – prvý stav „čaká na GPS“ rátame až po 8 s
-  if(code==="gps"&&typeof performance!=="undefined"&&performance.now()<8000)return;
+  // v231: aj po návrate z pozadia (appka sa neotvára nanovo) – počíta sa od poslednej žiadosti o polohu
+  if(code==="gps"&&((typeof performance!=="undefined"&&performance.now()<8000)||(typeof gpsAskedAt!=="undefined"&&Date.now()-gpsAskedAt<8000)))return;
   useMark("radar_first_"+code,"",RADAR_FIRST_KEYS);
   if(code==="ready"&&hasOpportunity===true)useMark("radar_opportunity");
 }

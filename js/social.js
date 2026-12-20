@@ -640,7 +640,7 @@ async function doWave1(e,a,observation){LASTWAVE=null;
     if(queued&&navigator.onLine)scheduleWaveQueue(15000);
     measure(queued?"pending":"other");fin(queued?"Čaká na overenie":"Uložené v tomto zariadení",true);return}
   if(j.error==="far"){measure("other");showFirstWaveResult("Lietadlo je príliš ďaleko. Skús mávnuť bližšiemu.","notice");return}
-  if(j.error==="rate"){measure("other");showFirstWaveResult("Mávnuť môžeš znova o chvíľu.","notice");return}
+  if(j.error==="rate"){measure("other");showFirstWaveResult(j.why==="day"?"Dnes si zamával(a) "+(j.limit||400)+"-krát, to je denné maximum. Zajtra môžeš pokračovať.":"Mávnuť môžeš znova o chvíľu.","notice");return}
   if(!r.ok||!j.ok){
     const code=r.status+(j.error?"/"+j.error:"")+(SOC.helloErr?" h"+SOC.helloErr:"");
     errBeacon("wave fail "+code)
@@ -823,6 +823,12 @@ async function flushWq(){
           if(response.status===401)response=await apiPost("/api/wave",b,true);
         }catch(e){}
         if(SOC.resetting||SOC.moved||!storageCurrent())break;
+        // v231: denné maximum mávnutí – opakovanie nepomôže, mávnutie ostane len v zariadení
+        if(response?.status===429&&response.data?.why==="day"){
+          if(!update(entry)){retry=30000;break}
+          if(!(entry.owner&&entry.owner!==SOC.cid))results.push({hex:b.hex,text:"Dnešné maximum mávnutí · mávnutie ostalo v zariadení"});
+          continue;
+        }
         const temporary=!response||response.status===401||response.status===429||response.status>=500;
         if(temporary){
           retry=Math.min(waveQueueDelay(response,b.try),Math.max(1000,b.t+WAVE_QUEUE_AGE-Date.now()));
