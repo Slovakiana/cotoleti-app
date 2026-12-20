@@ -343,7 +343,7 @@ function approach(a){
 
 /* ============ dáta ============ */
 // rovnaké lietadlo pod rôznymi kódmi → jedna kartička (zhodné so serverom T_ALIAS)
-const T_ALIAS={AT44:"AT43",AT45:"AT43",AT46:"AT43",E75S:"E75L",CRJX:"CRJ9",MI17:"MI8",MI171:"MI8",UH60:"H60",S70:"H60",C390:"E390",RQ4:"Q4",S22T:"SR22",P28R:"P28A",P28T:"P28A",P28B:"P28A",C150:"C152",CL30:"CL35",L13:"BL13",BLAN:"BL13",P46T:"M600"};
+const T_ALIAS={AS32:"EC25",C25C:"C25B",B733:"B734",AT44:"AT43",AT45:"AT43",AT46:"AT43",E75S:"E75L",CRJX:"CRJ9",MI17:"MI8",MI171:"MI8",UH60:"H60",S70:"H60",C390:"E390",RQ4:"Q4",S22T:"SR22",P28R:"P28A",P28T:"P28A",P28B:"P28A",C150:"C152",CL30:"CL35",L13:"BL13",BLAN:"BL13",P46T:"M600"};
 // Letová hladina: pod 10 000 stôp (pri letisku) sa píše výška v stopách
 function flTxt(fl){return fl==null?"":fl<100?nf(Math.round(fl)*100)+" ft":"FL"+String(Math.round(fl)).padStart(3,"0")}
 function normalizeType(value){

@@ -61,9 +61,10 @@ const T_E = new Set(["A400","C17","K35R","E3TF","E3CF","AN12","L39","F16","GRIF"
 const T_R = new Set(["A388","B744","B748","A343","GL7T","GLF5","AN26","L410","AN2","DC3","JU52","Z37","Z37T","Z26","PZ04","H60","MI8","B735","CRJ2","SF34","A338","B762","F100","A189","W3","EC25","M28"]);
 const T_U = /^(F2TH|B734|AT72|Z42|SHRK|PC7|F900|B73[23]|AS3|AS6|H160|B412|B212|B505|A119|R66|NH90|S76|A30B|A306|A310|A33|A35|B76|B77|B78|B75|AT4|AT7|DH8|EC|AS5|A109|A139|A169|B06|B407|B429|R44|R22|S92|GLF|GL|CL|FA|F9|C68|C700|PC24|LJ|E55|E50|E35|E545|E550|H25|PRM1|BE40|C650|C750|HDJT|SF50|C56|C25|C510|BE20|B350|TBM|P180|C208|PC12|GA[5-8]C)/;
 const TYPES_SRV = {C140: "Cessna 140", D328: "Dornier 328", M600: "Piper M500/M600", B779: "Boeing 777-9", AN30: "Antonov An-30", DC6: "Douglas DC-6", E390: "Embraer C-390", C295: "Airbus C295", L159: "Aero L-159", MI24: "Mi-24", UH1Y: "UH-1Y Venom", H47: "CH-47 Chinook", R135: "RC-135", Q4: "Global Hawk", RQ4: "Global Hawk", P8: "P-8 Poseidon", Z37: "Čmelák", A124: "Antonov An-124", BLCF: "Boeing Dreamlifter", A3ST: "Airbus Beluga", A337: "Airbus BelugaXL", C5M: "C-5 Galaxy", B52: "B-52", F35: "F-35", MD11: "MD-11", A346: "Airbus A340-600", IL76: "Iljušin Il-76", A400: "Airbus A400M", C17: "C-17 Globemaster", K35R: "KC-135 tanker", E3TF: "AWACS", F16: "F-16", GRIF: "Gripen", EUFI: "Eurofighter", C130: "C-130 Hercules", C30J: "C-130J", C27J: "C-27J Spartan", H60: "Black Hawk", MI8: "Mi-17", L39: "L-39", VC25: "Air Force One", U2: "U-2", B2: "B-2"};
-const T_ALIAS = {AT44: "AT43", AT45: "AT43", AT46: "AT43", E75S: "E75L", CRJX: "CRJ9", MI17: "MI8", MI171: "MI8", UH60: "H60", S70: "H60", C390: "E390", RQ4: "Q4", S22T: "SR22", P28R: "P28A", P28T: "P28A", P28B: "P28A", C150: "C152", CL30: "CL35", L13: "BL13", BLAN: "BL13", P46T: "M600"};
+const T_ALIAS = {AS32: "EC25", C25C: "C25B", B733: "B734", AT44: "AT43", AT45: "AT43", AT46: "AT43", E75S: "E75L", CRJX: "CRJ9", MI17: "MI8", MI171: "MI8", UH60: "H60", S70: "H60", C390: "E390", RQ4: "Q4", S22T: "SR22", P28R: "P28A", P28T: "P28A", P28B: "P28A", C150: "C152", CL30: "CL35", L13: "BL13", BLAN: "BL13", P46T: "M600"};
 Object.assign(TYPES_SRV, {Z43: "Zlín Z-43", BL13: "Let L-13 Blaník", L13S: "Aerotechnik L-13 Vivat"});
 const tAlias = t => T_ALIAS[t] || t;
+const WAVE_DAY_LIMIT = 400;
 function normalizeType(value) {
   const type = String(value || "").trim().toUpperCase();
   return /^[A-Z0-9]{2,5}$/.test(type) && !["UNK", "UNKN", "ZZZZ", "NONE", "NA", "NIL", "GLID"].includes(type) ? tAlias(type) : "";
@@ -267,7 +268,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v230";
+const VERSION = "v231";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -1386,7 +1387,7 @@ export class Sky extends DurableObject {
     let wavesTyped = 0, wavesMissing = 0;
     for (const r of all("SELECT w.hex, COALESCE(p.type,'') AS type, COALESCE(p.call,'') AS call, COUNT(*) AS n FROM wavelog w LEFT JOIN planes p ON p.day=w.day AND p.hex=w.hex WHERE w.day >= ? GROUP BY w.hex, p.type, p.call", dayAgo(29))) {
       const type = String(r.type || "").toUpperCase();
-      if (type && ATLAS_TYPES.has(type)) { wavesTyped += r.n; continue; }
+      if (type && ATLAS_TYPES.has(tAlias(type))) { wavesTyped += r.n; continue; }
       wavesMissing += r.n;
       const al = /^[A-Z]{3}\d/.test(r.call) ? r.call.slice(0, 3) : "";
       const key = type || "bez typu" + (al ? " · " + al : "");
@@ -2459,7 +2460,9 @@ export class Sky extends DurableObject {
       const hex = cleanHex(b.hex), id = cleanId(b.id), la = num(b.lat), lo = num(b.lon);
       const emoji = EMO.includes(b.emoji) ? b.emoji : "👋";
       if (!hex || id.length < 8 || la == null || lo == null || Math.abs(la) > 90 || Math.abs(lo) > 180) return json({error: "bad"}, 400);
-      if (!this.rate("wave:" + iph, 30000, 86400e3) || !this.rate("wid:" + id, 150, 86400e3)) { this.bump("429:wave"); return json({error: "rate"}, 429); }
+      // v231: denný limit hráča 400 (najaktívnejší hráč narážal na 150); appka pri ňom povie, že pokračovať môže zajtra
+      if (!this.rate("wave:" + iph, 30000, 86400e3)) { this.bump("429:wave"); return json({error: "rate"}, 429); }
+      if (!this.rate("wid:" + id, WAVE_DAY_LIMIT, 86400e3)) { this.bump("429:wave"); return json({error: "rate", why: "day", limit: WAVE_DAY_LIMIT}, 429); }
       // 🔥 séria z appky (pre pripomienku s číslom)
       const st = num(b.st, 0) | 0; if (st > 0 && st < 3650) this.sql.exec("INSERT INTO streaks(id, n, day) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET n=excluded.n, day=excluded.day", id, st, d);
       const vp = await this.verifyPlane(hex, la, lo);

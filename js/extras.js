@@ -467,6 +467,17 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
   const forceReload=()=>{if(canReloadApp())withCollectionStorage(()=>{if(pending&&lsFlush()){pending=false;location.reload()}}).catch(()=>{});else updShow()};
   const APP_VER=+((document.querySelector('script[src*="core.js"]')?.getAttribute("src")||"").match(/v=(\d+)/)?.[1]||0);
   const updShow=()=>{if(!ROBOT)$("updBar").hidden=false};
+  // v231: štatistiky ukázali zariadenia dlho na starej verzii – keď sa nová verzia do 2 min nepripraví
+  // (napr. zlyhalo jej stiahnutie), appka sa obnoví zo siete pri najbližšom odchode do pozadia (najviac raz za 30 min)
+  function staleFallback(){
+    setTimeout(()=>{
+      if(!forceUpd||pending)return;
+      let last=0;try{last=+sessionStorage.getItem("ctl_staleReload")||0}catch(e){}
+      if(Date.now()-last<30*60e3)return;
+      try{sessionStorage.setItem("ctl_staleReload",String(Date.now()))}catch(e){}
+      pending=true;reloadWhenIdle().catch(()=>{});
+    },120e3);
+  }
   async function verCheck(){
     if(!APP_VER||Date.now()-verAsk<30*60e3)return;verAsk=Date.now();
     try{
@@ -474,7 +485,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
       if(!(sv>APP_VER)){LS.set("ctl_verSeen",null);return}
       swReg&&swReg.update().catch(()=>{});
       // v173: o 3+ verzie pozadu – pásik hneď a appka sa obnoví, len čo je nová verzia pripravená
-      if(sv-APP_VER>=3){forceUpd=true;updShow();if(pending)forceReload();return}
+      if(sv-APP_VER>=3){forceUpd=true;updShow();if(pending)forceReload();else staleFallback();return}
       const seen=LS.get("ctl_verSeen",null);
       if(!seen||seen.v!==sv){LS.set("ctl_verSeen",{v:sv,t:Date.now()});return}
       if(Date.now()-seen.t>10*60e3)updShow();
