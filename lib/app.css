@@ -1271,7 +1271,14 @@ body.ui2 #hero .waveDock>.acts>#b-wave{white-space:normal;overflow-wrap:anywhere
 .cardFormHunt button,.huntHome[data-form-hunt] button{min-height:44px;white-space:normal;}
 .huntHome[data-form-hunt]{margin:8px 0;padding:10px 12px;}
 /* v195: sviatočný pás na Oblohe – jedna správa naraz */
-.seasonLine{width:100%;margin:12px 0 0;justify-content:center;white-space:normal;text-align:center}
+.seasonLine{width:calc(100% - 24px);margin:0 12px 12px;justify-content:center;white-space:normal;text-align:center}
+/* v236: liga hneď pod mávnutím – každý vidí svoje miesto */
+.homeLeague{display:block;width:calc(100% - 24px);margin:0 12px 12px;padding:12px 16px;border-radius:16px;text-align:left;color:var(--c-white);border:1px solid rgba(255,207,79,.32);background:radial-gradient(circle at 98% 0%,rgba(255,207,79,.14),transparent 60%),var(--c-surface-1)}
+.homeLeague[hidden]{display:none}
+.homeLeague .compPulseTrack{display:block}
+.homeLeague .hlRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.homeLeague .hlGo{flex:none;font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--c-gold-soft)}
+.homeLeague .hlTitle{display:block;font:800 calc(16px*var(--fs,1))/1.3 var(--disp);margin:6px 0 9px}
 .waveFloat{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + 92px);z-index:39;width:auto;min-width:160px;padding:12px 24px}
 .waveFloat[hidden]{display:none}
 .waveFloat.waved{background:var(--c-surface-3);color:var(--c-white);border:1px solid var(--c-line);box-shadow:0 8px 24px rgba(0,0,0,.45)}
