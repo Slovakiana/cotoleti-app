@@ -259,9 +259,11 @@ button.collectionRow {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc((100% - 16px) / 3), calc(70px * var(--fs, 1)))), 1fr));
 }
 #c-types > *, #c-types .hBtn, #c-types .hMeta, #c-types .atTabs button { min-width:0; }
-#c-types .hMeta { flex-wrap:wrap; }
+#c-types .hMeta { flex-wrap:nowrap; overflow:hidden; }
+#c-types .hMeta b { flex:none; }
+#c-types .hMeta .pips { flex:none; white-space:nowrap; }
 #c-types .hName { display:block; overflow-wrap:anywhere; }
-#c-types .hMeta b, #c-types .atTabs button, #c-types .hSort button,
+#c-types .atTabs button, #c-types .hSort button,
 #c-types .atlasAll, #c-types [data-hunt-open], #skyAlbum .skySlot { overflow-wrap:anywhere; white-space:normal; }
 #c-types .hSort button { max-width:100%; min-width:44px; }
 #c-types .atTabs button { flex:1 1 36%; }
