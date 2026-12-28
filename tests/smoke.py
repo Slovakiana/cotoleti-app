@@ -371,7 +371,8 @@ def collection_regressions(browser, errors):
           const oldCard={...COL.types.A320},post=apiPost,qr=loadQR;
           COL.types.A320.n=2;COL.types.A320.ver=1;
           let calls=0,finish;
-          apiPost=()=>{calls++;return new Promise(resolve=>finish=resolve)};
+          // kartička si sama načíta aj šampióna typu (v240) – rátajú sa len požiadavky na darček
+          apiPost=(path,...rest)=>{if(path!=="/api/gift")return post(path,...rest);calls++;return new Promise(resolve=>finish=resolve)};
           loadQR=()=>Promise.reject(Error("fixture"));
           try{
             openCard("A320");
