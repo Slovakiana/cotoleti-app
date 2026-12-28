@@ -1484,3 +1484,60 @@ await t("v248 titul správcu: len cez /admin, viazaný na účet, prezývka je c
   assert.equal((await rows()).some(r => r.adm), false);
   db.prepare("DELETE FROM typeseq WHERE type='ZZSTAFF'").run();
 });
+await t("v249 víťazi: včerajšok, uzávierka týždňa, medaily, súper, deti bez poradia a výmaz", async () => {
+  const oldNow = Date.now, mon = Date.parse("2027-03-08T07:10:00Z"), ids = ["A", "B", "C", "D", "K"].map(x => "v2" + "vitazi" + x + "0000000000000001"), tok = {};
+  try {
+    Date.now = () => mon;
+    const epoch = Number(sky.getMeta("player_reset_epoch") || 0);
+    for (const [i, id] of ids.entries()) { tok[id] = (await call("/api/hello", {id, epoch}, "7.7.80." + i)).j.tok; await call("/api/nick", {id, tok: tok[id], nick: "Víťaz " + "ABCDK"[i]}, "7.7.80." + i); }
+    const [A, B, C, D, K] = ids;
+    await call("/api/kid", {id: K, tok: tok[K], on: 1}, "7.7.80.4");
+    db.prepare("DELETE FROM idday").run(); db.prepare("DELETE FROM wkres").run(); db.prepare("DELETE FROM rivals").run(); sky.setMeta("wkres", ""); sky._day = null;
+    const put = (day, id, n) => db.prepare("INSERT OR REPLACE INTO idday(day, id, town, k, n) VALUES(?, ?, '', 'BA', ?)").run(day, id, n);
+    for (const [id, a, b] of [[A, 20, 10], [B, 12, 12], [C, 3, 12], [D, 2, 1], [K, 1, 2]]) { put("2027-03-05", id, a); put("2027-03-07", id, b); }
+    put("2027-03-04", C, 3);
+    const w = db.prepare("INSERT OR REPLACE INTO wavelog(day, hex, id, t, k, pid, lg) VALUES(?, ?, ?, ?, 'BA', '', 1)"), pl = db.prepare("INSERT OR REPLACE INTO planes(day, hex, call, type, dest) VALUES('2027-03-07', ?, '', ?, '')");
+    [["f00001", "A320"], ["f00002", "B738"], ["f00003", "A388"], ["f00004", "E190"]].forEach(([h, ty], i) => { pl.run(h, ty); w.run("2027-03-07", h, B, mon - 86400e3 + i); if (i < 2) w.run("2027-03-07", h, A, mon - 86400e3 + i); });
+    const get = async (id, p = "/api/recap", x = {}) => (await call(p, {id, tok: tok[id], ...x}, "7.7.80.9")).j;
+    assert.equal((await call("/api/recap", {id: A, tok: "zly"}, "7.7.80.9")).s, 401);
+    const r = await get(A);
+    assert.equal(r.d.players, 5); assert.deepEqual([r.d.me.n, r.d.me.r, r.d.me.gap], [10, 3, 3]);
+    assert.deepEqual(r.d.top.map(x => [x.r, x.n, x.w]).sort(), [[1, "Víťaz B", 12], [1, "Víťaz C", 12], [3, "Ty", 10]]);
+    assert.deepEqual([r.d.rare.n, r.d.rare.ty, r.d.types.n, r.d.types.c], ["Víťaz B", "A388", "Víťaz B", 4]);
+    assert.deepEqual([r.d.jump.n, r.d.jump.x], ["Víťaz C", 4]);
+    assert.deepEqual([r.wk.wk, r.wk.me.r, r.wk.me.med, r.med], ["2027-03-01", 1, 1, [1, 0, 0]]);
+    assert.equal(r.wk.loyal.n, "Víťaz C");
+    assert.doesNotMatch(JSON.stringify(r), /v2vitazi|"id"|rid/, "interné ID nikdy nevyjde von");
+    const kid = await get(K);
+    assert.deepEqual(Object.keys(kid).sort(), ["d", "kid"]); assert.ok(!kid.d.top && kid.d.me.r === undefined);
+    assert.equal((await call("/api/rank", {id: K, tok: tok[K], v: "day"}, "7.7.80.9")).s, 403);
+    // súper: podobný výsledok, vzájomný, nikdy nie dieťa; prijatie platí len pre toho, kto ťukol
+    assert.equal(r.rival.n, "Víťaz B"); assert.equal(r.rival.ok, false);
+    assert.equal((await get(B)).rival.n, "Víťaz A");
+    assert.equal((await get(A, "/api/rival")).rival.ok, true); assert.equal((await get(B)).rival.ok, false);
+    assert.ok(!db.prepare("SELECT 1 AS x FROM rivals WHERE rid=?").get(K));
+    // dnešné poradie, typy, víťazi
+    put("2027-03-08", A, 4); put("2027-03-08", D, 6);
+    const day = await get(A, "/api/rank", {v: "day"}); assert.deepEqual([day.rank, day.of, day.gap], [2, 2, 3]);
+    assert.equal((await get(A, "/api/rank", {v: "fame"})).weeks[0].top.length, 3);
+    assert.equal((await get(A, "/api/rank", {v: "ine"})).error, "bad");
+    // upozornenia len pre toho, kto si ich zapol
+    const seen = [], notify = sky.notify; sky.notify = (id, title, body) => { seen.push([id, title, body]); return true; };
+    for (const id of [A, B, D]) db.prepare("INSERT OR REPLACE INTO subs(id, sub, t, am, ov) VALUES(?, ?, ?, ?, ?)").run(id, "{}" + id, mon, id === B ? 0 : 1, id === A ? 1 : 0);
+    try {
+      sky.morningPush(mon); assert.deepEqual(seen.map(x => x[0]).sort(), [A, D].sort()); assert.match(seen[0][1], /Týždeň sa skončil/);
+      put("2027-03-08", K, 1); seen.length = 0; sky._day = null; const tue = mon + 86400e3; Date.now = () => tue; sky.morningPush(tue);
+      assert.match(seen.find(x => x[0] === D)[2], /Tvoje miesto: 1\./); Date.now = () => mon;
+      seen.length = 0; sky.overtakePush(mon); assert.equal(seen.length, 0, "prvé meranie nič neposiela");
+      put("2027-03-08", B, 9); sky.overtakePush(mon); assert.equal(seen.length, 1); assert.match(seen[0][2], /Na Víťaz D ti chýba 3/);
+      put("2027-03-08", C, 9); sky.overtakePush(mon); assert.equal(seen.length, 1, "najviac raz denne");
+    } finally { sky.notify = notify; }
+    // uzávierka sa neprepočíta a neúplný týždeň (streda) sa nevyhlási
+    db.prepare("DELETE FROM idday WHERE day < '2027-03-08'").run(); assert.equal((await get(A)).wk.me.r, 1);
+    const wed = Date.parse("2027-03-17T09:00:00Z"); Date.now = () => wed; sky.closeWeek(wed);
+    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM wkres WHERE wk='2027-03-08'").get().c, 0); Date.now = () => mon;
+    const own = (await get(A, "/api/mydata")).rivals; assert.ok(own.length && own.every(r => !("rid" in r)), "export neprezradí ID súpera");
+    sky.erasePlayerData(A, await sky.pid(A));
+    for (const q of ["SELECT COUNT(*) AS c FROM wkres WHERE id=?", "SELECT COUNT(*) AS c FROM rivals WHERE id=?1 OR rid=?1"]) assert.equal(db.prepare(q).get(A).c, 0);
+  } finally { Date.now = oldNow; for (const id of ids) for (const tb of ["idday", "wavelog", "wkres", "rivals", "subs"]) db.prepare(`DELETE FROM ${tb} WHERE id=?`).run(id); }
+});

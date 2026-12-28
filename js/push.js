@@ -26,7 +26,7 @@ async function enablePush(silent,options={}){
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
     const response=await apiPost("/api/sub",{sub:{endpoint:sub.toJSON().endpoint},...posR(),moment:options.moment??PUSH.moment,
       streak:options.streak??LS.get("ctl_streakp",true),leg:options.leg??LS.get("ctl_legp",true),nt:options.nt??LS.get("ctl_ntp",true),
-      wk:options.wk??LS.get("ctl_wkp",true),hunt:options.hunt??LS.get("ctl_huntp",true),lang:pushLang(),have:pushHave()});
+      wk:options.wk??LS.get("ctl_wkp",true),am:options.am??LS.get("ctl_amp",false),ov:options.ov??LS.get("ctl_ovp",false),hunt:options.hunt??LS.get("ctl_huntp",true),lang:pushLang(),have:pushHave()});
     if(!response.ok||(await response.json()).ok!==true)throw Error("subscription");
     pushHaveSig=pushHave().join(",");LS.set("ctl_pushLang",pushLang());PUSH.on=true;LS.set("ctl_push",true);LS.set("ctl_pushT",Date.now());swTell();syncPushUI();
     return true;
@@ -49,7 +49,7 @@ $("b-push-off").onclick=async()=>{
   pushPrefBusy=false;$("pushSettingsStatus").textContent="Upozornenia sú vypnuté.";
   toast("Upozornenia vypnuté","Ďalšie upozornenia z hry už tento profil nedostane.");
 };
-const pushPrefs={moment:["t-moment","ctl_moment"],streak:["t-streakp","ctl_streakp"],leg:["t-leg","ctl_legp"],nt:["t-nt","ctl_ntp"],hunt:["t-huntp","ctl_huntp"],wk:["t-wkp","ctl_wkp"]};
+const pushPrefs={moment:["t-moment","ctl_moment"],streak:["t-streakp","ctl_streakp"],leg:["t-leg","ctl_legp"],nt:["t-nt","ctl_ntp"],hunt:["t-huntp","ctl_huntp"],wk:["t-wkp","ctl_wkp"],am:["t-amp","ctl_amp",false],ov:["t-ovp","ctl_ovp",false]};
 // 🇨🇿 jazyk upozornení = jazyk appky (server ho pozná až po odbere, pri zmene jazyka ho dorovná)
 function pushLang(){return typeof I18N!=="undefined"&&I18N.lang==="cs"?"cs":"sk"}
 async function pushLangSync(){
@@ -72,8 +72,8 @@ let pushPrefBusy=false;
 function syncPushUI(){
   $("pushOffRow").style.display=PUSH.on&&!KID()?"":"none";
   $("pushOffRow").hidden=!PUSH.on||KID();
-  for(const [name,[id,key]] of Object.entries(pushPrefs)){
-    const on=PUSH.on&&(name==="moment"?PUSH.moment:LS.get(key,true));
+  for(const [name,[id,key,def=true]] of Object.entries(pushPrefs)){
+    const on=PUSH.on&&(name==="moment"?PUSH.moment:LS.get(key,def));
     $(id).classList.toggle("on",on);
     $(id).setAttribute("aria-checked",String(on));
   }
