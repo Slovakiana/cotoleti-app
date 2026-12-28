@@ -970,6 +970,7 @@ function firstWaveNext(a,intro=!firstWaveComplete(),view=radarViewState(a),windo
     case "quiet":{
       const eta=nextArrivalMin(),msg="Zatiaľ tu nie je lietadlo vhodné na mávnutie."+(eta?" Ďalšie k tebe priletí asi o "+eta+" min.":"");
       // v231: dlhšie čakanie → ponuka pripomienky (prázdna obloha nemusí znamenať zatvorenú appku navždy)
+      if(intro&&typeof demoOffer==="function"&&demoOffer())return [msg,"Skúsiť nanečisto",demoOpen];
       if(eta>=3&&!S.manual&&!(typeof KID==="function"&&KID())&&Date.now()>quietArmed)return [msg,"Upozorni ma",()=>quietArm(eta)];
       return S.list.some(p=>(p.el??-1)>0)?[msg,"Lietadlá v okolí",openRadarList]:
         [S.farRaw?.length?msg+" Siluety okolo radaru ukazujú, čo sa blíži.":msg,"Otvoriť Denník",()=>setView("journal")];
@@ -1269,7 +1270,8 @@ function gpsHelpHTML(){
     <li>Appku úplne zavri (potiahni ju hore z prepínača appiek) a otvor znova</li></ol>
     ${home?`<p style="margin:8px 0 0">Ak to z plochy stále nejde: niektoré verzie iOS majú chybu, kvôli ktorej appka pridaná na plochu nedostane polohu, hoci v Safari ide. Otvor appku <b>priamo v Safari</b> (rovnaká zbierka sa prenesie cez Ja → Prenos zbierky), alebo vyber mesto ručne nižšie.</p>`:""}`
     :`Android: ťukni na zámok vedľa adresy → Povolenia → Poloha → Povoliť. Potom stránku obnov.`;
-  return `<details open><summary>Ako povoliť polohu?</summary>${steps}<small style="display:block;opacity:.6;margin-top:6px">diagnostika: ${ios?"iOS "+esc(iosV):"iné"} · ${home?"z plochy":"prehliadač"} · kód ${S.gpsErr?S.gpsErr.code:"–"}</small></details>`}
+  const app=inApp?`<p style="margin:0 0 8px">📱 Si v prehliadači inej aplikácie, poloha v ňom často nefunguje. Ťukni na <b>⋯</b> v rohu a vyber <b>Otvoriť v prehliadači</b>.</p>`:"";
+  return `<details open><summary>Ako povoliť polohu?</summary>${app}${steps}<small style="display:block;opacity:.6;margin-top:6px">diagnostika: ${ios?"iOS "+esc(iosV):"iné"} · ${home?"z plochy":"prehliadač"} · kód ${S.gpsErr?S.gpsErr.code:"–"}</small></details>`}
 function showPos(){if(S.pos){$("posTxt").textContent=(S.manual?"ručne · ":"GPS · ")+S.pos.lat.toFixed(3)+", "+S.pos.lon.toFixed(3);$("mlat").placeholder=S.pos.lat.toFixed(4);$("mlon").placeholder=S.pos.lon.toFixed(4)}}
 
 
@@ -1370,7 +1372,7 @@ function closeOnb(){
   LS.set("ctl_kid",$("onbKid").checked);LS.set("ctl_onb",1);
   // N1/K2: kto prešiel úvodom a neťukol „Mám účet“, je nový hráč – pri prvom mávnutí sa už nepýtame
   if(!$("accountOnboarding").hidden||$("onbKid").checked)LS.set("ctl_account_guest",true);
-  kidApply();onbDone();setTimeout(welcomeGift,1000);
+  onbStop();kidApply();onbDone();setTimeout(welcomeGift,1000);
   onb.classList.remove("active");onb.classList.add("hide");onb.inert=true;
   focusHome();
   setTimeout(()=>{onb.style.display="none";scheduleNicknamePrompt()},460);
@@ -1644,9 +1646,10 @@ openFriends();addEventListener("hashchange",openFriends);
 
 /* A/B meranie je vypnuté; povolené udalosti sa ukladajú ako denné súčty. */
 // PM-02: anonymný lievik – každý krok raz za zariadenie, server ráta len súčty za deň (žiadne ID, žiadna poloha)
-const EV_OK=new Set(["open","onboard","gps_ok","gps_deny","manual","wave1","catch1","catch5","day2","day7","install","push_ok","share","ref_join","verified"]);
+const EV_OK=new Set(["open","onboard","gps_ok","gps_deny","manual","wave1","catch1","catch5","day2","day7","install","push_ok","share","ref_join","verified","demo","tt_open","tt_wave","ttcz_open","ttcz_wave"]);
 function ev(step){
   try{if(ROBOT||!EV_OK.has(step))return;const done=LS.get("ctl_ev",{});if(done[step])return;done[step]=1;LS.set("ctl_ev",done);
+    if(step==="wave1"&&LS.get("ctl_src",""))ev(LS.get("ctl_src","")+"_wave");
     fetch(DEFAULT_PROXY+"/api/ev",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({step}),keepalive:true}).catch(()=>{})}catch(e){}
 }
 function betaStep(step){if(step==="verified")ev("verified")}
@@ -1826,7 +1829,10 @@ const betaFirstDay="";
 // kto ma pozval (odkaz ?r=)
 {const r=new URLSearchParams(location.search).get("r");
   if(r&&/^[A-Za-z0-9]{16}$/.test(r)&&!LS.get("ctl_ref","")&&!LS.get("ctl_onb",0)){LS.set("ctl_ref",r);ev("ref_join")}
-  if(r)try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}}
+  // v239: označený odkaz z TikToku (cotoleti.app/tt, /ttcz) – len pre nových, bez ID; „-x“ = už započítaný v prehliadači TikToku
+  const src=/^(tt|ttcz)(-x)?$/.exec(new URLSearchParams(location.search).get("s")||"");
+  if(src&&!LS.get("ctl_onb",0)&&!LS.get("ctl_src","")){LS.set("ctl_src",src[1]);if(!src[2])ev(src[1]+"_open")}
+  if(r||src)try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}}
 ev("open");useMark("active");
 betaStep("open");
 if(betaFirstDay&&new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Bratislava"})>betaFirstDay)betaStep("return");
@@ -1863,6 +1869,7 @@ const embeddedBrowser=embeddedBrowserName(UA,document.referrer);
 const inApp=!!embeddedBrowser; // spätná kompatibilita pre inštaláciu na plochu a darčeky
 function inAppBar(){
   if(typeof accountRollout!=="undefined"&&accountRollout!=="off")return;
+  if(!LS.get("ctl_onb",0))return; // v239: v úvode je návod priamo na obrazovke (inAppGuide)
   if(!embeddedBrowser||LS.get("ctl_inappX",false)||document.querySelector(".inappBar"))return;
   const b=document.createElement("section");b.className="inappBar glass";b.setAttribute("role","region");
   b.setAttribute("aria-label","Otvoriť v bežnom prehliadači");
@@ -2271,6 +2278,7 @@ function onbModal(){
   $("onb").classList.add("active");
   document.querySelectorAll(onboardingBackground).forEach(el=>el.inert=true);
   $("onbTitle").focus();
+  onbStart();
 }
 function focusHome(){
   document.querySelectorAll(onboardingBackground).forEach(el=>el.inert=false);

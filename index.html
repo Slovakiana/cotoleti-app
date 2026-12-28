@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Čo to letí?">
-<meta name="description" content="Zamávaj skutočnému lietadlu. Získaj jeho kartičku a vytvor si vlastnú zbierku.">
+<meta name="description" content="Zisti, aké lietadlo práve letí nad tebou: typ, let, výška a trasa. Zamávaj mu a získaj jeho kartičku. Zadarmo, bez registrácie, na Slovensku aj v Česku.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; object-src 'none'; base-uri 'self'">
 <meta property="og:title" content="Čo to letí? · Kartičky zo skutočných preletov">
 <meta property="og:description" content="Zamávaj skutočnému lietadlu. Získaj jeho kartičku.">
@@ -17,7 +17,9 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Čo to letí? ✈️</title>
+<title>Aké lietadlo letí nado mnou? · Čo to letí?</title>
+<link rel="canonical" href="https://cotoleti.app/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Čo to letí?","alternateName":"Co to letí?","url":"https://cotoleti.app/","applicationCategory":"GameApplication","operatingSystem":"iOS, Android, web","inLanguage":["sk","cs"],"isAccessibleForFree":true,"description":"Zisti, aké lietadlo letí nad tebou, zamávaj mu a získaj jeho kartičku.","image":"https://cotoleti.app/og/default.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2"),url(fonts/inter.woff) format("woff");font-weight:400 800;font-display:swap}@font-face{font-family:Unbounded;src:url(fonts/unbounded.woff2) format("woff2"),url(fonts/unbounded.woff) format("woff");font-weight:500 900;font-display:swap}
 /* Collector Edition v65: päť dizajnov, nie iba päť farieb okraja. */
@@ -76,12 +78,12 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=238">
-<link rel="stylesheet" href="lib/app.css?v=238">
-<link rel="stylesheet" href="lib/journal.css?v=238">
-<link rel="stylesheet" href="lib/experience.css?v=238">
-<link rel="stylesheet" href="lib/brand.css?v=238">
-<script src="js/i18n.js?v=238"></script>
+<link rel="stylesheet" href="lib/tokens.css?v=239">
+<link rel="stylesheet" href="lib/app.css?v=239">
+<link rel="stylesheet" href="lib/journal.css?v=239">
+<link rel="stylesheet" href="lib/experience.css?v=239">
+<link rel="stylesheet" href="lib/brand.css?v=239">
+<script src="js/i18n.js?v=239"></script>
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -96,18 +98,21 @@
       <h1 id="onbTitle" tabindex="-1">Pozri hore.</h1>
       <p>Zamávaj skutočnému lietadlu a získaj jeho kartičku.</p>
     </div>
-    <div class="onbArtwork" aria-hidden="true">
-      <div class="onbSample" id="onbCard"></div>
-    </div>
   </div>
+  <div class="onbSky">
+    <canvas id="onbMap" role="img" aria-label="Živá mapa lietadiel, ktoré práve letia"></canvas>
+    <p id="onbMapN" translate="no" role="status"></p>
+    <p id="onbMapPick" translate="no"></p>
+  </div>
+  <div class="onbInApp" id="onbInApp" hidden></div>
   <div class="onbLive" id="onbLive"></div>
   <label class="fine kidLbl kidFirst onbKidRow"><input type="checkbox" id="onbKid"> <span><b>🧒 Hrá dieťa (do 16 rokov)</b><br>Zapne Detský režim: bez e-mailu a s obmedzenými spoločenskými funkciami.</span></label>
-  <label class="fine kidLbl onbBig"><input type="checkbox" id="onbBig"> <span><b>🔠 Väčšie písmo</b> · zmeníš aj neskôr v Nastaveniach</span></label>
-  <button class="cta" id="go" type="button">Použiť moju polohu</button>
+  <button class="cta" id="go" type="button">Čo letí nado mnou?</button>
   <button class="linkBtn" id="noGps" type="button" aria-controls="cities" aria-expanded="false">Vybrať mesto</button>
   <button class="linkBtn" type="button" id="accountOnboarding" hidden>Mám účet</button>
   <input class="cityQ" id="citiesQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔍 Hľadať mesto alebo obec" aria-label="Hľadať mesto alebo obec" hidden>
   <div class="cities" id="cities"></div>
+  <label class="fine kidLbl onbBig"><input type="checkbox" id="onbBig"> <span><b>🔠 Väčšie písmo</b> · zmeníš aj neskôr v Nastaveniach</span></label>
   <div class="fine">Na mávnutie potrebuješ GPS. Lety môžeš sledovať aj nad vybraným mestom. <a href="#" id="onb-privacy">Súkromie</a></div>
 </div>
 
@@ -142,6 +147,14 @@
   <button class="btn pri" type="button" id="moveGo">🚚 Presťahovať sa aj so zbierkou</button>
   <button class="linkBtn" type="button" id="moveLater">Neskôr</button>
 </div></div>
+<div class="modal" id="demoM" role="dialog" aria-modal="true" aria-labelledby="demoT"><div class="mcard locCard">
+  <div class="demoSky" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 4c2 0 3.4 5 3.4 10v9L60 38v5l-24.600-7V50l7 5v4L32 56l-10.400 3v-4l7-5V36L4 43v-5l24.600-15v-9c0-5 1.400-10 3.400-10z"/></svg><i>👋</i></div>
+  <h2 id="demoT" data-overlay-focus tabindex="-1">Cvičné lietadlo letí okolo</h2>
+  <p id="demoTxt" role="status">Ťukni na Mávni, kým ho vidíš. Je to len ukážka, bez bodov a kartičky.</p>
+  <button class="btn pri" type="button" id="demoGo">👋 Mávni</button>
+  <button class="linkBtn" type="button" id="demoX">Zavrieť</button>
+</div></div>
+
 <div class="modal" id="locM" role="dialog" aria-modal="true" aria-labelledby="locT"><div class="mcard locCard">
   <div class="locIcon" aria-hidden="true">📍</div>
   <h2 id="locT" data-overlay-focus tabindex="-1">Ukážem ti lietadlá nad tebou</h2>
@@ -938,37 +951,39 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=238"></script>
-<script src="js/ui.js?v=238"></script>
-<script src="js/ar.js?v=238"></script>
-<script src="js/space.js?v=238"></script>
-<script src="js/weather.js?v=238"></script>
-<script src="js/extras.js?v=238"></script>
-<script src="js/account.js?v=238"></script>
-<script src="js/social.js?v=238"></script>
-<script src="js/atlas.js?v=238"></script>
-<script src="js/wrapped.js?v=238"></script>
-<script src="js/push.js?v=238"></script>
-<script src="js/track.js?v=238"></script>
-<script src="js/towns.js?v=238"></script>
-<script src="js/catalog.js?v=238"></script>
-<script src="js/cards.js?v=238"></script>
-<script src="js/journal-model.js?v=238"></script>
-<script src="js/journal-share.js?v=238"></script>
-<script src="js/journal.js?v=238"></script>
-<script src="js/mail.js?v=238"></script>
-<script src="js/golden.js?v=238"></script>
-<script src="js/teams.js?v=238"></script>
-<script src="js/duel.js?v=238"></script>
-<script src="js/sound.js?v=238"></script>
-<script src="js/santa.js?v=238"></script>
-<script src="js/brand.js?v=238"></script>
-<script src="js/moment.js?v=238"></script>
-<script src="js/skyreal.js?v=238"></script>
-<script src="js/game.js?v=238"></script>
-<script src="js/rocnik.js?v=238"></script>
-<script src="js/return-moments.js?v=238"></script>
-<script src="js/avgeek.js?v=238"></script>
-<script src="js/main.js?v=238"></script>
+<script src="js/core.js?v=239"></script>
+<script src="js/ui.js?v=239"></script>
+<script src="js/ar.js?v=239"></script>
+<script src="js/space.js?v=239"></script>
+<script src="js/weather.js?v=239"></script>
+<script src="js/extras.js?v=239"></script>
+<script src="js/account.js?v=239"></script>
+<script src="js/social.js?v=239"></script>
+<script src="js/atlas.js?v=239"></script>
+<script src="js/wrapped.js?v=239"></script>
+<script src="js/push.js?v=239"></script>
+<script src="js/track.js?v=239"></script>
+<script src="js/towns.js?v=239"></script>
+<script src="js/catalog.js?v=239"></script>
+<script src="js/cards.js?v=239"></script>
+<script src="js/journal-model.js?v=239"></script>
+<script src="js/journal-share.js?v=239"></script>
+<script src="js/journal.js?v=239"></script>
+<script src="js/mail.js?v=239"></script>
+<script src="js/golden.js?v=239"></script>
+<script src="js/teams.js?v=239"></script>
+<script src="js/duel.js?v=239"></script>
+<script src="js/sound.js?v=239"></script>
+<script src="js/santa.js?v=239"></script>
+<script src="js/brand.js?v=239"></script>
+<script src="js/moment.js?v=239"></script>
+<script src="js/skyreal.js?v=239"></script>
+<script src="js/game.js?v=239"></script>
+<script src="js/rocnik.js?v=239"></script>
+<script src="js/return-moments.js?v=239"></script>
+<script src="js/avgeek.js?v=239"></script>
+<script src="js/livemap.js?v=239"></script>
+<script src="js/start.js?v=239"></script>
+<script src="js/main.js?v=239"></script>
 </body>
 </html>
