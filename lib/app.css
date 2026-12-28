@@ -870,7 +870,8 @@ body[data-light="day"] .dataStrip span{background:var(--z-raised);border-color:v
 .hTile{display:block;position:relative;border-radius:12px;padding:3px;background:var(--mat-c)}
 .hTile.u{background:var(--mat-u)}.hTile.r{background:var(--mat-r)}.hTile.e{background:var(--mat-e)}.hTile.l{background:var(--mat-l)}
 .hArt{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--c-surface-1);position:relative}
-.hArt img{width:100%;height:100%;object-fit:cover;display:block}
+.hArt img{width:100%;height:100%;object-fit:cover;display:block}.hArt.full img{object-position:50% 7%}
+#cardM .holoWrap:has([data-card-full])::before{inset:0;border-radius:20px;opacity:.12}
 .hGhost{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(40px*var(--fs,1));color:var(--mut2);transform:rotate(-30deg)}
 .hTile.miss .hArt{background:var(--c-surface-3)}
 .hTile.shiny .hArt::after{content:"";position:absolute;inset:-40%;background:var(--holo);mix-blend-mode:color-dodge;opacity:.28;animation:holoSpin 6s linear infinite;pointer-events:none}

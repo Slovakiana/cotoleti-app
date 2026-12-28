@@ -1042,10 +1042,16 @@ def main():
                 golden.click();
                 if (form()!=="g" || golden.getAttribute("aria-pressed")!=="true"
                     || LS.get("ctl_col",{}).types.B738.coverForm!=="g"
-                    // typ s ilustráciou: ilustrácia ostáva, forma sa prejaví tónom (v108)
-                    || !root.querySelector(".holoWrap image").getAttribute("href").includes("/b738-original.webp")
-                    || !root.querySelector('.holoWrap [data-card-tint="g"]'))
+                    // forma s vlastnou celoplošnou maľbou: nový obrázok bez tónovania a kresleného počasia (v247)
+                    || !root.querySelector(".holoWrap image").getAttribute("href").includes("/b738-full-g.webp")
+                    || root.querySelector(".holoWrap [data-card-tint],.holoWrap [data-card-fx]"))
                     throw Error("Výber formy nezmenil ilustráciu alebo sa neuložil");
+                // forma bez vlastnej maľby: ilustrácia typu ostáva, forma sa prejaví tónom (v108)
+                const tinted=document.createElement("template");
+                tinted.innerHTML=cardSVG("B738",{...first,forms:{d:1},coverForm:"d"});
+                if (!tinted.content.querySelector("image").getAttribute("href").includes("/b738-original.webp")
+                    || !tinted.content.querySelector('[data-card-tint="d"]'))
+                    throw Error("Forma bez vlastnej maľby stratila tónovanie");
                 if (root.querySelector('[data-card-form-choice="z"]'))throw Error("Zamknutá forma sa dá vybrať");
                 openCard("B738");
                 if (form()!=="g")throw Error("Pri opätovnom otvorení sa stratil zvolený vzhľad");
