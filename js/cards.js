@@ -331,7 +331,15 @@ const CARD_FULL={
   "B738:":"b738-full",
   "B738:n":"b738-full-n",
   "B738:g":"b738-full-g",
-  "B738:s":"b738-full-s"
+  "B738:s":"b738-full-s",
+  "A21N:":"a21n-full",
+  "A21N:n":"a21n-full-n",
+  "A21N:g":"a21n-full-g",
+  "A21N:f":"a21n-full-f",
+  "B77W:":"b77w-full",
+  "B77W:n":"b77w-full-n",
+  "B77W:g":"b77w-full-g",
+  "B77W:f":"b77w-full-f"
 };
 function cardFull(code,form,shiny){return shiny&&CARD_FULL[code+":x"]||CARD_FULL[code+":"+(form||"")]||""}
 // maľba, ktorú kartička naozaj ukáže (celoplošná má prednosť)
