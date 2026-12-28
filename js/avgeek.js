@@ -387,7 +387,8 @@ function hangarTabSet(t,focus){
   hangarTab=t;$("v-col").dataset.htab=t;LS.set("ctl_htab",t);
   document.querySelectorAll(".hangarTabs [data-htab]").forEach(b=>{const on=b.dataset.htab===t;b.setAttribute("aria-selected",String(on));b.tabIndex=on?0:-1});
   
-  $("atlasSection").hidden=!(t==="cards"||t==="spec");$("airlineSection").hidden=t!=="al";$("achBox").hidden=t!=="ach";$("regSection").hidden=t!=="regs";$("yearSection").hidden=t!=="year";
+  $("atlasSection").hidden=!(t==="cards"||t==="spec");$("airlineSection").hidden=t!=="al";$("achBox").hidden=t!=="ach";$("regSection").hidden=t!=="regs";$("yearSection").hidden=t!=="year";$("careerSection").hidden=t!=="career";
+  if(t==="career"&&typeof careerOpen==="function")careerOpen();
   if(t==="year"&&typeof rocnikOpen==="function")rocnikOpen();
   if(t==="regs"&&typeof regRender==="function")regRender();
   if(t==="cards"&&!["mine","miss"].includes(atlasMode))atlasMode="mine";
@@ -397,7 +398,7 @@ function hangarTabSet(t,focus){
   if(focus)document.querySelector(`.hangarTabs [data-htab="${t}"]`)?.focus({preventScroll:true});
 }
 document.querySelector(".hangarTabs")?.addEventListener("click",e=>{const b=e.target.closest("[data-htab]");if(b){hangarTabSet(b.dataset.htab);haptic(8)}});
-document.querySelector(".hangarTabs")?.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const ts=["cards","year","spec","regs","ach","al"],i=ts.indexOf(hangarTab);hangarTabSet(ts[(i+(e.key==="ArrowRight"?1:ts.length-1))%ts.length],true);e.preventDefault()});
+document.querySelector(".hangarTabs")?.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const ts=["cards","year","career","spec","regs","ach","al"],i=ts.indexOf(hangarTab);hangarTabSet(ts[(i+(e.key==="ArrowRight"?1:ts.length-1))%ts.length],true);e.preventDefault()});
 // keď niekto (kód alebo odkaz) prepne atlasMode, záložka Hangára ho nasleduje
 HOOKS.view.push(v=>{if(v!=="col")return;const t=["mine","miss"].includes(atlasMode)?"cards":"spec";if((hangarTab==="cards"||hangarTab==="spec")&&hangarTab!==t)hangarTabSet(t)});
 // Hangár si pamätá naposledy otvorenú záložku

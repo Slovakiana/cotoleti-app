@@ -392,6 +392,37 @@ await t("v238: Ročník – pečiatka od 1. 1. 2027, aj známemu lietadlu, porad
     assert.equal((await call("/api/rocnik", {id, tok: "zly"}, "4.4.7.2")).s, 401);
   } finally { Date.now = before; Object.assign(plane, old); db.exec("DELETE FROM yseen"); sky._radarSnap = null; }
 });
+await t("v241: titul z Kariéry – len povolený kód, v lige pri prezývke, deti bez titulu", async () => {
+  const a = "v2titultitultitultitul0001", tok = (await call("/api/hello", {id: a}, "4.4.9.1")).j.tok, set = (t, k = tok) => call("/api/title", {id: a, tok: k, t}, "4.4.9.1");
+  db.prepare("INSERT OR REPLACE INTO nicks(id, nick, lc) VALUES(?, 'Titulár', 'titulár')").run(a);
+  assert.equal((await set("<b>")).s, 400); assert.equal((await set("f6")).s, 400); assert.equal((await set("f4", "zly")).s, 401); assert.equal((await set("f4")).j.ok, true);
+  db.prepare("INSERT INTO idday(id, day, n) VALUES(?, ?, 5)").run(a, sky.day()); sky._div = null;
+  const row = async () => { sky._div = null; return (await call("/api/division", {id: a, tok}, "4.4.9.1")).j.rows.find(r => r.me); };
+  assert.equal((await row()).ttl, "f4");
+  db.prepare("UPDATE ids SET kid=1 WHERE id=?").run(a);
+  assert.equal((await row()).ttl, undefined); assert.equal((await set("f4")).s, 403);
+  db.prepare("DELETE FROM idday WHERE id=?").run(a); db.prepare("DELETE FROM nicks WHERE id=?").run(a); sky._div = null;
+});
+await t("v240: Šampión typu – koruna od troch stretnutí, výmena, upozornenie najviac raz denne, deti ako Spotter", async () => {
+  const a = "v2sampionsampionsampion001", c = "v2sampionsampionsampion002", before = Date.now, old = {...plane}, real = sky.notify, sent = [];
+  const ta = (await call("/api/hello", {id: a}, "4.4.8.1")).j.tok, tc = (await call("/api/hello", {id: c}, "4.4.8.2")).j.tok;
+  const wave = async (id, tok, ip, n) => { let w; for (let i = 0; i < n; i++) { plane.hex = "ed" + (seq++).toString(16).padStart(4, "0"); sky._radarSnap = null; w = await call("/api/wave", {id, tok, hex: plane.hex, lat: 48.15, lon: 17.11, gps: true}, ip); assert.equal(w.j.ver, 1, JSON.stringify(w.j)); } return w.j.champ; };
+  let seq = 1;
+  try {
+    sky.typeSeed(); db.exec("DELETE FROM tenc"); sky.notify = (...x) => (sent.push(x), true);
+    db.prepare("INSERT OR REPLACE INTO subs(id) VALUES(?)").run(a);
+    let r = await wave(a, ta, "4.4.8.1", 2); assert.deepEqual([r.n, r.me, r.won, r.gap], [2, false, false, 1]);
+    r = await wave(a, ta, "4.4.8.1", 1); assert.deepEqual([r.n, r.me, r.won], [3, true, true]);
+    r = await wave(c, tc, "4.4.8.2", 3); assert.deepEqual([r.n, r.me, r.gap], [3, false, 1], "pri rovnosti koruna ostáva");
+    assert.equal(sent.length, 0);
+    r = await wave(c, tc, "4.4.8.2", 1); assert.equal(r.won, true); assert.equal(sent.length, 1); assert.equal(sent[0][0], a); assert.match(sent[0][2], /má 4 stretnutí/);
+    await wave(a, ta, "4.4.8.1", 2); await wave(c, tc, "4.4.8.2", 2); assert.equal(sent.filter(x => x[0] === a).length, 1, "najviac raz denne");
+    db.prepare("UPDATE ids SET kid=1 WHERE id=?").run(c); sky._champs = null;
+    const j = await call("/api/champs", {id: a, tok: ta}, "4.4.8.1"), top = Object.values(j.j.tops)[0];
+    assert.deepEqual(top, {n: "Spotter", c: 6, me: false}); assert.equal(Object.values(j.j.mine)[0], 5); assert.ok(!j.text.includes(a) && !j.text.includes(c));
+    assert.equal((await call("/api/champs", {id: a, tok: "zly"}, "4.4.8.3")).s, 401);
+  } finally { Date.now = before; sky.notify = real; Object.assign(plane, old); db.exec("DELETE FROM tenc"); db.prepare("DELETE FROM subs WHERE id=?").run(a); sky._radarSnap = null; sky._champs = null; }
+});
 await t("v227: rekordy týždňa, majstrovská výzva, mentor, lovecký zoznam a Kde je teraz", async () => {
   const hi = (await call("/api/hello", {id: "v2mentormentormentor00001"}, "4.4.6.1")).j;
   const id = "v2recordrecordrecord00001", tok = (await call("/api/hello", {id, r: hi.pid}, "4.4.6.2")).j.tok;

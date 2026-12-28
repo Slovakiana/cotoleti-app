@@ -518,7 +518,7 @@ function cardSVG(code,v,opt={}){
   <g transform="translate(26 381)" fill="none" stroke="${edge}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${edition.mark}</g>`:""}
   ${cardTierStamp(r,locked)}
   ${relay?relayMedallion():""}
-  ${v.n&&typeof yearCardStamp==="function"?yearCardStamp(code):""}
+  ${v.n&&typeof yearCardStamp==="function"?yearCardStamp(code):""}${v.n&&typeof champCardStamp==="function"?champCardStamp(code):""}
   ${v.shiny?cardFoil(id,false):""}
   ${names.slice(0,2).map((line,i)=>`<text x="27" y="${lean?(names.length===1?498:470+i*40):names.length===1?481:464+i*35}" fill="#fff" font-size="${size}" font-weight="800" letter-spacing="-.75">${SVGE(line)}</text>`).join("")}
   ${lean?"":`<path d="M27 519H393" stroke="${ink}" stroke-opacity=".5"/>
@@ -896,6 +896,7 @@ function openCard(k,reveal,form,onReturn=null,hangarSource="",revealKind="",onFr
       ${cardFormPicker(v)}
       ${collectorFormHuntHTML(k,v)}
       <p class="cardIdentity">${v.ver?"✓ Overená":v.n?"Neoverená":"Darovaná kópia"}${v.n?" · "+esc(cardProgress(k,v)):""}</p>
+      <p class="cardIdentity" id="champStat"></p>
       ${first&&v.n?`<p class="cardFirstCatch">${esc(first)}</p>`:""}
       <details class="cardDetails"><summary>Údaje o kartičke</summary>${collectorDossier(k,v)}${cardExtras(k,v)}</details>`;
     const wrap=root.querySelector(".holoWrap");
@@ -957,6 +958,7 @@ function cardExtras(k,v){
 }
 // 🇸🇰 „Má ju X % hráčov“ + objaviteľ (server)
 async function cardStat(k){
+  if(typeof champCard==="function")champCard(k);
   if(!SOC.api)return;try{const {ok,j}=await getJSON(SOC.api+"/api/cardstat?type="+encodeURIComponent(k)+(S.pos&&typeof krajOf==="function"?"&k="+krajOf(S.pos):""),5000);const el=$("cardStat");if(!ok||!j||!el||cardK!==k||!$("cardM").classList.contains("on"))return;
     const pct=j.players?Math.max(.1,Math.round(j.own/j.players*1000)/10):0;
     if(!j.own&&COL.types[k]&&COL.types[k].ver){el.innerHTML="";return}

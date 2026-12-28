@@ -523,18 +523,18 @@ function regRender(){
   const countries=[...byC.entries()].filter(([k])=>!k.startsWith("?")).sort((a,b)=>b[1]-a[1]);
   // flotily podľa aerolinky
   const byA=new Map();for(const e of all){if(!e.al)continue;const a=byA.get(e.al)||{n:0,types:new Map(),regs:[]};a.n++;a.types.set(e.ty,(a.types.get(e.ty)||0)+1);if(e.reg)a.regs.push(e.reg);byA.set(e.al,a)}
-  const fleets=[...byA.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,12);
+  const fleets=[...byA.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,40);
   const om=all.filter(e=>e.cc&&e.cc[0]==="OM");
   const alName=c=>typeof airlineBrand==="function"&&AIRLINES[c]?AIRLINES[c]:c;
   const tyName=k=>k&&k!=="?"?catGuess(k).name:"neznámy typ";
-  box.innerHTML=`<div class="regHero"><b>${nf(n)}</b><span>${pl(n,"lietadlo","lietadlá","lietadiel")}, ktorým si zamával(a)</span>
+  box.innerHTML=`${crownsHTML()}<div class="regHero"><b>${nf(n)}</b><span>${pl(n,"lietadlo","lietadlá","lietadiel")}, ktorým si zamával(a)</span>
     <div class="xp"><i style="width:${pct}%"></i></div><small>${next?`Ďalší míľnik: ${nf(next)} lietadiel (ešte ${nf(next-n)})`:"Všetky míľniky splnené 🏆"}</small></div>
     <h3 class="regHead">🌍 Krajiny registrácie · ${countries.length}</h3>
     <div class="regChips">${countries.map(([k,c])=>{const [cc,name]=k.split("|");return `<span class="regChip"><span aria-hidden="true">${flagOf(cc)}</span> ${gameEsc(name)} <b>${c}</b></span>`}).join("")}</div>
-    <h3 class="regHead">🛫 Flotily · najviac lietadiel</h3>
-    <ul class="regFleets">${fleets.map(([c,a])=>`<li><details><summary><b>${gameEsc(alName(c))}</b><span>${a.n} ${pl(a.n,"lietadlo","lietadlá","lietadiel")}</span></summary>
+    <h3 class="regHead">🛫 Letky aeroliniek</h3><p class="lookSub">Zamávaj rôznym lietadlám jednej aerolinky: 10 bronz, 25 striebro, 50 zlato, 100 platina.</p>
+    <ul class="regFleets">${fleets.map(([c,a])=>{const f=fleetBadge(a.n);return `<li><details><summary><b>${f.icon} ${gameEsc(alName(c))}</b><span>${a.n} ${pl(a.n,"lietadlo","lietadlá","lietadiel")}</span></summary>${f.bar}<p class="lookSub">${f.txt}</p>
       <p class="lookSub">${[...a.types.entries()].sort((x,y)=>y[1]-x[1]).map(([t,k])=>gameEsc(tyName(t))+" ×"+k).join(" · ")}</p>
-      ${a.regs.length?`<p class="regList">${a.regs.slice(0,60).map(gameEsc).join(" · ")}${a.regs.length>60?" …":""}</p>`:""}</details></li>`).join("")}</ul>
+      ${a.regs.length?`<p class="regList">${a.regs.slice(0,60).map(gameEsc).join(" · ")}${a.regs.length>60?" …":""}</p>`:""}</details></li>`}).join("")}</ul>
     ${om.length?`<h3 class="regHead">🇸🇰 Slovenské lietadlá OM- · ${om.length}</h3><p class="regList">${om.map(e=>`<b>${gameEsc(e.reg)}</b> ${gameEsc(tyName(e.ty))}`).join(" · ")}</p>`:""}
     <h3 class="regHead">🕐 Naposledy nové</h3>
     <ul class="regRecent">${all.slice(0,8).map(e=>`<li><span aria-hidden="true">${e.cc?flagOf(e.cc[1]):"✈️"}</span><b>${gameEsc(e.reg||"bez znakov")}</b><small>${gameEsc(tyName(e.ty))}${e.al?" · "+gameEsc(alName(e.al)):""}</small></li>`).join("")}</ul>`;

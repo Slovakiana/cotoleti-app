@@ -306,7 +306,7 @@ function renderLeague(){
     if(!j.div){$("kraje").innerHTML=`<div class="lookSub" style="padding:8px 0">Tento týždeň ešte nemáš overené mávnutie. Zamávaj a zaradíme ťa do divízie s hráčmi, ktorí mávajú podobne ako ty 👋</div>`;leagueReady();return}
     {const me=(j.rows||[]).findIndex(r=>r.me),up=me>0?j.rows[me-1].w-j.rows[me].w+1:0;
     note=`🏅 ${j.divs>1?`Divízia ${j.div} z ${j.divs} (1 = najlepšia)`:"Hráči tento týždeň"} · si <b>${j.rank}.</b> z ${j.of}${up?` · na ${j.rank-1}. miesto ti chýba ${up} 👋`:j.rank===1?" · vedieš 👑":""}${lgDelta("d",j.rank)}${leagueCapToday()?`<br>✅ Dnes máš do ligy maximum 100 mávnutí. Ďalšie sa ti rátajú do zbierky a Atlasu, do ligy zase zajtra.`:""}`}
-    rows=(j.rows||[]).map(r=>[r.n,r.w,r.me,!r.me&&r.n!=="Spotter"]);
+    rows=(j.rows||[]).map(r=>{const tt=typeof careerTitleText==="function"?careerTitleText(r.me?careerTitle():r.ttl):"";return [r.n+(tt?" · "+tt:""),r.w,r.me,!r.me&&r.n!=="Spotter"]});
   }
   else if(LG==="f"){
     const j=leagueData("friends","f","/api/friends",{},()=>SOC.frw,value=>SOC.frw=value,120e3,
@@ -515,6 +515,7 @@ function leagueCapToday(){return LS.get("ctl_lgCap","")===dayKey()}
 function waveRewards(j,a){
   if(j.lgCap)leagueCapNotice(j.lgCap);
   if(j.rok&&typeof yearFromWave==="function")yearFromWave(j.rok);
+  if(j.champ&&typeof champFromWave==="function")champFromWave(j.champ);
   const k=j.type||a.type||"?",v=COL.types[k];
   if(j.seq===1&&j.ver&&!(v&&v.discShown)){grantAch("discover");confetti(160);if(v){v.discShown=1;LS.set("ctl_col",COL)}}
   if(j.together&&j.together.n){COL.pts+=2;LS.set("ctl_col",COL);grantAch("together");WB&&WB.items.push(["👯 Spoločné mávnutie s kamarátmi ("+j.together.n+")"]);confetti(40)}

@@ -74,3 +74,11 @@ footer.f{max-width:760px;margin:0 auto;padding:0 16px 40px;color:var(--tx3);font
 .near li{padding:12px 0;border-top:1px solid var(--line)}.near li:first-child{border-top:0}
 .near b,.near span{display:block}.near span{color:var(--tx2);font-size:14px}
 h3{font:800 16px/1.3 var(--body);margin:20px 0 4px}h3+p{margin-top:0;color:var(--tx2)}
+/* stránky lietadiel (v242) */
+.planeArt{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:20px;border:1px solid var(--line)}
+.planeGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0}
+.planeGrid a{display:block;color:var(--tx);text-decoration:none;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--s1)}
+.planeGrid img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}.planeGrid b{display:block;padding:10px 12px;font-size:15px}
+.planeData{margin:0}.planeData div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.planeData dt{color:var(--tx2)}.planeData dd{margin:0;font-weight:700;text-align:right}
+.ul+.card{margin-top:16px}.card>p:first-child{margin-top:0}

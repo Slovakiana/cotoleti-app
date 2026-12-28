@@ -707,6 +707,9 @@ function journalRouteFields(route){
     dc:dst?.country_iso_name||dst?.iso_country||"",
     oc:route?.origin?.country_iso_name||route?.origin?.iso_country||"",
     oa:route?.origin?.iata_code||"",
+    ...(route?.origin?.iata_code?{on:citySk(route.origin.municipality||route.origin.name)}:{}),
+    ...(Number.isFinite(coord(route?.origin?.latitude))&&Number.isFinite(coord(route?.origin?.longitude))?
+      {olat:Math.round(coord(route.origin.latitude)*10)/10,olon:Math.round(coord(route.origin.longitude)*10)/10}:{}),
     ...(Number.isFinite(lat)&&Math.abs(lat)<=90&&Number.isFinite(lon)&&Math.abs(lon)<=180?
       {dlat:Math.round(lat*10)/10,dlon:Math.round(lon*10)/10}:{})
   };
