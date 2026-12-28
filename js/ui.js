@@ -1472,7 +1472,8 @@ async function boot(){
   paintSky();
   let state="prompt";
   // iOS (appka z plochy) vie dotaz na povolenie nechať visieť – bez limitu by sa úvod ani radar nikdy neukázali
-  try{if(navigator.permissions){const p=await Promise.race([navigator.permissions.query({name:"geolocation"}),new Promise(r=>setTimeout(()=>r(null),1200))]);if(p&&p.state)state=p.state}}catch(e){}
+  // úplne nový hráč na povolenie nečaká – uvítanie ho nepotrebuje
+  try{if(LS.get("ctl_onb",0)&&navigator.permissions){const p=await Promise.race([navigator.permissions.query({name:"geolocation"}),new Promise(r=>setTimeout(()=>r(null),1200))]);if(p&&p.state)state=p.state}}catch(e){}
   const manual=LS.get("ctl_manual",false)&&S.pos;
   if(manual){S.manual=true;showPos();fetchPlanes(true);bindOri()}
   else if(LS.get("ctl_onb",0)&&state==="granted"){startGps();if(S.pos)fetchPlanes(true);bindOri()}
@@ -1829,6 +1830,9 @@ const betaFirstDay="";
 // kto ma pozval (odkaz ?r=)
 {const r=new URLSearchParams(location.search).get("r");
   if(r&&/^[A-Za-z0-9]{16}$/.test(r)&&!LS.get("ctl_ref","")&&!LS.get("ctl_onb",0)){LS.set("ctl_ref",r);ev("ref_join")}
+  // v245: pozvánka s kľúčom ponúkne aj kamarátstvo (aj hráčovi, ktorý už appku má)
+  const k=new URLSearchParams(location.search).get("k");
+  if(r&&/^[A-Za-z0-9]{16}$/.test(r)&&/^[A-Za-z0-9]{10}$/.test(k||"")&&r!==LS.get("ctl_pid",""))LS.set("ctl_refk",{p:r,k,t:Date.now()});
   // v239: označený odkaz z TikToku (cotoleti.app/tt, /ttcz) – len pre nových, bez ID; „-x“ = už započítaný v prehliadači TikToku
   const src=/^(tt|ttcz|z)(-x)?$/.exec(new URLSearchParams(location.search).get("s")||"");
   if(src&&!LS.get("ctl_onb",0)&&!LS.get("ctl_src","")){LS.set("ctl_src",src[1]);if(!src[2])ev(src[1]+"_open")}
@@ -1878,7 +1882,7 @@ function inAppBar(){
     const url=new URL(location.href);
     // Pozvánka je po načítaní uložená v tomto prehliadači. Pri prechode ju prenes v odkaze.
     const referral=LS.get("ctl_ref","");
-    if(!LS.get("ctl_onb",0)&&/^[A-Za-z0-9]{16}$/.test(referral))url.searchParams.set("r",referral);
+    if(!LS.get("ctl_onb",0)&&/^[A-Za-z0-9]{16}$/.test(referral)){url.searchParams.set("r",referral);const f=LS.get("ctl_refk",null);if(f&&f.p===referral)url.searchParams.set("k",f.k)}
     try{await navigator.clipboard.writeText(url.href);b.querySelector(".inappCopy").textContent="✅ Skopírované – otvor Safari/Chrome"}
     catch(e){const c=b.querySelector(".inappCopy");c.textContent="Odkaz: "+url;c.style.overflowWrap="anywhere"}
   };
@@ -2277,8 +2281,16 @@ const onboardingBackground="main,nav,#top";
 function onbModal(){
   $("onb").classList.add("active");
   document.querySelectorAll(onboardingBackground).forEach(el=>el.inert=true);
-  $("onbTitle").focus();
-  onbStart();
+  if(!$("onb").contains(document.activeElement))$("onbTitle").focus();
+  onbStart();onbEarly();
+}
+// ťuknutia a zaškrtnutia z času, keď sa appka ešte sťahovala
+function onbEarly(){
+  const early=window.__ctlEarly;window.__ctlEarly=null;
+  document.documentElement.classList.remove("firstRun");
+  if(!early)return;
+  for(const [id,on] of Object.entries(early.checks)){const c=$(id);if(c&&c.checked!==on){c.checked=on;c.dispatchEvent(new Event("change",{bubbles:true}))}}
+  const b=early.tap&&$(early.tap);if(b){b.removeAttribute("aria-busy");if(!b.hidden)b.click()}
 }
 function focusHome(){
   document.querySelectorAll(onboardingBackground).forEach(el=>el.inert=false);
@@ -2385,7 +2397,7 @@ function planeFromHash(){const m=location.hash.match(/(?:^|[#&])p=([0-9a-f]{6})/
 planeFromHash();addEventListener("hashchange",planeFromHash);
 
 /* 👨‍👩‍👧 rodinné profily na jednom mobile: každý má vlastnú zbierku, sériu aj identitu na serveri */
-const PKEYS=["ctl_col","ctl_starter","ctl_invOk","ctl_refThanks","ctl_huntSync","ctl_mentor","ctl_master","ctl_walk","ctl_lgRank","ctl_relaySeen","ctl_welcome","ctl_advent","ctl_adventWave","ctl_duoN","ctl_collectorHunt","ctl_account_rev","ctl_account_digest","ctl_account_guest","ctl_account_offer","ctl_account_pause","ctl_daily","ctl_season","ctl_waved","ctl_waveN","ctl_nick","ctl_nick_prompt","ctl_kid","ctl_kpin","ctl_cid","ctl_tok","ctl_tok0","ctl_pid","ctl_fk","ctl_fkT","ctl_seen","ctl_log","ctl_wq","ctl_famScore","ctl_kdDone","ctl_kdDay","ctl_gstreak","ctl_gday","ctl_streakp","ctl_team","ctl_track","ctl_goldAlert","ctl_adopt","ctl_momJoined","ctl_momPts","ctl_goldWon","ctl_mayor","ctl_wanted","ctl_wantedK","ctl_inv","ctl_invSeen","ctl_wpd","ctl_mpd","ctl_rival","ctl_hidSeen","ctl_guessed","ctl_teamInvite","ctl_push","ctl_pushT","ctl_pushAsked","ctl_moment","ctl_legp","ctl_seenT","ctl_watchT","ctl_wrSeen","ctl_kid_pending","ctl_needPin",TRANSFER_STAGE];
+const PKEYS=["ctl_col","ctl_starter","ctl_invOk","ctl_refThanks","ctl_refk","ctl_yearHi","ctl_monthSeen","ctl_huntSync","ctl_mentor","ctl_master","ctl_walk","ctl_lgRank","ctl_relaySeen","ctl_welcome","ctl_advent","ctl_adventWave","ctl_duoN","ctl_collectorHunt","ctl_account_rev","ctl_account_digest","ctl_account_guest","ctl_account_offer","ctl_account_pause","ctl_daily","ctl_season","ctl_waved","ctl_waveN","ctl_nick","ctl_nick_prompt","ctl_kid","ctl_kpin","ctl_cid","ctl_tok","ctl_tok0","ctl_pid","ctl_fk","ctl_fkT","ctl_seen","ctl_log","ctl_wq","ctl_famScore","ctl_kdDone","ctl_kdDay","ctl_gstreak","ctl_gday","ctl_streakp","ctl_team","ctl_track","ctl_goldAlert","ctl_adopt","ctl_momJoined","ctl_momPts","ctl_goldWon","ctl_mayor","ctl_wanted","ctl_wantedK","ctl_inv","ctl_invSeen","ctl_wpd","ctl_mpd","ctl_rival","ctl_hidSeen","ctl_guessed","ctl_teamInvite","ctl_push","ctl_pushT","ctl_pushAsked","ctl_moment","ctl_legp","ctl_seenT","ctl_watchT","ctl_wrSeen","ctl_kid_pending","ctl_needPin",TRANSFER_STAGE];
 const PROF_IDS=["A","B","C"];
 function profState(){const P=LS.get("ctl_profs",{cur:"A",n:{}});P.n=Object.assign({A:"Ja",B:"Dieťa",C:"Dieťa 2"},P.n);return P}
 function profNext(P){return P.cur==="A"?"B":"A"}

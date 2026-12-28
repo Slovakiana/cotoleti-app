@@ -108,12 +108,14 @@ syncPushUI();
 function maybeAskPush(){
   $("wavePushOffer").hidden=!SOC.api||KID()||PUSH.on||LS.get("ctl_pushAsked",false)||!COL.n;
 }
-function openPushOffer(){
+function openPushOffer(huntName=""){
+  huntName=typeof huntName==="string"?huntName:"";
   maybeAskPush();
   if($("wavePushOffer").hidden||activeOverlay()||document.querySelector("dialog[open]"))return;
   const st=typeof streakLive==="function"?streakLive().n:0,ios=isIOS()&&!isStandalone();
   $("pushMLead").textContent=st>=2?`🔥 ${st} ${pl(st,"deň","dni","dní")} v rade! Aby ti nič neušlo, pošlem ti upozornenie, keď:`
     :COL.n<=1?"Prvá kartička je tvoja! Aby ti neušli ďalšie, pošlem ti upozornenie, keď:":"Aby ti neušli ďalšie kartičky, pošlem ti upozornenie, keď:";
+  if(huntName)$("pushMLead").textContent="🎯 "+huntName+": dám ti vedieť, keď poletí k tebe. A tiež, keď:";
   const linked=!!LS.get("ctl_account_rev",0);
   $("pushMHint").hidden=ios;$("pushMWhy").hidden=ios;$("pushMIos").hidden=!ios;
   if(ios)$("pushMLead").textContent=(COL.n<=1?"Prvá kartička je tvoja! ":"")+"Chceš vedieť, keď k tebe poletí lietadlo, ktoré ešte nemáš v zbierke?";
@@ -214,6 +216,12 @@ function pushAutoOffer(key){
     if(document.hidden||activeOverlay()||document.querySelector("dialog[open]")||S.view!=="now")return;
     clearInterval(t);LS.set(key,true);LS.set("ctl_pushAsked",false);openPushOffer();
   },2000);
+}
+// v245: ponuka vo chvíli, keď si hráč vyberie lietadlo, ktoré chce získať (raz; potom už len Nastavenia)
+function pushHuntOffer(k){
+  if(!SOC.api||KID()||PUSH.on||!COL.n||!pushSupported()&&!isIOS()||LS.get("ctl_pushHunt",false))return false;
+  LS.set("ctl_pushHunt",true);LS.set("ctl_pushAsked",false);closeCard();openPushOffer(CAT[k].name);
+  return $("pushM").classList.contains("on");
 }
 // v244: nie hneď po mávnutí, ale až keď sa hráč na Oblohu vráti z inej záložky alebo do otvorenej appky
 let pushWasAway=false;

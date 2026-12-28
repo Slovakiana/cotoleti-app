@@ -202,7 +202,7 @@ async function liveFeed(url, timeout, token) {
   return {ac: ac.filter(currentAircraft), at: Math.min(Date.now(), at), bytes};
 }
 function elevDeg(km, altFt) { if (altFt == null || km == null) return null; const h = altFt * 0.3048, d = Math.max(km * 1000, 1); return Math.atan2(h - d * d / (2 * 6371e3), d) * 180 / Math.PI; }
-const APP_SCRIPTS = new Set(["i18n", "deti", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "landing", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "skyreal", "game", "rocnik", "sampion", "kariera", "ciel", "zdielaj", "livemap", "start", "avgeek", "main"]);
+const APP_SCRIPTS = new Set(["i18n", "deti", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "landing", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "skyreal", "game", "rocnik", "sampion", "kariera", "ciel", "zdielaj", "spolu", "livemap", "start", "avgeek", "main"]);
 const RADAR_VIEW_CODES = ["location", "gps", "city", "ready", "quiet", "stale", "unavailable"];
 const RADAR_RESULT_CODES = ["verified", "pending", "low", "gps", "stale", "other"];
 const RADAR_USE_STEPS = [...RADAR_VIEW_CODES.map(k => "radar_first_" + k), "radar_opportunity", "radar_attempt", "radar_attempt_after_opportunity", ...RADAR_RESULT_CODES.map(k => "radar_result_" + k)];
@@ -274,7 +274,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v244";
+const VERSION = "v245";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -1915,7 +1915,7 @@ export class Sky extends DurableObject {
       if (ev && this.getMeta("edpush") !== ev.id) {
         this.setMeta("edpush", ev.id);
         const name = ev.n.replace(/ \d{4}$/, ""), last = ev.id.startsWith("silvester") ? "Platí len do polnoci." : "Platí len dnes.";
-        const body = ev.id.startsWith("vianoce") ? "Zamávaj lietadlu a môžeš získať číslovanú kartičku. O 15:00 vzlieta Santa 🎅" : "Zamávaj lietadlu a môžeš získať číslovanú kartičku. " + last;
+        const body = ev.id.startsWith("novyrok") ? "Začína Ročník " + d.slice(0, 4) + " a všetci idú od nuly. Zamávaj a získaj prvú pečiatku aj číslovanú kartičku." : ev.id.startsWith("vianoce") ? "Zamávaj lietadlu a môžeš získať číslovanú kartičku. O 15:00 vzlieta Santa 🎅" : "Zamávaj lietadlu a môžeš získať číslovanú kartičku. " + last;
         for (const s of this.sql.exec("SELECT id FROM subs").toArray()) this.notify(s.id, "📅 Dnes edícia " + name, body, "./");
       }
       const md = new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Bratislava", month: "2-digit", day: "2-digit"}).format(dt);
@@ -2932,7 +2932,8 @@ export class Sky extends DurableObject {
       if (!this.rate("friend:" + iph, 500, 86400e3)) return json({error: "rate"}, 429);
       this.sql.exec("INSERT OR IGNORE INTO friends(a, b) VALUES(?, ?)", me, other);
       this.sql.exec("INSERT OR IGNORE INTO friends(a, b) VALUES(?, ?)", other, me);
-      return json({ok: true});
+      const fn = this.row("SELECT n.nick FROM nicks n JOIN ids i ON i.id=n.id WHERE i.pid=? AND NOT EXISTS(SELECT 1 FROM hidden h WHERE h.id=n.id)", other);
+      return json({ok: true, n: fn?.nick || ""});
     }
     if (p === "/api/forget" && req.method === "POST") {
       const b = await body(), id = cleanId(b.id);
@@ -3737,7 +3738,9 @@ async function sharePage(url, env, ctx) {
     else if (kind !== "santa" && kind !== "rok") { title = "Co to letí? · Kartičky ze skutečných přeletů"; desc = "Zamávej skutečnému letadlu nad hlavou a získej jeho kartičku. Zdarma, bez registrace."; }
   }
   const r = /^[A-Za-z0-9]{16}$/.test(url.searchParams.get("r") || "") ? url.searchParams.get("r") : "";
-  const q0 = [r ? "r=" + r : "", cs ? "l=cs" : "", src ? "s=" + src : ""].filter(Boolean).join("&");
+  // v245: priama pozvánka (/s/x/) nesie aj kľúč kamarátstva
+  const fk = r && kind === "x" && /^[A-Za-z0-9]{10}$/.test(url.searchParams.get("k") || "") ? url.searchParams.get("k") : "";
+  const q0 = [r ? "r=" + r : "", fk ? "k=" + fk : "", cs ? "l=cs" : "", src ? "s=" + src : ""].filter(Boolean).join("&");
   const to = APP_URL + (q0 ? "?" + q0 : "") + (hash ? "#" + hash : "");
   const html = `<!doctype html><html lang="${cs ? "cs" : "sk"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${he(title)}</title>
 <meta property="og:title" content="${he(title)}"><meta property="og:description" content="${he(desc)}"><meta property="og:image" content="${OGI + img}.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">

@@ -78,12 +78,12 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=244">
-<link rel="stylesheet" href="lib/app.css?v=244">
-<link rel="stylesheet" href="lib/journal.css?v=244">
-<link rel="stylesheet" href="lib/experience.css?v=244">
-<link rel="stylesheet" href="lib/brand.css?v=244">
-<script src="js/i18n.js?v=244"></script>
+<link rel="stylesheet" href="lib/tokens.css?v=245">
+<link rel="stylesheet" href="lib/app.css?v=245">
+<link rel="stylesheet" href="lib/journal.css?v=245">
+<link rel="stylesheet" href="lib/experience.css?v=245">
+<link rel="stylesheet" href="lib/brand.css?v=245">
+<script src="js/i18n.js?v=245"></script>
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -91,7 +91,7 @@
 <div id="fx"></div>
 
 <!-- ONBOARDING (len prvýkrát) -->
-<div id="onb" role="dialog" aria-modal="true" aria-labelledby="onbTitle" style="display:none">
+<div id="onb" role="dialog" aria-modal="true" aria-labelledby="onbTitle">
   <div class="onbBrand">
     <div class="onbStory">
       <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><strong>Čo to letí?</strong></div>
@@ -354,6 +354,7 @@
   </details>
   <button class="glass homeLeague" id="homeLeague" type="button" hidden aria-label="Moje miesto v lige"><span class="hlRow"><span class="compPulseEyebrow" id="hlEye">🏅 Tvoja týždenná liga</span><span class="hlGo">Moje miesto ›</span></span><span class="hlTitle" id="hlTitle">Načítavam poradie…</span><span class="compPulseTrack" aria-hidden="true"><i id="hlBar" style="width:0%"></i></span></button>
   <button class="glass homeLeague" id="homeYear" type="button" hidden aria-label="Môj ročník"><span class="hlRow"><span class="compPulseEyebrow" id="hyEye"></span><span class="hlGo">Pozrieť ›</span></span><span class="hlTitle" id="hyTitle"></span><span class="compPulseTrack" aria-hidden="true"><i id="hyBar" style="width:0%"></i></span></button>
+  <button class="glass homeLeague" id="homeMonth" type="button" hidden><span class="hlRow"><span class="compPulseEyebrow">📊 Môj mesiac</span><span class="hlGo">Pozrieť ›</span></span><span class="hlTitle" id="hmTitle"></span></button>
   <button class="chip glass gold seasonLine" id="seasonLine" type="button" hidden></button>
   <details class="more glass collectionGroup dailyGoal" id="dailyBox">
     <summary class="collectionRow"><span>Dnes na oblohe</span><small id="d-streak"></small></summary>
@@ -457,6 +458,7 @@
       <button type="button" class="logTool logTopClose" data-log-top-close aria-label="Zavrieť Pas a objavy">×</button></div>
     <section id="logPass" class="logPass" aria-label="Pas spottera"></section>
     <button class="collectionRow" id="b-wrapped-journal" type="button" aria-haspopup="dialog" aria-controls="wrap"><span>Môj týždeň na oblohe</span><small id="weekJournalNew" class="rowStatus" hidden></small></button>
+    <button class="collectionRow" id="b-month" type="button" aria-haspopup="dialog" aria-controls="monthM" hidden><span>Môj mesiac na oblohe</span></button>
     <div id="journalAlbum"></div>
     <div class="logSheetActs"><button class="btn sec" type="button" data-sheet-close>Zavrieť</button></div>
   </div>
@@ -719,7 +721,27 @@
 <div class="modal" id="yearM" role="dialog" aria-modal="true" aria-labelledby="yearT"><div class="mcard">
   <div class="lbl"><span id="yearT">🇸🇰 Súhrn roka</span><button class="btn ico" id="yearClose" aria-label="Zavrieť">✕</button></div>
   <div id="yearBody"><div class="lookSub">Načítavam…</div></div>
-  <div class="acts" style="margin-top:14px"><button class="btn pri" id="yearShare">📤 Zdieľať súhrn</button></div>
+  <div class="acts" style="margin-top:14px"><button class="btn pri" id="yearRetry" type="button" hidden>Skúsiť znova</button><button class="btn pri" id="yearShare">📤 Zdieľať súhrn</button></div>
+</div></div>
+
+<div class="modal" id="friendM" role="dialog" aria-modal="true" aria-labelledby="friendT"><div class="mcard locCard">
+  <div class="locIcon" aria-hidden="true">👯</div>
+  <h2 id="friendT" data-overlay-focus tabindex="-1">Pozval ťa kamarát</h2>
+  <p>Chcete byť spolu v jednej lige? Každý týždeň uvidíte, kto zamával viac.</p>
+  <p class="locHint">Uvidíte navzájom prezývku a lietadlá, ktorým ste dnes mávali. Nikdy nie polohu. Odobrať sa dá kedykoľvek.</p>
+  <div class="acts" style="flex-direction:column"><button class="btn pri" id="friendYes" type="button">👯 Áno, sme kamaráti</button><button class="btn ghost" id="friendNo" type="button">Teraz nie</button></div>
+</div></div>
+<div class="modal" id="newYearM" role="dialog" aria-modal="true" aria-labelledby="newYearT"><div class="mcard locCard">
+  <div class="locIcon" aria-hidden="true">🎉</div>
+  <h2 id="newYearT" data-overlay-focus tabindex="-1"></h2>
+  <p>Všetci začínajú zbierať typy lietadiel od nuly. Aj obyčajný Airbus A320 má znova cenu.</p>
+  <ul class="locWhy"><li><span aria-hidden="true">🔖</span> Každý typ, ktorému tento rok zamávaš, dostane pečiatku.</li><li><span aria-hidden="true">🏅</span> Bronz je za 25 typov, platina za 110.</li><li><span aria-hidden="true">🃏</span> Tvoje kartičky, hviezdy a body ostávajú.</li></ul>
+  <div class="acts" style="flex-direction:column"><button class="btn pri" id="newYearGo" type="button">👋 Idem na to</button><button class="btn sec" id="newYearShare" type="button">📸 Zdieľať s kamarátmi</button></div>
+</div></div>
+<div class="modal" id="monthM" role="dialog" aria-modal="true" aria-labelledby="monthT"><div class="mcard">
+  <div class="lbl"><span>📊 Môj mesiac na oblohe</span><button class="btn ico" id="monthClose" type="button" aria-label="Zavrieť">✕</button></div>
+  <h2 id="monthT" data-overlay-focus tabindex="-1"></h2>
+  <div id="monthBody"></div>
 </div></div>
 
 <div class="modal" id="mailM" role="dialog" aria-modal="true" aria-label="Pozdrav lietadlom"><div class="mcard">
@@ -967,43 +989,44 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=244"></script>
-<script src="js/ui.js?v=244"></script>
-<script src="js/ar.js?v=244"></script>
-<script src="js/space.js?v=244"></script>
-<script src="js/weather.js?v=244"></script>
-<script src="js/extras.js?v=244"></script>
-<script src="js/account.js?v=244"></script>
-<script src="js/social.js?v=244"></script>
-<script src="js/atlas.js?v=244"></script>
-<script src="js/wrapped.js?v=244"></script>
-<script src="js/push.js?v=244"></script>
-<script src="js/track.js?v=244"></script>
-<script src="js/towns.js?v=244"></script>
-<script src="js/catalog.js?v=244"></script>
-<script src="js/cards.js?v=244"></script>
-<script src="js/journal-model.js?v=244"></script>
-<script src="js/journal-share.js?v=244"></script>
-<script src="js/journal.js?v=244"></script>
-<script src="js/mail.js?v=244"></script>
-<script src="js/golden.js?v=244"></script>
-<script src="js/teams.js?v=244"></script>
-<script src="js/duel.js?v=244"></script>
-<script src="js/sound.js?v=244"></script>
-<script src="js/santa.js?v=244"></script>
-<script src="js/brand.js?v=244"></script>
-<script src="js/moment.js?v=244"></script>
-<script src="js/skyreal.js?v=244"></script>
-<script src="js/game.js?v=244"></script>
-<script src="js/rocnik.js?v=244"></script>
-<script src="js/sampion.js?v=244"></script>
-<script src="js/kariera.js?v=244"></script>
-<script src="js/ciel.js?v=244"></script>
-<script src="js/zdielaj.js?v=244"></script>
-<script src="js/return-moments.js?v=244"></script>
-<script src="js/avgeek.js?v=244"></script>
-<script src="js/livemap.js?v=244"></script>
-<script src="js/start.js?v=244"></script>
-<script src="js/main.js?v=244"></script>
+<script src="js/core.js?v=245"></script>
+<script src="js/ui.js?v=245"></script>
+<script src="js/ar.js?v=245"></script>
+<script src="js/space.js?v=245"></script>
+<script src="js/weather.js?v=245"></script>
+<script src="js/extras.js?v=245"></script>
+<script src="js/account.js?v=245"></script>
+<script src="js/social.js?v=245"></script>
+<script src="js/atlas.js?v=245"></script>
+<script src="js/wrapped.js?v=245"></script>
+<script src="js/push.js?v=245"></script>
+<script src="js/track.js?v=245"></script>
+<script src="js/towns.js?v=245"></script>
+<script src="js/catalog.js?v=245"></script>
+<script src="js/cards.js?v=245"></script>
+<script src="js/journal-model.js?v=245"></script>
+<script src="js/journal-share.js?v=245"></script>
+<script src="js/journal.js?v=245"></script>
+<script src="js/mail.js?v=245"></script>
+<script src="js/golden.js?v=245"></script>
+<script src="js/teams.js?v=245"></script>
+<script src="js/duel.js?v=245"></script>
+<script src="js/sound.js?v=245"></script>
+<script src="js/santa.js?v=245"></script>
+<script src="js/brand.js?v=245"></script>
+<script src="js/moment.js?v=245"></script>
+<script src="js/skyreal.js?v=245"></script>
+<script src="js/game.js?v=245"></script>
+<script src="js/rocnik.js?v=245"></script>
+<script src="js/sampion.js?v=245"></script>
+<script src="js/kariera.js?v=245"></script>
+<script src="js/ciel.js?v=245"></script>
+<script src="js/zdielaj.js?v=245"></script>
+<script src="js/spolu.js?v=245"></script>
+<script src="js/return-moments.js?v=245"></script>
+<script src="js/avgeek.js?v=245"></script>
+<script src="js/livemap.js?v=245"></script>
+<script src="js/start.js?v=245"></script>
+<script src="js/main.js?v=245"></script>
 </body>
 </html>

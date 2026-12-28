@@ -17,7 +17,7 @@ const inAppName=/musical_ly|Bytedance|TikTok/i.test(navigator.userAgent)?"TikTok
 function inAppLink(){
   const u=new URL("https://cotoleti.app/"),s=LS.get("ctl_src",""),r=LS.get("ctl_ref","");
   if(s)u.searchParams.set("s",s+"-x"); // „-x“: návšteva je už započítaná, meria sa len prvé mávnutie
-  if(/^[A-Za-z0-9]{16}$/.test(r))u.searchParams.set("r",r);
+  if(/^[A-Za-z0-9]{16}$/.test(r)){u.searchParams.set("r",r);const f=LS.get("ctl_refk",null);if(f&&f.p===r)u.searchParams.set("k",f.k)}
   if(I18N.lang==="cs")u.searchParams.set("l","cs");
   return u.href;
 }

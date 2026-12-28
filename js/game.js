@@ -33,7 +33,11 @@ function gameNoteCatch(a,r,o={}){
       const n=Object.keys(COL.regs).length;
       loot.push(["🔖","Nové lietadlo "+reg+" · "+n+". v tvojom zozname"]);
       if(n>3000)Object.keys(COL.regs).sort((x,y)=>COL.regs[x]-COL.regs[y]).slice(0,n-3000).forEach(k=>delete COL.regs[k]);
-    }else loot.push(["👋","Znova "+reg+" – stretli ste sa už predtým"]);
+    }else {
+      // v245: 🤝 starý známy – koľkýkrát a pred koľkými dňami prvýkrát
+      const met=COL.cx&&COL.cx[a.hex],n=met?JournalModel.entries({[a.hex]:met}).length:0,days=Math.round((Date.parse(dayKey())-Date.parse(weekDayKey(COL.regs[reg])))/864e5);
+      loot.push(["🤝","Starý známy "+reg+(n>1?" · "+n+". stretnutie":"")+(days>0?" · prvýkrát pred "+days+" "+pl(days,"dňom","dňami","dňami"):"")]);
+    }
   }
   loot.push(...gameRecordLoot(a));
   GAME.loot=loot;GAME.lootHex=a.hex;
@@ -159,6 +163,8 @@ function cardGuessOptions(k){
 }
 function cardGuessScene(root,k,r,done){
   if(typeof UI2==="undefined"||!UI2||LS.get("ctl_reveal",false))return false;
+  // v245: prvé tri kartičky sa odhalia hneď, hádanka príde od štvrtej
+  if(Object.entries(COL.types).filter(([t,v])=>t!=="?"&&v.n).length<4)return false;
   const opts=cardGuessOptions(k);if(!opts)return false;
   root.innerHTML=`<div class="revealScene guessScene ${r}"><p class="guessQ" id="guessQ">Ktorá silueta je ${gameEsc(CAT[k].name)}?</p>
     <div class="guessOpts" role="group" aria-labelledby="guessQ">${opts.map((x,i)=>`<button type="button" data-guess="${gameEsc(x)}" aria-label="Silueta ${i+1}"><svg viewBox="0 0 96 96" aria-hidden="true"><defs>${svgDefs("gs"+i,"#f2f6ff","#8ea2c6","#9fd7ff")}</defs><g transform="translate(48 48) scale(1.18) rotate(-30) translate(-48 -48)">${planeSVG(CAT[x],{box:96,id:"gs"+i,acc:"#9fd7ff",body:"#f2f6ff",shade:"#8ea2c6"})}</g></svg></button>`).join("")}</div>
@@ -605,14 +611,17 @@ function pushCardOk(){
 function afterWaveShow(a){
   if(!a||KID()||S.view!=="now")return;
   const c=dockCard("afterWave");if(!c)return;
-  const canShare=!a.priv&&!a.emg,push=pushCardOk();
-  if(!canShare&&!push){c.remove();return}
+  const canShare=!a.priv&&!a.emg,push=pushCardOk(),v=COL.types[a.type];
+  // v245: pozvánka hneď po novej vzácnej kartičke (najviac raz za 7 dní)
+  const invite=!!v&&v.n===1&&["r","e","l"].includes(typeTier(a.type))&&Date.now()-LS.get("ctl_inviteNudge",0)>7*864e5;
+  if(!canShare&&!push&&!invite){c.remove();return}
   c.dataset.hex=a.hex;
   c.innerHTML='<h2 id="afterWaveT">👋 Zamávané! Čo ďalej?</h2><button type="button" class="linkBtn" data-aw-x aria-label="Zavrieť">×</button>'+
     (push?'<p class="tomorrowWhy">Chceš vedieť, keď nad tebou poletí lietadlo, ktoré ešte nemáš?</p>':"")+
     '<div class="dockActs">'+(push?'<button type="button" class="btn sec" data-aw-push>🔔 Áno, upozorni ma</button>':"")+
-    (canShare?'<button type="button" class="btn sec" data-aw-share>📸 Pochváľ sa obrázkom</button>':"")+'</div>';
+    (canShare?'<button type="button" class="btn sec" data-aw-share>📸 Pochváľ sa obrázkom</button>':"")+(invite?'<button type="button" class="btn sec" data-aw-invite>🎁 Pozvať kamaráta</button>':"")+'</div>';
   c.querySelector("[data-aw-x]").onclick=()=>{if(push)LS.set("ctl_pushCard",(LS.get("ctl_pushCard",0)|0)+1);c.remove()};
+  const inv=c.querySelector("[data-aw-invite]");if(inv){LS.set("ctl_inviteNudge",Date.now());inv.onclick=inviteShare}
   const sh=c.querySelector("[data-aw-share]");if(sh)sh.onclick=()=>share(a);
   const pu=c.querySelector("[data-aw-push]");if(pu)pu.onclick=()=>{LS.set("ctl_pushCard",9);c.remove();if(isIOS()&&!isStandalone())openPushOffer();else pushAccept()};
   clearTimeout(afterWaveShow.t);afterWaveShow.t=setTimeout(()=>{if($("afterWave")?.dataset.hex===a.hex)$("afterWave").remove()},180e3);
@@ -668,7 +677,7 @@ async function whereShow(types,out){
 }
 function huntListHTML(){
   const L=huntList();
-  if(!L.length)return '<div class="huntPanel" style="grid-column:1/-1"><b>🎯 Lovecký zoznam</b><div class="lookSub">Otvor chýbajúcu kartičku a ťukni na 🎯 Pridať do loveckého zoznamu. Vyber si až 3 lietadlá a dám ti vedieť, keď niektoré poletí k tebe.</div></div>';
+  if(!L.length)return '<div class="huntPanel" style="grid-column:1/-1"><b>🎯 Lovecký zoznam</b><div class="lookSub">Otvor chýbajúcu kartičku a ťukni na 🎯 Chcem získať túto kartičku. Vyber si až 3 lietadlá a dám ti vedieť, keď niektoré poletí k tebe.</div></div>';
   return `<div class="huntPanel" style="grid-column:1/-1"><b>🎯 Lovecký zoznam · ${L.length}/${HUNT_MAX}</b><div class="huntActs">${L.map(k=>`<button class="ghost" data-hunt-open="${esc(k)}">${esc(catGuess(k).name)}</button>`).join("")}<button class="ghost" data-where-all>📍 Kde sú teraz?</button></div><div class="whereOut lookSub" hidden></div></div>`;
 }
 document.addEventListener("click",e=>{

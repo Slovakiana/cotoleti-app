@@ -26,4 +26,10 @@ assert.deepEqual(shape(cs), shape(sk), "plane-facts.cs.json musí mať rovnakú 
 assert.match(read("index.html"), /<script src="js\/i18n\.js\?v=\d+"><\/script>\s*<\/head>/, "i18n.js sa načítava v hlavičke");
 assert.match(read("index.html"), /id="langSel"/, "prepínač jazyka v Nastaveniach");
 assert.match(read("sw.js"), /"lib\/cs\.json"/, "slovník je v SHELL");
+// v245: v pevných textoch appky nesmie po preklade ostať slovenčina (písmená, ktoré čeština nemá)
+{const html=read("index.html").replace(/<script[\s\S]*?<\/script>|<!--[\s\S]*?-->|<svg[\s\S]*?<\/svg>/g,"");
+  const texts=new Set([...html.matchAll(/>([^<>]{3,})</g),...html.matchAll(/(?:aria-label|placeholder|title)="([^"]{3,})"/g)].map(m=>m[1].trim()).filter(Boolean));
+  assert.deepEqual([...texts].map(t=>tr(t)).filter(t=>/[ľĺŕôäĽÔÄ]/.test(t)),[],"nepreložené texty v index.html");}
+for(const s of ["Všetky stretnutia s týmto typom ›","Rám na všetky tvoje kartičky (dá sa prepínať)","Ďalší míľnik: 100 lietadiel (ešte 10)","1 stretnutie · 1 nový typ"])
+  assert.ok(!/ľ|Všetky|stretnutie|tvoje/.test(tr(s)),"zvyšok slovenčiny: "+tr(s));
 console.log("i18n ok:", Object.keys(dict).length, "výrazov");

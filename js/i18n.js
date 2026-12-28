@@ -88,3 +88,21 @@ const I18N=(()=>{
   }).catch(()=>{});
   return I;
 })();
+
+/* 👋 v245: úplne nový hráč vidí uvítanie hneď, nie až po stiahnutí celej appky.
+   Ťuknutie pred koncom načítania si zapamätáme a dokončí ho onbModal() v ui.js. */
+if(typeof document==="object"&&typeof localStorage==="object"&&document.documentElement?.classList){
+  let fresh=false;try{fresh=!localStorage.getItem("ctl_onb")&&localStorage.getItem("ctl_manual")!=="true"}catch(e){}
+  if(fresh){
+    const early=window.__ctlEarly={tap:"",checks:{}};
+    document.documentElement.classList.add("firstRun");
+    document.addEventListener("click",e=>{
+      if(!window.__ctlEarly)return;
+      const b=e.target.closest?.("#onb button,#onb a");if(!b||!b.id)return;
+      e.preventDefault();e.stopImmediatePropagation();
+      document.querySelector("#onb [aria-busy]")?.removeAttribute("aria-busy");
+      early.tap=b.id;b.setAttribute("aria-busy","true");
+    },true);
+    document.addEventListener("change",e=>{if(window.__ctlEarly&&e.target.closest?.("#onb")&&e.target.type==="checkbox")early.checks[e.target.id]=e.target.checked},true);
+  }
+}

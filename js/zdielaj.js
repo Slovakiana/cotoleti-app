@@ -60,7 +60,7 @@ async function shareAskOpen(auto=false){
 }
 const shareAskQuiet=()=>!document.hidden&&!document.querySelector(".modal.on,dialog[open],[data-overlay].on,#onb.active")&&!document.body.classList.contains("moment")&&!(typeof WB!=="undefined"&&WB);
 function shareAskTry(){
-  if(!shareAskDue())return;
+  if(!shareAskDue()||(typeof TOGETHER!=="undefined"&&TOGETHER.shown))return;
   if(!shareAskQuiet()){if(SHARE_ASK.tries++<20)setTimeout(shareAskTry,5000);return}
   shareAskOpen(true);
 }
