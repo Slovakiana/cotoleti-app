@@ -49,6 +49,17 @@ for(const [key,asset] of illustrations){
   assert.ok(sw.includes(`"${file}"`),`${file} je dostupné offline`);
   assert.equal(readFileSync(new URL("../"+file,import.meta.url)).toString("ascii",8,12),"WEBP");
 }
+// celoplošné maľby: 800×1200, dostupné offline, bez tónovania; forma bez vlastnej maľby ostáva v pôvodnom vzhľade
+for(const [key,asset] of vm.runInContext("Object.entries(CARD_FULL)",ctx)){
+  const [code,form]=key.split(":"),file=`lib/card-art/${asset}.webp`;
+  assert.ok(form===""||form==="x"||vm.runInContext(`FORMS.some(([k])=>k==="${form}")`,ctx),key);
+  assert.equal(vm.runInContext(`cardFaceURL("${form==="x"?"":form}","${code}",false,${form==="x"})`,ctx),file+"?v=test");
+  assert.ok(sw.includes(`"${file}"`),`${file} je dostupné offline`);
+  const b=readFileSync(new URL("../"+file,import.meta.url));
+  assert.equal(b.toString("ascii",8,12),"WEBP");
+  if(b.toString("ascii",12,16)==="VP8 ")assert.deepEqual([b.readUInt16LE(26)&16383,b.readUInt16LE(28)&16383],[800,1200],`${file} má 800×1200`);
+}
+assert.equal(vm.runInContext('cardFaceURL("d","B738")',ctx),"lib/card-art/b738-original.webp?v=test");
 // forma bez vlastnej ilustrácie: ilustrácia typu (forma sa naznačí tónom); typ bez ilustrácie: pozadie formy
 assert.equal(vm.runInContext('cardArtURL("n","B738")',ctx),"lib/card-art/b738-original.webp?v=test");
 assert.equal(vm.runInContext('cardArtURL("n","ZZZZ")',ctx),"lib/card-art/n.webp?v=test");

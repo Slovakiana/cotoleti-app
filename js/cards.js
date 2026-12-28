@@ -325,6 +325,20 @@ function cardCoverForm(v){
   return newest[0]?.[0]||"";
 }
 // ilustrácia typu: vlastná pre formu, inak základná ilustrácia typu (forma sa naznačí tónom), až potom všeobecné pozadie formy
+// Celoplošné maľby 2:3 (800×1200) cez celú kartičku: "KÓD:forma" → súbor, lesklá má kľúč "KÓD:x".
+// Forma bez vlastnej celoplošnej maľby ostáva v pôvodnom vzhľade.
+const CARD_FULL={
+  "B738:":"b738-full",
+  "B738:n":"b738-full-n",
+  "B738:g":"b738-full-g",
+  "B738:s":"b738-full-s"
+};
+function cardFull(code,form,shiny){return shiny&&CARD_FULL[code+":x"]||CARD_FULL[code+":"+(form||"")]||""}
+// maľba, ktorú kartička naozaj ukáže (celoplošná má prednosť)
+function cardFaceURL(form,code,small,shiny){
+  const full=cardFull(code,form,shiny);
+  return full?"lib/card-art/"+(small?"sm/":"")+full+".webp"+CARD_ART_REV:cardArtURL(form,code,small,shiny);
+}
 // Typy mimo Atlasu (napr. BE9L, P46T, E35L) dostanú maľbu najpodobnejšieho lietadla; ak typ nepoznáme vôbec, rozhodne rodina.
 // v233: vlastné maľby pre vzácne typy mimo Atlasu a biznis jety, ktoré hráči stretli (U2 … H25C)
 const CARD_ALIAS={"U2":"u2","AN22":"an22","B2":"b2","VC25":"vc25","F18":"f18","F15":"f15","P8":"p8","CN35":"cn35","DC3":"dc3","JU52":"ju52","B742":"b742","B778":"b778","SU95":"su95","E3CF":"e3cf","B52":"b52","A225":"a225","AN26":"an26","C650":"c650","H25C":"h25c","P208":"c172","EV97":"c172","C42":"c172","SIRA":"p28a","E35L":"bizjet","E545":"bizjet","E550":"bizjet","E55P":"bizjet","BE40":"bizjet","PRM1":"bizjet","HA4T":"bizjet","H25B":"bizjet","C750":"bizjet","C700":"bizjet","C25C":"bizjet","C525":"bizjet","C501":"bizjet","C550":"bizjet","C551":"bizjet","C560":"bizjet","FA10":"bizjet","FA20":"bizjet","FA50":"bizjet","FA8X":"bizjet","GLF4":"bizjet","GL6T":"bizjet","CL30":"bizjet","LJ31":"bizjet","LJ35":"bizjet","LJ40":"bizjet","LJ55":"bizjet","LJ70":"bizjet","LJ75":"bizjet","HDJT":"bizjet","SF50":"bizjet","G150":"bizjet","G280":"bizjet","GALX":"bizjet","C25M":"bizjet","C55B":"bizjet","ASTR":"bizjet","WW24":"bizjet","E135":"bizjet","E145":"bizjet","BE9L":"kingair","BE9T":"kingair","BE10":"kingair","BE30":"kingair","BE99":"kingair","BE1900":"kingair","B190":"kingair","PAY1":"kingair","PAY2":"kingair","PAY3":"kingair","PAY4":"kingair","MU2":"kingair","C425":"kingair","C441":"kingair","AC90":"kingair","AC95":"kingair","P180":"kingair","PA42":"kingair","P46T":"tbm","PA46":"tbm","TBM7":"tbm","TBM8":"tbm","TBM9":"tbm","EPIC":"tbm","KODI":"tbm","M500":"tbm","PC21":"tbm","C208":"c208","PC6T":"c208","C206":"c208","C207":"c208","C210":"c208","GA8":"c208","C150":"c172","C152":"c172","C162":"c172","C170":"c172","C172":"c172","C175":"c172","C177":"c172","C180":"c172","C182":"c172","C82R":"c172","C185":"c172","P210":"c172","SKRA":"c172","P28B":"p28a","P28R":"p28a","P28T":"p28a","P32R":"p28a","P32T":"p28a","PA32":"p28a","PA24":"p28a","PA38":"p28a","M20P":"p28a","M20T":"p28a","BE33":"p28a","BE35":"p28a","BE36":"p28a","BE23":"p28a","BE24":"p28a","SR20":"p28a","TB10":"p28a","TB20":"p28a","TB21":"p28a","AC11":"p28a","TOBA":"p28a","RV6":"p28a","RV7":"p28a","RV8":"p28a","RV9":"p28a","RV10":"p28a","DA40":"p28a","DA50":"p28a","G115":"p28a","CP10":"p28a","CP30":"p28a","MS89":"p28a","DA62":"twin","PA44":"twin","PA30":"twin","PA31":"twin","PA34":"twin","PA23":"twin","BE58":"twin","BE55":"twin","BE60":"twin","BE76":"twin","C310":"twin","C340":"twin","C414":"twin","C421":"twin","P68":"twin","AEST":"twin","EC30":"heli","EC20":"heli","AS55":"heli","AS50":"heli","B06":"heli","B407":"heli","B505":"heli","MD52":"heli","MD60":"heli","H500":"heli","A119":"heli","EN48":"heli","EN28":"heli","G2CA":"heli","BK17":"h135","EC35":"h135","EC45":"h135","H145":"h135","A109":"h135","AS65":"aw139","EC55":"aw139","EC75":"aw139","H160":"aw139","S76":"aw139","A139":"aw139","S92":"h225","AS32":"h225","EC25":"h225","NH90":"h225","B412":"uh1y","B212":"uh1y","UH1":"uh1y","H1":"uh1y","A310":"a306","A30B":"a306","A3ST":"a306","B733":"b737c","B734":"b737c","B735":"b737c","B736":"b737c","B37M":"b38m","B753":"b757","A342":"a343","A345":"a343","CRJX":"crj","CRJ1":"crj","E170":"e190","E175":"e190","E75S":"e190","E75L":"e190","AT45":"at43","AT46":"at43","AT73":"at76","DH8A":"dh8d","DH8B":"dh8d","DH8C":"dh8d","SB20":"regio","SF34":"regio","J328":"do328","F70":"f100","MD81":"f100","MD82":"f100","MD83":"f100","MD87":"f100","MD88":"f100","MD90":"f100","B712":"f100","DC93":"f100","DC95":"f100","DC10":"md11","IL78":"il76","C30J":"c130","L100":"c130","B78X":"b789","A332":"a333"};
@@ -354,7 +368,7 @@ function cardArtURL(form,code,small,shiny){
 async function cardExportSVG(k,v,opt){
   let artHref="";
   try{
-    const response=await fetch(cardArtURL(cardCoverForm(v),catGuess(k).code,false,v.shiny),{signal:AbortSignal.timeout(3500)});
+    const response=await fetch(cardFaceURL(cardCoverForm(v),catGuess(k).code,false,v.shiny),{signal:AbortSignal.timeout(3500)});
     if(response.ok){
       const blob=await response.blob();
       artHref=await new Promise((resolve,reject)=>{
@@ -456,6 +470,20 @@ function cardScene(k,v,id,form,ink,dark,metal,href,locked,small,moment){
     </g><path d="M17 72H374L403 101V407L390 420H17Z" fill="none" stroke="${ink}" stroke-opacity=".57"/>
     ${locked?"":`<g fill="none" stroke="${COLLECTOR_TIER[typeTier(k)].hue}" stroke-opacity=".82">${TIER_ENGRAVING[typeTier(k)]}</g>`}`;
 }
+// Celoplošná kartička: maľba siaha až po rám, údaje ležia na jej pokojných okrajoch. Žiadny filter, kreslené počasie ani fóliové pruhy.
+function cardFullScene(k,v,id,form,ink,dark,metal,href,small){
+  const art=href===undefined?cardFaceURL(form,k,small,v.shiny):href;
+  return `<defs><clipPath id="scene${id}"><rect x="7" y="7" width="406" height="574" rx="21"/></clipPath>
+    <linearGradient id="sky${id}" x2="0" y2="1"><stop stop-color="${metal}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
+    <linearGradient id="top${id}" x2="0" y2="1"><stop stop-color="#060a14" stop-opacity=".62"/><stop offset="1" stop-color="#060a14" stop-opacity="0"/></linearGradient>
+    <linearGradient id="low${id}" x2="0" y2="1"><stop stop-color="#060a14" stop-opacity="0"/><stop offset=".55" stop-color="#060a14" stop-opacity=".62"/><stop offset="1" stop-color="#060a14" stop-opacity=".86"/></linearGradient></defs>
+    <g clip-path="url(#scene${id})" data-card-art="full">
+    <rect x="7" y="7" width="406" height="574" fill="url(#sky${id})"/>
+    ${art?`<image href="${SVGE(art)}" x="7" y="7" width="406" height="609" preserveAspectRatio="xMidYMid slice"/>`:""}
+    <rect x="7" y="7" width="406" height="96" fill="url(#top${id})"/>
+    <rect x="7" y="372" width="406" height="209" fill="url(#low${id})"/>
+    </g>`;
+}
 function cardRelay(code,v){
   if(!v?.n||!v.ver||typeof KID==="function"&&KID())return null;
   return SOC.data?.relay?.find(leg=>leg.type===code&&relayStory(leg))||null;
@@ -495,7 +523,8 @@ function cardSVG(code,v,opt={}){
   const number=c.no?"№ "+String(c.no).padStart(3,"0"):key;
   const trophy=!locked&&TROPHY.has(key);
   const description=[c.name,RAR[r].n,trophy?"Trofej":null,label,v.shiny?"Lesklá":"",level?"Hviezdy "+level+" zo 4":"",pr?pr[2]+" prestíž":"",relay?"Letová štafeta":""].filter(Boolean).join(" · ");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 588" data-card-form="${form||"classic"}" data-card-tier="${r}" data-card-level="${level}" role="img" aria-label="${SVGE(description)}" font-family="Inter,system-ui,sans-serif">
+  const full=!locked&&!!cardFull(key,form,v.shiny);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 588" data-card-form="${form||"classic"}"${full?' data-card-full=""':""} data-card-tier="${r}" data-card-level="${level}" role="img" aria-label="${SVGE(description)}" font-family="Inter,system-ui,sans-serif">
   <defs>
     <linearGradient id="metal${id}" x2=".85" y2="1"><stop stop-color="${edge}"/><stop offset=".23" stop-color="${edgeMid}"/><stop offset=".44" stop-color="${edge}"/><stop offset=".67" stop-color="${edgeMid}"/><stop offset=".88" stop-color="${edge}"/><stop offset="1" stop-color="${edgeMid}"/></linearGradient>
     ${v.shiny?`<linearGradient id="foil${id}" x2="1" y2=".94"><stop stop-color="#ffb6e5"/><stop offset=".2" stop-color="#92e5ff"/><stop offset=".38" stop-color="#aeffdd"/><stop offset=".56" stop-color="#ffe5a0"/><stop offset=".78" stop-color="#dbb2ff"/><stop offset="1" stop-color="#b5f4ff"/></linearGradient>`:""}
@@ -503,7 +532,8 @@ function cardSVG(code,v,opt={}){
   </defs>
   <rect x="2" y="2" width="416" height="584" rx="26" fill="url(#${v.shiny?"foil":"metal"}${id})"/>
   <rect x="7" y="7" width="406" height="574" rx="21" fill="url(#stock${id})"/>
-  <rect x="12" y="12" width="396" height="564" rx="16" fill="none" stroke="${edge}" stroke-opacity=".36"/>
+  ${full?cardFullScene(key,v,id,form,ink,dark,metal,opt.artHref,!!opt.mini):""}
+  <rect x="12" y="12" width="396" height="564" rx="16" fill="none" stroke="${edge}" stroke-opacity="${full?.7:.36}"/>
   ${!locked&&(v.shiny||["r","e","l"].includes(r))?`<rect data-card-engraved-edge="" x="15" y="15" width="390" height="558" rx="14" fill="none" stroke="${edge}" stroke-opacity=".42" stroke-width="1"/>`:""}
   ${lean?"":`<text x="27" y="42" fill="${ink}" font-size="19" font-weight="800" letter-spacing="2">ATLAS OBLOHY</text>
   <text x="27" y="60" fill="#f6f9ff" opacity=".8" font-size="13" font-weight="600" letter-spacing="1.5">${SVGE(number)}</text>`}
@@ -513,12 +543,12 @@ function cardSVG(code,v,opt={}){
   </g>`:""}
   <path d="M291 23h94l10 10v27H291Z" fill="#080d19" stroke="${edge}" stroke-opacity=".60"/>
   <text x="342" y="50" text-anchor="middle" fill="${ink}" font-size="23" letter-spacing="1.5" font-weight="800">${SVGE(key)}</text>
-  ${cardScene(key,v,id,form,ink,dark,metal,opt.artHref,locked,!!opt.mini,!!opt.moment)}
-  ${form?`<path d="M17 372h32l17 17v31H17Z" fill="${dark}" stroke="${edge}"/>
-  <g transform="translate(26 381)" fill="none" stroke="${edge}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${edition.mark}</g>`:""}
-  ${cardTierStamp(r,locked)}
+  ${full?"":cardScene(key,v,id,form,ink,dark,metal,opt.artHref,locked,!!opt.mini,!!opt.moment)}
+  ${form?`${full?`<circle cx="45" cy="${lean?424:412}" r="19" fill="#060a14" fill-opacity=".72" stroke="${edge}"/>`:`<path d="M17 372h32l17 17v31H17Z" fill="${dark}" stroke="${edge}"/>`}
+  <g transform="translate(${full?`32 ${lean?411:399}`:"26 381"})" fill="none" stroke="${edge}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${edition.mark}</g>`:""}
+  ${full?`<g transform="translate(0 ${lean?31:19})">${cardTierStamp(r,locked)}</g>`:cardTierStamp(r,locked)}
   ${relay?relayMedallion():""}
-  ${v.n&&typeof yearCardStamp==="function"?yearCardStamp(code):""}${v.n&&typeof champCardStamp==="function"?champCardStamp(code):""}
+  ${full?'<g transform="translate(0 -22)">':""}${v.n&&typeof yearCardStamp==="function"?yearCardStamp(code):""}${v.n&&typeof champCardStamp==="function"?champCardStamp(code):""}${full?"</g>":""}
   ${v.shiny?cardFoil(id,false):""}
   ${names.slice(0,2).map((line,i)=>`<text x="27" y="${lean?(names.length===1?498:470+i*40):names.length===1?481:464+i*35}" fill="#fff" font-size="${size}" font-weight="800" letter-spacing="-.75">${SVGE(line)}</text>`).join("")}
   ${lean?"":`<path d="M27 519H393" stroke="${ink}" stroke-opacity=".5"/>
@@ -835,7 +865,7 @@ function cardFormPicker(v){
 // aby pri novej kartičke na chvíľu nezablikala pôvodná (vektorová) podoba.
 const CARD_ART_READY=new Map();
 function cardArtPreload(k,form,shiny){
-  const url=cardIllustration(k,form||"",shiny)?cardArtURL(form||"",k,false,shiny):"";
+  const url=cardFull(k,form,shiny)||cardIllustration(k,form||"",shiny)?cardFaceURL(form||"",k,false,shiny):"";
   if(!url)return null;
   if(CARD_ART_READY.has(url))return CARD_ART_READY.get(url);
   const img=new Image();img.src=url;
