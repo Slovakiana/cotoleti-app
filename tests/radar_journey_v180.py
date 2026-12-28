@@ -228,7 +228,7 @@ def radar_v180_regression(browser, stub, errors):
                 page.locator("#waveOpenLog").tap()
                 page.locator("#logSheet[open]").wait_for(state="visible")
                 assert "Airbus" in page.locator("#logSheetTitle").inner_text()
-                page.locator("#logSheet [data-sheet-close]").click()
+                page.locator("#logSheet [data-log-top-close]").click()
                 for scene in ("empty", "error", "stale", "offline", "city"):
                     page.evaluate(SET_RADAR, scene)
                     aria = page.locator("#sky").get_attribute("aria-label").casefold()

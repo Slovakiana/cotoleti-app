@@ -40,5 +40,5 @@ assert.equal(ctx.goalLeague(2,5),true);assert.equal(ctx.GOAL.gain.parts[2],"Liga
 ctx.kid=true;assert.equal(ctx.goalLeague(2,5),false,"Detský režim bez ligy");ctx.kid=false;
 ctx.S.top={hex:"zz",type:"A320"};assert.equal(ctx.goalLeague(2,5),false,"iné lietadlo");ctx.goalRender();assert.equal(ctx.GOAL.gain,null);
 // pokojný začiatok
-ctx.COL.n=0;assert.equal(ctx.calmLevel(),0);ctx.COL.n=3;assert.equal(ctx.calmLevel(),1);ctx.COL.n=5;assert.equal(ctx.calmLevel(),2);
+ctx.COL.n=0;assert.equal(ctx.calmLevel(),0);ctx.S.manual=true;assert.equal(ctx.calmLevel(),2,"bez GPS nič neskrývať");ctx.S.manual=false;ctx.COL.n=3;assert.equal(ctx.calmLevel(),1);ctx.COL.n=5;assert.equal(ctx.calmLevel(),2);
 console.log("✓ v244: cieľ pod lietadlom, zisk z mávnutia, pokojný začiatok");

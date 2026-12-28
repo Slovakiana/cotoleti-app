@@ -747,7 +747,7 @@ function renderCards(){
       edN?"📅 "+edN+" "+pl(edN,"edícia","edície","edícií"):""
     ].filter(Boolean).join(" · ")}</p>
     ${ownCount>inCat?'<p class="lookSub atlasCountNote">Moje typy zahŕňajú aj kartičky mimo Série 1.</p>':""}
-    <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine",`Moje typy · ${ownCount}${hasGift?" + 🤝":""}`)+tab("miss",`Chýbajú v sérii · ${missing.length}`)+(vault.length?tab("vault","💎 Klenoty · "+vault.length):""):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div></div>`+
+    <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine",`Moje typy · ${ownCount}${hasGift?" + 🤝":""}`)+tab("miss",`Chýbajú v sérii · ${missing.length}`)+(vault.length?tab("vault","💎 Klenoty · "+vault.length).replace("<button",'<button data-hangar-use="hangar_vault_entry_seen"'):""):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div></div>`+
     (atlasMode==="sets"?setsHTML():atlasMode==="ed"?edHTML():"")+
     (atlasMode==="vault"?collectorVaultHTML(ownedKeys,owned):"")+
     (atlasMode==="miss"?wantedHTML()+(typeof huntListHTML==="function"?huntListHTML():""):"")+
@@ -769,7 +769,7 @@ $("c-types").onclick=e=>{
   const hs=e.target.closest("[data-hsort]");if(hs){LS.set("ctl_hSort",hs.dataset.hsort);atlasOpen=atlasOpen||hs.dataset.hsort==="maker";renderCards();return}
   const choose=e.target.closest("[data-hunt-open]");if(choose){const k=choose.dataset.huntOpen;if(COL.types[k]&&COL.types[k].n)openCard(k);else openLocked(k);return}
   if(e.target.closest("[data-hunt-clear]")){LS.set("ctl_collectorHunt","");renderCards();renderHangarSpotlight();renderCollectorHuntHome();return}
-  const tb=e.target.closest("button[data-m]");if(tb){atlasMode=tb.dataset.m;atlasRare=false;renderCards();$("c-types").querySelector('.atTabs [data-m="'+atlasMode+'"]')?.focus({preventScroll:true});return}
+  const tb=e.target.closest("button[data-m]");if(tb){if(tb.dataset.hangarUse&&hangarUseClicked(tb,"vaultShortcut",e))hangarUseResult("vaultShortcut");atlasMode=tb.dataset.m;atlasRare=false;renderCards();$("c-types").querySelector('.atTabs [data-m="'+atlasMode+'"]')?.focus({preventScroll:true});return}
   const ab=e.target.closest("[data-alb]");if(ab){albumSel=ab.dataset.alb;renderCards();$("c-types").querySelector('[data-alb="'+albumSel+'"]')?.focus({preventScroll:true});return}
   if(e.target.closest("[data-all]")){atlasOpen=true;renderCards();$("c-types").querySelectorAll(".mini")[6]?.focus();return}
   const edition=e.target.closest("[data-open-edition]");if(edition){openEdition(edition.dataset.openEdition);return}

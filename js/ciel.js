@@ -97,7 +97,8 @@ $("goalLine").onclick=()=>{
 
 /* ---------- pokojný začiatok ---------- */
 // 0 = len radar, lietadlo a Prvý deň · 1 = od 3. mávnutia aj výzvy a nástroje · 2 = od 5. mávnutia aj liga a Ročník
-const calmLevel=()=>{const n=Math.max(COL.n|0,LS.get("ctl_waveN",0)|0);return n<3?0:n<5?1:2};
+// bez GPS sa mávať nedá, preto hráč s ručným mestom vidí hneď všetko
+const calmLevel=()=>{if(S.manual)return 2;const n=Math.max(COL.n|0,LS.get("ctl_waveN",0)|0);return n<3?0:n<5?1:2};
 function calmApply(){const l=String(calmLevel());if(document.body.dataset.calm!==l)document.body.dataset.calm=l}
 for(const k of ["live","heroStatic"])HOOKS[k].push(()=>goalRender());
 HOOKS.caught.push(()=>{GOAL.t=0;calmApply()});

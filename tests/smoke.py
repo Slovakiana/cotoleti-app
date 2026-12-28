@@ -500,7 +500,7 @@ def collection_regressions(browser, errors):
           };
         }""")
         # v167: riadok s kódmi je skrytý (nahradil ho e-mail), ostáva pre deti a rozpracovaný prenos
-        page.evaluate("() => { $('xferRow').hidden = false }")
+        page.evaluate("() => { $('xferRow').hidden = false; settingsOpen() }")
         page.locator("#b-claim").click()
         page.wait_for_function("() => $('xferStatus').textContent.includes('nedala uložiť')")
         assert stage_calls == ["prepare"]
