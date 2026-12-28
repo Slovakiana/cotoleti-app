@@ -511,6 +511,7 @@ await t("náhľady: kartička, darček, lietadlo s hashom; crawler bez limitu", 
   assert.match(await get("/cz"), /Co to letí\? · Kartičky ze skutečných přeletů/);
   assert.match(await get("/tt"), /cotoleti\.app\/\?s=tt"/);
   assert.match(await get("/ttcz"), /lang="cs"[\s\S]*cotoleti\.app\/\?l=cs&amp;s=ttcz"/);
+  assert.match(await get("/z?r=abcdefghij012345"), /cotoleti\.app\/\?r=abcdefghij012345&amp;s=z"/);
   assert.doesNotMatch(await get("/s/p/abc123?c=RYR1"), /Právě/);
   let last = ""; for (let i = 0; i < 70; i++) last = await get("/s/x/", "WhatsApp/2.23");
   assert.match(last, /og:image/);

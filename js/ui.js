@@ -1646,7 +1646,7 @@ openFriends();addEventListener("hashchange",openFriends);
 
 /* A/B meranie je vypnuté; povolené udalosti sa ukladajú ako denné súčty. */
 // PM-02: anonymný lievik – každý krok raz za zariadenie, server ráta len súčty za deň (žiadne ID, žiadna poloha)
-const EV_OK=new Set(["open","onboard","gps_ok","gps_deny","manual","wave1","catch1","catch5","day2","day7","install","push_ok","share","ref_join","verified","demo","tt_open","tt_wave","ttcz_open","ttcz_wave"]);
+const EV_OK=new Set(["open","onboard","gps_ok","gps_deny","manual","wave1","catch1","catch5","day2","day7","install","push_ok","share","ref_join","verified","demo","tt_open","tt_wave","ttcz_open","ttcz_wave","z_open","z_wave"]);
 function ev(step){
   try{if(ROBOT||!EV_OK.has(step))return;const done=LS.get("ctl_ev",{});if(done[step])return;done[step]=1;LS.set("ctl_ev",done);
     if(step==="wave1"&&LS.get("ctl_src",""))ev(LS.get("ctl_src","")+"_wave");
@@ -1663,7 +1663,7 @@ const RADAR_USE_KEYS=[...RADAR_FIRST_KEYS,"radar_opportunity","radar_attempt","r
 const HANGAR_FIRST_KEYS=["hangar_first_empty","hangar_first_owned"];
 const HANGAR_USE_KEYS=[...HANGAR_FIRST_KEYS,"hangar_album_seen","hangar_album_detail","hangar_feature_seen","hangar_feature_detail","hangar_vault_entry_seen","hangar_vault_open","hangar_vault_cards_seen","hangar_vault_detail","hangar_reveal_offer","hangar_reveal_art","hangar_pin_seen","hangar_pin_saved"];
 const COLLECTOR_USE_KEYS=["collector_obtained","collector_revealed","collector_delayed_open","collector_hunt_seen","collector_hunt_chosen","collector_form_seen","collector_form_completed"];
-const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","year_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare",...JOURNAL_USE_KEYS,...RADAR_USE_KEYS,...HANGAR_USE_KEYS,...COLLECTOR_USE_KEYS]);
+const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","year_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare","ask_seen","ask_share",...JOURNAL_USE_KEYS,...RADAR_USE_KEYS,...HANGAR_USE_KEYS,...COLLECTOR_USE_KEYS]);
 const usageDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Bratislava",year:"numeric",month:"2-digit",day:"2-digit"});
 function useMark(k,after="",unless=[]){
   try{
@@ -1830,7 +1830,7 @@ const betaFirstDay="";
 {const r=new URLSearchParams(location.search).get("r");
   if(r&&/^[A-Za-z0-9]{16}$/.test(r)&&!LS.get("ctl_ref","")&&!LS.get("ctl_onb",0)){LS.set("ctl_ref",r);ev("ref_join")}
   // v239: označený odkaz z TikToku (cotoleti.app/tt, /ttcz) – len pre nových, bez ID; „-x“ = už započítaný v prehliadači TikToku
-  const src=/^(tt|ttcz)(-x)?$/.exec(new URLSearchParams(location.search).get("s")||"");
+  const src=/^(tt|ttcz|z)(-x)?$/.exec(new URLSearchParams(location.search).get("s")||"");
   if(src&&!LS.get("ctl_onb",0)&&!LS.get("ctl_src","")){LS.set("ctl_src",src[1]);if(!src[2])ev(src[1]+"_open")}
   if(r||src)try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}}
 ev("open");useMark("active");
