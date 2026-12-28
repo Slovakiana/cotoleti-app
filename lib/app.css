@@ -1531,3 +1531,6 @@ button.swWave:disabled{cursor:default;opacity:1}
 .crList li{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--z-raised);border:1px solid var(--c-line)}
 .crList li.on{border-color:var(--c-gold)}.crList small{display:block;color:var(--mut);font-size:calc(12px*var(--fs,1))}.crI{font-size:calc(22px*var(--fs,1))}
 .crFar{margin:8px 0;font-size:calc(14px*var(--fs,1))}#careerSection[hidden]{display:none}
+/* v243 💌 prosba o zdieľanie */
+.askCard img{display:block;width:auto;height:auto;max-width:100%;max-height:34vh;margin:10px auto;border-radius:16px;border:1px solid var(--c-line)}
+.askCard .btn+.btn,#crShare{margin-top:8px}.askYear{color:var(--c-gold);font-weight:700}#crShare{width:100%}
