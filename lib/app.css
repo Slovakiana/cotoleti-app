@@ -1524,3 +1524,10 @@ button.swWave:disabled{cursor:default;opacity:1}
 .regFleets .recBar{margin:0 12px;height:6px}.regFleets .recBar+p{margin:4px 12px 8px}\n#regAlbum button.regChip{min-height:44px;color:var(--c-text);font-family:var(--body);cursor:pointer}
 #regAlbum .regChips+.regHero,#regAlbum .lookSub+.regHero{margin-top:20px}
 #champStat:empty{display:none}
+/* v241 🧭 kariéra a letiská */
+.crHero{display:grid;margin-top:12px;gap:4px;padding:14px;border-radius:16px;background:var(--c-surface-2);border:1px solid var(--c-gold-soft);text-align:center}
+.crHero b{font:900 calc(24px*var(--fs,1))/1.15 var(--disp);color:var(--c-gold)}.crHero small,.crHero span{color:var(--mut);font-size:calc(13px*var(--fs,1))}
+.crList{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.crList li{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--z-raised);border:1px solid var(--c-line)}
+.crList li.on{border-color:var(--c-gold)}.crList small{display:block;color:var(--mut);font-size:calc(12px*var(--fs,1))}.crI{font-size:calc(22px*var(--fs,1))}
+.crFar{margin:8px 0;font-size:calc(14px*var(--fs,1))}#careerSection[hidden]{display:none}

@@ -392,6 +392,17 @@ await t("v238: Ročník – pečiatka od 1. 1. 2027, aj známemu lietadlu, porad
     assert.equal((await call("/api/rocnik", {id, tok: "zly"}, "4.4.7.2")).s, 401);
   } finally { Date.now = before; Object.assign(plane, old); db.exec("DELETE FROM yseen"); sky._radarSnap = null; }
 });
+await t("v241: titul z Kariéry – len povolený kód, v lige pri prezývke, deti bez titulu", async () => {
+  const a = "v2titultitultitultitul0001", tok = (await call("/api/hello", {id: a}, "4.4.9.1")).j.tok, set = (t, k = tok) => call("/api/title", {id: a, tok: k, t}, "4.4.9.1");
+  db.prepare("INSERT OR REPLACE INTO nicks(id, nick, lc) VALUES(?, 'Titulár', 'titulár')").run(a);
+  assert.equal((await set("<b>")).s, 400); assert.equal((await set("f6")).s, 400); assert.equal((await set("f4", "zly")).s, 401); assert.equal((await set("f4")).j.ok, true);
+  db.prepare("INSERT INTO idday(id, day, n) VALUES(?, ?, 5)").run(a, sky.day()); sky._div = null;
+  const row = async () => { sky._div = null; return (await call("/api/division", {id: a, tok}, "4.4.9.1")).j.rows.find(r => r.me); };
+  assert.equal((await row()).ttl, "f4");
+  db.prepare("UPDATE ids SET kid=1 WHERE id=?").run(a);
+  assert.equal((await row()).ttl, undefined); assert.equal((await set("f4")).s, 403);
+  db.prepare("DELETE FROM idday WHERE id=?").run(a); db.prepare("DELETE FROM nicks WHERE id=?").run(a); sky._div = null;
+});
 await t("v240: Šampión typu – koruna od troch stretnutí, výmena, upozornenie najviac raz denne, deti ako Spotter", async () => {
   const a = "v2sampionsampionsampion001", c = "v2sampionsampionsampion002", before = Date.now, old = {...plane}, real = sky.notify, sent = [];
   const ta = (await call("/api/hello", {id: a}, "4.4.8.1")).j.tok, tc = (await call("/api/hello", {id: c}, "4.4.8.2")).j.tok;

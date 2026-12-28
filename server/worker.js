@@ -202,7 +202,7 @@ async function liveFeed(url, timeout, token) {
   return {ac: ac.filter(currentAircraft), at: Math.min(Date.now(), at), bytes};
 }
 function elevDeg(km, altFt) { if (altFt == null || km == null) return null; const h = altFt * 0.3048, d = Math.max(km * 1000, 1); return Math.atan2(h - d * d / (2 * 6371e3), d) * 180 / Math.PI; }
-const APP_SCRIPTS = new Set(["i18n", "deti", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "landing", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "skyreal", "game", "rocnik", "sampion", "livemap", "start", "avgeek", "main"]);
+const APP_SCRIPTS = new Set(["i18n", "deti", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "landing", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "skyreal", "game", "rocnik", "sampion", "kariera", "livemap", "start", "avgeek", "main"]);
 const RADAR_VIEW_CODES = ["location", "gps", "city", "ready", "quiet", "stale", "unavailable"];
 const RADAR_RESULT_CODES = ["verified", "pending", "low", "gps", "stale", "other"];
 const RADAR_USE_STEPS = [...RADAR_VIEW_CODES.map(k => "radar_first_" + k), "radar_opportunity", "radar_attempt", "radar_attempt_after_opportunity", ...RADAR_RESULT_CODES.map(k => "radar_result_" + k)];
@@ -274,7 +274,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v240";
+const VERSION = "v241";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -419,7 +419,7 @@ export class Sky extends DurableObject {
       DROP INDEX IF EXISTS waves_day;
       DROP INDEX IF EXISTS friends_a;`);
     for (const q of ["ALTER TABLE ids ADD COLUMN ep INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN ls TEXT", "ALTER TABLE idday ADD COLUMN la REAL", "ALTER TABLE idday ADD COLUMN lo REAL", "ALTER TABLE idday ADD COLUMN pla REAL", "ALTER TABLE idday ADD COLUMN plo REAL", "ALTER TABLE idday ADD COLUMN pt INTEGER",
-      "ALTER TABLE wavelog ADD COLUMN lg INTEGER DEFAULT 0", "ALTER TABLE tmembers ADD COLUMN jt INTEGER DEFAULT 0", "ALTER TABLE nicks ADD COLUMN lc TEXT", "ALTER TABLE nicks ADD COLUMN edited INTEGER NOT NULL DEFAULT 0", "ALTER TABLE teams ADD COLUMN lc TEXT",
+      "ALTER TABLE wavelog ADD COLUMN lg INTEGER DEFAULT 0", "ALTER TABLE tmembers ADD COLUMN jt INTEGER DEFAULT 0", "ALTER TABLE nicks ADD COLUMN lc TEXT", "ALTER TABLE nicks ADD COLUMN ttl TEXT", "ALTER TABLE nicks ADD COLUMN edited INTEGER NOT NULL DEFAULT 0", "ALTER TABLE teams ADD COLUMN lc TEXT",
       "ALTER TABLE tmembers ADD COLUMN lc TEXT", "ALTER TABLE mails ADD COLUMN lc TEXT", "ALTER TABLE mails ADD COLUMN txt TEXT DEFAULT ''", "ALTER TABLE mails ADD COLUMN rep INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN kid INTEGER DEFAULT 0", "ALTER TABLE reports ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN ok INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN pid TEXT", "CREATE INDEX IF NOT EXISTS ids_pid ON ids(pid)"]) { try { this.sql.exec(q); } catch (e) {} }
     try { this.sql.exec("CREATE INDEX IF NOT EXISTS nicks_lc ON nicks(lc); CREATE INDEX IF NOT EXISTS teams_lc ON teams(lc); CREATE INDEX IF NOT EXISTS tmem_lc ON tmembers(lc); CREATE INDEX IF NOT EXISTS mails_lc ON mails(lc); CREATE INDEX IF NOT EXISTS wavelog_lg ON wavelog(day, lg); CREATE INDEX IF NOT EXISTS tracks_nc ON tracks(notified, chk)"); } catch (e) {}
     // jednorazové doplnenie normalizovaných mien a vymazanie IP odtlačkov z účtov
@@ -2726,6 +2726,16 @@ export class Sky extends DurableObject {
       const me = id && (await this.authed(id, b.tok)) ? id : "";
       return json(this.yearFor(me, now));
     }
+    if (p === "/api/title" && req.method === "POST") {
+      // v241: 🧭 titul z Kariéry – len kód odboru a stupňa, text skladá appka (žiadny voľný text), deti nie
+      const b = await body(), id = cleanId(b.id);
+      if (!(await this.authed(id, b.tok))) return json({error: "auth"}, 401);
+      if (this.isKid(id)) return json({error: "kid"}, 403);
+      if (!/^[tfady][1-5]$/.test(b.t || "")) return json({error: "bad"}, 400);
+      if (!this.rate("ttl:" + id, 30, 3600e3)) return json({error: "rate"}, 429);
+      this.sql.exec("UPDATE nicks SET ttl=? WHERE id=?", b.t, id);
+      return json({ok: true});
+    }
     if (p === "/api/champs" && req.method === "POST") {
       // v240: 👑 šampióni typov a moje počty stretnutí
       const b = await body(), id = cleanId(b.id);
@@ -2768,7 +2778,7 @@ export class Sky extends DurableObject {
       const D = this._div, i = D.pos.get(id), dn = Math.ceil(D.all.length / 30);
       if (i == null) return json({div: null, divs: dn, players: D.all.length});
       const no = Math.floor(i / 30), part = D.all.slice(no * 30, no * 30 + 30);
-      const rows = part.map(r => { const x = this.row("SELECT n.nick, i.kid FROM ids i LEFT JOIN nicks n ON n.id = i.id WHERE i.id=?", r.id) || {}; return {n: r.id === id ? "Ty" : (x.kid || !x.nick ? "Spotter" : x.nick), w: r.id === id ? Math.max(r.s, myS) : r.s, me: r.id === id}; }).sort((a, b) => b.w - a.w);
+      const rows = part.map(r => { const x = this.row("SELECT n.nick, n.ttl, i.kid FROM ids i LEFT JOIN nicks n ON n.id = i.id WHERE i.id=?", r.id) || {}; return {n: r.id === id ? "Ty" : (x.kid || !x.nick ? "Spotter" : x.nick), ...(x.ttl && !x.kid && x.nick && x.nick !== "Spotter" ? {ttl: x.ttl} : {}),w: r.id === id ? Math.max(r.s, myS) : r.s, me: r.id === id}; }).sort((a, b) => b.w - a.w);
       return json({div: no + 1, divs: dn, rank: rows.findIndex(r => r.me) + 1, of: part.length, rows});
     }
     if (p === "/api/friends" && req.method === "POST") {
