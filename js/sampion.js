@@ -33,7 +33,7 @@ function champLine(k){
   if(!top)return "👑 Koruna je voľná: stačia "+min+" overené stretnutia"+(mine?" (máš "+mine+")":"");
   if(top.me)return "👑 <b>Si šampión tohto typu</b> · "+enc(top.c);
   const nick=typeof KID==="function"&&KID()?"Spotter":top.n,gap=top.c-mine+1;
-  return "👑 Šampión: <b translate=\"no\">"+esc(nick)+"</b> · "+enc(top.c)+"<br>Ty máš "+mine+", na korunu ešte "+gap;
+  return "👑 Šampión: <b translate=\"no\">"+staffHTML(nick,top.adm)+"</b> · "+enc(top.c)+"<br>Ty máš "+mine+", na korunu ešte "+gap;
 }
 async function champCard(k){
   const put=()=>{const el=$("champStat");if(el&&cardK===k)el.innerHTML=champLine(k)};

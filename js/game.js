@@ -716,9 +716,9 @@ function masterHTML(m){
 function recordsHTML(j){
   const f=(v,u)=>(u==="km"?String(v).replace(".",","):Number(v).toLocaleString("sk-SK"))+" "+u;
   return masterHTML(j.master)+j.cats.map(c=>{const [t,u]=REC_CAT[c.cat]||[c.cat,""];
-    const rows=c.rows.length?c.rows.map((r,i)=>`<li class="${r.me?"me":""}"><span>${i===0?"👑":i+1+"."}</span><b>${esc(r.n)}</b><em>${esc(r.ty?catGuess(r.ty).name:"")}</em><strong>${f(r.v,u)}</strong></li>`).join(""):'<li><span></span><b class="lookSub">Zatiaľ nikto – buď prvý 👋</b></li>';
+    const rows=c.rows.length?c.rows.map((r,i)=>`<li class="${r.me?"me":""}"><span>${i===0?"👑":i+1+"."}</span><b>${staffHTML(r.n,r.adm)}</b><em>${esc(r.ty?catGuess(r.ty).name:"")}</em><strong>${f(r.v,u)}</strong></li>`).join(""):'<li><span></span><b class="lookSub">Zatiaľ nikto – buď prvý 👋</b></li>';
     const mine=c.mine&&!c.rows.some(r=>r.me)?`<div class="lookSub">Tvoj najlepší: ${f(c.mine.v,u)} · ${c.mine.rank}. miesto</div>`:"";
-    const prev=c.prev?`<div class="lookSub">Minulý týždeň: 👑 ${esc(c.prev.n)} · ${f(c.prev.v,u)}</div>`:"";
+    const prev=c.prev?`<div class="lookSub">Minulý týždeň: 👑 ${staffHTML(c.prev.n,c.prev.adm)} · ${f(c.prev.v,u)}</div>`:"";
     return `<section class="recCat"><h3>${t}</h3><ol class="recList">${rows}</ol>${mine}${prev}</section>`}).join("");
 }
 function recordsRewards(j){

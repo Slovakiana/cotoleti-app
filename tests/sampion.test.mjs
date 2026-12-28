@@ -7,7 +7,7 @@ const src=read("js/sampion.js"),html=read("index.html");
 assert.ok(html.indexOf("js/game.js")<html.indexOf("js/sampion.js")&&html.indexOf("js/sampion.js")<html.indexOf("js/main.js"));
 assert.ok(read("sw.js").includes('"js/sampion.js"'),"offline");
 const ctx={COL:{cx:{},pts:0,types:{}},ACH:[],AIRLINES:{WZZ:"Wizz Air"},HOOKS:{view:[],caught:[]},granted:[],toasts:[],WB:{items:[]},cardK:"A320",LS:{set(){}},S:{view:"now"},SOC:{},
-  $:()=>({addEventListener(){}}),setTimeout(){},pl:(n,a,b,c)=>n===1?a:n>1&&n<5?b:c,catGuess:k=>({name:k}),esc:x=>x};
+  $:()=>({addEventListener(){}}),setTimeout(){},pl:(n,a,b,c)=>n===1?a:n>1&&n<5?b:c,catGuess:k=>({name:k}),esc:x=>x,staffHTML:x=>x};
 vm.createContext(ctx);
 vm.runInContext("const grantAch=id=>granted.push(id);const toast=t=>toasts.push(t);const confetti=()=>{};"+src+";Object.assign(this,{CHAMPS,fleetRewards,fleetBadge,champFromWave,champLine,champCardStamp,champCrowns})",ctx);
 const add=n=>{for(let i=0;i<n;i++)ctx.COL.cx["h"+Object.keys(ctx.COL.cx).length]={t:1,al:"WZZ",ty:"A21N"}};

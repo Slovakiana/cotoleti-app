@@ -297,11 +297,15 @@ const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/"))));
 const nick=()=>LS.get("ctl_nick","")||"Spotter";
 const nickIsDefault=value=>!String(value||"").trim()||String(value).normalize("NFKC").trim().toLocaleLowerCase("sk")==="spotter";
+// v248: 🗼 správca hry – meno vo vlastnej farbe a titul; príznak posiela server podľa účtu, nie podľa prezývky
+const STAFF_BADGE='<span class="staffB"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11 1h2v3h4l3 2-2 6h-3l1.5 11h-9L9 12H6L4 6l3-2h4zM7 6.5 8 10h8l1-3.5z"/></svg>Veliteľ veže</span>';
+const staffHTML=(name,adm)=>adm&&!KID()?'<span class="staffN">'+esc(name)+"</span> "+STAFF_BADGE:esc(name);
+const staffMe=()=>!KID()&&!!(typeof SOC!=="undefined"&&SOC.data&&SOC.data.staff);
 const nickDialog=$("nickDialog");
 let nicknameCompletion=null,nicknamePromptTimer=0;
 function renderNicknameSettings(){
   const name=nick(),named=!nickIsDefault(name);
-  $("nickCurrent").textContent=named?name:"Spotter";
+  $("nickCurrent").innerHTML=staffHTML(named?name:"Spotter",named&&staffMe());
   $("nickEdit").textContent=named?"Zmeniť":"Vybrať";
   if(typeof renderSpotterIdentity==="function")renderSpotterIdentity();
 }
@@ -358,7 +362,7 @@ $("nickForm").onsubmit=async e=>{
     const response=await apiPost("/api/nick",{nick:name});
     const result=await response.json();
     if(!response.ok||!result.ok||!result.nick){
-      status.textContent=({name:"Táto prezývka sa nedá použiť. Skús inú.",default:"Vyber si inú prezývku ako Spotter.",length:"Prezývka musí mať 2 až 20 znakov.",kid:"V detskom režime sa prezývka nepoužíva.",rate:"Prezývku si menil(a) viackrát. Skús to neskôr."})[result.error]||"Prezývku sa nepodarilo uložiť. Skús znova.";
+      status.textContent=({name:"Táto prezývka sa nedá použiť. Skús inú.",default:"Vyber si inú prezývku ako Spotter.",taken:"Túto prezývku už používa správca hry. Skús inú.",length:"Prezývka musí mať 2 až 20 znakov.",kid:"V detskom režime sa prezývka nepoužíva.",rate:"Prezývku si menil(a) viackrát. Skús to neskôr."})[result.error]||"Prezývku sa nepodarilo uložiť. Skús znova.";
       return;
     }
     if(KID())return;
@@ -376,6 +380,7 @@ nickDialog.addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation(
 nickDialog.addEventListener("cancel",e=>{if($("nickSave").disabled)e.preventDefault()});
 document.addEventListener("visibilitychange",scheduleNicknamePrompt);
 renderNicknameSettings();
+{let staffWas=false;HOOKS.social=HOOKS.social||[];HOOKS.social.push(()=>{const on=staffMe();if(on!==staffWas){staffWas=on;renderNicknameSettings()}})}
 function myScore(){return {n:nick(),p:COL.pts,t:Object.keys(COL.types).length,c:COL.n,l:lvlOf(COL.pts)+1,pid:(typeof PID!=="undefined"?PID:""),fk:(typeof FK!=="undefined"?FK:"")}}
 async function sendDuel(){
   if(!(await ensureNick()))return;

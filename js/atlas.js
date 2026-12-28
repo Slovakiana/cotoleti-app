@@ -27,6 +27,7 @@ function renderAtlasRows(id, rows) {
     rank.textContent = nf(row.rank) + ".";
     name.className = "atlas-rank-name";
     name.textContent = row.me ? "Ty" : KID() ? "Zberateľ" : row.nick;
+    if (row.adm && !KID()) name.innerHTML = staffHTML(name.textContent, 1);
     points.className = "atlas-rank-points";
     points.textContent = nf(row.sc) + " b";
     if (row.me) li.dataset.me = "";

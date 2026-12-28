@@ -82,7 +82,7 @@ function yearRender(){
   const got=Object.entries(own).sort((a,b)=>b[1]-a[1]);
   const wait=Object.keys(COL.types).filter(k=>k!=="?"&&COL.types[k].n&&!own[k]).sort((a,b)=>COL.types[b].n-COL.types[a].n);
   const chip=k=>'<button type="button" class="regChip" data-year-card="'+esc(k)+'">'+name(k)+"</button>";
-  const rows=j?j.rows.map((r,i)=>'<li class="'+(r.me?"me":"")+'"><span>'+(i===0?"👑":i+1+".")+'</span><b translate="no">'+esc(r.n)+"</b><strong>"+nf(r.c)+"</strong></li>").join(""):"";
+  const rows=j?j.rows.map((r,i)=>'<li class="'+(r.me?"me":"")+'"><span>'+(i===0?"👑":i+1+".")+'</span><b translate="no">'+staffHTML(r.n,r.adm)+"</b><strong>"+nf(r.c)+"</strong></li>").join(""):"";
   box.innerHTML='<div class="regHero"><b>'+nf(n)+"</b><span>"+pl(n,"typ","typy","typov")+" v tomto roku</span><div class=\"xp\"><i style=\"width:"+p.pct+'%"></i></div><small>'+(p.next?p.next[1]+" "+p.next[2]+": ešte "+p.left+" "+pl(p.left,"typ","typy","typov"):"💎 Všetky medaily ročníka sú tvoje")+"</small></div>"+medals+
     '<h3 class="regHead">🏆 Poradie ročníka</h3>'+(rows?'<ol class="recList">'+rows+"</ol>"+(j.rank>10?'<p class="lookSub">Tvoje miesto: '+j.rank+". z "+j.players+"</p>":""):'<p class="lookSub">'+(j?"Zatiaľ nikto. Buď prvý 👋":YEARS.failed?"Poradie sa teraz nedá načítať. Skús to o chvíľu.":"Načítavam poradie…")+"</p>")+
     (wait.length?'<h3 class="regHead">⏳ Čakajú na pečiatku · '+wait.length+'</h3><p class="lookSub">Tieto kartičky už máš. Zamávaj im aj tento rok.</p><div class="regChips">'+wait.slice(0,24).map(chip).join("")+"</div>":"")+

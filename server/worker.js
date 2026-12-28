@@ -274,7 +274,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v247";
+const VERSION = "v248";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -419,7 +419,7 @@ export class Sky extends DurableObject {
       DROP INDEX IF EXISTS waves_day;
       DROP INDEX IF EXISTS friends_a;`);
     for (const q of ["ALTER TABLE ids ADD COLUMN ep INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN ls TEXT", "ALTER TABLE idday ADD COLUMN la REAL", "ALTER TABLE idday ADD COLUMN lo REAL", "ALTER TABLE idday ADD COLUMN pla REAL", "ALTER TABLE idday ADD COLUMN plo REAL", "ALTER TABLE idday ADD COLUMN pt INTEGER",
-      "ALTER TABLE wavelog ADD COLUMN lg INTEGER DEFAULT 0", "ALTER TABLE tmembers ADD COLUMN jt INTEGER DEFAULT 0", "ALTER TABLE nicks ADD COLUMN lc TEXT", "ALTER TABLE nicks ADD COLUMN ttl TEXT", "ALTER TABLE nicks ADD COLUMN edited INTEGER NOT NULL DEFAULT 0", "ALTER TABLE teams ADD COLUMN lc TEXT",
+      "ALTER TABLE wavelog ADD COLUMN lg INTEGER DEFAULT 0", "ALTER TABLE tmembers ADD COLUMN jt INTEGER DEFAULT 0", "ALTER TABLE nicks ADD COLUMN lc TEXT", "ALTER TABLE nicks ADD COLUMN ttl TEXT", "ALTER TABLE nicks ADD COLUMN edited INTEGER NOT NULL DEFAULT 0", "ALTER TABLE nicks ADD COLUMN adm INTEGER DEFAULT 0", "ALTER TABLE teams ADD COLUMN lc TEXT",
       "ALTER TABLE tmembers ADD COLUMN lc TEXT", "ALTER TABLE mails ADD COLUMN lc TEXT", "ALTER TABLE mails ADD COLUMN txt TEXT DEFAULT ''", "ALTER TABLE mails ADD COLUMN rep INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN kid INTEGER DEFAULT 0", "ALTER TABLE reports ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN why TEXT", "ALTER TABLE banned ADD COLUMN ok INTEGER DEFAULT 0", "ALTER TABLE ids ADD COLUMN pid TEXT", "CREATE INDEX IF NOT EXISTS ids_pid ON ids(pid)"]) { try { this.sql.exec(q); } catch (e) {} }
     try { this.sql.exec("CREATE INDEX IF NOT EXISTS nicks_lc ON nicks(lc); CREATE INDEX IF NOT EXISTS teams_lc ON teams(lc); CREATE INDEX IF NOT EXISTS tmem_lc ON tmembers(lc); CREATE INDEX IF NOT EXISTS mails_lc ON mails(lc); CREATE INDEX IF NOT EXISTS wavelog_lg ON wavelog(day, lg); CREATE INDEX IF NOT EXISTS tracks_nc ON tracks(notified, chk)"); } catch (e) {}
     // jednorazové doplnenie normalizovaných mien a vymazanie IP odtlačkov z účtov
@@ -486,6 +486,29 @@ export class Sky extends DurableObject {
   day(t = Date.now()) { return SKDAY.format(new Date(t)); }
   // meno prejde filtrom aj zoznamom nahlásených mien
   nm(v, max = 20) { const s = cleanName(v, max); if (!s) return null; return this.row("SELECT 1 AS x FROM banned WHERE name=?", lc(s)) ? null : s; }
+  // v248: 🗼 titul správcu hry – viazaný na účet (nie na prezývku), dáva sa len v /admin; von ide iba príznak adm
+  staffIds() { return this._staff || (this._staff = new Set(this.sql.exec("SELECT n.id FROM nicks n LEFT JOIN ids i ON i.id=n.id WHERE n.adm=1 AND COALESCE(i.kid,0)=0 AND COALESCE(n.lc,'')<>'spotter'").toArray().map(r => r.id))); }
+  adm(id) { return id && this.staffIds().has(id) ? {adm: 1} : {}; }
+  // prezývku správcu nemôže používať nikto iný
+  nickTaken(id, nick) { return !!nick && this.staffIds().size > 0 && !!this.row("SELECT 1 AS x FROM nicks WHERE adm=1 AND lc=? AND id<>?", lc(nick), id); }
+  nmOf(id, v) { const n = this.nm(v); return n && this.nickTaken(id, n) ? null : n; }
+  async adminStaff(action, b, iph) {
+    if (!this.rate("admin:staff:" + iph, 40, 60e3)) return json({error: "rate"}, 429);
+    if (action !== "set" && action !== "clear") return json({error: "bad"}, 400);
+    const q = typeof b.target === "string" ? b.target.trim() : "";
+    let rows;
+    if (/^[A-Za-z0-9]{16}$/.test(q)) rows = this.sql.exec("SELECT id FROM ids WHERE pid=? LIMIT 2", q).toArray();
+    else if (q.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)) rows = this.sql.exec("SELECT i.id FROM player_accounts a JOIN ids i ON i.id=a.id WHERE a.email_key=? LIMIT 2", await this.accountDigest("acct-email:" + q.toLowerCase())).toArray();
+    else return json({error: "target"}, 400);
+    if (rows.length !== 1) return json({error: rows.length ? "ambiguous" : "notfound"}, rows.length ? 409 : 404);
+    const id = rows[0].id;
+    if (this.isKid(id)) return json({error: "kid"}, 400);
+    const n = this.row("SELECT nick, lc FROM nicks WHERE id=?", id);
+    if (!n || !n.nick || n.lc === "spotter") return json({error: "nonick"}, 400);
+    this.sql.exec("UPDATE nicks SET adm=? WHERE id=?", action === "set" ? 1 : 0, id);
+    this._staff = null; this._champs = null; this.cstat?.clear(); this.mayorC?.clear();
+    return json({ok: true, nick: n.nick, adm: action === "set"});
+  }
   getMeta(k) { const r = this.row("SELECT v FROM meta WHERE k=?", k); return r ? r.v : null; }
   setMeta(k, v) { this.sql.exec("INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", k, String(v)); }
   // týždenný súhrn (bez osobných údajov)
@@ -925,6 +948,7 @@ export class Sky extends DurableObject {
     return b64u(signed);
   }
   erasePlayerData(id, pd) {
+    this._staff = null;
     this.sql.exec("DELETE FROM maildeliv WHERE recipient=?",id);
     // Starú doručenku bez príjemcu nepriraďujeme odhadom. Odstránime len detail tam,
     // kde vieme, že vymazávaný účet bol jedným z príjemcov (súhrn delivered nemeníme).
@@ -1555,8 +1579,8 @@ export class Sky extends DurableObject {
       const top = this.recordTop(wk, cat), mine = id ? this.row("SELECT v, ty FROM wrec WHERE wk=? AND cat=? AND id=?", wk, cat, id) : null;
       const rank = mine ? ((this.row("SELECT COUNT(*) AS c FROM wrec WHERE wk=? AND cat=? AND v > ?", wk, cat, mine.v) || {c: 0}).c + 1) : 0;
       const prev = this.recordTop(prevWk, cat, 1)[0];
-      return {cat, rows: top.map(r => ({n: r.id === id ? "Ty" : name(r), v: r.v, ty: r.ty, me: r.id === id})),
-        mine: mine ? {v: mine.v, ty: mine.ty, rank} : null, prev: prev ? {n: prev.id === id ? "Ty" : name(prev), v: prev.v, ty: prev.ty, me: prev.id === id} : null};
+      return {cat, rows: top.map(r => ({n: r.id === id ? "Ty" : name(r), ...this.adm(r.id), v: r.v, ty: r.ty, me: r.id === id})),
+        mine: mine ? {v: mine.v, ty: mine.ty, rank} : null, prev: prev ? {n: prev.id === id ? "Ty" : name(prev), ...this.adm(prev.id), v: prev.v, ty: prev.ty, me: prev.id === id} : null};
     });
     return {wk, cats, master: this.masterState(id, now)};
   }
@@ -1603,7 +1627,7 @@ export class Sky extends DurableObject {
       this._champs = {t: now, tops};
     }
     const tops = {}, mine = {};
-    for (const [type, r] of this._champs.tops) tops[type] = {n: r.id === id ? "Ty" : r.kid || !r.nick ? "Spotter" : r.nick, c: r.n, me: r.id === id};
+    for (const [type, r] of this._champs.tops) tops[type] = {n: r.id === id ? "Ty" : r.kid || !r.nick ? "Spotter" : r.nick, ...this.adm(r.id), c: r.n, me: r.id === id};
     if (id) for (const r of this.sql.exec("SELECT type, n FROM tenc WHERE id=?", id).toArray()) mine[r.type] = r.n;
     return {tops, mine, min: CHAMP_MIN};
   }
@@ -1613,7 +1637,7 @@ export class Sky extends DurableObject {
     if (!this._year27 || this._year27.y !== y || now - this._year27.t > 60e3)
       this._year27 = {y, t: now, all: this.sql.exec("SELECT id, COUNT(*) AS n, MAX(t) AS last FROM yseen WHERE y=? GROUP BY id ORDER BY n DESC, last, id", y).toArray()};
     const all = this._year27.all, at = id ? all.findIndex(r => r.id === id) : -1;
-    const rows = all.slice(0, 10).map(r => { const x = this.row("SELECT n.nick, i.kid FROM ids i LEFT JOIN nicks n ON n.id = i.id WHERE i.id=?", r.id) || {}; return {n: r.id === id ? "Ty" : x.kid || !x.nick ? "Spotter" : x.nick, c: r.n, me: r.id === id}; });
+    const rows = all.slice(0, 10).map(r => { const x = this.row("SELECT n.nick, i.kid FROM ids i LEFT JOIN nicks n ON n.id = i.id WHERE i.id=?", r.id) || {}; return {n: r.id === id ? "Ty" : x.kid || !x.nick ? "Spotter" : x.nick, ...this.adm(r.id), c: r.n, me: r.id === id}; });
     const mine = {};
     if (id) for (const r of this.sql.exec("SELECT y, type, t FROM yseen WHERE id=?", id).toArray()) (mine[r.y] = mine[r.y] || {})[r.type] = r.t;
     return {y, started: Number(this.day(now).slice(0, 4)) >= YEAR_FROM, players: all.length, rows, rank: at + 1, n: at < 0 ? 0 : all[at].n, mine};
@@ -2045,16 +2069,16 @@ export class Sky extends DurableObject {
           EXISTS(SELECT 1 FROM ranked WHERE sc=s.sc AND id<>s.id) AS tied
         FROM scores s WHERE s.id=?
       )
-      SELECT r.sc, r.n, r.nick, r.rank, r.position, r.id=o.id AS me,
+      SELECT r.id, r.sc, r.n, r.nick, r.rank, r.position, r.id=o.id AS me,
         r.position<=20 AS leader, ABS(r.position-o.position)<=2 AS nearby, o.gap, o.tied
       FROM ranked r LEFT JOIN own o ON 1=1
       WHERE r.position<=20 OR ABS(r.position-o.position)<=2
       UNION ALL
-      SELECT o.sc, o.n, o.nick, o.rank, o.position, 1, 0, 1, o.gap, o.tied
+      SELECT o.id, o.sc, o.n, o.nick, o.rank, o.position, 1, 0, 1, o.gap, o.tied
       FROM own o WHERE NOT EXISTS(SELECT 1 FROM ranked WHERE id=o.id)
       ORDER BY position
     `, ...(region ? [region] : []), id).toArray();
-    const publicRow = ({sc, n, nick, me, rank}) => ({sc, n, nick, me: !!me, rank});
+    const publicRow = ({id, sc, n, nick, me, rank}) => ({sc, n, nick, ...this.adm(id), me: !!me, rank});
     const mine = rows.find(row => row.me);
     return {
       top: rows.filter(row => row.leader).map(publicRow),
@@ -2525,7 +2549,7 @@ export class Sky extends DurableObject {
       const own = (this.row("SELECT COUNT(*) AS c FROM typeseq WHERE type=?", ty) || {c: 0}).c;
       const pl = this._players && now - this._players.t < 3600e3 ? this._players.n : (this._players = {t: now, n: (this.row("SELECT COUNT(DISTINCT id) AS c FROM typeseq") || {c: 0}).c}).n;
       const f = this.row("SELECT s.id, s.k, s.town, s.t, x.nick, i.kid FROM typeseq s LEFT JOIN nicks x ON x.id = s.id LEFT JOIN ids i ON i.id = s.id WHERE s.type=? AND s.seq=1", ty);
-      const v = {own, players: pl, first: f ? {nick: f.kid || !f.nick ? "Spotter" : f.nick, town: f.town || "", t: f.t} : null};
+      const v = {own, players: pl, first: f ? {nick: f.kid || !f.nick ? "Spotter" : f.nick, ...this.adm(f.id), town: f.town || "", t: f.t} : null};
       // 📍 lokálna vzácnosť: koľko hráčov z kraja ju má (až keď je v kraji aspoň 50 zberateľov – inak je to šum)
       if (kk) { const kp = this._kpl || (this._kpl = {}); if (!kp[kk] || now - kp[kk].t > 3600e3) kp[kk] = {t: now, n: (this.row("SELECT COUNT(DISTINCT id) AS c FROM typeseq WHERE k=?", kk) || {c: 0}).c};
         if (kp[kk].n >= 50) v.kraj = {k: kk, own: (this.row("SELECT COUNT(*) AS c FROM typeseq WHERE type=? AND k=?", ty, kk) || {c: 0}).c, players: kp[kk].n}; }
@@ -2589,7 +2613,7 @@ export class Sky extends DurableObject {
       const lgCap = !league && trusted && fair && dd && near && vp.known && vp.found && vp.km <= 60 && dd.n >= LEAGUE_DAY_LIMIT ? LEAGUE_DAY_LIMIT : 0;
       const k = fair && dd ? dd.k : "XX";
       const kid = this.isKid(id), savedNick = kid ? null : this.row("SELECT nick, edited FROM nicks WHERE id=?", id);
-      const nk = kid ? "" : savedNick?.edited ? savedNick.nick : this.nm(b.nick);
+      const nk = kid ? "" : savedNick?.edited ? savedNick.nick : this.nmOf(id, b.nick);
       // Starý klient môže priniesť prezývku v mávnutí. Výslovne uložené meno má prednosť.
       if (nk && !savedNick?.edited && lc(nk) !== "spotter") {
         this.sql.exec("INSERT INTO nicks(id, nick, lc) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET nick=excluded.nick, lc=excluded.lc WHERE nicks.nick IS NOT excluded.nick", id, nk, lc(nk));
@@ -2696,11 +2720,13 @@ export class Sky extends DurableObject {
       if (nick == null) return json({error: "name"}, 400);
       if ([...nick].length < 2) return json({error: "length"}, 400);
       if (lc(nick) === "spotter") return json({error: "default"}, 400);
+      if (this.nickTaken(id, nick)) return json({error: "taken"}, 409);
       if (!this.rate("nick:" + id, 8, 3600e3)) return json({error: "rate"}, 429);
       const save = () => {
         this.sql.exec("INSERT INTO nicks(id, nick, lc, edited) VALUES(?, ?, ?, 1) ON CONFLICT(id) DO UPDATE SET nick=excluded.nick, lc=excluded.lc, edited=1", id, nick, lc(nick));
         this.sql.exec("UPDATE tmembers SET nick=?, lc=? WHERE id=?", nick, lc(nick), id);
         this.sql.exec("DELETE FROM hidden WHERE id=?", id);
+        this._staff = null;
       };
       if (this.ctx.storage.transactionSync) this.ctx.storage.transactionSync(save);
       else save();
@@ -2778,7 +2804,7 @@ export class Sky extends DurableObject {
       const D = this._div, i = D.pos.get(id), dn = Math.ceil(D.all.length / 30);
       if (i == null) return json({div: null, divs: dn, players: D.all.length});
       const no = Math.floor(i / 30), part = D.all.slice(no * 30, no * 30 + 30);
-      const rows = part.map(r => { const x = this.row("SELECT n.nick, n.ttl, i.kid FROM ids i LEFT JOIN nicks n ON n.id = i.id WHERE i.id=?", r.id) || {}; return {n: r.id === id ? "Ty" : (x.kid || !x.nick ? "Spotter" : x.nick), ...(x.ttl && !x.kid && x.nick && x.nick !== "Spotter" ? {ttl: x.ttl} : {}),w: r.id === id ? Math.max(r.s, myS) : r.s, me: r.id === id}; }).sort((a, b) => b.w - a.w);
+      const rows = part.map(r => { const x = this.row("SELECT n.nick, n.ttl, i.kid FROM ids i LEFT JOIN nicks n ON n.id = i.id WHERE i.id=?", r.id) || {}; return {n: r.id === id ? "Ty" : (x.kid || !x.nick ? "Spotter" : x.nick), ...(x.ttl && !x.kid && x.nick && x.nick !== "Spotter" ? {ttl: x.ttl} : {}), ...this.adm(r.id), w: r.id === id ? Math.max(r.s, myS) : r.s, me: r.id === id}; }).sort((a, b) => b.w - a.w);
       return json({div: no + 1, divs: dn, rank: rows.findIndex(r => r.me) + 1, of: part.length, rows});
     }
     if (p === "/api/friends" && req.method === "POST") {
@@ -2789,7 +2815,7 @@ export class Sky extends DurableObject {
       const wk0 = this.day(now - ((new Date(this.day(now) + "T12:00:00Z").getUTCDay() + 6) % 7) * 86400e3), wk = x => (this.row("SELECT COUNT(*) AS c FROM wavelog WHERE pid=? AND day>=? AND lg=1", x, wk0) || {c: 0}).c;
       const list = this.sql.exec("SELECT b FROM friends WHERE a=? LIMIT 50", pd).toArray();
       const out = [];
-      for (const r of list) { let ids = this.sql.exec("SELECT id FROM wavelog WHERE pid=? LIMIT 1", r.b).toArray(); if (!ids.length) ids = this.sql.exec("SELECT id FROM ids WHERE pid=? LIMIT 1", r.b).toArray(); const nk = ids.length ? this.row("SELECT nick FROM nicks WHERE id=?", ids[0].id) : null; out.push({p: r.b, n: (nk && nk.nick) || "Kamarát", w: wk(r.b), c: ids.length ? cc(ids[0].id) : 0}); }
+      for (const r of list) { let ids = this.sql.exec("SELECT id FROM wavelog WHERE pid=? LIMIT 1", r.b).toArray(); if (!ids.length) ids = this.sql.exec("SELECT id FROM ids WHERE pid=? LIMIT 1", r.b).toArray(); const nk = ids.length ? this.row("SELECT nick FROM nicks WHERE id=?", ids[0].id) : null; out.push({p: r.b, n: (nk && nk.nick) || "Kamarát", ...(ids.length ? this.adm(ids[0].id) : {}), w: wk(r.b), c: ids.length ? cc(ids[0].id) : 0}); }
       return json({friends: out, me: wk(pd), meC: cc(cleanId(b.id))});
     }
     if (p === "/api/mydata" && req.method === "POST") {
@@ -2827,6 +2853,7 @@ export class Sky extends DurableObject {
     if (p === "/api/admin" && req.method === "POST") {
       const b = await body(); { const g = this.adminGate(u, req, b.key, iph); if (g) return g; }
       if (Object.hasOwn(b,"erasePlayer")) return this.adminErasePlayer(b.erasePlayer,b,iph,now);
+      if (Object.hasOwn(b, "staff")) return this.adminStaff(b.staff, b, iph);
       if (b.resetAction) {
       if (b.resetAction === "prepare") {
         const nonce = crypto.randomUUID();
@@ -2853,7 +2880,7 @@ export class Sky extends DurableObject {
       for (const table of wipe) this.sql.exec("DELETE FROM " + table);
       this.sql.exec("DELETE FROM meta WHERE k NOT IN ('flags','specials','mig3','player_reset_epoch','mission_goal')");
       this.setMeta("player_reset_epoch", nextEpoch);
-      this._gameSnap=null;this._wk=null;this._div=null;this._year=null;this._players=null;
+      this._gameSnap=null;this._wk=null;this._div=null;this._year=null;this._players=null;this._staff=null;
       this.cstat=new Map();this._spec=null;
       return json({ok:true,phase:"complete",epoch:nextEpoch,clearedTables:wipe.length});
       }
@@ -2975,7 +3002,7 @@ export class Sky extends DurableObject {
       const txt = b.txt ? cleanMsg(b.txt) : "";
       if (b.txt && !txt) { this.bump("mail_txt_bad"); return json({error: "txt"}, 422); }
       if (txt && !this.rate("mailtxt:" + iph, 60, 86400e3)) return json({error: "limit"}, 429);
-      this.sql.exec("INSERT INTO mails(day, hex, id, nick, town, k, msg, emoji, t, lc, txt) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", d, hex, id, this.nm(b.nick) || "", fair ? townOf(la, lo) : "", fair ? krajOf(la, lo) : "XX", msg, txt ? "✉️" : (MEMO[msg] || "✉️"), now, lc(b.nick), txt);
+      this.sql.exec("INSERT INTO mails(day, hex, id, nick, town, k, msg, emoji, t, lc, txt) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", d, hex, id, this.nmOf(id, b.nick) || "", fair ? townOf(la, lo) : "", fair ? krajOf(la, lo) : "XX", msg, txt ? "✉️" : (MEMO[msg] || "✉️"), now, lc(b.nick), txt);
       if (txt) this.bump("mail_txt");
       const on = (this.row("SELECT COUNT(*) AS c FROM mails WHERE day=? AND hex=?", d, hex) || {c: 0}).c;
       return json({ok: true, on});
@@ -3027,7 +3054,7 @@ export class Sky extends DurableObject {
       if (id.length < 8) return json({error: "bad"}, 400);
       if (this.isKid(id) && b.action !== "leave") return json({error: "kid"}, 403);
       const managedNick = this.row("SELECT nick FROM nicks WHERE id=? AND edited=1", id);
-      const nick = managedNick?.nick || this.nm(b.nick) || "Spotter";
+      const nick = managedNick?.nick || this.nmOf(id, b.nick) || "Spotter";
       if (b.action === "create") {
         const name = this.nm(b.name, 24); if (!name) return json({error: "name"}, 400);
         if (!this.rate("team:" + iph, 40, 86400e3)) return json({error: "rate"}, 429);
@@ -3265,7 +3292,7 @@ export class Sky extends DurableObject {
       for (const h of hexes) {
         if (friendIds.length) {
           const fr = this.sql.exec(`SELECT w.id, n.nick FROM wavelog w LEFT JOIN nicks n ON n.id = w.id WHERE w.day = ? AND w.hex = ? AND w.pid IN (${friendIds.map(() => "?").join(",")})`, d, h, ...friendIds).toArray();
-          if (fr.length) friends[h] = fr.map(r => ({n: r.nick || "Kamoš"}));
+          if (fr.length) friends[h] = fr.map(r => ({n: r.nick || "Kamoš", ...this.adm(r.id)}));
         }
       }
       // pošta: doruč pozdravy z lietadiel, ktoré sú práve nad mnou
@@ -3280,7 +3307,7 @@ export class Sky extends DurableObject {
             this.sql.exec("INSERT OR IGNORE INTO maildel(mid, id) VALUES(?, ?)", m.mid, id);
             this.sql.exec("UPDATE mails SET delivered = delivered + 1 WHERE mid=?", m.mid);
             this.sql.exec("INSERT INTO maildeliv(mid, town, k, t, recipient) VALUES(?, ?, ?, ?, ?)", m.mid, myTown, k, now,id);
-            mailsIn.push({nick: m.nick || "Niekto", town: "", k: m.k, msg: m.msg, emoji: m.emoji, hex: m.hex, mid: m.mid, txt: m.rep ? "" : (m.txt || "")});
+            mailsIn.push({nick: m.nick || "Niekto", ...(m.nick ? this.adm(m.id) : {}), town: "", k: m.k, msg: m.msg, emoji: m.emoji, hex: m.hex, mid: m.mid, txt: m.rep ? "" : (m.txt || "")});
           }
         }
       }
@@ -3317,8 +3344,8 @@ export class Sky extends DurableObject {
         }
         const mine = id.length >= 8 ? (this.row("SELECT n FROM mayorm WHERE m=? AND town=? AND id=?", d.slice(0, 7), mTown, id) || {n: 0}).n || 0 : 0;
         const prevM = new Date(new Date(d + "T12:00:00Z").setUTCDate(0)).toISOString().slice(0, 7), hof = this.row("SELECT nick, n, id FROM mayorhof WHERE m=? AND town=?", prevM, mTown);
-        mayor = {town: mTown, nick: top && top.n > 0 ? (top.kid || !top.nick ? "Spotter" : top.nick) : "", n: top ? top.n || 0 : 0, me: !!(top && top.id === id && top.n > 0), mine,
-          prev: hof ? {nick: hof.nick, n: hof.n, me: hof.id === id} : null, won: id.length >= 8 ? (this.row("SELECT town FROM mayorhof WHERE id=? AND m=?", id, prevM) || {}).town || "" : "",
+        mayor = {town: mTown, nick: top && top.n > 0 ? (top.kid || !top.nick ? "Spotter" : top.nick) : "", ...(top && top.n > 0 ? this.adm(top.id) : {}), n: top ? top.n || 0 : 0, me: !!(top && top.id === id && top.n > 0), mine,
+          prev: hof ? {nick: hof.nick, ...this.adm(hof.id), n: hof.n, me: hof.id === id} : null, won: id.length >= 8 ? (this.row("SELECT town FROM mayorhof WHERE id=? AND m=?", id, prevM) || {}).town || "" : "",
           left: Math.max(0, new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate() - +d.slice(8, 10))};
       }
       let duelIn = [];
@@ -3327,7 +3354,7 @@ export class Sky extends DurableObject {
       let adopt = null; const ad = cleanName(qp("ad") || "", 40);
       if (ad) { const wk = this.week(now); adopt = {town: ad, d: (this.row("SELECT n FROM towns WHERE day=? AND town=?", d, ad) || {n: 0}).n || 0, w: (this.row("SELECT SUM(n) AS s FROM towns WHERE day >= ? AND town=?", wk, ad) || {s: 0}).s || 0}; }
       const hid = id.length >= 8 ? this.row("SELECT name, appeal FROM hidden WHERE id=?", id) : null;
-      return json({...G, mission, planes, friends, now, relay: this.relayCards(id, now), mailsIn, mailsOut, mailOn, teamsTop, myTeam, myInvites, myInvitesOk, myMentor, goldMine: gw ? gw.seq : 0, goldIn, mayor, duelIn, adopt, myHidden: hid ? {name: hid.name, appeal: hid.appeal | 0} : null, flags: this.flags()});
+      return json({...G, mission, planes, friends, now, relay: this.relayCards(id, now), mailsIn, mailsOut, mailOn, teamsTop, myTeam, myInvites, myInvitesOk, myMentor, goldMine: gw ? gw.seq : 0, goldIn, mayor, duelIn, adopt, ...(id.length >= 8 && this.adm(id).adm ? {staff: 1} : {}), myHidden: hid ? {name: hid.name, appeal: hid.appeal | 0} : null, flags: this.flags()});
     }
     return json({error: "not found"}, 404);
   }
@@ -3415,6 +3442,14 @@ details.controls>summary{font-size:1.1rem;font-weight:700;cursor:pointer}details
 <input id="erasePlayerConfirm" type="text" autocomplete="off" spellcheck="false" maxlength="23" required>
 <div class="row"><button id="erasePlayerCancel" type="button" class="ghost">Zrušiť</button><button type="submit" id="erasePlayerExecute" disabled style="background:#ff7183;color:#3a101a">Natrvalo zmazať tento účet</button></div>
 </form>
+</section>
+<section class="panel" aria-labelledby="staffTitle">
+<h2 id="staffTitle">Titul správcu hry</h2>
+<p class="note">Vybraný účet bude mať pri prezývke titul Veliteľ veže a vlastnú farbu. Účet musí mať prezývku. Rovnakú prezývku si potom nikto iný nenastaví.</p>
+<form id="staffForm"><label for="staffTarget">E-mail účtu alebo verejné ID</label>
+<input id="staffTarget" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" required>
+<div class="row"><button type="submit" id="staffSet">Dať titul</button><button type="button" id="staffClear" class="ghost">Odobrať titul</button></div></form>
+<p id="staffStatus" role="status"></p>
 </section>
 <label>🎅 Santa push 24. 12.<select id="sp"><option value="1">zapnutý</option><option value="0">vypnutý</option></select></label>
 <label>📅 Ráno v deň edície a 19. 12. o Santovi<select id="ep"><option value="1">zapnuté</option><option value="0">vypnuté</option></select></label><label>🌊 Nedeľná vlna<select id="sw"><option value="1">zapnutá</option><option value="0">vypnutá</option></select></label><label>🫡 Vojenské lety<select id="hm"><option value="0">zobraziť</option><option value="1">skryť (napäté obdobie)</option></select></label><label>🛟 Sociálne funkcie<select id="so"><option value="full">plné</option><option value="min">šetriaci režim</option></select></label>
@@ -3614,6 +3649,17 @@ const Q=async x=>{const j=await A(x||{});const qb=$("qb");qb.innerHTML="";(j.naK
 $("q").onclick=()=>Q();
 $("bmk").onclick=async()=>{o.textContent="…";const j=await A({bookmark:true});o.textContent="Záložky obnovy (najnovšia hore):\\n"+(j.zalozky||[]).map(z=>new Date(z.t).toLocaleString("sk-SK")+"  "+z.bm).join("\\n")};
 $("spb").onclick=async()=>{o.textContent="…";const j=await A({specials:$("spx").value});const s=j.specials||{lv:{},fi:[]};o.textContent="Uložené: "+Object.keys(s.lv).length+" náterov, "+s.fi.length+" prvých letov"};
+const staffDo=async mode=>{
+ const out=$("staffStatus"),target=$("staffTarget").value.trim();
+ if(!target){out.textContent="Zadaj e-mail účtu alebo verejné ID.";return}
+ $("staffSet").disabled=$("staffClear").disabled=true;out.textContent="Ukladám…";
+ try{const j=await A({staff:mode,target});
+  out.textContent=j.ok?(j.adm?"Hotovo. Titul má "+j.nick+".":"Titul bol odobratý: "+j.nick+"."):({target:"Zadaj presný e-mail alebo verejné ID.",notfound:"Účet sa nenašiel. E-mail musí byť pripojený v hre.",ambiguous:"Výsledok nie je jednoznačný.",nonick:"Účet nemá prezývku. Nastav si ju najprv v hre.",kid:"Detský účet nemôže mať titul.",auth:"Skontroluj správcovský kľúč.",rate:"Príliš veľa pokusov. Chvíľu počkaj.",locked:"Prístup je dočasne zablokovaný."}[j.error]||"Nepodarilo sa.");
+  if(j.ok)$("staffTarget").value="";
+ }catch(e){out.textContent="Spojenie so serverom zlyhalo."}
+ $("staffSet").disabled=$("staffClear").disabled=false;
+};
+$("staffForm").onsubmit=e=>{e.preventDefault();staffDo("set")};$("staffClear").onclick=()=>staffDo("clear");
 let eraseTicket=null,eraseBusy=false,eraseSeq=0;
 const eraseError=k=>({target:"Zadaj presné verejné ID hráča alebo pripojený e-mail.",notfound:"Účet sa nenašiel.",ambiguous:"Výsledok nie je jednoznačný. Použi pripojený e-mail.",confirm:"Potvrdenie vypršalo alebo nesedí. Nájdi účet znova.",changed:"Účet sa medzitým zmenil alebo už neexistuje. Nájdi ho znova.",auth:"Skontroluj správcovský kľúč.",rate:"Príliš veľa pokusov. Chvíľu počkaj.",locked:"Prístup je dočasne zablokovaný."})[k]||"Operáciu sa nepodarilo overiť.";
 function eraseClear(){eraseTicket=null;$( "erasePlayerReview").hidden=true;$( "erasePlayerConfirm").value="";$( "erasePlayerExecute").disabled=true;$( "erasePlayerInfo").textContent="";}
