@@ -427,9 +427,9 @@ function cardFoil(id,scene,pearl){
     <path d="M-4 340 215 65m-124 356L374 67m-118 356 162-199" stroke="url(#foil${id})" stroke-width="2" opacity=".64"/>
     <path d="M67 141v33m-16-16h32m271 144v32m-16-16h32" stroke="#fff7ff" stroke-width="2"/>
     </g>`;
-  return `<path d="M17 329h159l-18 33H17Z" fill="#101626" stroke="url(#foil${id})" stroke-width="2"/>
+  return `<g data-card-foil="label"><path d="M17 329h159l-18 33H17Z" fill="#101626" stroke="url(#foil${id})" stroke-width="2"/>
     <path d="m34 335 2.7 7.3 7.3 2.7-7.3 2.7-2.7 7.3-2.7-7.3-7.3-2.7 7.3-2.7Z" fill="url(#foil${id})"/>
-    <text x="51" y="351" fill="#fff0ff" font-size="18" font-weight="850" letter-spacing="2">LESKLÁ</text>`;
+    <text x="51" y="351" fill="#fff0ff" font-size="18" font-weight="850" letter-spacing="2">LESKLÁ</text></g>`;
 }
 // Podpis kartičky: čiara preletu a rytý horizont sú statické aj v exporte.
 function cardFlightEngraving(r,form,shiny,moment){
