@@ -3775,6 +3775,8 @@ export default {
   async route(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, {headers: CORS});
     const url = new URL(req.url);
+    // v246: http → https (bez neho nejde poloha ani inštalácia a vyhľadávač by videl dve adresy)
+    if (url.protocol === "http:" && /^(www\.)?cotoleti\.app$/.test(url.hostname) && (req.method === "GET" || req.method === "HEAD")) return Response.redirect("https://cotoleti.app" + url.pathname + url.search, 301);
     // v175: www.cotoleti.app → cotoleti.app (jedna adresa appky, odkazy s „www“ z Facebooku fungujú)
     if (url.hostname === "www.cotoleti.app") return Response.redirect("https://cotoleti.app" + url.pathname + url.search, 301);
     if (url.pathname === "/api/ver") return json({v: VERSION}, 200, {"Cache-Control": "public, max-age=60"});
