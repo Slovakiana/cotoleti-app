@@ -31,6 +31,7 @@ Majiteľ nie je programátor a pracuje z iPhonu.
 - **Admin panel:** `/admin` (HTML vo funkcii `adminPage` v `server/worker.js`), dáta z `/api/stats` (`adminReport`, denný archív v tabuľke `daily`), export CSV.
   Admin JavaScript je v šablónovom reťazci: nepoužívaj v ňom spätné apostrofy, `${` ani spätné lomky.
 - Prevádzkové postupy: `RUNBOOK.md`, bezpečnosť: `SECURITY.md`.
+- **Stránky lietadiel** (`lietadla/`, `cs/letadla/`, `sitemap.xml`) sa needitujú ručne: zdroj je `tools/aircraft-spot.json` a katalóg, generuje ich `node tools/aircraft-pages.mjs`.
 - **Vývojárske nástroje:** `tools/` (vlastný package.json, mimo appky aj servera, v `.assetsignore`), testy servera vo workerd v `tools/workers/`. Workflowy Kvalita, Web, CodeQL, Scorecard, OWASP ZAP, sitespeed.io, k6 a Zmenšenie obrázkov zatiaľ len hlásia (prehľad v RUNBOOK, sekcia Kontroly kvality).
 
 ## Testy
