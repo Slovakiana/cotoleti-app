@@ -205,7 +205,7 @@ function momentFromHash(){if(!/#moment/.test(location.hash))return;try{history.r
     if(mo&&mo.end){const ago=Math.max(1,Math.round((Date.now()-mo.end)/60e3));toast("👀 Moment skončil pred "+ago+" min",(mo.n?"Pozeralo sa "+nf(mo.n)+" "+ludia(mo.n)+". ":"")+"Ďalší bude zajtra – nech ťa nezmešká 🔔")}},1200)}
 momentFromHash();addEventListener("hashchange",momentFromHash);
 
-// 🎉 ponuka upozornení raz automaticky: po prvej kartičke a po prvom otvorení appky z plochy (iPhone)
+// 🎉 ponuka upozornení raz automaticky: po prvej kartičke (pri návrate na Oblohu) a po prvom otvorení appky z plochy (iPhone)
 function pushAutoOffer(key){
   if(!SOC.api||KID()||PUSH.on||LS.get(key,false)||!COL.n)return;
   let tries=0;
@@ -215,5 +215,8 @@ function pushAutoOffer(key){
     clearInterval(t);LS.set(key,true);LS.set("ctl_pushAsked",false);openPushOffer();
   },2000);
 }
-HOOKS.caught.push(()=>setTimeout(()=>pushAutoOffer("ctl_pushAuto"),4000));
+// v244: nie hneď po mávnutí, ale až keď sa hráč na Oblohu vráti z inej záložky alebo do otvorenej appky
+let pushWasAway=false;
+HOOKS.view.push(v=>{if(v!=="now"){pushWasAway=true;return}if(pushWasAway){pushWasAway=false;setTimeout(()=>pushAutoOffer("ctl_pushAuto"),1200)}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pushWasAway=true;else if(pushWasAway&&S.view==="now"){pushWasAway=false;setTimeout(()=>pushAutoOffer("ctl_pushAuto"),2500)}});
 if(isIOS()&&isStandalone())setTimeout(()=>pushAutoOffer("ctl_pushAutoS"),8000);

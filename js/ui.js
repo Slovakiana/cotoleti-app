@@ -105,7 +105,7 @@ function revealOpen(id,button,automatic=false,event){
   const title=entry.kind==="first"?"Nová kartička":entry.kind==="shiny"?"Lesklá kartička":"Nová forma";
   openCard(entry.type,title,entry.kind==="form"?entry.detail:entry.form,()=>{
     if(S.view!==source)return;
-    const fallback=source==="col"?$("hangarSpotlight")?.querySelector("button"):automatic?$("cardM").returnFocus:$("waveFeedbackToggle");
+    const fallback=source==="col"?($("hangarSpotlight")?.querySelector("button")||$("hangarMe")):automatic?$("cardM").returnFocus:$("waveFeedbackToggle");
     if(button?.isConnected&&!button.hidden)button.focus({preventScroll:true});
     else if(fallback?.getClientRects().length)fallback.focus({preventScroll:true});
     else if(source==="now")$("radarListBtn")?.focus({preventScroll:true});
@@ -163,6 +163,7 @@ function waveBatchEnd(){
   if(!batch)return;
   if(typeof lvlWatch==="function")lvlWatch(batch);
   renderWaveRewards(batch.items);
+  if(typeof goalGain==="function")queueMicrotask(()=>goalGain(batch));
   journalWaveReward(batch.albums);
   journalWaveLink(batch.logKey);
   const caught=batch.caught;
@@ -759,7 +760,6 @@ function renderHeroStatic(a){
   HOOKS.heroStatic.forEach(f=>{try{f(a)}catch(e){console.error(e)}});
 }
 function renderHeroLive(a,view=radarViewState(a)){
-  if(typeof renderAtlasOpportunity==="function")renderAtlasOpportunity(a);
   if(!a)return;
   const stale=view.feed!=="live"&&!a.santa;
   const disabled=!view.allowWave;
@@ -890,11 +890,11 @@ function renderCol(){
   {const sp=id=>$(id)&&$(id).nextElementSibling;if(sp("c-n"))sp("c-n").textContent=pl(COL.n,"stretnutie","stretnutia","stretnutí");if(sp("c-t"))sp("c-t").textContent=pl(typesOwn.length,"typ","typy","typov");if(sp("c-r"))sp("c-r").textContent=pl(rr,"vzácny","vzácne","vzácnych")}
   // odznaky: získané (najnovšie hore), potom zamknuté s návodom a pokrokom; v detskom režime bez sociálnych
   {const kid=typeof KID==="function"&&KID(),L=ACH.filter(x=>!(kid&&x.soc)),got=L.filter(x=>COL.ach[x.id]).sort((a,b)=>COL.ach[b.id]-COL.ach[a.id]),rest=L.filter(x=>!COL.ach[x.id]);
-    const prog=x=>{try{const p=x.pr&&x.pr();return p?`<b class="achP">${Math.min(p[0],p[1])}/${p[1]}</b>`:""}catch(e){return ""}};
+    const prog=x=>{try{const p=x.pr&&x.pr();return p?`<b class="achP">${Math.min(p[0],p[1])}/${p[1]}</b><span class="achBar" aria-hidden="true"><i style="width:${Math.round(Math.min(1,p[0]/p[1])*100)}%"></i></span>`:""}catch(e){return ""}};
     // najprv 3 najbližšie (podľa postupu), potom získané; ostatné zamknuté až na požiadanie
     const ratio=x=>{try{const p=x.pr&&x.pr();return p&&p[1]?Math.min(1,p[0]/p[1]):0}catch(e){return 0}};
     const near=rest.filter(x=>ratio(x)>0).sort((a,b)=>ratio(b)-ratio(a)).slice(0,3),locked=rest.filter(x=>!near.includes(x));
-    const tile=x=>`<button type="button" class="${COL.ach[x.id]?"got":""}" data-ach="${x.id}" aria-pressed="${S.achSelected===x.id}"><i>${x.i}</i>${esc(x.n)}${COL.ach[x.id]?"":(x.h?`<small>${esc(x.h)}</small>`:"")+prog(x)}</button>`;
+    const tile=x=>`<button type="button" class="${COL.ach[x.id]?"got":near.includes(x)?"near":""}" data-ach="${x.id}" aria-pressed="${S.achSelected===x.id}"><i>${x.i}</i>${esc(x.n)}${COL.ach[x.id]?"":(x.h?`<small>${esc(x.h)}</small>`:"")+prog(x)}</button>`;
     const head=t=>`<h3 class="achHead">${t}</h3>`;
     const achRoot=$("c-ach"),achFocus=achRoot.contains(document.activeElement)?document.activeElement.dataset.ach:null;
     achRoot.innerHTML=(near.length?head("Najbližšie k získaniu")+near.map(tile).join(""):"")+(got.length?head("Získané ("+got.length+")")+got.map(tile).join(""):"")
@@ -2364,7 +2364,10 @@ if($("onbBig"))$("onbBig").onchange=()=>{LS.set("ctl_big",$("onbBig").checked);f
 fsApply();addEventListener("pageshow",fsApply);
 
 /* ⚙️ nastavenia jedným ťukom z hlavičky Ja */
-$("b-gear").onclick=()=>{haptic(8);openCollectionSection("settings")};
+// ⚙️ Nastavenia sú vlastné okno, dostupné z každej záložky
+function settingsOpen(){const m=$("settings");m.returnFocus=$("b-gear");m.classList.add("on");m.querySelector(".mcard").scrollTop=0;if(typeof srcRender==="function")srcRender();$("settingsClose").focus({preventScroll:true})}
+$("b-gear").onclick=()=>{haptic(8);settingsOpen()};$("settingsClose").onclick=()=>closeModal($("settings"));
+$("radarKeyBtn").onclick=()=>$("radarKey").showModal();$("radarKeyClose").onclick=()=>$("radarKey").close();
 
 // prišiel si z odkazu od kamaráta? povedz to už na úvode
 // pozvánka pred úvodom: meno pozývajúceho z odkazu (ak sa dá prečítať)
@@ -2433,7 +2436,7 @@ function srcRender(){const el=$("srcStat");if(!el)return;
   el.textContent=S.lastKnown?staleSkyLabel():S.failN?"Živé dáta nedostupné":S.src||"Čaká na polohu";
 }
 if($("b-src"))$("b-src").onclick=()=>{haptic(8);fetchPlanes(true).then(srcRender)};
-HOOKS.view.push(v=>{if(v==="col")srcRender()});setInterval(()=>{if(S.view==="col"&&$("settings")&&$("settings").open)srcRender()},5000);
+setInterval(()=>{if($("settings").classList.contains("on"))srcRender()},5000);
 
 // ťuk na odznak: ako ho získať / kedy si ho získal
 function renderAchDetail(){

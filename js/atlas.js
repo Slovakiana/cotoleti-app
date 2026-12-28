@@ -156,15 +156,6 @@ function openNationalAtlas(fromHangar = false) {
   else if (nationalAtlas?.owner !== owner || Date.now() - nationalAtlas.time >= 120000) refreshAtlasRank(true);
 }
 
-function renderAtlasOpportunity(plane) {
-  const type = plane && planeType(plane);
-  const eligible = type && !plane.ground && !plane.emg && !plane.santa && !S.manual &&
-    waveEl(plane) && S.pos && krajOf(S.pos) !== "XX" && !skyStale();
-  const hint = $("atlasOpportunity");
-  hint.hidden = !eligible || !!COL.types[type]?.ver;
-  hint.textContent = hint.hidden ? "" : "Možný nový typ do Atlasu · body po overení";
-}
-
 function renderAtlasCardResult(type = atlasCardType) {
   atlasCardType = type;
   const result = $("atlasCardResult");

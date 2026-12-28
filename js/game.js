@@ -144,7 +144,7 @@ function gestureStop(){
   document.body.classList.remove("gestureOn");
   const b=$("b-gesture");if(b)b.textContent="📱 Zamávaj mobilom";
 }
-{const acts=$("waveDock");if(acts&&!$("b-gesture")){const b=document.createElement("button");b.type="button";b.id="b-gesture";b.className="gestureBtn";b.textContent="📱 Zamávaj mobilom";b.onclick=gestureArm;acts.after(b)}}
+{const tools=document.querySelector("#skyTools .moreIn");if(tools&&!$("b-gesture")){const b=document.createElement("button");b.type="button";b.id="b-gesture";b.className="btn wideB";b.textContent="📱 Zamávaj mobilom";b.onclick=()=>{gestureArm();$("hero").scrollIntoView({behavior:RM()?"auto":"smooth",block:"end"})};tools.append(b)}}
 
 /* ---------- 3b Hádaj typ pred odhalením ---------- */
 function cardGuessOptions(k){

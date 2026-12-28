@@ -382,10 +382,13 @@ async function boardingQR(k){
 $("cardBig")?.addEventListener("click",e=>{const b=e.target.closest("[data-log-type]");if(!b)return;closeModal($("cardM"));journalShow({ty:b.dataset.logType})});
 
 /* ---------- Overhaul 2027: Hangár = Profil · Zbierka (4 záložky) · Komunita ---------- */
+// v244: štyri záložky; Lietadlá, Aerolinky a Odznaky sú časti Kariéry
+const CAREER_TABS=["career","regs","al","ach"],careerPart=t=>CAREER_TABS.includes(t);
 let hangarTab="cards";
 function hangarTabSet(t,focus){
   hangarTab=t;$("v-col").dataset.htab=t;LS.set("ctl_htab",t);
-  document.querySelectorAll(".hangarTabs [data-htab]").forEach(b=>{const on=b.dataset.htab===t;b.setAttribute("aria-selected",String(on));b.tabIndex=on?0:-1});
+  document.querySelectorAll(".hangarTabs [data-htab]").forEach(b=>{const on=b.dataset.htab===(careerPart(t)?"career":t);b.setAttribute("aria-selected",String(on));b.tabIndex=on?0:-1});
+  $("careerSubs").hidden=!careerPart(t);$("careerSubs").querySelectorAll("button").forEach(b=>{const on=b.dataset.htab===t;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
   
   $("atlasSection").hidden=!(t==="cards"||t==="spec");$("airlineSection").hidden=t!=="al";$("achBox").hidden=t!=="ach";$("regSection").hidden=t!=="regs";$("yearSection").hidden=t!=="year";$("careerSection").hidden=t!=="career";
   if(t==="career"&&typeof careerOpen==="function")careerOpen();
@@ -398,11 +401,12 @@ function hangarTabSet(t,focus){
   if(focus)document.querySelector(`.hangarTabs [data-htab="${t}"]`)?.focus({preventScroll:true});
 }
 document.querySelector(".hangarTabs")?.addEventListener("click",e=>{const b=e.target.closest("[data-htab]");if(b){hangarTabSet(b.dataset.htab);haptic(8)}});
-document.querySelector(".hangarTabs")?.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const ts=["cards","year","career","spec","regs","ach","al"],i=ts.indexOf(hangarTab);hangarTabSet(ts[(i+(e.key==="ArrowRight"?1:ts.length-1))%ts.length],true);e.preventDefault()});
+document.querySelector(".hangarTabs")?.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const ts=["cards","spec","career","year"],i=ts.indexOf(careerPart(hangarTab)?"career":hangarTab);hangarTabSet(ts[(i+(e.key==="ArrowRight"?1:ts.length-1))%ts.length],true);e.preventDefault()});
+$("careerSubs").addEventListener("click",e=>{const b=e.target.closest("[data-htab]");if(b){hangarTabSet(b.dataset.htab);haptic(8)}});
 // keď niekto (kód alebo odkaz) prepne atlasMode, záložka Hangára ho nasleduje
 HOOKS.view.push(v=>{if(v!=="col")return;const t=["mine","miss"].includes(atlasMode)?"cards":"spec";if((hangarTab==="cards"||hangarTab==="spec")&&hangarTab!==t)hangarTabSet(t)});
 // Hangár si pamätá naposledy otvorenú záložku
-{const t=LS.get("ctl_htab","cards");hangarTabSet(["year","spec","regs","ach","al"].includes(t)?t:"cards")}
+{const t=LS.get("ctl_htab","cards");hangarTabSet(["year","spec","career","regs","ach","al"].includes(t)?t:"cards")}
 {const orig=openCollectionSection;openCollectionSection=function(id){if(id==="dailyBox"){setView("now");const d=$("dailyBox");d.open=true;d.querySelector("summary")?.focus({preventScroll:true});d.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"});return}if(id==="achBox"){setView("col");hangarTabSet("ach");$("achBox").scrollIntoView({block:"start"});return}if(id==="airlineSection"){setView("col");hangarTabSet("al");return}return orig(id)}}
 
 /* ---------- Overhaul 2027: spoločná hlavička (názov záložky vľavo, jeden stav vpravo) ---------- */

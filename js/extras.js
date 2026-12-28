@@ -249,7 +249,7 @@ function renderDaily(){
   const L=streakLive();
   $("dailyTxt").textContent=`🎯 Dnešné výzvy ${n}/3`+(L.n?` · 🔥 ${L.n}`:"")+(n===3?" ✅":"")+" ›";
   // v hlavičke len krátky údaj, podrobnosti a pečiatky pod ňou (nie v riadku nadpisu)
-  $("d-streak").textContent=L.st==="repair"?"🔧 "+L.n:L.n?"🔥 "+L.n+((D.freeze|0)?" · ❄️ "+D.freeze:""):"";streakChip();
+  $("d-streak").textContent=(n===3?"✅ hotovo":n+" z 3 hotové")+(L.st==="repair"?" · 🔧 "+L.n:L.n?" · 🔥 "+L.n+((D.freeze|0)?" · ❄️ "+D.freeze:""):"");streakChip();
   $("stampBox").innerHTML=(L.st==="repair"?`<div class="stNext">🔧 Séria ${L.n} ${pl(L.n,"deň","dni","dní")} sa dá zachrániť – dnes zamávaj 2 lietadlám</div>`:L.n?`<div class="stNext">🔥 ${L.n} ${pl(L.n,"deň","dni","dní")} v rade${nextMs(L.n)?" · "+nextMs(L.n):""}</div>`:"")+stampsHTML(D);
   $("d-list").innerHTML=D.ids.map(id=>{const x=DAILY_POOL.find(q=>q.id===id),p=D.prog[id],prog=x.need?` (${Array.isArray(p)?p.length:p||0}/${x.need})`:"";
     return `<div class="dl ${D.done[id]?"done":""}"><i>${D.done[id]?"✅":x.i}</i><div class="t">${x.n}${D.done[id]?"":prog}<small>${x.h}</small></div><b>+10</b>${!D.done[id]&&!D.swapped&&!x.sp?`<button class="swap" data-sw="${id}" aria-label="Vymeniť výzvu">🔄</button>`:""}</div>`}).join("");

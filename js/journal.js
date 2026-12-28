@@ -312,13 +312,21 @@ function logFanSVG(trip){
   const paths=ds.map(([x,y])=>`<path class="logArc" d="M${o[0]},${o[1]} Q${(o[0]+x)/2},${(o[1]+y)/2-Math.hypot(x-o[0],y-o[1])*.16} ${x},${y}"/><circle class="logDest" cx="${x}" cy="${y}" r="2"/>`).join("");
   return `<svg class="logFan" viewBox="${x0} ${y0} ${w} ${h}" aria-hidden="true" focusable="false"><path class="logBase" d="${base}"/>${paths}<circle class="logHome" cx="${o[0]}" cy="${o[1]}" r="3"/></svg>`;
 }
-function logTripHTML(trip){
+// v244: výpravy toho istého dňa sú pod jedným nadpisom (prev = predošlá výprava v zozname)
+function logTripHTML(trip,prev){
   const n=trip.total??trip.items.length,place=logKid()?"":trip.town;
   const twoDays=JournalModel.spansDays(trip.start,trip.end);
   const day=(twoDays?logShortF.format(trip.start)+" – "+logShortF.format(trip.end):logDayF.format(trip.start)).replace(/^./,c=>c.toUpperCase());
-  const shown=trip.items.length;
+  const shown=trip.items.length,sameDay=!!prev&&!twoDays&&!JournalModel.spansDays(trip.end,prev.start);
   const range=logClockF.format(trip.start)+(twoDays||trip.end-trip.start>60e3?"–"+logClockF.format(trip.end):"");
   const sum=(shown!==n?shown+" z ":"")+n+" "+pl(n,"stretnutie","stretnutia","stretnutí");
+  if(sameDay){
+    const where=place&&place!==prev.town?place:"";
+    return `<section class="logTrip same" data-trip="${esc(trip.id)}" aria-label="${esc(day+" "+range+(place?", "+place:""))}">
+    ${n>1||where?`<div class="logTripHeadRow"><h3 class="logTripSub"><span class="mono">${range}</span>${where?" · "+esc(where):""}${n>1?" · "+esc(sum):""}</h3>${n>1?`<button type="button" class="logTripLink mini" data-open-trip="${esc(trip.id)}" aria-label="Detail výpravy">Výprava <span aria-hidden="true">›</span></button>`:""}</div>`:""}
+    ${logRowsHTML(trip)}
+  </section>`;
+  }
   // výprava s jedným stretnutím: len deň a miesto, odkaz na výpravu v hlavičke (bez druhého času a „1 stretnutie“)
   if(n===1)return `<section class="logTrip one" data-trip="${esc(trip.id)}" aria-label="${esc(day+(place?", "+place:""))}">
     <div class="logTripHeadRow"><h2 class="logTripHead"><span>${esc(day)}${place?" · "+esc(place):""}</span></h2><button type="button" class="logTripLink mini" data-open-trip="${esc(trip.id)}" aria-label="Detail výpravy">Výprava <span aria-hidden="true">›</span></button></div>
@@ -395,7 +403,7 @@ function renderJournal({preserve=true}={}){
 function logMoreRecent(n,remember=true){
   const st=logState;if(!st||n<=0)return;
   const next=st.recent.slice(st.shown,st.shown+n);
-  $("logRecent").insertAdjacentHTML("beforeend",next.map(logTripHTML).join(""));
+  $("logRecent").insertAdjacentHTML("beforeend",next.map((t,i)=>logTripHTML(t,st.recent[st.shown+i-1])).join(""));
   st.shown+=next.length;
   if(remember)logPresentation.limit=Math.max(logPresentation.limit,st.shown);
   $("logMore").hidden=st.shown>=st.recent.length;
@@ -403,7 +411,7 @@ function logMoreRecent(n,remember=true){
 }
 function logOpenMonth(d){
   if(d.dataset.done)return;
-  d.dataset.done="1";d.insertAdjacentHTML("beforeend",(logState?.months.get(d.dataset.month)||[]).map(logTripHTML).join(""));
+  d.dataset.done="1";d.insertAdjacentHTML("beforeend",(logState?.months.get(d.dataset.month)||[]).map((t,i,a)=>logTripHTML(t,a[i-1])).join(""));
 }
 function logVisibleTrip(id){
   return logState&&[...logState.recent,...[...logState.months.values()].flat()].find(t=>t.id===id);
@@ -465,7 +473,8 @@ function openLogEntry(key,trigger,fromList=false){
   if(!e)return false;
   const r=typeTier(e.ty),name=e.ty&&e.ty!=="?"?catGuess(e.ty).name:"Neznámy typ lietadla";
   const form=e.fm?FORMS.find(q=>q[0]===e.fm):null,c=COL.cx[e.hex],meets=JournalModel.entries({[e.hex]:c});
-  const route=e.ap&&e.oa?e.oa+" → "+e.ap:e.dest?"Cieľ: "+e.dest:e.ap?"Cieľ: "+e.ap:"Trasa nie je známa";
+  const from=COL.cx?.[e.hex]?.oa===e.oa?COL.cx[e.hex].on||"":"",city=(n,c)=>n&&c?n+" ("+c+")":n||c;
+  const route=e.oa&&(e.ap||e.dest)?city(e.on||from,e.oa)+" → "+city(e.dest,e.ap):e.dest||e.ap?"Cieľ: "+city(e.dest,e.ap):"Trasa nie je známa";
   const al=e.al?journalBrandName(airlineBrand(e.al)):"";
   const cells=[["Výška letu",logAlt(e)],["Uhol nad obzorom",e.el!=null?Math.round(e.el)+"°":""],["Rýchlosť",e.spd!=null?(logSimple()||(typeof unitsAv==="function"&&!unitsAv())?nf(e.spd)+" km/h":Math.round(e.spd/1.852)+" kt"):""],
     ["Registrácia",e.reg],["Aerolinka",al],["Forma",form?form[2]:""],["Označenie letu",e.call]].filter(([,v])=>v);
@@ -484,9 +493,8 @@ function openLogEntry(key,trigger,fromList=false){
   ${meets.length>1?`<h3 class="logH3">História toho istého stroja</h3><ol class="logRe">${meets.map(m=>`<li${m.key===e.key?' aria-current="true"':""}><span>${esc(logShortF.format(m.t))}${m.town&&!logKid()?" · "+esc(m.town):""}</span></li>`).join("")}</ol>`:""}
   ${post?`<p class="logPost">Pohľadnica: <b>${esc(post.dest)}</b> · ${esc(logShortF.format(post.at))}</p>`:""}
   <div class="logSheetActs">
-    ${owned?`<button type="button" class="btn sec" data-log-card="${esc(e.ty)}">Pozrieť kartičku</button>`:""}
+    ${owned?`<button type="button" class="btn pri" data-log-card="${esc(e.ty)}">Pozrieť kartičku</button>`:""}
     ${meets.length>1?`<button type="button" class="btn sec" data-log-hex="${esc(e.hex)}">Všetky stretnutia so strojom</button>`:""}
-    <button type="button" class="btn pri" data-sheet-close>Zavrieť</button>
   </div>`;
   const opened=journalDialog("logSheet",trigger,"#logSheetTitle");
   if(opened&&fromList&&typeof journalUseEntryFromList==="function")journalUseEntryFromList();
@@ -665,7 +673,7 @@ function journalWaveReward(added,append=false){
     button.hidden=true;
     waveJournalDiscoveries=[];
     if(discoveries.find(item=>item.which==="ct")){journalMap="world";setView("journal");openPassSheet()}
-    else{journalFilter="mine";setView("col");$("airlineSection")?.scrollIntoView({block:"start"})}
+    else{journalFilter="mine";setView("col");hangarTabSet("al");$("airlineSection")?.scrollIntoView({block:"start"})}
   };
 }
 
@@ -713,7 +721,7 @@ $("logPass").addEventListener("click",e=>{
     return;
   }
   if(!pass)return;
-  if(pass.dataset.pass==="al"){journalOpeners.delete($("passSheet"));$("passSheet").close();setView("col");$("airlineSection")?.scrollIntoView({block:"start"});$("airlineSection")?.querySelector("summary,button")?.focus({preventScroll:true})}
+  if(pass.dataset.pass==="al"){journalOpeners.delete($("passSheet"));$("passSheet").close();setView("col");hangarTabSet("al");$("airlineSection")?.scrollIntoView({block:"start"});$("airlineSection")?.querySelector("summary,button")?.focus({preventScroll:true})}
   else{journalOpeners.delete($("passSheet"));$("passSheet").close();logOpenFilters("town")}
 });
 let logSearchTimer;

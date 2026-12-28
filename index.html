@@ -78,12 +78,12 @@
 <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1080x2340.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="lib/tokens.css?v=243">
-<link rel="stylesheet" href="lib/app.css?v=243">
-<link rel="stylesheet" href="lib/journal.css?v=243">
-<link rel="stylesheet" href="lib/experience.css?v=243">
-<link rel="stylesheet" href="lib/brand.css?v=243">
-<script src="js/i18n.js?v=243"></script>
+<link rel="stylesheet" href="lib/tokens.css?v=244">
+<link rel="stylesheet" href="lib/app.css?v=244">
+<link rel="stylesheet" href="lib/journal.css?v=244">
+<link rel="stylesheet" href="lib/experience.css?v=244">
+<link rel="stylesheet" href="lib/brand.css?v=244">
+<script src="js/i18n.js?v=244"></script>
 </head>
 <body>
 <button id="updBar" class="updBar glass" type="button" hidden>🔄 Je tu nová verzia · ťukni a obnovím appku</button>
@@ -180,9 +180,66 @@
   <button class="linkBtn" type="button" id="locCity">Radšej vyberiem mesto</button>
 </div></div>
 <header id="top">
-  <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><div class="logo" id="logo">Čo to letí?</div><button class="betaTag" id="betaTag" type="button" aria-label="Testovacia verzia – viac informácií">beta</button></div>
-  <div class="hdR"><span class="pill glass profChip" id="profChip" hidden></span><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span class="radarPlaceText"><span id="radarPlaceLabel" aria-hidden="true">Miesto</span><small id="radarPlaceMode" aria-hidden="true" hidden></small></span><span id="status" class="sr-only">Štartujem…</span></button></div>
+  <div class="brandLockup"><span class="brandMark" aria-hidden="true"></span><div class="logo" id="logo">Čo to letí?</div></div>
+  <div class="hdR"><span class="pill glass profChip" id="profChip" hidden></span><button class="pill glass newsChip" id="newsChip" type="button" hidden aria-label="Novinky"></button><button class="pill glass streakChip" id="streakChip" hidden aria-label="Séria dní"></button><button class="pill glass" id="statusPill" aria-label="Zmeniť miesto" aria-describedby="status"><span id="dot" class="dot"></span><span class="radarPlaceText"><span id="radarPlaceLabel" aria-hidden="true">Miesto</span><small id="radarPlaceMode" aria-hidden="true" hidden></small></span><span id="status" class="sr-only">Štartujem…</span></button><button class="pill glass gearBtn" id="b-gear" type="button" aria-label="Nastavenia"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </header>
+<div class="modal settingsM" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsT"><div class="mcard">
+    <div class="settingsHead"><h2 id="settingsT">Nastavenia</h2><button class="btn ico" id="settingsClose" type="button" aria-label="Zavrieť nastavenia" data-overlay-focus>✕</button></div>
+    <div class="sr"><div>🌐 Jazyk<small>Slovenčina alebo čeština</small></div><select id="langSel" aria-label="Jazyk" translate="no"><option value="sk">Slovenčina</option><option value="cs">Čeština</option></select></div>
+    <div class="setH">Zbierka a účet</div>
+    <div id="hidBox" class="mayor" hidden></div>
+    <div class="sr" id="accountSettings" hidden><div>Účet<small id="accountSettingsStatus"></small></div>
+      <div><button class="ghost" type="button" id="accountSave">Zabezpečiť zbierku</button>
+      <button class="ghost" type="button" id="accountLogin">Mám účet</button></div></div>
+    <div class="sr" id="nickSettings"><div>😎 Prezývka<small id="nickCurrent" translate="no">Spotter</small></div><button class="ghost" type="button" id="nickEdit">Vybrať</button></div>
+    <div class="setH">Prístupnosť a rodina</div>
+    <div class="sr"><div>☀️ Režim slnko<small>Vyšší kontrast a plné plochy, keď hráš vonku na slnku</small></div><button class="tog" id="t-sun" role="switch" aria-label="Režim slnko"></button></div>
+    <div class="sr"><div>🔠 Väčšie písmo<small>Riadi sa aj veľkosťou textu v nastaveniach iPhonu</small></div><button class="tog" id="t-big" role="switch" aria-label="Väčšie písmo"></button></div>
+    <div class="sr"><div>🧒 Detský režim (do 16 rokov)<small>Bez prezývky, pozdravov, kamarátov a upozornení · <a href="deti.html">Rady pre rodičov</a></small></div><button class="tog" id="t-kid" role="switch" aria-label="Režim pre deti"></button></div>
+    <div id="kidSyncNotice" hidden><p id="kidSyncStatus" class="fine" role="status"></p><button class="ghost" type="button" id="kidSyncRetry">Zopakovať synchronizáciu</button></div>
+    <div class="sr"><div>👨‍👩‍👧 Rodinné profily<small id="profTxt">Každý v rodine má vlastnú zbierku na tomto mobile</small></div><button class="ghost" id="b-prof">Prepnúť</button></div>
+    <div class="setH">Upozornenia a hra</div>
+    <div class="sr"><div>🔔 Spoločný moment<small id="momStat">Upozornenie, keď sa celé Slovensko pozrie hore</small></div><button class="tog" id="t-moment" role="switch" aria-label="Spoločný moment"></button></div>
+    <div class="sr" id="pushOffRow" style="display:none" hidden><div>Upozornenia<small>Vypne upozornenia a sledovanie letov na tomto profile.</small></div><button class="ghost" id="b-push-off">Vypnúť</button></div>
+    <div class="sr"><div>🔥 Pripomienka série<small>Hodinu pred tvojím obvyklým mávaním, keď máš sériu 3+ dni</small></div><button class="tog" id="t-streakp" role="switch" aria-label="Pripomienka série"></button></div>
+    <div class="sr"><div>✨ Nová kartička nad tebou<small>Keď k tebe letí typ, ktorý ešte nemáš. Najviac 2× denne, len od 7:00 do 21:00</small></div><button class="tog" id="t-nt" role="switch" aria-label="Nová kartička nad tebou"></button></div>
+    <div class="sr"><div>♛ Vzácne lietadlo pri mne<small>Upozornenie max. 1× denne, keď blízko letí epické alebo legendárne lietadlo</small></div><button class="tog" id="t-leg" role="switch" aria-label="Vzácne lietadlo pri mne"></button></div>
+    <div class="sr"><div>🎯 Lovecký zoznam<small>Keď k tebe letí lietadlo, ktoré si si pridal(a) do loveckého zoznamu</small></div><button class="tog" id="t-huntp" role="switch" aria-label="Lovecký zoznam"></button></div>
+    <div class="sr"><div>📊 Týždenný súhrn<small>V nedeľu o 19:00: koľko si mával(a) a koľko kartičiek pribudlo. V noci (22:00 – 7:00) appka nevyrušuje.</small></div><button class="tog" id="t-wkp" role="switch" aria-label="Týždenný súhrn"></button></div>
+    <div class="sr"><div>🤔 Tipovačka „Kam letí?“<small>Pred odhalením cieľa si tipni</small></div><button class="tog" id="t-guess" role="switch" aria-label="Tipovačka"></button></div>
+    <div class="sr"><div>🔊 Hlasové ohlásenie</div><button class="tog" id="t-voice" role="switch" aria-label="Hlasové ohlásenie"></button></div>
+    <div class="sr"><div>📳 Vibrovať pri prelete</div><button class="tog" id="t-vib" role="switch" aria-label="Vibrovanie"></button></div>
+    <p class="lookSub" id="pushSettingsStatus" role="status"></p>
+    <div class="setH">Obloha a poloha</div>
+    <div class="sr" hidden><div>📡 Okruh</div><select id="radius" aria-label="Okruh"><option value="10">18 km</option><option value="25" selected>46 km</option><option value="50">93 km</option></select></div>
+    <div class="sr"><div>🧭 Kompas<small id="compStat">Šípka ukáže smer k lietadlu</small></div><button class="ghost" id="b-comp">Zapnúť</button></div>
+    <div class="sr" style="display:block"><div>📍 Poloha <small id="posTxt"></small></div>
+      <div class="manual"><input id="mlat" aria-label="Zemepisná šírka" inputmode="decimal" placeholder="Zemepisná šírka (napr. 48,1486)"><input id="mlon" aria-label="Zemepisná dĺžka" inputmode="decimal" placeholder="Zemepisná dĺžka (napr. 17,1077)"></div>
+      <div class="acts"><button class="solid" id="mset" style="flex:1">Použiť</button><button class="ghost" id="mgps">📍 GPS</button></div>
+      <div class="msg" id="err"></div>
+    </div>
+    <div class="sr"><div>🌙 Nočný režim<small>Tlmené farby, aby bolo v tme vidieť hviezdy</small></div><select id="nightSel" aria-label="Nočný režim"><option value="auto">Auto</option><option value="warm">Teplý</option><option value="red">Červený</option><option value="off">Vypnutý</option></select></div>
+    <div class="sr"><div>🥟 Východniarsky mód<small>Šicko po našemu</small></div><button class="tog" id="t-vych" role="switch" aria-label="Východniarsky mód"></button></div>
+    <div class="setH">Údaje a súkromie</div>
+    <div class="sr" id="xferRow" style="display:block" hidden><div>🔁 Prenos zbierky<small>Do appky na ploche alebo do nového mobilu – jednorazový kód na 10 minút</small></div>
+      <div class="acts"><button class="ghost" id="b-transfer" style="flex:1">Vytvoriť kód</button><button class="ghost" id="b-claim" style="flex:1">Mám kód</button></div><p class="lookSub" id="xferStatus" role="status" hidden></p></div>
+    <div class="sr" style="display:block" id="pairRow"><div>📺 Prepojiť tablet<small>Na tablete otvor Okno do neba → Prepojiť s mobilom a QR kód naskenuj fotoaparátom. Alebo sem zadaj kód z tabletu. Zbierka ostane len tu.</small></div>
+      <form class="acts" id="pairForm"><input id="pairIn" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="Kód z tabletu" aria-label="Kód z tabletu" style="flex:1;min-width:0"><button class="ghost" id="b-pair" type="submit">Prepojiť</button></form>
+      <button class="ghost" id="b-pairOff" type="button" hidden>Odpojiť tablety</button>
+      <p class="pairCode" id="pairCode" role="status" hidden></p></div>
+    <div class="sr" style="display:block" id="backupRow"><div>💾 Záloha zbierky<small>Súbor so zbierkou ulož do mobilu (napr. Súbory alebo Disk). Obnovíš ju aj v novom mobile.</small></div>
+      <div class="acts"><button class="ghost" id="b-backup" style="flex:1">Stiahnuť zálohu</button><label class="ghost fileBtn" style="flex:1">Obnoviť zo súboru<input type="file" id="backupFile" accept="application/json,.json" hidden></label></div></div>
+    <div class="sr" style="display:block"><div>Verejné ID pre podporu<small>Zdieľaj ho len pri žiadosti o pomoc. Nie je to prihlasovací údaj.</small></div>
+      <button class="ghost" id="b-support-id" type="button" aria-controls="supportId" aria-expanded="false">Zobraziť ID</button><input id="supportId" type="text" aria-label="Verejné ID hráča" readonly hidden><p id="supportIdStatus" class="lookSub" role="status"></p></div>
+    <div class="sr"><div>📄 Moje údaje<small>Stiahni si všetko, čo o tebe server má</small></div><button class="ghost" id="b-mydata">Stiahnuť</button></div>
+    <div class="sr"><div>🔒 Súkromie a zdroje<small>Čo zbierame a odkiaľ sú dáta</small></div><button class="ghost" id="b-privacy">Otvoriť</button></div>
+    <div class="sr"><div>📶 Zdroje dát o lietadlách<small id="srcStat">Stav radaru</small></div><button class="ghost" id="b-src">Obnoviť</button></div>
+    <p class="lookSub" id="profStatus" role="status" hidden></p>
+    <div class="setH">Nebezpečná zóna</div>
+    <div class="sr"><div>🧹 Vymazať lokálnu zbierku<small>Odstráni body, kartičky a odznaky iba v tomto prehliadači. Overené kartičky sa môžu pri synchronizácii zobraziť znova. Ligové výsledky zostanú na serveri.</small></div><button class="ghost" id="b-reset">Vymazať</button></div>
+    <div class="sr"><div>Zmazať účet a údaje<small>Odstráni aktuálny hráčsky účet a jeho zálohu z hry; údaje profilu aj z tohto prehliadača.</small></div><button class="ghost danger" id="b-forget" type="button" aria-haspopup="dialog">Zmazať účet</button></div>
+    <div class="sr"><div>🧪 Testovacia verzia<small>Čo je BETA a kam poslať spätnú väzbu</small></div><button class="ghost" id="betaTag" type="button">Viac</button></div>
+</div></div>
 <div class="modal" id="postcardM" role="dialog" aria-modal="true" aria-label="Pohľadnica z cieľa"><div class="mcard postcard">
   <div id="postcardBody"></div>
   <div class="acts" style="margin-top:14px"><button class="btn pri" id="postcardClose" type="button">Super!</button></div>
@@ -208,7 +265,7 @@
   <section id="stage" aria-labelledby="radarTitle">
     <div class="stageTxt">
       <h2 id="radarTitle">Radar oblohy</h2>
-      <div class="radarStatusLine"><span id="radarState" class="radarState" role="status" aria-atomic="true" data-state="waiting">Načítavam…</span><span id="radarFreshness" hidden></span></div>
+      <div class="radarStatusLine"><span id="radarState" class="radarState" role="status" aria-atomic="true" data-state="waiting">Načítavam…</span><span id="radarFreshness" hidden></span><button class="radarKeyBtn" id="radarKeyBtn" type="button" aria-label="Čítať radar" aria-haspopup="dialog">i</button></div>
     </div>
     <canvas id="sky" role="img" aria-label="Radar čaká na polohu"></canvas>
     <button id="momentBar" type="button"></button>
@@ -219,6 +276,7 @@
     <div class="kick"><span id="h-lbl">Práve nad tebou</span><span class="sp"></span><span class="rar" id="h-rar" style="display:none"></span><span class="lookup" id="lookupBadge">POZRI HORE 👆</span><span class="goldTag">🏆 ZLATÉ LIETADLO</span></div>
     <div class="big" id="h-call">—</div>
     <div class="sub" id="h-type">Načítavam oblohu…</div>
+    <button type="button" class="goalLine" id="goalLine" hidden></button>
     <p id="h-position-age" class="lookSub" hidden></p>
     <div id="guess"><div class="gOpts" id="gOpts"></div><button class="gSkip" id="gSkip">Neviem, ukáž cieľ</button></div>
     <p id="lowHint" class="lowHint" role="status" hidden></p>
@@ -241,7 +299,6 @@
       <div class="wavePick" id="wavePick" role="group" aria-label="Reakcie na lietadlo"><button aria-label="Zamávať">👋</button><button aria-label="Srdce">❤️</button><button aria-label="Slovensko">🇸🇰</button><button aria-label="Oheň">🔥</button><button aria-label="Smiech">😂</button><button aria-label="Pozdrav">🫡</button><button data-mail="1" aria-label="Poslať pozdrav lietadlom">✉️</button></div>
     </div>
     <p class="lookSub waveNotice" id="waveNotice" role="status"></p>
-    <p id="atlasOpportunity" hidden></p>
     <div class="cardHint" id="cardHint"></div>
       <div class="waveHint" id="waveHint">Ďalší pozdrav vyber cez Reakcie.</div>
     <div class="waveInfo" id="waveInfo"></div>
@@ -273,29 +330,6 @@
     <button class="ghost firstWaveAction" id="wavePushOffer" type="button" hidden>🔔 Upozornenia na lietadlá</button>
     </div>
   </details>
-  <button class="glass homeLeague" id="homeLeague" type="button" hidden aria-label="Moje miesto v lige"><span class="hlRow"><span class="compPulseEyebrow" id="hlEye">🏅 Tvoja týždenná liga</span><span class="hlGo">Moje miesto ›</span></span><span class="hlTitle" id="hlTitle">Načítavam poradie…</span><span class="compPulseTrack" aria-hidden="true"><i id="hlBar" style="width:0%"></i></span></button>
-  <button class="glass homeLeague" id="homeYear" type="button" hidden aria-label="Môj ročník"><span class="hlRow"><span class="compPulseEyebrow" id="hyEye"></span><span class="hlGo">Pozrieť ›</span></span><span class="hlTitle" id="hyTitle"></span><span class="compPulseTrack" aria-hidden="true"><i id="hyBar" style="width:0%"></i></span></button>
-  <button class="chip glass gold seasonLine" id="seasonLine" type="button" hidden></button>
-  <details class="more glass collectionGroup dailyGoal" id="dailyBox">
-    <summary class="collectionRow"><span>Dnes na oblohe</span><small id="d-streak"></small></summary>
-
-    <div id="monthlyChallenge"></div>
-    <div id="stampBox"></div>
-    <p class="lookSub" id="dailyStatus" role="status" tabindex="-1"></p>
-    <div id="d-list" style="margin-top:6px"></div>
-    <button class="ghost" id="skyNewsBtn" type="button" hidden>Novinky</button>
-  </details>
-
-  <section class="glass" id="trackCard">
-    <div class="kick"><span id="trKick">Sleduješ let</span><span class="sp"></span><button id="trClose" aria-label="Prestať sledovať" style="font-size:calc(18px*var(--fs,1));color:var(--mut)">✕</button></div>
-    <div class="trTitle" id="trTitle" tabindex="-1">—</div>
-    <div class="trLine" id="trLine"></div>
-    <div class="trEta" id="trEta"></div>
-    <div class="frLine" id="trWaves"></div>
-    <div class="trActs"><button class="p" id="trNotify">🔔 Upozorni ma</button><button id="trShare">📤 Pošli odkaz</button></div>
-    <p class="lookSub" id="trStatus" role="status" hidden></p>
-  </section>
-
   <details class="more glass" id="more">
     <summary class="collectionRow"><span>Detail letu</span><small>trasa · mapa</small></summary>
     <div class="moreIn">
@@ -318,6 +352,38 @@
       <div class="links" id="h-links"></div>
     </div>
   </details>
+  <button class="glass homeLeague" id="homeLeague" type="button" hidden aria-label="Moje miesto v lige"><span class="hlRow"><span class="compPulseEyebrow" id="hlEye">🏅 Tvoja týždenná liga</span><span class="hlGo">Moje miesto ›</span></span><span class="hlTitle" id="hlTitle">Načítavam poradie…</span><span class="compPulseTrack" aria-hidden="true"><i id="hlBar" style="width:0%"></i></span></button>
+  <button class="glass homeLeague" id="homeYear" type="button" hidden aria-label="Môj ročník"><span class="hlRow"><span class="compPulseEyebrow" id="hyEye"></span><span class="hlGo">Pozrieť ›</span></span><span class="hlTitle" id="hyTitle"></span><span class="compPulseTrack" aria-hidden="true"><i id="hyBar" style="width:0%"></i></span></button>
+  <button class="chip glass gold seasonLine" id="seasonLine" type="button" hidden></button>
+  <details class="more glass collectionGroup dailyGoal" id="dailyBox">
+    <summary class="collectionRow"><span>Dnes na oblohe</span><small id="d-streak"></small></summary>
+
+  <div class="todayRow" id="todayRow" role="group" aria-label="Dnes">
+      <button class="chip glass" id="goldChip" style="display:none"></button>
+      <button class="chip glass gold" id="santaChip" style="display:none"></button>
+  </div>
+  <section class="card glass adventCard" id="adventCard" hidden aria-labelledby="adventTitle">
+    <h2 class="compPulseTitle" id="adventTitle">🕯️ Adventný kalendár</h2>
+    <p class="compPulseDetail" id="adventTxt">Zamávaj dnes lietadlu a otvor okienko.</p>
+    <div class="adventGrid" id="adventGrid"></div>
+  </section>
+    <div id="monthlyChallenge"></div>
+    <div id="stampBox"></div>
+    <p class="lookSub" id="dailyStatus" role="status" tabindex="-1"></p>
+    <div id="d-list" style="margin-top:6px"></div>
+    <button class="ghost" id="skyNewsBtn" type="button" hidden>Novinky</button>
+  </details>
+
+  <section class="glass" id="trackCard">
+    <div class="kick"><span id="trKick">Sleduješ let</span><span class="sp"></span><button id="trClose" aria-label="Prestať sledovať" style="font-size:calc(18px*var(--fs,1));color:var(--mut)">✕</button></div>
+    <div class="trTitle" id="trTitle" tabindex="-1">—</div>
+    <div class="trLine" id="trLine"></div>
+    <div class="trEta" id="trEta"></div>
+    <div class="frLine" id="trWaves"></div>
+    <div class="trActs"><button class="p" id="trNotify">🔔 Upozorni ma</button><button id="trShare">📤 Pošli odkaz</button></div>
+    <p class="lookSub" id="trStatus" role="status" hidden></p>
+  </section>
+
   <div class="chips skySecondary" id="skySecondary">
       <button class="chip glass" id="b-track">Nájsť číslo letu</button>
       <div id="installBar" role="group" aria-label="Inštalácia" hidden>
@@ -325,11 +391,6 @@
         <button class="chip glass" type="button" id="b-installX" aria-label="Zavrieť ponuku inštalácie">✕</button>
       </div>
     </div>
-    <details class="radarKey">
-      <summary>Čítať radar</summary>
-      <p id="radarKeyHow">Stred znamená priamo nad zvoleným miestom, okraj je obzor. Kruhy ukazujú uhol nad obzorom, nie vzdialenosť. Sever je hore.</p>
-      <p>Na kartičku sa dá zamávať od 10°, pri lietadle do 10 km už od 5°. Skutočná viditeľnosť závisí aj od počasia a prekážok. Bodky ukazujú odhad pohybu. Zelená bodka pri lietadle znamená „Dá sa mávnuť“, ✓ „Dnes zamávané“.</p>
-    </details>
   <details class="more glass collectionGroup" id="skyTools">
     <summary class="collectionRow"><span>Nástroje</span><small>okno · zvuk · smer · hudba</small></summary>
     <div class="moreIn">
@@ -420,29 +481,26 @@
 
 <!-- JA -->
 <main id="v-col" class="view">
-  <div class="pageHead"><button class="gearBtn glass" id="b-gear" aria-label="Nastavenia">⚙️</button><h1 id="meName">Hangár</h1><p id="meSub"></p></div>
+  <div class="pageHead"><h1 id="meName">Hangár</h1><p id="meSub"></p></div>
   <div class="collectionLayout">
   <div class="hangarCol">
-  <div class="journeyAlbumHead"><h2>Moje kartičky</h2></div>
   <button type="button" class="hangarMe glass" id="hangarMe" hidden aria-controls="profileProgress"><span class="hangarMeTop"><b id="hangarMeLvl"></b><span id="hangarMeMiles"></span></span><span class="xp"><i id="hangarMeBar"></i></span><small id="hangarMeNext"></small></button>
-  <section id="hangarSpotlight" class="hangarSpotlight" aria-label="Moje úlovky"></section>
-  <section id="hangarSkyWeek" class="glass" aria-labelledby="hangarSkyWeekTitle" hidden>
-    <h3 id="hangarSkyWeekTitle">Týždeň na mojej oblohe</h3>
-    <p class="lookSub" id="hangarSkyWeekPeriod"></p>
-    <p id="hangarSkyWeekSummary"></p>
-  </section>
-  <section id="hangarReveals" class="collectorReveals" aria-label="Kartičky čakajúce na odhalenie" hidden></section>
   <div id="albumModes" class="journeyAlbumModes">
   <div class="hangarTabs" role="tablist" aria-label="Zbierka">
     <button type="button" role="tab" data-htab="cards" aria-controls="atlasSection" aria-selected="true">Kartičky</button>
-    <button type="button" role="tab" data-htab="year" aria-controls="yearSection" aria-selected="false">Ročník</button>
-    <button type="button" role="tab" data-htab="career" aria-controls="careerSection" aria-selected="false">Kariéra</button>
     <button type="button" role="tab" data-htab="spec" aria-controls="atlasSection" aria-selected="false">Sady</button>
-    <button type="button" role="tab" data-htab="regs" aria-controls="regSection" aria-selected="false">Lietadlá</button>
-    <button type="button" role="tab" data-htab="ach" aria-controls="achBox" aria-selected="false">Odznaky</button>
-    <button type="button" role="tab" data-htab="al" aria-controls="airlineSection" aria-selected="false">Aerolinky</button>
+    <button type="button" role="tab" data-htab="career" aria-controls="careerSection" aria-selected="false">Kariéra</button>
+    <button type="button" role="tab" data-htab="year" aria-controls="yearSection" aria-selected="false">Ročník</button>
+  </div>
+  <div class="scopeBtns careerSubs" id="careerSubs" role="group" aria-label="Časti kariéry" hidden>
+    <button type="button" data-htab="career">Prehľad</button>
+    <button type="button" data-htab="regs">Lietadlá</button>
+    <button type="button" data-htab="al">Aerolinky</button>
+    <button type="button" data-htab="ach">Odznaky</button>
   </div>
   </div>
+  <section id="hangarSpotlight" class="hangarSpotlight" aria-label="Moje úlovky"></section>
+  <section id="hangarReveals" class="collectorReveals" aria-label="Kartičky čakajúce na odhalenie" hidden></section>
   <section class="card glass" id="atlasSection">
     <div class="lbl"><span>Album lietadiel · Séria 1</span><span id="c-cardsN"></span></div>
     <div class="cards" id="c-types"><div class="lookSub">Načítavam zbierku…</div></div>
@@ -470,8 +528,14 @@
   <p class="lookSub" id="achDetail" role="status" hidden></p>
   <div class="ach" id="c-ach" style="margin-top:12px"></div>
   </details>
+  <section id="hangarSkyWeek" class="glass" aria-labelledby="hangarSkyWeekTitle" hidden>
+    <h3 id="hangarSkyWeekTitle">Týždeň na mojej oblohe</h3>
+    <p class="lookSub" id="hangarSkyWeekPeriod"></p>
+    <p id="hangarSkyWeekSummary"></p>
+  </section>
   </div>
   <div class="collectionOverview">
+  <button id="dailyStrip" type="button" hidden><span id="dailyTxt">🎯 Výzvy 0/3</span></button>
   <div class="compRow" id="compRow" role="group" aria-label="Súťaže">
     <button type="button" class="atlas-entry" id="goLeague"><span><strong>🏅 Liga</strong><small id="goLeaguePlace">Súťaž mávnutí</small></span><span aria-hidden="true">›</span></button>
     <button type="button" class="atlas-entry" id="goAtlas"><span><strong>🇸🇰 Atlas Slovenska</strong><small id="goAtlasPlace">Zberatelia typov</small></span><span aria-hidden="true">›</span></button>
@@ -514,20 +578,6 @@
     <p class="huntHomeDetail" id="huntHomeDetail">V Atlase vyber typ lietadla, po ktorom pátraš.</p>
     <button class="huntHomeGo" type="button" id="huntHomeGo">🃏 Vyber v Atlase</button>
   </section>
-  <details class="more glass collectionGroup journeyEvents" id="hangarEvents">
-    <summary class="collectionRow"><span>Výzvy a podujatia</span></summary>
-  <div class="todayRow" id="todayRow" role="group" aria-label="Dnes">
-      <button class="chip glass" id="goldChip" style="display:none"></button>
-      <button class="chip glass gold" id="santaChip" style="display:none"></button>
-      <button class="chip glass" id="dailyStrip"><span id="dailyTxt">🎯 Výzvy 0/3</span></button>
-  </div>
-
-  <section class="card glass adventCard" id="adventCard" hidden aria-labelledby="adventTitle">
-    <h2 class="compPulseTitle" id="adventTitle">🕯️ Adventný kalendár</h2>
-    <p class="compPulseDetail" id="adventTxt">Zamávaj dnes lietadlu a otvor okienko.</p>
-    <div class="adventGrid" id="adventGrid"></div>
-  </section>
-  </details>
   <section class="collectionBlock" aria-labelledby="collectionCommunityTitle">
     <h2 id="collectionCommunityTitle">Komunita</h2>
 
@@ -556,10 +606,10 @@
   <section class="card glass" id="krajeCard" style="display:none">
     <div class="lbl"><span id="lgHead">🇸🇰 Dnes mávalo Slovensko</span><span id="wavesToday"></span></div>
     <div id="recBox"></div>
-    <div class="lgTabs" id="lgTabs"><button data-t="k" class="on">Dnes</button><button data-t="d">Divízia</button><button data-t="w">Týždeň</button><button data-t="m">Mestá</button><button data-t="f">Kamaráti</button></div>
-    <div id="lgSub" class="scopeBtns lgSub" role="group" aria-label="Spôsob poradia" hidden><button type="button" data-sub="0" class="on" aria-pressed="true"></button><button type="button" data-sub="1" aria-pressed="false"></button></div>
+    <div class="lgTabs" id="lgTabs"><button data-t="d">Moja divízia</button><button data-t="f">Kamaráti</button><button data-t="k" class="on">Slovensko</button></div>
+    <div id="lgSub" class="scopeBtns lgSub" role="group" aria-label="Spôsob poradia" hidden></div>
+    <div id="lgNote" class="lgNote"></div>
     <div id="kraje" style="margin-top:8px"></div>
-    <div id="lgNote" class="lookSub" style="margin-top:6px"></div>
     <details class="lgRules"><summary>ⓘ Ako sa to počíta?</summary><div id="lgRules"></div><button class="linkBtn" type="button" data-score-help>Čím sa líšia body, mávnutia do ligy a atlasové body?</button></details>
     <div id="mayor" class="mayor" hidden></div>
     <div id="adopt" class="mayor"></div>
@@ -602,62 +652,6 @@
   </section>
   </div>
   </div>
-  <details class="set glass" id="settings">
-    <summary class="collectionRow"><span>Nastavenia</span></summary>
-    <div class="sr"><div>🌐 Jazyk<small>Slovenčina alebo čeština</small></div><select id="langSel" aria-label="Jazyk" translate="no"><option value="sk">Slovenčina</option><option value="cs">Čeština</option></select></div>
-    <div class="setH">Zbierka a účet</div>
-    <div id="hidBox" class="mayor" hidden></div>
-    <div class="sr" id="accountSettings" hidden><div>Účet<small id="accountSettingsStatus"></small></div>
-      <div><button class="ghost" type="button" id="accountSave">Zabezpečiť zbierku</button>
-      <button class="ghost" type="button" id="accountLogin">Mám účet</button></div></div>
-    <div class="sr" id="nickSettings"><div>😎 Prezývka<small id="nickCurrent" translate="no">Spotter</small></div><button class="ghost" type="button" id="nickEdit">Vybrať</button></div>
-    <div class="setH">Prístupnosť a rodina</div>
-    <div class="sr"><div>☀️ Režim slnko<small>Vyšší kontrast a plné plochy, keď hráš vonku na slnku</small></div><button class="tog" id="t-sun" role="switch" aria-label="Režim slnko"></button></div>
-    <div class="sr"><div>🔠 Väčšie písmo<small>Riadi sa aj veľkosťou textu v nastaveniach iPhonu</small></div><button class="tog" id="t-big" role="switch" aria-label="Väčšie písmo"></button></div>
-    <div class="sr"><div>🧒 Detský režim (do 16 rokov)<small>Bez prezývky, pozdravov, kamarátov a upozornení · <a href="deti.html">Rady pre rodičov</a></small></div><button class="tog" id="t-kid" role="switch" aria-label="Režim pre deti"></button></div>
-    <div id="kidSyncNotice" hidden><p id="kidSyncStatus" class="fine" role="status"></p><button class="ghost" type="button" id="kidSyncRetry">Zopakovať synchronizáciu</button></div>
-    <div class="sr"><div>👨‍👩‍👧 Rodinné profily<small id="profTxt">Každý v rodine má vlastnú zbierku na tomto mobile</small></div><button class="ghost" id="b-prof">Prepnúť</button></div>
-    <div class="setH">Upozornenia a hra</div>
-    <div class="sr"><div>🔔 Spoločný moment<small id="momStat">Upozornenie, keď sa celé Slovensko pozrie hore</small></div><button class="tog" id="t-moment" role="switch" aria-label="Spoločný moment"></button></div>
-    <div class="sr" id="pushOffRow" style="display:none" hidden><div>Upozornenia<small>Vypne upozornenia a sledovanie letov na tomto profile.</small></div><button class="ghost" id="b-push-off">Vypnúť</button></div>
-    <div class="sr"><div>🔥 Pripomienka série<small>Hodinu pred tvojím obvyklým mávaním, keď máš sériu 3+ dni</small></div><button class="tog" id="t-streakp" role="switch" aria-label="Pripomienka série"></button></div>
-    <div class="sr"><div>✨ Nová kartička nad tebou<small>Keď k tebe letí typ, ktorý ešte nemáš. Najviac 2× denne, len od 7:00 do 21:00</small></div><button class="tog" id="t-nt" role="switch" aria-label="Nová kartička nad tebou"></button></div>
-    <div class="sr"><div>♛ Vzácne lietadlo pri mne<small>Upozornenie max. 1× denne, keď blízko letí epické alebo legendárne lietadlo</small></div><button class="tog" id="t-leg" role="switch" aria-label="Vzácne lietadlo pri mne"></button></div>
-    <div class="sr"><div>🎯 Lovecký zoznam<small>Keď k tebe letí lietadlo, ktoré si si pridal(a) do loveckého zoznamu</small></div><button class="tog" id="t-huntp" role="switch" aria-label="Lovecký zoznam"></button></div>
-    <div class="sr"><div>📊 Týždenný súhrn<small>V nedeľu o 19:00: koľko si mával(a) a koľko kartičiek pribudlo. V noci (22:00 – 7:00) appka nevyrušuje.</small></div><button class="tog" id="t-wkp" role="switch" aria-label="Týždenný súhrn"></button></div>
-    <div class="sr"><div>🤔 Tipovačka „Kam letí?“<small>Pred odhalením cieľa si tipni</small></div><button class="tog" id="t-guess" role="switch" aria-label="Tipovačka"></button></div>
-    <div class="sr"><div>🔊 Hlasové ohlásenie</div><button class="tog" id="t-voice" role="switch" aria-label="Hlasové ohlásenie"></button></div>
-    <div class="sr"><div>📳 Vibrovať pri prelete</div><button class="tog" id="t-vib" role="switch" aria-label="Vibrovanie"></button></div>
-    <p class="lookSub" id="pushSettingsStatus" role="status"></p>
-    <div class="setH">Obloha a poloha</div>
-    <div class="sr" hidden><div>📡 Okruh</div><select id="radius" aria-label="Okruh"><option value="10">18 km</option><option value="25" selected>46 km</option><option value="50">93 km</option></select></div>
-    <div class="sr"><div>🧭 Kompas<small id="compStat">Šípka ukáže smer k lietadlu</small></div><button class="ghost" id="b-comp">Zapnúť</button></div>
-    <div class="sr" style="display:block"><div>📍 Poloha <small id="posTxt"></small></div>
-      <div class="manual"><input id="mlat" aria-label="Zemepisná šírka" inputmode="decimal" placeholder="Zemepisná šírka (napr. 48,1486)"><input id="mlon" aria-label="Zemepisná dĺžka" inputmode="decimal" placeholder="Zemepisná dĺžka (napr. 17,1077)"></div>
-      <div class="acts"><button class="solid" id="mset" style="flex:1">Použiť</button><button class="ghost" id="mgps">📍 GPS</button></div>
-      <div class="msg" id="err"></div>
-    </div>
-    <div class="sr"><div>🌙 Nočný režim<small>Tlmené farby, aby bolo v tme vidieť hviezdy</small></div><select id="nightSel" aria-label="Nočný režim"><option value="auto">Auto</option><option value="warm">Teplý</option><option value="red">Červený</option><option value="off">Vypnutý</option></select></div>
-    <div class="sr"><div>🥟 Východniarsky mód<small>Šicko po našemu</small></div><button class="tog" id="t-vych" role="switch" aria-label="Východniarsky mód"></button></div>
-    <div class="setH">Údaje a súkromie</div>
-    <div class="sr" id="xferRow" style="display:block" hidden><div>🔁 Prenos zbierky<small>Do appky na ploche alebo do nového mobilu – jednorazový kód na 10 minút</small></div>
-      <div class="acts"><button class="ghost" id="b-transfer" style="flex:1">Vytvoriť kód</button><button class="ghost" id="b-claim" style="flex:1">Mám kód</button></div><p class="lookSub" id="xferStatus" role="status" hidden></p></div>
-    <div class="sr" style="display:block" id="pairRow"><div>📺 Prepojiť tablet<small>Na tablete otvor Okno do neba → Prepojiť s mobilom a QR kód naskenuj fotoaparátom. Alebo sem zadaj kód z tabletu. Zbierka ostane len tu.</small></div>
-      <form class="acts" id="pairForm"><input id="pairIn" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="Kód z tabletu" aria-label="Kód z tabletu" style="flex:1;min-width:0"><button class="ghost" id="b-pair" type="submit">Prepojiť</button></form>
-      <button class="ghost" id="b-pairOff" type="button" hidden>Odpojiť tablety</button>
-      <p class="pairCode" id="pairCode" role="status" hidden></p></div>
-    <div class="sr" style="display:block" id="backupRow"><div>💾 Záloha zbierky<small>Súbor so zbierkou ulož do mobilu (napr. Súbory alebo Disk). Obnovíš ju aj v novom mobile.</small></div>
-      <div class="acts"><button class="ghost" id="b-backup" style="flex:1">Stiahnuť zálohu</button><label class="ghost fileBtn" style="flex:1">Obnoviť zo súboru<input type="file" id="backupFile" accept="application/json,.json" hidden></label></div></div>
-    <div class="sr" style="display:block"><div>Verejné ID pre podporu<small>Zdieľaj ho len pri žiadosti o pomoc. Nie je to prihlasovací údaj.</small></div>
-      <button class="ghost" id="b-support-id" type="button" aria-controls="supportId" aria-expanded="false">Zobraziť ID</button><input id="supportId" type="text" aria-label="Verejné ID hráča" readonly hidden><p id="supportIdStatus" class="lookSub" role="status"></p></div>
-    <div class="sr"><div>📄 Moje údaje<small>Stiahni si všetko, čo o tebe server má</small></div><button class="ghost" id="b-mydata">Stiahnuť</button></div>
-    <div class="sr"><div>🔒 Súkromie a zdroje<small>Čo zbierame a odkiaľ sú dáta</small></div><button class="ghost" id="b-privacy">Otvoriť</button></div>
-    <div class="sr"><div>📶 Zdroje dát o lietadlách<small id="srcStat">Stav radaru</small></div><button class="ghost" id="b-src">Obnoviť</button></div>
-    <p class="lookSub" id="profStatus" role="status" hidden></p>
-    <div class="setH">Nebezpečná zóna</div>
-    <div class="sr"><div>🧹 Vymazať lokálnu zbierku<small>Odstráni body, kartičky a odznaky iba v tomto prehliadači. Overené kartičky sa môžu pri synchronizácii zobraziť znova. Ligové výsledky zostanú na serveri.</small></div><button class="ghost" id="b-reset">Vymazať</button></div>
-    <div class="sr"><div>Zmazať účet a údaje<small>Odstráni aktuálny hráčsky účet a jeho zálohu z hry; údaje profilu aj z tohto prehliadača.</small></div><button class="ghost danger" id="b-forget" type="button" aria-haspopup="dialog">Zmazať účet</button></div>
-  </details>
   <footer>Čo to letí? · vyrobené na Slovensku 🇸🇰</footer>
 </main>
 
@@ -717,6 +711,7 @@
 <div class="modal" id="shopM" role="dialog" aria-modal="true" aria-labelledby="shopT"><div class="mcard">
   <div class="lbl"><span id="shopT">✈ Obchod s míľami</span><span id="shopMi"></span></div>
   <div class="lookSub" style="margin-bottom:10px">Míle získavaš za všetko, čo robíš pod oblohou. Nič sa tu nekupuje za peniaze a nič nepridá kartičku – tú ti dá len zamávanie.</div>
+  <p class="shopRate" id="shopRate" hidden></p>
   <p class="lookSub" id="shopStatus" role="status"></p>
   <div id="shopList"></div>
   <div class="acts" style="margin-top:12px"><button class="btn sec" id="shopClose">Zavrieť</button></div>
@@ -940,6 +935,11 @@
   <section id="atlasMine" hidden><h3>Moje miesto</h3><p id="atlasMineText"></p><ol class="atlas-rank-list" id="atlasNearby"></ol></section>
   <details id="atlasAll" hidden><summary>Ďalšie miesta</summary><ol class="atlas-rank-list" id="atlasRest"></ol></details>
 </dialog>
+<dialog id="radarKey" aria-labelledby="radarKeyTitle">
+  <div class="atlas-rank-head"><h2 id="radarKeyTitle">Čítať radar</h2><button class="ghost" id="radarKeyClose" type="button">Zavrieť</button></div>
+  <p id="radarKeyHow">Stred znamená priamo nad zvoleným miestom, okraj je obzor. Kruhy ukazujú uhol nad obzorom, nie vzdialenosť. Sever je hore.</p>
+  <p>Na kartičku sa dá zamávať od 10°, pri lietadle do 10 km už od 5°. Skutočná viditeľnosť závisí aj od počasia a prekážok. Bodky ukazujú odhad pohybu. Zelená bodka pri lietadle znamená „Dá sa mávnuť“, ✓ „Dnes zamávané“.</p>
+</dialog>
 <dialog id="scoreHelp" aria-labelledby="scoreHelpTitle">
   <div class="atlas-rank-head"><h2 id="scoreHelpTitle">Ako sa to ráta</h2><button class="ghost" id="scoreHelpClose" type="button">Zavrieť</button></div>
   <p>V appke sú štyri rôzne počítadlá. Nesčítavajú sa, každé meria niečo iné.</p>
@@ -967,42 +967,43 @@
   <button class="btn ghost" type="button" id="accountClose">Zavrieť</button>
 </dialog>
 <script src="js/guard.js"></script>
-<script src="js/core.js?v=243"></script>
-<script src="js/ui.js?v=243"></script>
-<script src="js/ar.js?v=243"></script>
-<script src="js/space.js?v=243"></script>
-<script src="js/weather.js?v=243"></script>
-<script src="js/extras.js?v=243"></script>
-<script src="js/account.js?v=243"></script>
-<script src="js/social.js?v=243"></script>
-<script src="js/atlas.js?v=243"></script>
-<script src="js/wrapped.js?v=243"></script>
-<script src="js/push.js?v=243"></script>
-<script src="js/track.js?v=243"></script>
-<script src="js/towns.js?v=243"></script>
-<script src="js/catalog.js?v=243"></script>
-<script src="js/cards.js?v=243"></script>
-<script src="js/journal-model.js?v=243"></script>
-<script src="js/journal-share.js?v=243"></script>
-<script src="js/journal.js?v=243"></script>
-<script src="js/mail.js?v=243"></script>
-<script src="js/golden.js?v=243"></script>
-<script src="js/teams.js?v=243"></script>
-<script src="js/duel.js?v=243"></script>
-<script src="js/sound.js?v=243"></script>
-<script src="js/santa.js?v=243"></script>
-<script src="js/brand.js?v=243"></script>
-<script src="js/moment.js?v=243"></script>
-<script src="js/skyreal.js?v=243"></script>
-<script src="js/game.js?v=243"></script>
-<script src="js/rocnik.js?v=243"></script>
-<script src="js/sampion.js?v=243"></script>
-<script src="js/kariera.js?v=243"></script>
-<script src="js/zdielaj.js?v=243"></script>
-<script src="js/return-moments.js?v=243"></script>
-<script src="js/avgeek.js?v=243"></script>
-<script src="js/livemap.js?v=243"></script>
-<script src="js/start.js?v=243"></script>
-<script src="js/main.js?v=243"></script>
+<script src="js/core.js?v=244"></script>
+<script src="js/ui.js?v=244"></script>
+<script src="js/ar.js?v=244"></script>
+<script src="js/space.js?v=244"></script>
+<script src="js/weather.js?v=244"></script>
+<script src="js/extras.js?v=244"></script>
+<script src="js/account.js?v=244"></script>
+<script src="js/social.js?v=244"></script>
+<script src="js/atlas.js?v=244"></script>
+<script src="js/wrapped.js?v=244"></script>
+<script src="js/push.js?v=244"></script>
+<script src="js/track.js?v=244"></script>
+<script src="js/towns.js?v=244"></script>
+<script src="js/catalog.js?v=244"></script>
+<script src="js/cards.js?v=244"></script>
+<script src="js/journal-model.js?v=244"></script>
+<script src="js/journal-share.js?v=244"></script>
+<script src="js/journal.js?v=244"></script>
+<script src="js/mail.js?v=244"></script>
+<script src="js/golden.js?v=244"></script>
+<script src="js/teams.js?v=244"></script>
+<script src="js/duel.js?v=244"></script>
+<script src="js/sound.js?v=244"></script>
+<script src="js/santa.js?v=244"></script>
+<script src="js/brand.js?v=244"></script>
+<script src="js/moment.js?v=244"></script>
+<script src="js/skyreal.js?v=244"></script>
+<script src="js/game.js?v=244"></script>
+<script src="js/rocnik.js?v=244"></script>
+<script src="js/sampion.js?v=244"></script>
+<script src="js/kariera.js?v=244"></script>
+<script src="js/ciel.js?v=244"></script>
+<script src="js/zdielaj.js?v=244"></script>
+<script src="js/return-moments.js?v=244"></script>
+<script src="js/avgeek.js?v=244"></script>
+<script src="js/livemap.js?v=244"></script>
+<script src="js/start.js?v=244"></script>
+<script src="js/main.js?v=244"></script>
 </body>
 </html>

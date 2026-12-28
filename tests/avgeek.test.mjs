@@ -50,7 +50,8 @@ console.log("✓ AvGeek: Sky-Lock, jednotky, režim údajov, tokeny");
   assert.ok(/typeof typeShown==="function"\?typeShown\(a,m\)/.test(ui),"nezískaný typ sa na Oblohe ukáže ako rodina");
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const now=html.slice(html.indexOf('<main id="v-now"'),html.indexOf("</main>",html.indexOf('<main id="v-now"')));
-  for(const id of ["huntHome","adventCard","atlasQuick","dailyStrip","nearCard"])assert.ok(!now.includes(`id="${id}"`),id+" už nie je na Oblohe");
+  for(const id of ["huntHome","atlasQuick","dailyStrip","nearCard"])assert.ok(!now.includes(`id="${id}"`),id+" už nie je na Oblohe");
+  assert.ok(now.indexOf('id="adventCard"')>now.indexOf('id="dailyBox"'),"adventný kalendár je v rozbaľovacom Dnes na oblohe");
   assert.ok(html.includes('class="hangarTabs"')&&html.includes('id="nearSheet"'),"Hangár so záložkami a zoznam v paneli");
 }
 console.log("✓ Overhaul: bez prezradenia, radar, Obloha a Hangár");

@@ -14,6 +14,7 @@ async function champLoad(force){
     CHAMPS.j=j;CHAMPS.t=Date.now();CHAMPS.failed=false;if(champCrowns().length)grantAch("crown",{quiet:true})}catch(e){CHAMPS.failed=true}
   CHAMPS.busy=false;
   if(S.view==="col"&&hangarTab==="regs")regRender();
+  if(S.view==="col"&&hangarTab==="career"&&typeof careerRender==="function")careerRender();
   if(S.view==="col"&&hangarTab==="cards"&&champCrowns().length)renderCards();
 }
 ACH.push({id:"crown",i:"👑",n:"Šampión typu",h:"Maj zo všetkých hráčov najviac overených stretnutí s jedným typom (aspoň 3)",c:()=>champCrowns().length>0});

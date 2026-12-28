@@ -131,7 +131,9 @@ def home_regressions(browser, errors):
         assert page.evaluate("document.activeElement.parentNode.id") == "wavePick"
         page.keyboard.press("Escape")
         assert page.evaluate("document.activeElement.id") == "b-reactions"
-        page.evaluate("LS.set('ctl_waveN',3)")
+        # pokojný začiatok: Nástroje a „Nájsť číslo letu“ sa ukážu od 3. mávnutia
+        assert page.locator("#skyTools").is_hidden() and page.locator("#b-track").is_hidden()
+        page.evaluate("LS.set('ctl_waveN',3);calmApply()")
         page.dispatch_event("body", "beforeinstallprompt", {"bubbles": True})
         page.locator("#b-installX").focus()
         page.keyboard.press("Enter")
@@ -420,20 +422,19 @@ def collection_regressions(browser, errors):
           $("krajeCard").style.display="";
           $("community").open=true;
           window.savedApiPost=apiPost;
-          // liga: 5 záložiek, Týždeň má prepínač Spolu/Férovo, Mestá Všetky/Menšie
+          // liga: 3 záložky, Slovensko má pohľady Dnes, Týždeň, Férovo, Mestá, Menšie mestá
           SOC.data={...SOC.data,krajeWeek:[{k:"BA",n:50},{k:"TT",n:40}],towns:[{town:"Trnava",n:4}],townsSmall:[{town:"Senec",n:2}]};
           LG="w";LG_SUB.w=1;renderLeague();
           if(!$("lgHead").textContent.includes("férovo")||$("lgSub").hidden)throw Error("Týždeň: chýba férové poradie");
           LG_SUB.w=0;LG="m";LG_SUB.m=1;renderLeague();
           if(!$("kraje").textContent.includes("Senec"))throw Error("Mestá: chýbajú menšie mestá");
           LG_SUB.m=0;LG="k";renderLeague();
-          if(!$("lgSub").hidden)throw Error("Dnes nemá mať prepínač");
+          if($("lgSub").hidden||$("lgSub").children.length!==5)throw Error("Slovensko: chýba päť pohľadov");
         }""")
         page.evaluate("""() => {
           apiPost=(path,data)=>path==="/api/friends"||path==="/api/subset"?
             Promise.resolve({ok:false,status:503,json:async()=>({error:"unavailable"})}):savedApiPost(path,data);
           $("friendsBox").open=true;
-          $("settings").open=true;
           PUSH.on=true;PUSH.moment=true;syncPushUI();
         }""")
         page.wait_for_function("() => $('frStatus').textContent.includes('načítať')")
@@ -447,9 +448,12 @@ def collection_regressions(browser, errors):
         page.locator("#tmName").fill("Leteckí sokoli")
         page.evaluate("() => teamRender()")
         assert page.locator("#tmName").input_value() == "Leteckí sokoli"
+        page.locator("#b-gear").click()
         page.locator("#t-moment").click()
         page.wait_for_function("() => $('pushSettingsStatus').textContent.includes('nepodarilo potvrdiť')")
         assert page.locator("#t-moment").get_attribute("aria-checked") == "true"
+        page.locator("#settingsClose").click()
+        assert page.locator("#settings").is_hidden()
 
         page.evaluate("""async() => {
           const storage=Storage.prototype.setItem;
@@ -1418,7 +1422,7 @@ def main():
             nick_page.reload()
             nick_page.wait_for_function("() => LS.get('ctl_nick','') === 'Vetronár'")
             assert not nickname_dialog.is_visible()
-            nick_page.evaluate("() => { setView('col'); $('settings').open=true; }")
+            nick_page.evaluate("() => { setView('col'); settingsOpen(); }")
             nick_page.locator("#nickEdit").click()
             assert nick_page.locator("#nick").input_value() == "Vetronár"
             nick_page.locator("#nickLater").click()

@@ -10,9 +10,9 @@ assert.match(html,/id="atlasScope"/,"Atlas má prepínač rozsahu");
 assert.match(html,/data-scope="region"/,"má krajský pohľad");
 assert.match(html,/data-scope="sk"/,"má celoslovenský pohľad");
 assert.match(atlas,/apiPost\("\/api\/atlasy", \{k: kraj\}\)/,"krajský Atlas sa pýta na kraj");
-// v163+: menej rebríčkov – liga má 5 záložiek, Atlas jeden vchod, tri počítadlá vysvetlené na jednom mieste
+// v163+: menej rebríčkov – liga má 3 záložky, Atlas jeden vchod, tri počítadlá vysvetlené na jednom mieste
 const tabs=(html.match(/id="lgTabs">(.*?)<\/div>/)||[])[1]||"";
-assert.equal((tabs.match(/data-t=/g)||[]).length,5,"liga má 5 záložiek");
+assert.equal((tabs.match(/data-t=/g)||[]).length,3,"liga má 3 záložky (divízia, kamaráti, Slovensko)");
 assert.doesNotMatch(tabs,/data-more/,"žiadne skryté záložky pod ⋯");
 assert.doesNotMatch(html,/id="atlasQuick"/,"Atlas má jeden vchod");
 assert.match(html,/id="scoreHelp"/,"vysvetlenie bodov, mávnutí a atlasových bodov");
