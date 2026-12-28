@@ -1513,3 +1513,11 @@ button.swWave:disabled{cursor:default;opacity:1}
 .recList li em{grid-column:2;font-style:normal;color:var(--mut);font-size:var(--fs-xs)}.recList li strong{grid-column:3;grid-row:1;font-variant-numeric:tabular-nums}
 .recList li.me b{color:var(--c-gold)}
 .lgTabs[hidden]{display:none}
+/* v238 📅 Ročník */
+.yearMedals{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.yearMedals div{display:grid;justify-items:center;gap:2px;padding:10px 4px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-surface-2);opacity:.6;text-align:center}
+.yearMedals div.on{opacity:1;border-color:var(--c-gold)}
+.yearMedals span{font-size:calc(22px*var(--fs,1))}.yearMedals b{font-size:calc(13px*var(--fs,1))}.yearMedals small{font-size:calc(11px*var(--fs,1));color:var(--mut)}
+.yearSection button.regChip{min-height:44px;color:var(--c-text);font-family:var(--body);cursor:pointer}
+.compPulseTrack[hidden]{display:none}
+#yearSection[hidden]{display:none}

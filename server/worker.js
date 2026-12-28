@@ -59,7 +59,7 @@ const UA = "cotoleti-app/1.0 (+https://github.com/Slovakiana/cotoleti-app)";
 const T_L = new Set(["B778","B3XM","B742","DC10","B779","AN30","DC6","A124","A225","BLCF","A3ST","A337","C5M","B52","U2","AN22","B2","VC25","F35","MD11","A346","IL76"]);
 const T_E = new Set(["A400","C17","K35R","E3TF","E3CF","AN12","L39","F16","GRIF","EUFI","F18","F15","C130","C30J","C27J","RQ4","Q4","P8","R135","C295","CN35","C390","E390","L159","MI24","UH1Y","H47"]);
 const T_R = new Set(["A388","B744","B748","A343","GL7T","GLF5","AN26","L410","AN2","DC3","JU52","Z37","Z37T","Z26","PZ04","H60","MI8","B735","CRJ2","SF34","A338","B762","F100","A189","W3","EC25","M28"]);
-const T_U = /^(F2TH|B734|AT72|Z42|SHRK|PC7|F900|B73[23]|AS3|AS6|H160|B412|B212|B505|A119|R66|NH90|S76|A30B|A306|A310|A33|A35|B76|B77|B78|B75|AT4|AT7|DH8|EC|AS5|A109|A139|A169|B06|B407|B429|R44|R22|S92|GLF|GL|CL|FA|F9|C68|C700|PC24|LJ|E55|E50|E35|E545|E550|H25|PRM1|BE40|C650|C750|HDJT|SF50|C56|C25|C510|BE20|B350|TBM|P180|C208|PC12|GA[5-8]C)/;
+const T_U = /^(F2TH|B734|AT72|Z42|SHRK|PC7|F900|B73[23]|AS3|AS6|H160|B412|B212|B505|A119|R66|NH90|S76|A30B|A306|A310|A33|A35|B76|B77|B78|B75|AT4|AT7|DH8|EC|AS5|A109|A139|A169|B06|B407|B429|R44|R22|S92|GLF|GL|CL|FA|F9|C68|C700|PC24|LJ|E55|E50|E35|E545|E550|H25|PRM1|BE40|C650|C750|HDJT|SF50|C56|C55|C25|C510|BE20|B350|TBM|P180|C208|PC12|GA[5-8]C)/;
 const TYPES_SRV = {C140: "Cessna 140", D328: "Dornier 328", M600: "Piper M500/M600", B779: "Boeing 777-9", AN30: "Antonov An-30", DC6: "Douglas DC-6", E390: "Embraer C-390", C295: "Airbus C295", L159: "Aero L-159", MI24: "Mi-24", UH1Y: "UH-1Y Venom", H47: "CH-47 Chinook", R135: "RC-135", Q4: "Global Hawk", RQ4: "Global Hawk", P8: "P-8 Poseidon", Z37: "Čmelák", A124: "Antonov An-124", BLCF: "Boeing Dreamlifter", A3ST: "Airbus Beluga", A337: "Airbus BelugaXL", C5M: "C-5 Galaxy", B52: "B-52", F35: "F-35", MD11: "MD-11", A346: "Airbus A340-600", IL76: "Iljušin Il-76", A400: "Airbus A400M", C17: "C-17 Globemaster", K35R: "KC-135 tanker", E3TF: "AWACS", F16: "F-16", GRIF: "Gripen", EUFI: "Eurofighter", C130: "C-130 Hercules", C30J: "C-130J", C27J: "C-27J Spartan", H60: "Black Hawk", MI8: "Mi-17", L39: "L-39", VC25: "Air Force One", U2: "U-2", B2: "B-2"};
 const T_ALIAS = {AS32: "EC25", C25C: "C25B", B733: "B734", AT44: "AT43", AT45: "AT43", AT46: "AT43", E75S: "E75L", CRJX: "CRJ9", MI17: "MI8", MI171: "MI8", UH60: "H60", S70: "H60", C390: "E390", RQ4: "Q4", S22T: "SR22", P28R: "P28A", P28T: "P28A", P28B: "P28A", C150: "C152", CL30: "CL35", L13: "BL13", BLAN: "BL13", P46T: "M600"};
 Object.assign(TYPES_SRV, {Z43: "Zlín Z-43", BL13: "Let L-13 Blaník", L13S: "Aerotechnik L-13 Vivat"});
@@ -67,6 +67,8 @@ const tAlias = t => T_ALIAS[t] || t;
 const WAVE_DAY_LIMIT = 400;
 // v234: do ligy sa za deň ráta najviac 100 overených mávnutí na hráča (predtým 25)
 const LEAGUE_DAY_LIMIT = 100;
+// v238: prvý Ročník (pečiatky typov za kalendárny rok)
+const YEAR_FROM = 2027;
 function normalizeType(value) {
   const type = String(value || "").trim().toUpperCase();
   return /^[A-Z0-9]{2,5}$/.test(type) && !["UNK", "UNKN", "ZZZZ", "NONE", "NA", "NIL", "GLID"].includes(type) ? tAlias(type) : "";
@@ -198,14 +200,14 @@ async function liveFeed(url, timeout, token) {
   return {ac: ac.filter(currentAircraft), at: Math.min(Date.now(), at), bytes};
 }
 function elevDeg(km, altFt) { if (altFt == null || km == null) return null; const h = altFt * 0.3048, d = Math.max(km * 1000, 1); return Math.atan2(h - d * d / (2 * 6371e3), d) * 180 / Math.PI; }
-const APP_SCRIPTS = new Set(["i18n", "deti", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "skyreal", "game", "avgeek", "main"]);
+const APP_SCRIPTS = new Set(["i18n", "deti", "core", "ui", "ar", "space", "weather", "extras", "account", "social", "atlas", "wrapped", "push", "track", "towns", "catalog", "cards", "journal", "mail", "let", "air", "golden", "teams", "duel", "sound", "santa", "brand", "moment", "skyreal", "game", "rocnik", "avgeek", "main"]);
 const RADAR_VIEW_CODES = ["location", "gps", "city", "ready", "quiet", "stale", "unavailable"];
 const RADAR_RESULT_CODES = ["verified", "pending", "low", "gps", "stale", "other"];
 const RADAR_USE_STEPS = [...RADAR_VIEW_CODES.map(k => "radar_first_" + k), "radar_opportunity", "radar_attempt", "radar_attempt_after_opportunity", ...RADAR_RESULT_CODES.map(k => "radar_result_" + k)];
 const JOURNAL_USE_STEPS = ["journal_first_empty", "journal_first_filled", "journal_history_seen", "journal_list_entry", "journal_pass_seen", "journal_pass_open", "journal_preview_ready", "journal_map_failed"];
 const HANGAR_USE_STEPS = ["hangar_first_empty", "hangar_first_owned", "hangar_album_seen", "hangar_album_detail", "hangar_feature_seen", "hangar_feature_detail", "hangar_vault_entry_seen", "hangar_vault_open", "hangar_vault_cards_seen", "hangar_vault_detail", "hangar_reveal_offer", "hangar_reveal_art", "hangar_pin_seen", "hangar_pin_saved"];
 const COLLECTOR_USE_STEPS = ["collector_obtained", "collector_revealed", "collector_delayed_open", "collector_hunt_seen", "collector_hunt_chosen", "collector_form_seen", "collector_form_completed"];
-const USE_STEPS = new Set(["active", "v_now", "v_journal", "v_col", "league", "national_atlas", "competition_seen", "league_open", "league_loaded", "atlas_open", "atlas_loaded", "radar_ready", "radar_eligible", "ar", "sound", "record", "wave", "share", "card", "track", "gift", "wrapped", "pass", "entry", "tripshare", ...JOURNAL_USE_STEPS, ...RADAR_USE_STEPS, ...HANGAR_USE_STEPS, ...COLLECTOR_USE_STEPS].map(k => "u:" + k));
+const USE_STEPS = new Set(["active", "v_now", "v_journal", "v_col", "league", "national_atlas", "competition_seen", "league_open", "year_open", "league_loaded", "atlas_open", "atlas_loaded", "radar_ready", "radar_eligible", "ar", "sound", "record", "wave", "share", "card", "track", "gift", "wrapped", "pass", "entry", "tripshare", ...JOURNAL_USE_STEPS, ...RADAR_USE_STEPS, ...HANGAR_USE_STEPS, ...COLLECTOR_USE_STEPS].map(k => "u:" + k));
 const EV_STEPS = new Set(["open", "onboard", "gps_ok", "gps_deny", "manual", "wave1", "catch1", "catch5", "day2", "day7", "install", "push_ok", "share", "ref_join", "verified"]);
 const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), {status: s, headers: {...CORS, "Content-Type": "application/json", "Cache-Control": "no-store", ...h}});
 const cleanHex = h => String(h || "").toLowerCase().replace(/[^0-9a-f~]/g, "").slice(0, 8);
@@ -270,7 +272,7 @@ function cleanMsg(v) {
   return s;
 }
 const plainTxt = (v, n) => String(v || "").normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f<>"`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
-const VERSION = "v237";
+const VERSION = "v238";
 // 🤖 automatické kontroly kvality a prehliadače bez človeka – nezapisujú sa do štatistík ani chýb
 const ROBOT_UA = /HeadlessChrome|Chrome-Lighthouse|Lighthouse|sitespeed|Unlighthouse|pa11y|Playwright|PTST|k6\/|ZAP\b|OWASP|bot\b|crawler|spider/i;
 const PLAYER_DATA_TABLES = [
@@ -278,7 +280,7 @@ const PLAYER_DATA_TABLES = [
   "mission_waves", "relay_waves", "wavelog", "waveby", "maildel", "nicks",
   "subs", "tracks", "msgs", "queue", "tmembers", "pres", "momentby", "reports",
   "gcand", "xfer", "seen", "idday", "reminders", "streaks", "hidden", "mails",
-  "pair_mirror", "refl", "hunt", "wrec", "masterwin"
+  "pair_mirror", "refl", "hunt", "wrec", "masterwin", "yseen"
 ];
 const SKDAY = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Bratislava", year: "numeric", month: "2-digit", day: "2-digit"});
 const lc = v => String(v || "").normalize("NFKC").trim().toLocaleLowerCase("sk");
@@ -386,6 +388,7 @@ export class Sky extends DurableObject {
       CREATE TABLE IF NOT EXISTS wrec(wk TEXT, cat TEXT, id TEXT, v REAL, ty TEXT, t INTEGER, PRIMARY KEY(wk, cat, id));
       CREATE INDEX IF NOT EXISTS wrec_top ON wrec(wk, cat, v);
       CREATE TABLE IF NOT EXISTS masterwin(wk TEXT, id TEXT, t INTEGER, PRIMARY KEY(wk, id));
+      CREATE TABLE IF NOT EXISTS yseen(y TEXT, id TEXT, type TEXT, t INTEGER, PRIMARY KEY(y, id, type));
       CREATE TABLE IF NOT EXISTS errs(day TEXT, msg TEXT, n INTEGER, PRIMARY KEY(day, msg));
       CREATE INDEX IF NOT EXISTS tweek_wk ON tweek(wk, n);
       CREATE INDEX IF NOT EXISTS tmem_code ON tmembers(code);
@@ -1553,6 +1556,27 @@ export class Sky extends DurableObject {
     });
     return {wk, cats, master: this.masterState(id, now)};
   }
+  /* ============ v238 📅 Ročník: každý rok nová zbierka typov od nuly ============ */
+  // pečiatka ročníka: prvé overené mávnutie typu v danom roku (rok podľa času mávnutia v Bratislave)
+  yearStamp(id, ty, at) {
+    const y = this.day(at).slice(0, 4);
+    if (Number(y) < YEAR_FROM || !ty) return null;
+    this.sql.exec("INSERT OR IGNORE INTO yseen(y, id, type, t) VALUES(?, ?, ?, ?)", y, id, tAlias(ty), at);
+    const fresh = !!(this.row("SELECT changes() AS c") || {c: 0}).c;
+    if (fresh) this._year27 = null;
+    return {y, type: tAlias(ty), t: at, fresh, n: (this.row("SELECT COUNT(*) AS c FROM yseen WHERE y=? AND id=?", y, id) || {c: 0}).c};
+  }
+  // poradie ročníka: najviac typov, pri rovnosti ten, kto počet dosiahol skôr
+  yearFor(id, now) {
+    const y = String(Math.max(YEAR_FROM, Number(this.day(now).slice(0, 4))));
+    if (!this._year27 || this._year27.y !== y || now - this._year27.t > 60e3)
+      this._year27 = {y, t: now, all: this.sql.exec("SELECT id, COUNT(*) AS n, MAX(t) AS last FROM yseen WHERE y=? GROUP BY id ORDER BY n DESC, last, id", y).toArray()};
+    const all = this._year27.all, at = id ? all.findIndex(r => r.id === id) : -1;
+    const rows = all.slice(0, 10).map(r => { const x = this.row("SELECT n.nick, i.kid FROM ids i LEFT JOIN nicks n ON n.id = i.id WHERE i.id=?", r.id) || {}; return {n: r.id === id ? "Ty" : x.kid || !x.nick ? "Spotter" : x.nick, c: r.n, me: r.id === id}; });
+    const mine = {};
+    if (id) for (const r of this.sql.exec("SELECT y, type, t FROM yseen WHERE id=?", id).toArray()) (mine[r.y] = mine[r.y] || {})[r.type] = r.t;
+    return {y, started: Number(this.day(now).slice(0, 4)) >= YEAR_FROM, players: all.length, rows, rank: at + 1, n: at < 0 ? 0 : all[at].n, mine};
+  }
   // 🏅 majstrovská výzva týždňa – jedna ťažšia úloha, strieda sa každý týždeň, počíta sa z overených mávnutí
   masterOf(wk) { return MASTER[Math.floor(Date.parse(wk + "T12:00:00Z") / (7 * 86400e3)) % MASTER.length]; }
   masterState(id, now) {
@@ -2528,6 +2552,7 @@ export class Sky extends DurableObject {
       const cok = fresh && vp.found && (sel == null ? vp.km <= 60 : elOk) && fair && near && b.gps === true;
       const tier = tierOf(ty), shiny = vp.found && elOk ? (await this.shinyOf(hex, d, tier)) : false;
       if(!this.row("SELECT 1 AS x FROM ids WHERE id=?",id))return json({error:"auth"},401);
+      const rok = cok && ty ? this.yearStamp(id, ty, vp.late ? tw : now) : null;
       let seq = 0, firstK = false, firstT = false, ed = null, atlasPoints = 0;
       // prečo úlovok nie je overený (appka to ukáže hráčovi)
       const why = !fresh ? "" : !vp.found ? (vp.known ? "lietadlo sme v dátach o letoch nenašli" : "dáta o letoch boli dočasne nedostupné") : !elOk ? "nízko nad obzorom (" + (Math.floor(sel * 10) / 10).toFixed(1).replace(".", ",") + "°)" : b.gps !== true ? "poloha nebola z čerstvej GPS" : !fair ? "si mimo Slovenska a Česka alebo máš zapnutú VPN" : !near ? "viac ako 30 km od miesta, kde si dnes začal(a)" : "";
@@ -2602,7 +2627,7 @@ export class Sky extends DurableObject {
       if (cok) this.sql.exec("UPDATE refl SET ok=1 WHERE id=? AND ok=0", id);
       if (cok && !vp.priv && !vp.late && !vp.emg) this.recordWave(id, vp, ty, now);
       if (fresh) this.sql.exec("INSERT INTO wavewhy(id, t, hex, type, el, ok, why) VALUES(?, ?, ?, ?, ?, ?, ?)", id, now, hex, ty || String(b.type || "").replace(/[^A-Z0-9]/gi, "").slice(0, 5).toUpperCase(), sel, cok ? 1 : 0, cok ? "" : why);
-      return json({ok: true, lgCap, dup: seen, golden, together, plane: this.plane(d, hex), shiny, seq, firstK, firstT, ed, atlasPoints, el: sel == null ? null : Math.round(sel), ver: cok ? 1 : 0, why: cok ? "" : why, type: ty});
+      return json({ok: true, lgCap, dup: seen, golden, together, plane: this.plane(d, hex), shiny, seq, firstK, firstT, ed, atlasPoints, rok, el: sel == null ? null : Math.round(sel), ver: cok ? 1 : 0, why: cok ? "" : why, type: ty});
     }
     if (p === "/api/nick" && req.method === "POST") {
       const id = cleanId(B.id);
@@ -2635,6 +2660,13 @@ export class Sky extends DurableObject {
       if (!this.rate("rec:" + iph, 120, 60e3)) return json({error: "rate"}, 429);
       const me = id && (await this.authed(id, b.tok)) ? id : "";
       return json(this.recordsFor(me, now));
+    }
+    if (p === "/api/rocnik" && req.method === "POST") {
+      // v238: 📅 Ročník – moje pečiatky a poradie (mená len prezývky, deti ako Spotter)
+      const b = await body(), id = cleanId(b.id);
+      if (!this.rate("rok:" + iph, 120, 60e3)) return json({error: "rate"}, 429);
+      const me = id && (await this.authed(id, b.tok)) ? id : "";
+      return json(this.yearFor(me, now));
     }
     if (p === "/api/hunt" && req.method === "POST") {
       // v227: 🎯 lovecký zoznam – najviac 3 typy, ktoré hráč chce stretnúť (upozornenie cez push)
@@ -2740,7 +2772,7 @@ export class Sky extends DurableObject {
         "tracks","msgs","queue","moments","momentby","planes","towns","mails","maildel",
         "maildeliv","golden","teams","tmembers","tweek","ids","rl","friends","reminders",
         "catches","heatp","typeseq","edcatch","wavewhy","gifts","mayorhof","mayorm",
-        "yagg","yplane","seen","reports","banned","idday","funnel","refs","refl","hunt","wrec","masterwin","errs",
+        "yagg","yplane","seen","reports","banned","idday","funnel","refs","refl","hunt","wrec","masterwin","yseen","errs",
         "gcand","flt","fltw","xfer","xfer_receipts","player_accounts","account_codes","sig","hidden","streaks","duelres","mission_waves","mission_weeks","daily"];
       const nextEpoch = Number(this.getMeta("player_reset_epoch")||0) + 1;
       // Durable Object serializuje operácie; reset celého DB sa vykoná synchronne.
@@ -3331,7 +3363,7 @@ const nf=v=>v==null||v===""?"–":typeof v==="number"?v.toLocaleString("sk-SK"):
 const pc=v=>v==null?"–":String(v).replace(".",",")+" %";
 const L={active:"Aktívni hráči",newPlayers:"Noví hráči",returning:"Vracajúci sa",waves:"Ligové mávnutia",wavers:"Mávajúci hráči",d1Cohort:"Včera noví",d1Back:"Z nich dnes späť",waveChecks:"Overovania mávnutí",waveVerified:"Overené mávnutia",newPlanes:"Nové lietadlá v zbierkach",newCards:"Nové kartičky",collectors:"Zberatelia dňa",pushNew:"Nové odbery upozornení",moment:"Spoločný moment",mails:"Pohľadnice",golden:"Zlaté lietadlá",duels:"Súboje",errors:"Chyby appky"};
 const SPD={"1":"do 1 s","2":"1 – 2 s","4":"2 – 4 s","8":"4 – 8 s","9":"viac ako 8 s"};
-const U={active:"Otvorili appku",v_now:"Otvorenie Oblohy",v_journal:"Otvorenie Denníka",v_col:"Otvorenie Hangára",league:"Zobrazená Liga",national_atlas:"Zobrazený Atlas Slovenska",competition_seen:"Viditeľné skratky Liga a Atlas",league_open:"Ťuknutie na skratku Liga",league_loaded:"Načítaná Liga zo skratky",atlas_open:"Ťuknutie na skratku Atlas",atlas_loaded:"Načítaný Atlas zo skratky",radar_ready:"Načítaný živý radar",radar_eligible:"Na radare vhodné lietadlo s GPS",ar:"Pokus o otvorenie kamery (AR)",sound:"Spustenie Počúvaj oblohu",record:"Pokus o nahrávanie hudby",wave:"Pokus o mávnutie",share:"Otvorenie zdieľania obrázka",card:"Detail kartičky",track:"Sledovanie letu",gift:"Darček",wrapped:"Týždenný súhrn",pass:"Pas / album",entry:"Záznam v denníku",tripshare:"Pokus o zdieľanie výpravy",journal_first_empty:"Denník: prvé otvorenie bez záznamov",journal_first_filled:"Denník: prvé otvorenie so záznamami",journal_history_seen:"Denník: zobrazená história",journal_list_entry:"Denník: otvorený záznam zo zoznamu",journal_pass_seen:"Denník: viditeľná skratka pasu",journal_pass_open:"Denník: pas otvorený zo skratky",journal_preview_ready:"Denník: vytvorený náhľad výpravy",journal_map_failed:"Denník: mapu sa nepodarilo načítať",ios:"iPhone / iPad",android:"Android",other:"Iné zariadenie",pwa:"Z plochy (appka)",web:"V prehliadači"};
+const U={active:"Otvorili appku",v_now:"Otvorenie Oblohy",v_journal:"Otvorenie Denníka",v_col:"Otvorenie Hangára",league:"Zobrazená Liga",national_atlas:"Zobrazený Atlas Slovenska",competition_seen:"Viditeľné skratky Liga a Atlas",league_open:"Ťuknutie na skratku Liga",year_open:"Otvorený Ročník",league_loaded:"Načítaná Liga zo skratky",atlas_open:"Ťuknutie na skratku Atlas",atlas_loaded:"Načítaný Atlas zo skratky",radar_ready:"Načítaný živý radar",radar_eligible:"Na radare vhodné lietadlo s GPS",ar:"Pokus o otvorenie kamery (AR)",sound:"Spustenie Počúvaj oblohu",record:"Pokus o nahrávanie hudby",wave:"Pokus o mávnutie",share:"Otvorenie zdieľania obrázka",card:"Detail kartičky",track:"Sledovanie letu",gift:"Darček",wrapped:"Týždenný súhrn",pass:"Pas / album",entry:"Záznam v denníku",tripshare:"Pokus o zdieľanie výpravy",journal_first_empty:"Denník: prvé otvorenie bez záznamov",journal_first_filled:"Denník: prvé otvorenie so záznamami",journal_history_seen:"Denník: zobrazená história",journal_list_entry:"Denník: otvorený záznam zo zoznamu",journal_pass_seen:"Denník: viditeľná skratka pasu",journal_pass_open:"Denník: pas otvorený zo skratky",journal_preview_ready:"Denník: vytvorený náhľad výpravy",journal_map_failed:"Denník: mapu sa nepodarilo načítať",ios:"iPhone / iPad",android:"Android",other:"Iné zariadenie",pwa:"Z plochy (appka)",web:"V prehliadači"};
 const J={firstEmpty:"Prvé otvorenie bez záznamov / všetky klasifikované",entryFromList:"Otvorený záznam zo zoznamu / zobrazená história",passFromShortcut:"Pas otvorený zo skratky / zobrazená skratka",previewReady:"Vytvorený náhľad výpravy",mapFailed:"Mapu sa nepodarilo načítať"};
 const R={first_location:"Prvý stav: bez použiteľnej polohy",first_gps:"Prvý stav: čaká na GPS",first_city:"Prvý stav: režim mesta",first_ready:"Prvý stav: vhodný let",first_quiet:"Prvý stav: bez vhodného letu",first_stale:"Prvý stav: posledné známe dáta",first_unavailable:"Prvý stav: radar nedostupný alebo offline",attempt_after_opportunity:"Pokus po zobrazení vhodného letu / dni s príležitosťou",opportunity:"Deň s príležitosťou zamávať",attempt:"Pokus o mávnutie",result_verified:"Overené / dni s pokusom",result_pending:"Čaká na overenie / dni s pokusom",result_low:"Príliš nízko / dni s pokusom",result_gps:"Poloha nebola k dispozícii / dni s pokusom",result_stale:"Neaktuálne dáta / dni s pokusom",result_other:"Iný výsledok / dni s pokusom"};
 const usageLabel=k=>U[k]||R[k.replace(/^radar_/,"")]||HU[k.replace(/^hangar_/,"")]||CU[k.replace(/^collector_/,"")]||k;
