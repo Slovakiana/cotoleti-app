@@ -1660,7 +1660,7 @@ const RADAR_USE_KEYS=[...RADAR_FIRST_KEYS,"radar_opportunity","radar_attempt","r
 const HANGAR_FIRST_KEYS=["hangar_first_empty","hangar_first_owned"];
 const HANGAR_USE_KEYS=[...HANGAR_FIRST_KEYS,"hangar_album_seen","hangar_album_detail","hangar_feature_seen","hangar_feature_detail","hangar_vault_entry_seen","hangar_vault_open","hangar_vault_cards_seen","hangar_vault_detail","hangar_reveal_offer","hangar_reveal_art","hangar_pin_seen","hangar_pin_saved"];
 const COLLECTOR_USE_KEYS=["collector_obtained","collector_revealed","collector_delayed_open","collector_hunt_seen","collector_hunt_chosen","collector_form_seen","collector_form_completed"];
-const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare",...JOURNAL_USE_KEYS,...RADAR_USE_KEYS,...HANGAR_USE_KEYS,...COLLECTOR_USE_KEYS]);
+const USE_OK=new Set(["active","v_now","v_journal","v_col","league","national_atlas","competition_seen","league_open","year_open","league_loaded","atlas_open","atlas_loaded","radar_ready","radar_eligible","ar","sound","record","wave","share","card","track","gift","wrapped","pass","entry","tripshare",...JOURNAL_USE_KEYS,...RADAR_USE_KEYS,...HANGAR_USE_KEYS,...COLLECTOR_USE_KEYS]);
 const usageDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Bratislava",year:"numeric",month:"2-digit",day:"2-digit"});
 function useMark(k,after="",unless=[]){
   try{

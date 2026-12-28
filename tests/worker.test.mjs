@@ -366,6 +366,32 @@ await t("pozývajúci dostane odmenu, keď pozvaný prvýkrát overene zamáva",
   assert.equal(w.j.ver, 1, JSON.stringify(w.j));
   assert.equal((await sky0()).myInvitesOk, 1);
 });
+await t("v238: Ročník – pečiatka od 1. 1. 2027, aj známemu lietadlu, poradie bez ID", async () => {
+  const id = "v2rocnikrocnikrocnik00001", kid = "v2rocnikkidrocnikkid00002", before = Date.now;
+  const tok = (await call("/api/hello", {id}, "4.4.7.1")).j.tok;
+  const wave = (over = {}) => call("/api/wave", {id, tok, hex: plane.hex, lat: 48.15, lon: 17.11, gps: true, ...over}, "4.4.7.1");
+  const old = {...plane};
+  try {
+    Date.now = () => Date.parse("2026-12-31T22:59:00Z"); // 23:59 v Bratislave
+    plane.hex = "ee0101"; let w = await wave();
+    assert.equal(w.j.ver, 1, JSON.stringify(w.j)); assert.equal(w.j.rok, null);
+    assert.equal((await call("/api/rocnik", {id, tok}, "4.4.7.1")).j.started, false);
+    Date.now = () => Date.parse("2026-12-31T23:01:00Z"); // 0:01 nového roka
+    w = await wave();
+    assert.deepEqual({y: w.j.rok.y, n: w.j.rok.n, fresh: w.j.rok.fresh}, {y: "2027", n: 1, fresh: true}, "to isté lietadlo dostane v novom roku pečiatku");
+    plane.hex = "ee0102"; w = await wave();
+    assert.equal(w.j.rok.fresh, false); assert.equal(w.j.rok.n, 1);
+    db.prepare("INSERT INTO yseen VALUES('2027', ?, 'A388', ?)").run(kid, Date.now());
+    db.prepare("INSERT INTO yseen VALUES('2027', ?, 'B748', ?)").run(kid, Date.now());
+    sky._year27 = null;
+    const y = await call("/api/rocnik", {id, tok}, "4.4.7.1");
+    assert.equal(y.j.started, true); assert.equal(y.j.rank, 2); assert.equal(y.j.n, 1);
+    assert.deepEqual(y.j.rows, [{n: "Spotter", c: 2, me: false}, {n: "Ty", c: 1, me: true}]);
+    assert.ok(!y.text.includes(id) && !y.text.includes(kid));
+    assert.equal(Object.keys(y.j.mine["2027"]).length, 1);
+    assert.equal((await call("/api/rocnik", {id, tok: "zly"}, "4.4.7.2")).s, 401);
+  } finally { Date.now = before; Object.assign(plane, old); db.exec("DELETE FROM yseen"); sky._radarSnap = null; }
+});
 await t("v227: rekordy týždňa, majstrovská výzva, mentor, lovecký zoznam a Kde je teraz", async () => {
   const hi = (await call("/api/hello", {id: "v2mentormentormentor00001"}, "4.4.6.1")).j;
   const id = "v2recordrecordrecord00001", tok = (await call("/api/hello", {id, r: hi.pid}, "4.4.6.2")).j.tok;
