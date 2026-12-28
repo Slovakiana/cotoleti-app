@@ -1520,3 +1520,7 @@ button.swWave:disabled{cursor:default;opacity:1}
 .yearSection button.regChip{min-height:44px;color:var(--c-text);font-family:var(--body);cursor:pointer}
 .compPulseTrack[hidden]{display:none}
 #yearSection[hidden]{display:none}
+/* v240 👑 koruny a letky */
+.regFleets .recBar{margin:0 12px;height:6px}.regFleets .recBar+p{margin:4px 12px 8px}\n#regAlbum button.regChip{min-height:44px;color:var(--c-text);font-family:var(--body);cursor:pointer}
+#regAlbum .regChips+.regHero,#regAlbum .lookSub+.regHero{margin-top:20px}
+#champStat:empty{display:none}

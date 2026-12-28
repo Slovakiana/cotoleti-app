@@ -515,6 +515,7 @@ function leagueCapToday(){return LS.get("ctl_lgCap","")===dayKey()}
 function waveRewards(j,a){
   if(j.lgCap)leagueCapNotice(j.lgCap);
   if(j.rok&&typeof yearFromWave==="function")yearFromWave(j.rok);
+  if(j.champ&&typeof champFromWave==="function")champFromWave(j.champ);
   const k=j.type||a.type||"?",v=COL.types[k];
   if(j.seq===1&&j.ver&&!(v&&v.discShown)){grantAch("discover");confetti(160);if(v){v.discShown=1;LS.set("ctl_col",COL)}}
   if(j.together&&j.together.n){COL.pts+=2;LS.set("ctl_col",COL);grantAch("together");WB&&WB.items.push(["👯 Spoločné mávnutie s kamarátmi ("+j.together.n+")"]);confetti(40)}
