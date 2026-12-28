@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Jaké letadlo letí nade mnou? Živě nad Českem · Co to letí?</title>
+<meta name="description" content="Zjisti během pár sekund, jaké letadlo právě letí nad tebou: typ, let, výška a směr. Živá mapa letadel nad Českem, zdarma a bez registrace.">
+<link rel="canonical" href="https://cotoleti.app/cs/jake-letadlo-leti-nade-mnou">
+<link rel="alternate" hreflang="sk" href="https://cotoleti.app/ake-lietadlo-leti-nado-mnou">
+<link rel="alternate" hreflang="cs" href="https://cotoleti.app/cs/jake-letadlo-leti-nade-mnou">
+<link rel="alternate" hreflang="x-default" href="https://cotoleti.app/ake-lietadlo-leti-nado-mnou">
+<meta property="og:title" content="Jaké letadlo letí nade mnou?">
+<meta property="og:description" content="Zjisti během pár sekund, jaké letadlo právě letí nad tebou: typ, let, výška a směr. Živá mapa letadel nad Českem, zdarma a bez registrace.">
+<meta property="og:image" content="https://cotoleti.app/og/default.jpg">
+<meta property="og:url" content="https://cotoleti.app/cs/jake-letadlo-leti-nade-mnou">
+<meta property="og:type" content="website">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../lib/pages.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Jaké letadlo letí nade mnou?", "description": "Zjisti během pár sekund, jaké letadlo právě letí nad tebou: typ, let, výška a směr. Živá mapa letadel nad Českem, zdarma a bez registrace.", "inLanguage": "cs", "url": "https://cotoleti.app/cs/jake-letadlo-leti-nade-mnou", "isPartOf": {"@type": "WebSite", "name": "Co to letí?", "url": "https://cotoleti.app/"}}</script>
+<script src="../js/livemap.js" defer></script>
+<script src="../js/landing.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../?l=cs">Co to letí? ✈️</a>
+    <nav class="lang" aria-label="Jazyk"><a href="../ake-lietadlo-leti-nado-mnou" hreflang="sk">SK</a><a href="../cs/jake-letadlo-leti-nade-mnou" hreflang="cs" aria-current="page">CZ</a></nav>
+  </header>
+  <main>
+    <h1>Jaké letadlo letí nade mnou?</h1>
+    <p class="lead">Klepni na tlačítko a hned uvidíš nejbližší letadla: typ, číslo letu, výšku a směr, kam se podívat.</p>
+    <div class="card">
+      <canvas id="map" class="liveMap" role="img" aria-label="Živá mapa letadel nad Českem"></canvas>
+      <p id="mapN" class="mapN" role="status"></p>
+      <p id="mapPick" class="mapPick">Klepni na letadlo na mapě a uvidíš, co je zač.</p>
+      <div class="acts"><button class="btn" id="find" type="button">📍 Co letí nade mnou?</button><a class="btn ghost" id="play" href="../?l=cs" hidden>👋 Zamávat mu ve hře</a></div>
+      <p id="nearMsg" role="status"></p>
+      <ol id="near" class="near"></ol>
+      <p class="note">Poloha se na této stránce počítá jen v tvém telefonu a nikam se neposílá.</p>
+    </div>
+    <h2>Jak poznat letadlo na obloze</h2>
+    <ul class="ul">
+      <li><b>Spočítej motory.</b> Dva motory pod křídly má většina letadel nad Českem, třeba Airbus A320 nebo Boeing 737. Čtyři motory jsou vzácnost: Airbus A380 nebo Boeing 747.</li>
+      <li><b>Podívej se na konce křídel.</b> Zahnuté nahoru má Airbus A320neo i Boeing 737-800, rozdvojené má Boeing 737 MAX.</li>
+      <li><b>Všimni si čáry za letadlem.</b> Bílá stopa vzniká ve velké výšce, obvykle nad 8 kilometrů, kde výfukové plyny motorů zmrznou na ledové krystalky.</li>
+      <li><b>Porovnej velikost.</b> Letadlo v 11 kilometrech vypadá na délku natažené ruky menší než nehet na malíčku.</li>
+    </ul>
+    <h2>Co letí nad Českem nejčastěji</h2>
+    <p>Přes Česko vedou letové cesty mezi západní Evropou, Tureckem, Blízkým východem a Asií. Nejčastěji uvidíš Airbusy A320 a A321 a Boeingy 737. Větší letadla, třeba Boeing 777, 787 nebo Airbus A350, letí většinou mezi kontinenty.</p>
+    <h2>Časté otázky</h2>
+    <h3>Odkud se berou údaje o letadlech?</h3>
+    <p>Většina letadel vysílá svou polohu, výšku a rychlost rádiem (systém ADS-B). Dobrovolníci po celém světě tyto signály přijímají a sdílejí. My je ukazujeme na mapě.</p>
+    <h3>Proč letadlo vidím, ale na mapě není?</h3>
+    <p>Některá letadla polohu nevysílají, například část vojenských strojů a malá letadla. Někdy signál zrovna nezachytí žádný přijímač.</p>
+    <h3>Jak daleko je letadlo, které vidím?</h3>
+    <p>Dopravní letadlo letí nejčastěji 10 až 12 kilometrů vysoko. Když ho vidíš v polovině cesty mezi obzorem a bodem přímo nad hlavou, je od tebe asi 15 kilometrů.</p>
+    <h3>Je to zdarma?</h3>
+    <p>Ano. Stránka i hra Co to letí? jsou zdarma a bez registrace.</p>
+    <h2>Zamávej letadlu a získej jeho kartičku</h2>
+    <p>Co to letí? je hra pro telefon: vyjdeš ven, najdeš letadlo nad hlavou a zamáváš mu. Za každý nový typ dostaneš do sbírky kartičku. Hraje ji i celá rodina, děti mají vlastní Dětský režim.</p>
+    <div class="acts"><a class="btn" href="../?l=cs">Otevřít hru</a></div>
+  </main>
+</div>
+<footer class="f"><a href="../?l=cs">Co to letí?</a> · <a href="../privacy.html">Soukromí</a> · <a href="../deti.html">Pro rodiče a školy</a></footer>
+</body>
+</html>

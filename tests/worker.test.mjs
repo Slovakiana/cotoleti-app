@@ -478,6 +478,8 @@ await t("náhľady: kartička, darček, lietadlo s hashom; crawler bez limitu", 
   const cz = await get("/s/p/abc123?c=RYR1&l=cs");
   assert.match(cz, /lang="cs"/); assert.match(cz, /Právě letí RYR1/); assert.match(cz, /\?l=cs#p=abc123/);
   assert.match(await get("/cz"), /Co to letí\? · Kartičky ze skutečných přeletů/);
+  assert.match(await get("/tt"), /cotoleti\.app\/\?s=tt"/);
+  assert.match(await get("/ttcz"), /lang="cs"[\s\S]*cotoleti\.app\/\?l=cs&amp;s=ttcz"/);
   assert.doesNotMatch(await get("/s/p/abc123?c=RYR1"), /Právě/);
   let last = ""; for (let i = 0; i < 70; i++) last = await get("/s/x/", "WhatsApp/2.23");
   assert.match(last, /og:image/);
@@ -1007,7 +1009,16 @@ await (async () => {
   const r = await call("/api/planes?lat=" + plane.lat + "&lon=" + plane.lon + "&r=40");
   assert.equal(r.s, 200, r.text); assert.ok(Array.isArray(r.j.ac) && r.j.ac.some(a => a.hex === plane.hex), r.text);
   assert.equal((await call("/api/planes?lat=40.4&lon=-3.7")).s, 404);
-  console.log("✓ /api/planes zo snímky oblohy");
+  // v239: živá obloha prvej obrazovky – bez polohy, bez hex a bez súkromných lietadiel
+  const over = await call("/api/over");
+  assert.equal(over.s, 200, over.text); assert.ok(over.j.ac.some(a => a[4] === plane.t && a.length === 7), over.text);
+  assert.ok(!over.text || !over.text.includes(plane.hex));
+  const sn = sky.lastRadarSnapshot(), kept = [...sn.m.values()];
+  const real = sky.snapshot; sky.snapshot = async () => { sn.t = Date.now(); return sn; };
+  assert.equal((await call("/api/over")).j.ac.length, 1); kept.forEach(a => { a.dbFlags |= 8; });
+  assert.equal((await call("/api/over")).j.ac.length, 0, "súkromné lietadlo sa neukáže");
+  kept.forEach(a => { a.dbFlags &= ~8; }); sky.snapshot = real;
+  console.log("✓ /api/planes zo snímky oblohy, /api/over bez identifikátorov");
 })();
 await (async () => {
   // mapa mávania: štvorec sa ukáže až od 5 rôznych hráčov

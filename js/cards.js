@@ -529,9 +529,6 @@ function cardSVG(code,v,opt={}){
   </svg>`;
 }
 
-if(!LS.get("ctl_onb",0))document.addEventListener("DOMContentLoaded",()=>{
-  $("onbCard").innerHTML=cardSVG("B738",{n:1},{id:"intro",mini:true});
-},{once:true});
 
 HOOKS.social=HOOKS.social||[];
 HOOKS.social.push(data=>{

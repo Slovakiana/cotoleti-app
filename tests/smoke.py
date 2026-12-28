@@ -1518,7 +1518,7 @@ def main():
             brand_page.goto("http://localhost:8799/index.html")
             brand_page.locator("#onbTitle").wait_for(state="visible")
             assert brand_page.locator("#onbTitle").inner_text() == "Pozri hore."
-            assert brand_page.locator("#go").inner_text() == "Použiť moju polohu"
+            assert brand_page.locator("#go").inner_text() == "Čo letí nado mnou?"
             brand_page.evaluate("localStorage.setItem('ctl_onb','1')")
             brand_page.reload()
             brand_page.evaluate("""() => {

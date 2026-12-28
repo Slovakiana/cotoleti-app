@@ -64,18 +64,18 @@ body.n-red { --brand-signal: var(--p-deaaa1); }
 #onb .onbStory p { margin: 0; color: var(--c-text-2); }
 .onbBrand {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(75px, 29%);
-  align-items: center;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .onbBrand .brandLockup { color: var(--brand-signal); }
-.onbArtwork {
-  padding: 12px 7px;
-  border: 1px solid var(--p-546477);
-  border-radius: 24px;
-  background: #bdc9e018;
-}
-.onbArtwork .onbSample { width: min(100%, 124px); margin: 0 auto; }
+.onbSky { margin: 14px 0 4px; }
+#onbMap { display: block; width: 100%; height: clamp(150px, 27vh, 230px); }
+#onb .onbSky p { margin: 0; min-height: 22px; font-size: calc(15px * var(--fs, 1)); text-align: center; color: var(--c-text-2); }
+#onb .onbSky b { color: var(--brand-signal); }
+#onb #onbMapPick { font-size: calc(13px * var(--fs, 1)); color: var(--c-text-3); }
+.onbInApp { padding: 12px 14px; margin: 6px 0 10px; border: 1px solid var(--gline); border-radius: 16px; font-size: calc(14px * var(--fs, 1)); }
+.onbLive:empty { display: none; }
+.onbInApp span { display: block; margin-top: 4px; }
+.onbInApp ol { margin: 6px 0; padding-left: 20px; }
 #onb #go, #hero .acts #b-wave, #spotterShare {
   background: var(--c-action);
   color: var(--c-on-action);
@@ -148,3 +148,13 @@ nav button.on i { color: var(--brand-signal); }
 #spotterShareNameRow { display: flex; align-items: center; min-height: 44px; gap: 6px; }
 #spotterShare { width: 100%; }
 #spotterShareStatus:empty { display: none; }
+
+/* 👋 cvičné mávnutie (v239) */
+.demoSky { position: relative; height: 130px; overflow: hidden; border-radius: 16px; background: linear-gradient(var(--p-1b2a6b), var(--sky)); }
+.demoSky svg { position: absolute; left: 50%; top: 50%; width: 64px; margin: -32px; fill: var(--c-white); animation: demoFly 6s linear infinite; }
+.demoSky i { position: absolute; left: 50%; bottom: 8px; margin-left: -18px; font: normal 32px/1 var(--body); opacity: 0; }
+.done .demoSky svg { animation: demoRock .7s ease-in-out 3; }
+.done .demoSky i { opacity: 1; }
+@keyframes demoFly { from { transform: translateX(-260px) rotate(90deg); } to { transform: translateX(260px) rotate(90deg); } }
+@keyframes demoRock { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-24deg); } 75% { transform: rotate(24deg); } }
+@media (prefers-reduced-motion: reduce) { .demoSky svg, .done .demoSky svg { animation: none; } }
