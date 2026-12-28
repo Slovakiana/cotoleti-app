@@ -33,9 +33,6 @@ function momentApply(){
   const wave=$("b-wave");
   const st=momentState(S.top||null,{waved:!!wave&&wave.classList.contains("waved"),stale:typeof skyStale==="function"&&skyStale(),manual:!!S.manual,soon:S.top?null:momentSoon()});
   if(document.body.dataset.moment!==st)document.body.dataset.moment=st;
-  // „Dnešný cieľ“: na Oblohe najviac jedna veľká karta (advent má prednosť pred osobným cieľom)
-  const advent=$("adventCard"),hunt=$("huntHome");
-  if(advent&&hunt)hunt.classList.toggle("ui2Off",!advent.hidden&&!hunt.hasAttribute("data-form-hunt"));
 }
 if(UI2){
   document.body.classList.add("ui2");
@@ -129,15 +126,20 @@ if(UI2)for(const k of ["live","heroStatic"])if(HOOKS[k])HOOKS[k].push(()=>moment
     const r=w.getBoundingClientRect(),nav=document.querySelector("nav"),edge=nav?nav.getBoundingClientRect().top:innerHeight;
     const on=r.height>0&&r.top+r.height*.6>edge&&!w.disabled&&!w.hidden&&$("v-now").classList.contains("on");
     if(f.hidden===on)f.hidden=!on;
+    document.body.classList.toggle("waveFloatOn",on); // text pod tlačidlom sa stlmí, aby sa neprekrývali
     // v235: plávajúce tlačidlo vyzerá rovnako ako skutočné (po mávnutí sivé „✓ Zamávané“)
     const done=w.classList.contains("waved"),lbl=($("waveLbl")||w).textContent.trim()||"👋 Mávni";
-    f.classList.toggle("waved",done);if(f.textContent!==lbl)f.textContent=lbl};
+    f.classList.toggle("waved",done);
+    // v244: po mávnutí tlačidlo v druhom riadku povie, čo pribudlo (riadok v karte je vtedy pod ním)
+    const g=done&&typeof GOAL!=="undefined"&&GOAL.gain&&S.top&&S.top.hex===GOAL.gain.hex?GOAL.gain.parts.slice(0,2).join(" · "):"",sig=lbl+"|"+g;
+    if(f.dataset.sig!==sig){f.dataset.sig=sig;f.textContent=lbl;if(g){const s=document.createElement("small");s.textContent=g;f.append(s)}}};
+  f.sync=()=>later();
   const later=()=>{if(!q)q=requestAnimationFrame(sync)};
   addEventListener("scroll",later,{passive:true});addEventListener("resize",later);
   if(window.ResizeObserver)new ResizeObserver(later).observe(document.body);
   new MutationObserver(later).observe(w,{attributes:true,attributeFilter:["disabled","hidden","class"],childList:true,subtree:true,characterData:true});
   document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>setTimeout(later,50)));
-  f.onclick=()=>{f.hidden=true;w.click()};
+  f.onclick=()=>{w.click()};
 })();
 
 /* 🪟 Okno do neba: celá obrazovka len pre oblohu nad hráčom (tablet na stole, mobil na nabíjačke).

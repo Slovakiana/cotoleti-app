@@ -20,8 +20,8 @@ def hangar_jewel(browser,stub,errors,base="http://localhost:8799"):
             assert not p.evaluate("!!LS.get('ctl_use',{}).s?.hangar_first_owned")
             p.evaluate("""x=>{document.documentElement.style.setProperty('--fs',x);
               const t=Date.now();COL.types={A320:{n:1,first:t-2000},A388:{n:1,first:t-1000,shiny:t,ver:1}};renderCol();}""",scale)
-            feat=p.locator('[data-h-action=featured]')
-            assert feat.get_attribute('data-type')=='A388'
+            feat=p.locator('#showcase [data-sk]').first
+            assert feat.get_attribute('data-sk')=='A388'
             assert feat.locator('svg').is_visible()
             assert p.evaluate("() => $('hangarSpotlight').compareDocumentPosition($('compRow')) & Node.DOCUMENT_POSITION_FOLLOWING")
             feat.tap();p.locator('#cardBig h2').wait_for()
@@ -33,14 +33,14 @@ def hangar_jewel(browser,stub,errors,base="http://localhost:8799"):
             p.locator('#cardBig [data-pin]').tap()
             p.wait_for_function("() => JSON.parse(localStorage.getItem('ctl_col')||'{}').show?.includes('A320')")
             p.keyboard.press('Escape')
-            p.locator('[data-h-action=vault]').tap()
-            assert p.locator('#hangarVaultTitle').evaluate('e=>e===document.activeElement')
+            p.locator('#c-types [data-m=vault]').tap()
+            assert p.locator('#hangarVaultTitle').is_visible()
             p.locator('#c-types .mini[data-k=A388]').tap()
             p.locator('#cardBig h2').wait_for()
             p.keyboard.press('Escape')
             p.evaluate("""() => {COL.show=['A320'];COL.showManual=true;COL.types.B748={n:1,first:Date.now()+1000,shiny:Date.now()+1000};renderCol()}""")
-            assert feat.get_attribute('data-type')=='A320'
-            assert p.locator('[data-h-action=latest]').get_attribute('data-type')=='B748'
+            assert feat.get_attribute('data-sk')=='A320'
+            assert p.locator('#hangarSpotlight [data-h-action=featured]').count()==0  # v244: kartička je len raz, vo Vitríne
             p.locator('nav [data-v=now]').tap()
             p.evaluate("""() => {WB={hex:"qa",caught:{type:"A388",name:"Airbus A380",newType:false},special:"Lesklá kartička",jewel:"shiny",items:[]};waveBatchEnd()}""")
             assert p.locator('#cardM').is_hidden()
@@ -62,5 +62,5 @@ def hangar_jewel(browser,stub,errors,base="http://localhost:8799"):
                 p.wait_for_timeout(50)
             assert all(set(body)=={"step"} for body in telemetry),telemetry
             assert len(telemetry)==len(expected) and {body["step"] for body in telemetry}==expected,telemetry
-            print(f'✓ Hangár {width}px/{scale}×: veľká karta, priame Klenoty, zachované pripnutie, lesk bez automatického okna')
+            print(f'✓ Hangár {width}px/{scale}×: Vitrína, jedny Klenoty, zachované pripnutie, lesk bez automatického okna')
         finally:c.close()

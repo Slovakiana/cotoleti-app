@@ -33,7 +33,7 @@ def account_erasure_regression(browser, stub, errors, base="http://localhost:879
     p=ctx.new_page()
     p.on("pageerror",lambda e:errors.append("PAGEERROR zmazanie účtu "+str(e)))
     def show_settings():
-        p.evaluate("setView('col');$('settings').open=true")
+        p.evaluate("setView('col');settingsOpen()")
         p.locator("#b-forget").click()
         p.locator("#forgetDialog").wait_for(state="visible")
     try:

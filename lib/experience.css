@@ -40,7 +40,6 @@ nav button.on {
 }
 
 #v-col > .pageHead, #v-journal > .pageHead { padding-inline: 0; }
-#v-col .gearBtn { right: 0; top: calc(var(--top) + 56px); bottom: auto; }
 #v-col #meName, #v-col #meSub { padding-inline-end: 52px; overflow-wrap: anywhere; }
 .collectionLayout {
   display: grid;
@@ -119,10 +118,9 @@ button.collectionRow {
 #v-now details.more[open] > summary.collectionRow::after,
 #v-col details[open] > summary.collectionRow::after { transform: rotate(225deg); }
 #v-col .collectionGroup[open] { padding-bottom: 12px; }
-#v-col #settings { margin: 14px 0 0; }
 #atlasSection { margin: 0; min-width: 0; }
 
-#hero, #nearCard, #atlasSection, #yearSection, #careerSection, #v-col #settings,
+#hero, #nearCard, #atlasSection, #yearSection, #careerSection,
 .journalActivity {
   background: var(--content-panel);
   border-color: var(--content-line);
@@ -301,7 +299,6 @@ button.collectionRow {
 
 
 /* Obloha: smer a akcie tvoria jeden blok, ktorý nikdy neleží nad radarom. */
-body[data-view="now"] #top .betaTag{display:none}
 body[data-view="now"] #top .brandLockup{min-width:0}
 body[data-view="now"] #top .logo{font-size:clamp(16px,5.9vw,28px)}
 #top .radarPlaceText{display:grid;min-width:0;text-align:start}
@@ -315,9 +312,6 @@ body[data-view="now"] #top .logo{font-size:clamp(16px,5.9vw,28px)}
 #hero #h-type:empty{display:none}
 #hero .waveDock>#firstWaveAction{margin:0}
 #hero .waveDock>.firstWaveHint[data-intro="true"]{margin:0}
-#skySecondary+.radarKey{margin:6px 12px 12px}
-#v-now .radarKey{margin-inline:12px;padding:4px 12px;color:var(--content-secondary);overflow-wrap:anywhere}
-#v-now .radarKey>summary{min-height:44px;display:list-item;padding-block:10px;cursor:pointer}
 #v-now #skyNewsBtn{min-height:44px}
 #v-now nav button:focus-visible,#v-now button:focus-visible,#v-now summary:focus-visible{outline:2px solid var(--c-action);outline-offset:2px}
 

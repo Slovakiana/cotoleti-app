@@ -58,6 +58,14 @@ function careerSync(){
   const code=careerTitle();if(!code||code===careerSent)return;careerSent=code;
   apiPost("/api/title",{t:code}).then(r=>{if(!r.ok)careerSent=""}).catch(()=>{careerSent=""});
 }
+// rozcestník: hviezdy, koruny, medaily a odznaky na jednom mieste, každé vedie na svoju časť
+function careerTiles(){
+  const stars=Object.entries(COL.types).filter(([k,v])=>k!=="?"&&v.n).reduce((s,[k,v])=>s+cardLvl(v.n,k),0),
+    medals=Object.values(fleetCounts()).reduce((s,n)=>s+fleetMedal(n),0)+portMedal(Object.keys(airportBook()).length)+yearMedal(yearBest()),
+    kid=typeof KID==="function"&&KID(),ach=ACH.filter(x=>!(kid&&x.soc)),got=ach.filter(x=>COL.ach[x.id]).length;
+  const tile=(go,i,n,name)=>'<button type="button" data-career-go="'+go+'"><span aria-hidden="true">'+i+"</span><b>"+n+"</b><small>"+name+" ›</small></button>";
+  return '<div class="crTiles">'+tile("cards","⭐",nf(stars),"Hviezdy")+tile("regs","👑",CHAMPS.j?champCrowns().length:"–","Koruny")+tile("regs","🏅",medals,"Medaily")+tile("ach","🎖️",got+"/"+ach.length,"Odznaky")+"</div>";
+}
 function careerRender(){
   const box=$("careerBox");if(!box)return;
   const F=careerFields(),title=careerTitle(F),book=airportBook(),codes=Object.keys(book),n=codes.length,m=portMedal(n),nx=PORT_MEDALS[m],far=airportFar(book);
@@ -66,12 +74,12 @@ function careerRender(){
     return '<li class="'+(on?"on":"")+'"><span class="crI" aria-hidden="true">'+x.i+'</span><div><b>'+x.n+"</b><small>"+(x.l?CAREER_RANKS[x.l]+" "+x.of:"Zatiaľ bez stupňa")+'</small><div class="recBar"><i style="width:'+x.pct+'%"></i></div><small>'+nf(x.val)+" "+pl(x.val,...x.unit)+(x.next?" · ďalší stupeň pri "+x.next:" · najvyšší stupeň")+"</small></div>"+
       (x.l?'<button type="button" class="regChip" data-career-title="'+x.f+'" aria-pressed="'+on+'">'+(on?"✓ Titul":"Zvoliť")+"</button>":"")+"</li>"}).join("");
   const city=c=>book[c].city||c,sorted=codes.sort((a,b)=>book[b].n-book[a].n||book[a].t-book[b].t);
-  box.innerHTML='<div class="crHero"><small>Tvoj titul</small><b>'+(title?careerTitleText(title):"Ešte bez titulu")+"</b><span>"+(title?kid?"V Detskom režime ho vidíš len ty.":"Ostatní ho vidia pri tvojej prezývke v lige.":"Zamávaj prvým lietadlám a získaš ho.")+'</span></div><ul class="crList">'+rows+"</ul>"+(kid||!COL.n?"":'<button type="button" class="btn sec" id="crShare">💌 Zdieľať moju zbierku</button>')+
+  box.innerHTML='<div class="crHero"><small>Tvoj titul</small><b>'+(title?careerTitleText(title):"Ešte bez titulu")+"</b><span>"+(title?kid?"V Detskom režime ho vidíš len ty.":"Ostatní ho vidia pri tvojej prezývke v lige.":"Zamávaj prvým lietadlám a získaš ho.")+'</span></div>'+careerTiles()+'<h3 class="regHead">🧭 Odbory</h3><ul class="crList">'+rows+"</ul>"+(kid||!COL.n?"":'<button type="button" class="btn sec" id="crShare">💌 Zdieľať moju zbierku</button>')+
     '<h3 class="regHead">🌍 Letiská sveta · '+n+'</h3><p class="lookSub">Každé letisko, odkiaľ alebo kam letelo lietadlo, ktorému si zamával(a). '+(nx?nx[1]+" "+nx[2]+" pri "+nx[0]+" letiskách.":"💎 Všetky medaily máš.")+"</p>"+
     (far?'<p class="crFar">✈️ Najďalej: <b>'+esc(city(far.code))+"</b> "+(typeof flagOf==="function"?flagOf(far.cc):"")+" · "+nf(far.km)+" km od Slovenska</p>":"")+
     (n?'<div class="regChips">'+sorted.slice(0,60).map(c=>'<span class="regChip"><span aria-hidden="true">'+(book[c].cc&&typeof flagOf==="function"?flagOf(book[c].cc):"✈️")+"</span> "+esc(city(c))+(book[c].city?" <small>"+c+"</small>":"")+(book[c].n>1?" <b>"+book[c].n+"×</b>":"")+"</span>").join("")+"</div>"+(n>60?'<p class="lookSub">a ďalších '+(n-60)+"</p>":""):"");
 }
-function careerOpen(){airportRewards();careerRender();careerSync()}
-$("careerBox").addEventListener("click",e=>{if(e.target.closest("#crShare")){shareAskOpen();return}const b=e.target.closest("[data-career-title]");if(!b)return;COL.title=b.dataset.careerTitle;LS.set("ctl_col",COL);haptic(8);careerRender();careerSync()});
+function careerOpen(){airportRewards();careerRender();careerSync();if(!CHAMPS.j)champLoad()}
+$("careerBox").addEventListener("click",e=>{const go=e.target.closest("[data-career-go]");if(go){hangarTabSet(go.dataset.careerGo);haptic(8);$("albumModes").scrollIntoView({block:"start"});return}if(e.target.closest("#crShare")){shareAskOpen();return}const b=e.target.closest("[data-career-title]");if(!b)return;COL.title=b.dataset.careerTitle;LS.set("ctl_col",COL);haptic(8);careerRender();careerSync()});
 HOOKS.caught.push(()=>setTimeout(()=>{airportRewards();careerSync()},4000));
 setTimeout(()=>{airportRewards();careerSync()},14000);

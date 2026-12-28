@@ -747,7 +747,7 @@ function renderCards(){
       edN?"📅 "+edN+" "+pl(edN,"edícia","edície","edícií"):""
     ].filter(Boolean).join(" · ")}</p>
     ${ownCount>inCat?'<p class="lookSub atlasCountNote">Moje typy zahŕňajú aj kartičky mimo Série 1.</p>':""}
-    <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine",`Moje typy · ${ownCount}${hasGift?" + 🤝":""}`)+tab("miss",`Chýbajú v sérii · ${missing.length}`)+(vault.length?tab("vault","💎 Klenoty · "+vault.length):""):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div></div>`+
+    <div class="atTabs">${["mine","miss"].includes(atlasMode)?tab("mine",`Moje typy · ${ownCount}${hasGift?" + 🤝":""}`)+tab("miss",`Chýbajú v sérii · ${missing.length}`)+(vault.length?tab("vault","💎 Klenoty · "+vault.length).replace("<button",'<button data-hangar-use="hangar_vault_entry_seen"'):""):tab("sets","Sady")+tab("vault","Klenoty ("+vault.length+")")+tab("ed","Edície")+tab("trophy","Trofeje")}</div></div>`+
     (atlasMode==="sets"?setsHTML():atlasMode==="ed"?edHTML():"")+
     (atlasMode==="vault"?collectorVaultHTML(ownedKeys,owned):"")+
     (atlasMode==="miss"?wantedHTML()+(typeof huntListHTML==="function"?huntListHTML():""):"")+
@@ -769,7 +769,7 @@ $("c-types").onclick=e=>{
   const hs=e.target.closest("[data-hsort]");if(hs){LS.set("ctl_hSort",hs.dataset.hsort);atlasOpen=atlasOpen||hs.dataset.hsort==="maker";renderCards();return}
   const choose=e.target.closest("[data-hunt-open]");if(choose){const k=choose.dataset.huntOpen;if(COL.types[k]&&COL.types[k].n)openCard(k);else openLocked(k);return}
   if(e.target.closest("[data-hunt-clear]")){LS.set("ctl_collectorHunt","");renderCards();renderHangarSpotlight();renderCollectorHuntHome();return}
-  const tb=e.target.closest("button[data-m]");if(tb){atlasMode=tb.dataset.m;atlasRare=false;renderCards();$("c-types").querySelector('.atTabs [data-m="'+atlasMode+'"]')?.focus({preventScroll:true});return}
+  const tb=e.target.closest("button[data-m]");if(tb){if(tb.dataset.hangarUse&&hangarUseClicked(tb,"vaultShortcut",e))hangarUseResult("vaultShortcut");atlasMode=tb.dataset.m;atlasRare=false;renderCards();$("c-types").querySelector('.atTabs [data-m="'+atlasMode+'"]')?.focus({preventScroll:true});return}
   const ab=e.target.closest("[data-alb]");if(ab){albumSel=ab.dataset.alb;renderCards();$("c-types").querySelector('[data-alb="'+albumSel+'"]')?.focus({preventScroll:true});return}
   if(e.target.closest("[data-all]")){atlasOpen=true;renderCards();$("c-types").querySelectorAll(".mini")[6]?.focus();return}
   const edition=e.target.closest("[data-open-edition]");if(edition){openEdition(edition.dataset.openEdition);return}
@@ -1502,21 +1502,13 @@ function hangarJewelDate(k,v){
 }
 function renderHangarSpotlight(){
   const root=$("hangarSpotlight"),owned=COL.types,keys=Object.keys(owned).filter(k=>k!=="?"&&owned[k]?.n);
-  const jewels=keys.filter(k=>collectorSpecial(k,owned[k])).sort((a,b)=>hangarJewelDate(b,owned[b])-hangarJewelDate(a,owned[a]));
-  const manual=COL.showManual&&Array.isArray(COL.show)?COL.show.find(k=>keys.includes(k)):null;
-  const featured=manual||jewels[0]||keys.sort((a,b)=>(owned[b].first||0)-(owned[a].first||0))[0];
-  const newest=jewels[0],goal=collectorHuntModel(),set=collectionNextSet();
+  const goal=collectorHuntModel(),set=collectionNextSet();
   const active=root.contains(document.activeElement)?document.activeElement?.dataset.hAction:null;
-  const nextGoal=hangarNextGoal(goal,set);
-  const html=nextGoal+(featured?`<p class="hangarEyebrow" data-hangar-use="hangar_first_owned">${manual?"MÔJ VÝBER":newest?"VÝNIMOČNÝ ÚLOVOK":"POSLEDNÁ KARTIČKA"}</p>
-    <button type="button" class="hangarFeature" data-hangar-use="hangar_feature_seen" data-h-action="featured" data-type="${esc(featured)}" aria-label="${esc(catGuess(featured).name+" · "+collectorTitle(featured,owned[featured]))}">
-      <span class="hangarFeatureArt" aria-hidden="true">${cardSVG(featured,owned[featured],{id:"hangarHero",mini:true})}</span>
-      <span class="hangarFeatureCopy"><b>${esc(catGuess(featured).name)}</b><span>${esc(collectorTitle(featured,owned[featured]))}</span></span></button>
-    <div class="hangarActions"><button type="button" class="btn sec" data-hangar-use="hangar_vault_entry_seen" data-h-action="vault">💎 Klenoty · ${jewels.length} ${pl(jewels.length,"výnimočná","výnimočné","výnimočných")}</button>
-    ${manual&&newest&&manual!==newest?`<button type="button" class="btn sec" data-h-action="latest" data-type="${esc(newest)}">Najnovší klenot</button>`:""}</div>
-`:
-    `<p class="hangarEyebrow" data-hangar-use="hangar_first_empty">TVOJA PRVÁ KARTIČKA</p><p>Zamávaj skutočnému lietadlu na Oblohe. Keď získaš kartičku, nájdeš ju tu.</p>
-    <div class="hangarActions"><button type="button" class="btn pri" data-h-action="sky">Na Oblohu</button><button type="button" class="btn sec" data-hangar-use="hangar_vault_entry_seen" data-h-action="vault">Klenoty (0)</button></div>`);
+  // v244: hore len jeden ďalší cieľ; obľúbené kartičky sú vo Vitríne a Klenoty majú jedno tlačidlo v albume
+  root.toggleAttribute("data-empty",!keys.length);
+  const html=keys.length?hangarNextGoal(goal,set):hangarNextGoal(goal,set)+`<p class="hangarEyebrow" data-hangar-use="hangar_first_empty">TVOJA PRVÁ KARTIČKA</p><p>Zamávaj skutočnému lietadlu na Oblohe. Keď získaš kartičku, nájdeš ju tu.</p>
+    <div class="hangarActions"><button type="button" class="btn pri" data-h-action="sky">Na Oblohu</button></div>`;
+  root.hidden=!html;
   if(root.hangarHTML===html)return;
   root.innerHTML=html;root.hangarHTML=html;
   hangarUseObserve(root);
@@ -1541,18 +1533,13 @@ $("hangarSpotlight").onclick=e=>{
   if(action==="season"){const go=b.dataset.go;haptic(8);
     if(go==="santa"){$("santaChip").onclick();return}
     if(go==="events"){setView("now");return}
-    const ev=$("hangarEvents");if(ev)ev.open=true;$("adventCard")?.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"});return}
-  if(action==="vault"){
-    const measured=hangarUseClicked(b,"vaultShortcut",e);
-    atlasMode="vault";atlasRare=false;atlasOpen=false;hangarTabSet("spec");
-    const title=$("hangarVaultTitle");if(title){title.scrollIntoView({block:"start"});title.focus({preventScroll:true});if(measured)hangarUseResult("vaultShortcut")}return;
-  }
+    openCollectionSection("dailyBox");$("adventCard")?.scrollIntoView({behavior:RM()?"auto":"smooth",block:"center"});return}
   if(action==="goal"&&k){
     const goal=collectorHuntModel();
     if(goal.k===k&&goal.form){openCard(k,false,goal.done?goal.form:undefined);return}
     if(!COL.types[k]?.n){openLocked(k);return}
   }
-  if(k&&COL.types[k]?.n)openCard(k,false,undefined,null,(action==="featured"||action==="latest")&&hangarUseClicked(b,"feature",e)?"feature":"");
+  if(k&&COL.types[k]?.n)openCard(k,false,undefined,null,"");
 };
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden)return;
@@ -1580,7 +1567,7 @@ function renderShow(){
   el.hidden=!L.length&&!Object.values(COL.types).some(v=>v.n);const lb=$("showcaseLbl");if(lb){lb.hidden=el.hidden;if(lb.nextElementSibling!==el)el.before(lb)}
   if(el.hidden){el.replaceChildren();el.renderedHTML="";return}
   const available=showSlots()>L.length&&Object.keys(COL.types).some(k=>k!=="?"&&COL.types[k]?.n&&!L.includes(k));
-  const html=L.map(k=>`<button data-sk="${esc(k)}" aria-label="${esc(catGuess(k).name)}">${cardMini(k,COL.types[k])}</button>`).join("")+Array.from({length:showSlots()-L.length},(_,i)=>`<button class="emp" data-empty="1"${i===0&&available?' data-hangar-use="hangar_pin_seen"':""} style="flex:0 0 28%">📌 voľné<br><small>vybrať</small></button>`).join("");
+  const html=L.map((k,i)=>`<button data-sk="${esc(k)}"${i?"":' data-hangar-use="hangar_feature_seen"'} aria-label="${esc(catGuess(k).name)}">${cardMini(k,COL.types[k])}</button>`).join("")+Array.from({length:showSlots()-L.length},(_,i)=>`<button class="emp" data-empty="1"${i===0&&available?' data-hangar-use="hangar_pin_seen"':""} style="flex:0 0 28%">📌 voľné<br><small>vybrať</small></button>`).join("");
   if(el.renderedHTML===html)return;
   el.innerHTML=html;el.renderedHTML=html;
   hangarUseObserve(el);
@@ -1589,7 +1576,7 @@ function renderShow(){
     (replacement||el.querySelector("button"))?.focus({preventScroll:true});
   }
 }
-$("showcase")&&($("showcase").onclick=e=>{const b=e.target.closest("[data-sk]");if(b){cardK=b.dataset.sk;openCard(cardK);return}
+$("showcase")&&($("showcase").onclick=e=>{const b=e.target.closest("[data-sk]");if(b){cardK=b.dataset.sk;openCard(cardK,false,undefined,null,b.dataset.hangarUse&&hangarUseClicked(b,"feature",e)?"feature":"");return}
   // 📌 prázdne miesto: ponuka 6 najcennejších kartičiek, ktoré ešte nie sú vo vitríne
   if(e.target.closest("[data-empty]")){const inS=showList(),cand=Object.keys(COL.types).filter(k=>COL.types[k].n&&!inS.includes(k)).sort((x,y)=>prestige(y,COL.types[y])-prestige(x,COL.types[x])).slice(0,6);
     if(!cand.length){toast("📌 Zatiaľ nemáš čo vystaviť","Zamávaj lietadlu a získaj kartičku");return}
@@ -1618,12 +1605,15 @@ const SHOP=[
   {id:"fr_dunaj",i:"🌊",n:"Rám Dunaj",d:"Rám na všetky tvoje kartičky (dá sa prepínať)",c:250,once:1},
   {id:"fr_noc",i:"🌃",n:"Rám Noc nad mestom",d:"Rám na všetky tvoje kartičky (dá sa prepínať)",c:400,once:1},
 ];
+// v244: koľko míľ hráč získa za bežný deň – z jeho vlastných bodov a dní, keď naozaj mával (prvých 60 b naplno, potom 25 %)
+function mileRate(){const days=typeof careerDays==="function"?careerDays():0;if(days<3)return 0;const p=(COL.pts|0)/days;return Math.round(Math.min(60,p)+Math.max(0,p-60)*.25)}
 function shopOpen(){
   const list=$("shopList"),focused=list.contains(document.activeElement)?document.activeElement:null;
   if(!$("shopM").classList.contains("on"))$("shopStatus").textContent="";
   const key=focused?.dataset.frame||focused?.dataset.buy;
   mileSync();COL.shop=COL.shop||{};
   $("shopMi").textContent="✈ "+nf(COL.mi)+" "+pl(COL.mi,"míľa","míle","míľ");
+  {const r=mileRate(),el=$("shopRate");el.hidden=!r;if(r)el.textContent="Podľa tvojho hrania: bežný deň je asi "+nf(r)+" "+pl(r,"míľa","míle","míľ")+"."}
   $("shopList").innerHTML=SHOP.map(x=>{const own=x.once&&COL.shop[x.id],can=!own&&(!x.ok||x.ok())&&COL.mi>=x.c;
     const fr=own&&x.id.startsWith("fr_"),act=fr&&COL.frame===x.id;
     return `<div class="shopRow"><span style="font-size:26px">${x.i}</span><div>${x.n}<small>${x.d}</small></div>${fr?`<button class="btn ${act?"pri":"sec"}" data-frame="${x.id}">${act?"✓ používaš":"Použiť"}</button>`:`<button class="btn ${can?"pri":"sec"}" data-buy="${x.id}" ${can?"":"disabled"}>${own?"✓ máš":"✈ "+x.c}</button>`}</div>`}).join("");

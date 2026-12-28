@@ -108,16 +108,18 @@ def player_journey_regression(browser, stub, errors, base="http://localhost:8799
             page.locator("#profileProgress summary").tap()
             assert page.locator("#spotterIdentityName").is_visible()
             page.locator("#profileProgress summary").tap()
-            # Výzvy a podujatia sa počas edície/adventu otvoria samy – ťukni len keď sú zbalené
-            if not page.evaluate("$('hangarEvents').open"):
-                page.locator("#hangarEvents summary").tap()
-            assert page.locator("#dailyStrip").is_visible()
-            page.locator("#dailyStrip").tap()
+            # výzvy sú na Oblohe v „Dnes na oblohe“, stav vidno aj v zbalenom riadku
+            nav("now")
+            assert page.locator("#dailyBox").is_visible()
+            if not page.evaluate("$('dailyBox').open"):
+                page.locator("#dailyBox > summary").tap()
             page.locator("#v-now.on #dailyBox[open]").wait_for(state="visible")
             nav("col")
             page.locator("#b-gear").tap()
             assert page.locator("#b-backup").is_visible()
             assert page.locator("#b-prof").is_visible()
+            page.locator("#settingsClose").tap()
+            assert page.locator("#settings").is_hidden()
             assert page.evaluate("window.positionCalls") == 0
             print(f"✓ cesta hráča: {width}px, väčšie písmo={big}, ručné mesto, Denník, album, Liga, Atlas/retry, podujatia, záloha")
         finally:
