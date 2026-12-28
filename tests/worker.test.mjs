@@ -1444,3 +1444,43 @@ await t("v228: upozornenia po česky, tichý čas a nedeľný súhrn", async () 
   const steps = db.prepare("SELECT step FROM funnel WHERE step LIKE 's:%' OR step LIKE 'r:%'").all().map(r => r.step).sort();
   assert.deepEqual(steps, ["r:4", "s:2"]);
 });
+await t("v248 titul správcu: len cez /admin, viazaný na účet, prezývka je chránená a ID nikde neunikne", async () => {
+  const boss = "v2"+"staffBossAlpha00000000001", imp = "v2"+"staffImpostor0000000000002", kid = "v2"+"staffKidPlayer000000000003", ip = "7.7.72.1";
+  const epoch = Number(sky.getMeta("player_reset_epoch") || 0);
+  const [a, b, c] = [(await call("/api/hello", {id: boss, epoch}, ip)).j, (await call("/api/hello", {id: imp, epoch}, "7.7.72.2")).j, (await call("/api/hello", {id: kid, epoch}, "7.7.72.4")).j];
+  const admin = body => call("/api/admin", {key: "tajne", ...body}, "7.7.72.3");
+  assert.equal((await call("/api/admin", {staff: "set", target: a.pid}, "7.7.72.9")).s, 401);
+  assert.equal((await admin({staff: "set", target: a.pid})).j.error, "nonick");
+  assert.equal((await call("/api/nick", {id: boss, tok: a.tok, nick: "Šéf Veže"}, ip)).s, 200);
+  assert.equal((await admin({staff: "set", target: "Šéf Veže"})).j.error, "target");
+  assert.equal((await admin({staff: "ine", target: a.pid})).j.error, "bad");
+  const wk = sky.day(Date.now()), rows = async () => { sky._div = null; return (await call("/api/division", {id: imp, tok: b.tok}, "7.7.72.2")).j.rows; };
+  for (const id of [boss, imp]) db.prepare("INSERT OR REPLACE INTO idday(day, id, n) VALUES(?, ?, 5)").run(wk, id);
+  assert.equal((await rows()).find(r => r.n === "Šéf Veže").adm, undefined);
+  db.prepare("INSERT INTO player_accounts(id,email_key,backup) VALUES (?,?,?)").run(boss, await sky.accountDigest("acct-email:boss@example.test"), "{}");
+  assert.deepEqual((await admin({staff: "set", target: "Boss@example.test"})).j, {ok: true, nick: "Šéf Veže", adm: true});
+  const div = await rows();
+  assert.equal(div.find(r => r.n === "Šéf Veže").adm, 1);
+  assert.equal(div.filter(r => r.adm).length, 1);
+  // cudzí hráč si prezývku nenastaví priamo ani cez starý klient; titul sa cez hráčske API nedá získať
+  assert.equal((await call("/api/nick", {id: imp, tok: b.tok, nick: "šéf veže"}, "7.7.72.2")).j.error, "taken");
+  await call("/api/title", {id: imp, tok: b.tok, t: "t1", adm: 1}, "7.7.72.2");
+  assert.equal(sky.nmOf(imp, "ŠÉF VEŽE"), null);
+  assert.equal(sky.nmOf(boss, "Šéf Veže"), "Šéf Veže");
+  // premenovanie správcu titul nezruší, stará prezývka sa uvoľní
+  assert.equal((await call("/api/nick", {id: boss, tok: a.tok, nick: "Hlavný Šéf"}, ip)).s, 200);
+  assert.equal((await rows()).find(r => r.n === "Hlavný Šéf").adm, 1);
+  assert.equal((await call("/api/nick", {id: imp, tok: b.tok, nick: "Šéf Veže"}, "7.7.72.2")).s, 200);
+  assert.equal((await rows()).find(r => r.me).adm, undefined);
+  // Atlas: príznak áno, interné ID nie
+  for (const id of [boss, imp]) db.prepare("INSERT INTO typeseq(type,id,seq,w,k,town,t) VALUES('ZZSTAFF',?,9,99999,'BA','',0)").run(id);
+  const board = sky.atlasLeaderboard("", imp);
+  assert.equal(board.top.find(r => r.nick === "Hlavný Šéf").adm, 1);
+  assert.equal(board.top.filter(r => r.adm).length, 1);
+  assert.doesNotMatch(JSON.stringify([board, div]), /v2staff|"id"/);
+  await call("/api/nick", {id: kid, tok: c.tok, nick: "Malý Šéf"}, "7.7.72.4"); await call("/api/kid", {id: kid, tok: c.tok, on: 1}, "7.7.72.4");
+  assert.equal((await admin({staff: "set", target: c.pid})).j.error, "kid");
+  assert.equal((await admin({staff: "clear", target: a.pid})).j.adm, false);
+  assert.equal((await rows()).some(r => r.adm), false);
+  db.prepare("DELETE FROM typeseq WHERE type='ZZSTAFF'").run();
+});
