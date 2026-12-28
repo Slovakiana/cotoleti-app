@@ -738,6 +738,9 @@ def main():
                     Object.assign(S, {pos: {lat: 48.15, lon: 17.11}, loaded: true, rawT: Date.now(), gpsValid: true, lastKnown: false, failN: 0, list: []});
                     gpsSampleTime=Date.now();
                     // v159: okruh radaru je pevný (46 km), prázdna obloha už neponúka „Hľadať ďalej“
+                    // v239: nováčik najprv dostane cvičné mávnutie (raz), potom pôvodnú cestu
+                    if (firstWaveNext(null)[1] !== "Skúsiť nanečisto") throw Error("Nováčikovi chýba cvičné mávnutie");
+                    LS.set("ctl_demo", 1);
                     if (firstWaveNext(null)[1] !== "Otvoriť Denník") throw Error("Prázdna obloha má ponúknuť užitočnú cestu bez zmeny okruhu");
                     S.farRaw = [{hex: "far001"}];
                     if (!firstWaveNext(null)[0].includes("Siluety okolo radaru")) throw Error("Chýba odkaz na lietadlá za obzorom");
