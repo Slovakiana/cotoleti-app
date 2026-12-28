@@ -163,6 +163,8 @@ function renderCompetitionPulse(){
   if(j&&j.div&&j.rank)$("goLeaguePlace").textContent=j.rank+". miesto v divízii";
   // v236: rovnaké poradie aj na Oblohe hneď pod mávnutím (deti bez ligy)
   {const h=$("homeLeague");if(h){h.hidden=KID();$("hlEye").textContent=model.eyebrow;$("hlTitle").textContent=model.title;$("hlBar").style.width=model.pct+"%"}}
+  if(j&&j.med)LS.set("ctl_lgMed",j.med);
+  renderRival();
   if(!old||Date.now()-old.t>120e3){
     if(!SOC.pulseLoading&&!leagueRequests.has("division")&&(!SOC.pulseRetry||Date.now()>SOC.pulseRetry)){
       SOC.pulseLoading=true;
@@ -214,13 +216,13 @@ function socRender(){
 let LG="k";
 // v244: tri záložky (Moja divízia, Kamaráti, Slovensko); pohľady Slovenska sú v druhom rade
 const LG_SUB={w:0,m:0},LG_VIEWS=[["k",0,"Dnes"],["w",0,"Týždeň"],["w",1,"⚖️ Férovo"],["m",0,"🏙️ Mestá"],["m",1,"🏘️ Menšie mestá"]];
-const lgGroup=t=>t==="w"||t==="m"?"k":t;
+const lgGroup=t=>t==="w"||t==="m"?"k":t==="dd"||t==="dt"||t==="df"?"d":t;
 const lgEff=()=>LG==="w"&&LG_SUB.w?"o":LG==="m"&&LG_SUB.m?"s":LG;
 // počet obyvateľov krajov (približne, ŠÚ SR 2024) – pre derby na obyvateľa
 const KRAJ_POP={BA:736e3,TT:565e3,TN:570e3,NR:666e3,ZA:688e3,BB:615e3,PO:809e3,KE:778e3,PH:1357e3,SC:1439e3,JC:645e3,PL:591e3,KV:294e3,UL:812e3,LB:448e3,HK:552e3,PA:525e3,VY:512e3,JM:1196e3,OL:631e3,ZL:579e3,MS:1189e3};
 // kraje krajiny hráča (prázdne „buď prvý“ len z vlastnej krajiny; Česko od v221)
 const homeKraje=me=>Object.keys(KRAJ_POP).filter(k=>KRAJ_CZ.has(k)===KRAJ_CZ.has(me));
-const LG_HEAD={k:"🇸🇰 Dnes mávalo Slovensko",w:"🇸🇰 Kraje tento týždeň",m:"🏙️ Mestá dnes",s:"🏘️ Menšie mestá dnes",a:"🃏 Zberatelia v kraji",d:"🏅 Tvoja divízia",f:"👯 Kamaráti tento týždeň",r:"🏆 Rekordy týždňa",o:"⚖️ Kraje férovo (na 100 000 obyvateľov)"};
+const LG_HEAD={k:"🇸🇰 Dnes mávalo Slovensko",w:"🇸🇰 Kraje tento týždeň",m:"🏙️ Mestá dnes",s:"🏘️ Menšie mestá dnes",a:"🃏 Zberatelia v kraji",d:"🏅 Tvoja divízia",dd:"☀️ Dnešné poradie",dt:"🎨 Najviac typov tento týždeň",df:"🏆 Víťazi týždňov",f:"👯 Kamaráti tento týždeň",r:"🏆 Rekordy týždňa",o:"⚖️ Kraje férovo (na 100 000 obyvateľov)"};
 const LG_RULES={
   k:"Do súťaže sa za deň započíta najviac 100 overených mávnutí od každého hráča (nie 100 na celý kraj). Ostatné mávnutia môžeš ďalej zbierať do Atlasu. Na ligu treba GPS na Slovensku; mesto sa na deň určí podľa prvého mávnutia.",
   w:"Súčet ligových mávnutí za týždeň (pondelok–nedeľa) s GPS na Slovensku; najviac 100 započítaných mávnutí denne od jedného hráča, nie od celého kraja.",
@@ -228,6 +230,9 @@ const LG_RULES={
   s:"Mestá do 20 000 obyvateľov. Mávnutia z GPS podľa mesta prvého mávnutia dňa.",
   f:"Overené mávnutia do ligy od pondelka. Kamaráti ste cez pozvánku – obaja ste ju potvrdili.",
   d:"Hráči sú zoradení podľa overených mávnutí od pondelka a rozdelení po 30 – súperíš s ľuďmi, ktorí mávajú podobne ako ty. Ako mávaš, posúvaš sa medzi divíziami.",
+  dd:"Mávnutia do ligy od polnoci do polnoci, najviac 100 za deň. Výsledok ti ráno ukážeme v súhrne Včera na oblohe.",
+  dt:"Koľkým rôznym typom lietadiel si od pondelka zamával(a) s GPS na Slovensku. Rovnaký typ sa ráta raz, takže nerozhoduje, ako dlho si vonku.",
+  df:"Každý pondelok dostanú prví traja v lige medailu. Pri rovnakom počte mávnutí ju dostanú všetci na tom mieste.",
   o:"Mávnutia kraja tento týždeň na 100 000 obyvateľov (počty obyvateľov približne podľa ŠÚ SR) – férové derby veľkých aj malých krajov.",
   r:"Rekordy sa počítajú z overených mávnutí od pondelka: najvyššia výška lietadla, najvyššia rýchlosť a najväčšia vzdialenosť lietadla od teba pri mávnutí. Súkromné lety sa nepočítajú. Majstrovská výzva sa mení každý týždeň."};
 // 📈 posun v poradí oproti predošlému dňu (len v mobile): „▲ 2 od včera“
@@ -274,7 +279,7 @@ function leagueCardVisibility(){
   const k=$("krajeCard"),D=SOC.data;
   k.style.display=$("leagueSlot").contains(k)||(D&&((D.kraje||[]).some(x=>x.n>0)||D.allTime))?"":"none";
 }
-function loadLeagueSky(){if(SOC.api&&navigator.onLine&&!SOC.data&&LG!=="d"&&LG!=="f"&&LG!=="r")socPoll();renderLeague()}
+function loadLeagueSky(){if(SOC.api&&navigator.onLine&&!SOC.data&&lgGroup(LG)!=="d"&&LG!=="f"&&LG!=="r")socPoll();renderLeague()}
 // v226: 🇸🇰 vs 🇨🇿 – priemer overených mávnutí na hráča tento týždeň (férové pre malú aj veľkú krajinu)
 function landNote(L){
   const f=n=>String(n).replace(".",","),sk=L.sk||{},cz=L.cz||{};
@@ -286,17 +291,17 @@ function landNote(L){
 function renderLeague(){
   const D=SOC.data;let note="";
   const L=lgEff(),sub=$("lgSub");
-  if(sub){sub.hidden=lgGroup(LG)!=="k";if(!sub.hidden){if(!sub.childElementCount)sub.innerHTML=LG_VIEWS.map(([t,s,n])=>`<button type="button" data-view="${t}" data-sub="${s}">${n}</button>`).join("");
+  if(sub){const g=lgGroup(LG);sub.hidden=g!=="k"&&(g!=="d"||KID());if(!sub.hidden){if(sub.dataset.g!==g){sub.dataset.g=g;sub.classList.toggle("four",g==="d");sub.innerHTML=""}if(!sub.childElementCount)sub.innerHTML=(g==="d"?LG_DIV.map(([t,n])=>[t,0,n]):LG_VIEWS).map(([t,s,n])=>`<button type="button" data-view="${t}" data-sub="${s}">${n}</button>`).join("");
     sub.querySelectorAll("button").forEach(b=>{const on=b.dataset.view===LG&&+b.dataset.sub===(LG_SUB[LG]|0);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))})}}
   if($("lgNote"))$("lgNote").innerHTML="";if($("recBox"))$("recBox").style.display=L==="k"?"":"none";if($("lgHead"))$("lgHead").textContent=LG_HEAD[L]||LG_HEAD.k;if($("lgRules"))$("lgRules").textContent=LG_RULES[L]||LG_RULES.k;
   if(!SOC.api){leagueStatus("Liga nie je v tomto režime dostupná.");return}
-  if(!D&&LG!=="d"&&LG!=="f"&&LG!=="r"){
+  if(!D&&lgGroup(LG)!=="d"&&LG!=="f"&&LG!=="r"){
     if(SOC.busy)leagueStatus("Načítavam poradie…");
     else leagueStatus(navigator.onLine?"Rebríček sa nepodarilo načítať.":"Na zobrazenie rebríčka sa pripoj na internet.",loadLeagueSky);
     return;
   }
-  const bar=(name,n,max,me,i,rep,position,adm)=>`<div class="kr${me?" me":""}${adm&&!KID()?" staff":""}"><div class="nm">${i===0?"👑 ":""}${staffHTML(String(name).split(" · ")[0],adm)}${rep?`<button class="rep" data-rep="${esc(String(name).split(" · ")[0])}" aria-label="Nahlásiť nevhodný názov">🚩</button>`:""}${String(name).includes(" · ")?"<small>"+esc(String(name).split(" · ").slice(1).join(" · "))+"</small>":""}</div><div class="bar"><i style="width:${max?n/max*100:0}%"></i></div><div class="v">${nf(n,n%1?1:0)}</div></div>`;
-  let rows=[];
+  const bar=(name,n,max,me,i,rep,position,adm,pre="")=>`<div class="kr${me?" me":""}${adm&&!KID()?" staff":""}"><div class="nm">${i===0?"👑 ":""}${pre}${staffHTML(String(name).split(" · ")[0],adm)}${rep?`<button class="rep" data-rep="${esc(String(name).split(" · ")[0])}" aria-label="Nahlásiť nevhodný názov">🚩</button>`:""}${String(name).includes(" · ")?"<small>"+esc(String(name).split(" · ").slice(1).join(" · "))+"</small>":""}</div><div class="bar"><i style="width:${max?n/max*100:0}%"></i></div><div class="v">${nf(n,n%1?1:0)}</div></div>`;
+  let rows=[],tail="",head="";
   if(L==="k"||L==="w"){const me=krajOf(S.pos),src=((LG==="w"?D.krajeWeek:D.kraje)||[]).filter(x=>x.n>0&&x.k!=="XX");
     // S1: všetkých 8 krajov, aj tie bez mávnutia („buď prvý“)
     const all=[...src,...homeKraje(me).filter(k=>!src.some(x=>x.k===k)).map(k=>({k,n:0}))];
@@ -310,6 +315,14 @@ function renderLeague(){
     {const me=(j.rows||[]).findIndex(r=>r.me),up=me>0?j.rows[me-1].w-j.rows[me].w+1:0;
     note=`<b class="lgLead">${up?`Na ${j.rank-1}. miesto ti chýba ${up} 👋`:j.rank===1?"Vedieš 👑":`Si ${j.rank}. z ${j.of}`}</b>${j.divs>1?`Divízia ${j.div} z ${j.divs} (1 = najlepšia)`:"Hráči tento týždeň"} · si <b>${j.rank}.</b> z ${j.of}${lgDelta("d",j.rank)}${leagueCapToday()?`<br>✅ Dnes máš do ligy maximum 100 mávnutí. Ďalšie sa ti rátajú do zbierky a Atlasu, do ligy zase zajtra.`:""}`}
     rows=(j.rows||[]).map(r=>{const tt=typeof careerTitleText==="function"?careerTitleText(r.me?careerTitle():r.ttl):"";return [r.n+(tt?" · "+tt:""),r.w,r.me,!r.me&&r.n!=="Spotter",0,r.adm]});
+    if(!KID()){head=rivalHTML(j);if(!(PUSH.on&&LS.get("ctl_ovp",false))&&(pushSupported()||isIOS()))tail='<button type="button" class="linkBtn" id="ovGo">🔔 Daj mi vedieť, keď ma niekto predbehne</button>'}
+  }
+  else if(divView(LG)){
+    const j=rankView();if(!j)return;
+    if(LG==="df"){$("kraje").innerHTML=fameHTML(j)+'<button type="button" class="linkBtn" id="recapWeekBtn">🏆 Výsledky minulého týždňa ›</button>';leagueReady();return}
+    note=`<b class="lgLead">${rankNote(j,LG==="dt"?"t":"")}</b>`+(j.rank?`si <b>${j.rank}.</b> z ${j.of}`:"");
+    rows=j.rows.map(r=>[r.n,r.w,r.me,!r.me&&r.n!=="Spotter",0,r.adm,r.r===1,r.r>3?r.r+". ":["","","🥈 ","🥉 "][r.r]]);
+    if(LG==="dd")tail='<button type="button" class="linkBtn" id="recapDayBtn">☀️ Ako dopadol včerajšok ›</button>';
   }
   else if(LG==="f"){
     const j=leagueData("friends","f","/api/friends",{},()=>SOC.frw,value=>SOC.frw=value,120e3,
@@ -332,7 +345,7 @@ function renderLeague(){
   else if(L==="o"){const me=krajOf(S.pos),wk=D.krajeWeek||[];rows=[...new Set([...homeKraje(me),...wk.filter(y=>KRAJ_POP[y.k]).map(y=>y.k)])].map(k=>{const x=wk.find(y=>y.k===k);return {k,v:x?Math.round(x.n/KRAJ_POP[k]*1e5*10)/10:0}}).sort((a,b)=>b.v-a.v).map(x=>[(KRAJ[x.k]||KRAJ.XX)[2]+(x.v?"":" · buď prvý 👋"),x.v,x.k===me]);if(!rows.some(r=>r[1]))rows=[]}
   const max=Math.max(1,...rows.map(r=>r[1]));
   if($("lgNote"))$("lgNote").insertAdjacentHTML("beforeend",($("lgNote").textContent&&note?" · ":"")+note);
-  $("kraje").innerHTML=rows.length?rows.map((r,i)=>bar(r[0],r[1],max,r[2],i,r[3],r[4],r[5])).join(""):`<div class="lookSub" style="padding:8px 0">${LG==="f"?"Tento týždeň ešte nikto z vás nemával. Začni ty 👋":LG==="t"?"Tento týždeň zatiaľ žiadny tím nemával. Založ si tím v Hangári 👥":LG==="o"||LG==="w"?"Tento týždeň ešte nikto nemával. Začni ty 👋":LG==="p"?"Kraj sa ukáže, keď v ňom dnes mávajú aspoň 3 hráči. Pozvi kamarátov z kraja 👯":"Dnes ešte nikto nemával. Začni ty 👋"}</div>`;
+  $("kraje").innerHTML=head+(rows.length?rows.map((r,i)=>bar(r[0],r[1],max,r[2],r.length>6?+!r[6]:i,r[3],r[4],r[5],r[7])).join(""):`<div class="lookSub" style="padding:8px 0">${LG==="f"?"Tento týždeň ešte nikto z vás nemával. Začni ty 👋":LG==="t"?"Tento týždeň zatiaľ žiadny tím nemával. Založ si tím v Hangári 👥":LG==="o"||LG==="w"?"Tento týždeň ešte nikto nemával. Začni ty 👋":LG==="p"?"Kraj sa ukáže, keď v ňom dnes mávajú aspoň 3 hráči. Pozvi kamarátov z kraja 👯":"Dnes ešte nikto nemával. Začni ty 👋"}</div>`)+tail;
   leagueReady();
 }
 // 🏡 Adoptuj obec: fandi jednej obci (napr. rodnej) a sleduj, koľko sa v nej máva

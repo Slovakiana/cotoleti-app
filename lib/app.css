@@ -1587,3 +1587,16 @@ body.kid #lgTabs{display:none}
 #mapM .leaflet-control-zoom a{width:44px;height:44px;line-height:44px}
 .monthWas{display:block;font-size:calc(12px*var(--fs,1))}
 .crHero b{font-size:min(calc(24px*var(--fs,1)),7vw);overflow-wrap:anywhere}
+/* v249: ranný súhrn, výsledky týždňa, súper */
+.rcCard{text-align:center}.rcCard h2{margin:4px 0 2px;font:800 calc(22px*var(--fs,1))/1.2 var(--disp)}.rcDate{margin:0 0 12px;color:var(--c-text-3);font-size:var(--fs-xs)}
+.rcMe{padding:12px;margin-bottom:12px;border:1px solid var(--c-line);border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--c-accent-sky) 18%,transparent),color-mix(in srgb,var(--c-accent-pink) 18%,transparent))}
+.rcMe b{display:block;font:900 calc(24px*var(--fs,1))/1.2 var(--disp);color:var(--c-gold)}.rcMe span{font-size:calc(14px*var(--fs,1));color:var(--c-text-2)}
+.rcPod{display:flex;align-items:flex-end;gap:8px;margin-bottom:12px}.rcPod>div{flex:1;min-width:0;padding:8px 4px;border-radius:12px;background:color-mix(in srgb,var(--c-text) 8%,transparent);overflow-wrap:anywhere}
+.rcPod>div.first{padding-bottom:24px;background:color-mix(in srgb,var(--c-gold) 18%,transparent)}.rcPod>div.me{outline:2px solid var(--c-action)}
+.rcPod>div>span{display:block;font-size:22px}.rcPod b{font-size:calc(13px*var(--fs,1))}.rcPod small,.rcRow small{display:block;color:var(--c-text-3);font-size:var(--fs-xs)}
+.rcRow{display:flex;align-items:center;gap:10px;padding:8px 0;text-align:left;font-size:calc(14px*var(--fs,1));border-top:1px solid var(--c-line)}.rcRow img{border-radius:6px;object-fit:cover}.rcIco{width:36px;font-size:22px;text-align:center}
+.rcAll{margin:8px 0 12px;color:var(--c-text-3);font-size:var(--fs-xs)}.rcCard .btn{width:100%;margin-top:8px}.rcCard .linkBtn{min-height:44px;margin:0 auto}#lgSub.four{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(4rem*var(--fs,1))),1fr))}.rcActs{display:flex;justify-content:center;gap:24px}
+.rcRival{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin-bottom:10px;border:1px solid var(--c-line);border-radius:16px}.rcRival small,.rcRival span{display:block;font-size:var(--fs-xs);color:var(--c-text-3)}.rcRival b .staffN,.rcRival b .staffB{display:inline-flex;color:var(--c-text)}.rcRival b .staffN{color:transparent;font-size:inherit}.rcRival .btn{flex:none;padding:0 14px;font-size:13px}
+.rcFame{padding:10px 0;border-top:1px solid var(--c-line)}.rcFame>small{color:var(--c-text-3)}.rcFame>div{display:flex;gap:8px;align-items:center;padding:4px 0}.rcFame>div.me b{color:var(--mint)}.rcFame em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums}
+.hlRival{display:block;margin-top:8px;font-size:calc(13px*var(--fs,1))}.hlRival[hidden]{display:none}
+body.kid .sr:has(#t-amp),body.kid .sr:has(#t-ovp){display:none}

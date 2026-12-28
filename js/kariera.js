@@ -64,7 +64,7 @@ function careerTiles(){
     medals=Object.values(fleetCounts()).reduce((s,n)=>s+fleetMedal(n),0)+portMedal(Object.keys(airportBook()).length)+yearMedal(yearBest()),
     kid=typeof KID==="function"&&KID(),ach=ACH.filter(x=>!(kid&&x.soc)),got=ach.filter(x=>COL.ach[x.id]).length;
   const tile=(go,i,n,name)=>'<button type="button" data-career-go="'+go+'"><span aria-hidden="true">'+i+"</span><b>"+n+"</b><small>"+name+" ›</small></button>";
-  return '<div class="crTiles">'+tile("cards","⭐",nf(stars),"Hviezdy")+tile("regs","👑",CHAMPS.j?champCrowns().length:"–","Koruny")+tile("regs","🏅",medals,"Medaily")+tile("ach","🎖️",got+"/"+ach.length,"Odznaky")+"</div>";
+  return '<div class="crTiles">'+tile("cards","⭐",nf(stars),"Hviezdy")+tile("regs","👑",CHAMPS.j?champCrowns().length:"–","Koruny")+tile("regs","🏅",medals,"Medaily")+(!kid&&leagueMedals()?tile("fame","🏆",leagueMedals(),"Medaily z ligy"):"")+tile("ach","🎖️",got+"/"+ach.length,"Odznaky")+"</div>";
 }
 function careerRender(){
   const box=$("careerBox");if(!box)return;
@@ -80,6 +80,6 @@ function careerRender(){
     (n?'<div class="regChips">'+sorted.slice(0,60).map(c=>'<span class="regChip"><span aria-hidden="true">'+(book[c].cc&&typeof flagOf==="function"?flagOf(book[c].cc):"✈️")+"</span> "+esc(city(c))+(book[c].city?" <small>"+c+"</small>":"")+(book[c].n>1?" <b>"+book[c].n+"×</b>":"")+"</span>").join("")+"</div>"+(n>60?'<p class="lookSub">a ďalších '+(n-60)+"</p>":""):"");
 }
 function careerOpen(){airportRewards();careerRender();careerSync();if(!CHAMPS.j)champLoad()}
-$("careerBox").addEventListener("click",e=>{const go=e.target.closest("[data-career-go]");if(go){hangarTabSet(go.dataset.careerGo);haptic(8);$("albumModes").scrollIntoView({block:"start"});return}if(e.target.closest("#crShare")){shareAskOpen();return}const b=e.target.closest("[data-career-title]");if(!b)return;COL.title=b.dataset.careerTitle;LS.set("ctl_col",COL);haptic(8);careerRender();careerSync()});
+$("careerBox").addEventListener("click",e=>{const go=e.target.closest("[data-career-go]");if(go){if(go.dataset.careerGo==="fame"){openLeague("df");return}hangarTabSet(go.dataset.careerGo);haptic(8);$("albumModes").scrollIntoView({block:"start"});return}if(e.target.closest("#crShare")){shareAskOpen();return}const b=e.target.closest("[data-career-title]");if(!b)return;COL.title=b.dataset.careerTitle;LS.set("ctl_col",COL);haptic(8);careerRender();careerSync()});
 HOOKS.caught.push(()=>setTimeout(()=>{airportRewards();careerSync()},4000));
 setTimeout(()=>{airportRewards();careerSync()},14000);
