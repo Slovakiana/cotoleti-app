@@ -16,6 +16,7 @@ from hangar_mobile import hangar_mobile_regression
 from hangar_jewel import hangar_jewel
 from return_moments import return_moments_regression
 from reveals_pending import reveals_pending
+from first_day import first_day_regression
 from screen_polish import screen_polish_regression
 from short_sky_window import short_sky_window_regression
 from wave_feedback import wave_feedback_regression
@@ -713,6 +714,7 @@ def main():
                 hangar_jewel(b, stub, errs)
                 return_moments_regression(b, stub, errs)
                 reveals_pending(b, stub, errs)
+                first_day_regression(b, stub, errs)
                 short_sky_window_regression(b, stub, errs)
                 wave_feedback_regression(b, stub, errs)
                 radar_canvas_ux_regression(b, stub, errs)
@@ -1577,6 +1579,7 @@ def main():
             hangar_jewel(b, stub, errs)
             return_moments_regression(b, stub, errs)
             reveals_pending(b, stub, errs)
+            first_day_regression(b, stub, errs)
             short_sky_window_regression(b, stub, errs)
             wave_feedback_regression(b, stub, errs)
             radar_canvas_ux_regression(b, stub, errs)

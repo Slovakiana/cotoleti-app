@@ -4,7 +4,7 @@
 .journalTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:5px 0 15px;background:var(--c-surface-1);border:1px solid var(--c-line);border-radius:16px}
 .journalTabs button,.journalToggle button{font:700 calc(13px * var(--fs,1)) var(--body);min-height:44px;min-width:0;padding:6px 10px;color:var(--c-text-3);border:1px solid transparent;border-radius:12px;background:transparent}
 .journalTabs button[aria-pressed=true],.journalToggle button[aria-pressed=true]{color:var(--c-text);background:var(--c-line);border-color:var(--p-385775)}
-.journalTabs button span{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:3px;padding:0 4px;border-radius:99px;background:var(--c-gold-warm);color:var(--c-surface-2);font-size:11px}
+.journalTabs button span{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:3px;padding:0 4px;border-radius:99px;background:var(--c-gold-warm);color:var(--c-surface-2);font-size:12px}
 .journalTabs button span[hidden]{display:none}
 .journalMapCard,.journalAirlines{border:1px solid var(--j-line);border-radius:20px;background:var(--j-card);overflow:hidden}
 .journalMapHead,.journalAirHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:11px 12px;color:var(--j-muted);font-size:calc(13px * var(--fs,1))}
@@ -48,7 +48,7 @@
 .journalBrand:not(.owned) .journalMonogram{color:var(--c-text-3)}
 .journalBrandCaption{display:grid;gap:5px;padding:9px;overflow-wrap:anywhere;width:100%}
 .journalBrandCaption b{font-size:calc(13px * var(--fs,1))}
-.journalBrandCaption small{font:700 11px var(--body);color:var(--c-text-3)}
+.journalBrandCaption small{font:700 12px var(--body);color:var(--c-text-3)}
 .journalBrand.owned .journalBrandCaption small{color:var(--j-gold)}
 .journalStamp.fresh,.journalBrand.fresh{animation:journalCard 1s ease-out}
 .journalBrand.fresh .journalBrandLogo::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 20%,#fffbd8b0 50%,transparent 75%);transform:translateX(120%);pointer-events:none;animation:journalShine .85s .08s ease-out}
@@ -85,7 +85,7 @@
 .logPass .bpBand{background:var(--mat-c)}
 /* Obe kolónky sa môžu skutočne zmenšiť aj pri 200 % písme. */
 .logRecords{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:0;padding:12px 14px;overflow-wrap:anywhere}
-.logRecords dt{font-size:calc(11px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.logRecords dt{font-size:calc(12px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .logRecords dd{margin:2px 0 0}
 .logRecords button{min-height:44px;max-width:100%;padding:0;border:0;background:none;color:var(--c-text);font-weight:800;font-size:calc(16px*var(--fs,1));text-align:left;white-space:normal;overflow-wrap:anywhere}
 .logRecords button .mono{font-size:calc(14px*var(--fs,1))}
@@ -94,7 +94,7 @@
 .logPassRow button{min-height:48px;border:0;background:none;color:var(--c-text);font-weight:700;font-size:calc(13px*var(--fs,1))}
 .logPassRow button+button{border-left:1px solid var(--gline)}
 .logPassRow button:disabled{color:var(--mut2)}
-.logNew{font-style:normal;color:var(--c-action);font-size:calc(11px*var(--fs,1))}
+.logNew{font-style:normal;color:var(--c-action);font-size:calc(12px*var(--fs,1))}
 .logFilters{position:sticky;top:8px;z-index:4;display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:6px;border-radius:99px;background:rgba(5,8,15,.55);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--gline);scrollbar-width:none}
 .logFilters[hidden]{display:none}
 .logFilters button,.logSel select{flex:none;min-height:40px;padding:6px 14px;border-radius:99px;border:0;background:transparent;color:var(--c-text);font:700 calc(14px*var(--fs,1)) var(--body)}
@@ -105,7 +105,7 @@
 .logTripHead{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 8px;margin:0 0 8px;padding:0 4px;font-size:calc(18px*var(--fs,1));font-weight:800;text-shadow:0 1px 8px rgba(0,0,0,.35)}
 .logTripHead .mono{font-size:calc(14px*var(--fs,1));color:var(--mut)}
 .logTripHead small{grid-column:1/-1;font-weight:600;color:var(--mut);font-size:calc(13px*var(--fs,1))}
-.logLive{font-style:normal;display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 8px;border-radius:99px;background:rgba(109,255,199,.16);color:var(--c-action);font-size:calc(11px*var(--fs,1));font-weight:800;vertical-align:middle}
+.logLive{font-style:normal;display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 8px;border-radius:99px;background:rgba(109,255,199,.16);color:var(--c-action);font-size:calc(12px*var(--fs,1));font-weight:800;vertical-align:middle}
 .logLive::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c-action);animation:logBlink 1.6s infinite}
 @keyframes logBlink{50%{opacity:.25}}
 .logRows{list-style:none;margin:0;padding:0;border-radius:var(--r-card);overflow:hidden;background:var(--z-surface);border:1px solid var(--gline)}
@@ -120,7 +120,7 @@
 .logMain>span{display:block;margin-top:2px;font-size:calc(13px*var(--fs,1));color:var(--c-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logSide{display:grid;justify-items:end;gap:3px;font-size:calc(13px*var(--fs,1))}
 .logTime{font-weight:800;font-size:calc(15px*var(--fs,1));font-variant-numeric:tabular-nums}
-.logSide em{font-style:normal;font-size:calc(11px*var(--fs,1));color:var(--c-target)}
+.logSide em{font-style:normal;font-size:calc(12px*var(--fs,1));color:var(--c-target)}
 .logUnfold{display:block;width:100%;min-height:48px;margin-top:8px;border-radius:16px;border:1px dashed var(--gline);background:transparent;color:var(--c-text);font-weight:700;font-size:calc(14px*var(--fs,1))}
 .logFan{display:block;width:100%;height:150px;background:var(--z-ground)}
 .logBase{fill:var(--c-surface-3);stroke:none}
@@ -133,7 +133,7 @@
 .logEmpty{display:grid;gap:14px;padding:16px;border:1px solid var(--gline);border-radius:16px;background:var(--z-surface)}
 .logSample{display:grid;gap:6px;opacity:.7}
 .logSample .logRow{border:1px dashed var(--gline);border-radius:12px}
-.logSampleTag{font-size:calc(11px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.logSampleTag{font-size:calc(12px*var(--fs,1));color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .logGo{min-height:56px;font-size:calc(18px*var(--fs,1))}
 .logObs{margin:14px 0}
 /* spodné panely: detail stretnutia a letecký pas */
@@ -215,7 +215,7 @@ dialog.logSheet[open]{animation:logSheetIn var(--dur-2) var(--ease-sheet)}
 .logShareScope{font-weight:700}
 @media (max-width:360px){.logDetailCard .logGrid3{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}}
 /* Denník: štítok nového typu, kompaktná výprava, pás Pasu, × až po písaní */
-.logNew{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;font:700 calc(11px*var(--fs,1)) var(--body);font-style:normal;vertical-align:middle;color:var(--c-on-action);background:var(--c-action)}
+.logNew{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;font:700 calc(12px*var(--fs,1)) var(--body);font-style:normal;vertical-align:middle;color:var(--c-on-action);background:var(--c-action)}
 .logTripHeadRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .logTripHeadRow .logTripHead{flex:1;min-width:0}
 .logTripLink.mini{margin:0;min-height:44px;padding:0 4px 0 12px;background:none;border:0}

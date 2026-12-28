@@ -302,7 +302,7 @@ button.collectionRow {
 body[data-view="now"] #top .brandLockup{min-width:0}
 body[data-view="now"] #top .logo{font-size:clamp(16px,5.9vw,28px)}
 #top .radarPlaceText{display:grid;min-width:0;text-align:start}
-#radarPlaceMode{font-size:calc(10px * var(--fs,1));color:var(--content-secondary);line-height:1.1}
+#radarPlaceMode{font-size:calc(12px * var(--fs,1));color:var(--content-secondary);line-height:1.1}
 #radarPlaceMode[hidden],#hero #h-dir[hidden]{display:none}
 #hero .waveDock{display:grid;min-width:0;gap:7px;overflow-wrap:anywhere}
 #hero .waveDock>.dir{margin:0;min-width:0;background:var(--content-panel);border-radius:var(--r-chip)}
@@ -334,7 +334,7 @@ body[data-view="now"] #top .logo{font-size:clamp(16px,5.9vw,28px)}
 .spotterReadout > summary{min-height:44px;display:flex;align-items:center}
 
 /* Krátke pozorovanie nemení hierarchiu akcií pod radarom. */
-#shortObserve{padding:10px 12px;margin:10px 0;border-radius:var(--r-chip);background:var(--z-surface);overflow-wrap:anywhere}
+#shortObserve{padding:10px 12px;margin:10px 12px;border-radius:var(--r-chip);background:var(--z-surface);overflow-wrap:anywhere}
 #shortObserve .ghost{min-height:44px;max-width:100%;font-size:calc(14px*var(--fs,1));white-space:normal}
 #shortObserve p{margin:6px 0 0}
 #shortObserve p:empty{margin:0}

@@ -315,7 +315,7 @@ function renderLeague(){
     const j=leagueData("friends","f","/api/friends",{},()=>SOC.frw,value=>SOC.frw=value,120e3,
       data=>Array.isArray(data?.friends));
     if(!j)return;
-    if(!(j.friends||[]).length){$("kraje").innerHTML='<div class="lookSub" style="padding:8px 0">Zatiaľ nemáš kamarátov. Pošli niekomu výzvu – keď ju otvorí, budete súperiť každý týždeň 👯</div><button class="btn sec" id="lgInvite" style="width:100%;margin-top:6px">⚔️ Pozvi kamaráta</button>';$("lgInvite").onclick=()=>typeof sendDuel==="function"&&sendDuel();leagueReady();return}
+    if(!(j.friends||[]).length){$("kraje").innerHTML='<div class="lookSub" style="padding:8px 0">Zatiaľ nemáš kamarátov. Pošli pozvánku. Keď ju kamarát otvorí a potvrdí, budete súperiť každý týždeň 👯</div><button class="btn pri" id="lgInvite" style="width:100%;margin-top:6px">🎁 Pozvať kamaráta</button><button class="btn sec" id="lgDuel" style="width:100%;margin-top:8px">⚔️ Vyzvať na súboj</button>';$("lgInvite").onclick=inviteShare;$("lgDuel").onclick=()=>typeof sendDuel==="function"&&sendDuel();leagueReady();return}
     const FS=LS.get("ctl_famScore",{}),wkS=weekBounds().from;
     rows=[...j.friends.map(f=>[f.n+(FS[f.n]&&FS[f.n].wk===wkS?` · ⚔️ ${FS[f.n].w}:${FS[f.n].l}`:""),f.w|0,false,false]),["Ty",j.me|0,true]].sort((a,b)=>b[1]-a[1]);
     {const i=rows.findIndex(r=>r[2]),dl=Math.round((Date.parse(weekBounds().to)-Date.parse(dayKey()))/WEEK_DAY),end=dl===1?"týždeň končí dnes o polnoci":"týždeň končí o "+(dl-1)+" "+pl(dl-1,"deň","dni","dní");
@@ -946,12 +946,14 @@ document.addEventListener("visibilitychange",verifyPlayerOnResume);
 // 🏅 kým je len jedna divízia, volá sa „Hráči tento týždeň“
 function divTab(){const b=document.querySelector('#lgTabs [data-t="d"]'),j=SOC.dv&&SOC.dv.j;if(b&&j&&j.div)b.textContent=j.divs>1?"Moja divízia":"Hráči"}
 setInterval(divTab,5000);
+// v245: priama pozvánka nesie aj kľúč kamarátstva (platí 7 dní); verejné zdieľanie zbierky ho nemá
+async function inviteLink(){
+  try{if(!FK&&!KID()&&typeof ensureTok==="function")await Promise.race([ensureTok(true),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+  return shareUrl("x","",!KID()&&/^[A-Za-z0-9]{10}$/.test(FK)?"k="+FK:"");
+}
 // 🎁 pozvi kamaráta: odkaz nesie tvoje anonymné verejné id (r=) -> +100 míľ, kamarát dostane uvítaciu kartičku
 async function inviteShare(){ev("invite_tap");
-  const text="✈️ Hrám Čo to letí? – mávam lietadlám nad Slovenskom a zbieram kartičky. Cez môj odkaz dostaneš uvítaciu kartičku 🎁 a keď prvýkrát zamávaš, darček dostanem aj ja.",url=appLink();
+  const text="✈️ Hrám Čo to letí? – mávam lietadlám nad Slovenskom a zbieram kartičky. Cez môj odkaz dostaneš uvítaciu kartičku 🎁 a keď prvýkrát zamávaš, darček dostanem aj ja.",url=await inviteLink();
   try{if(navigator.share){await navigator.share({text,url});return}}catch(er){if(er.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text+" "+url);toast("📋 Odkaz skopírovaný","Pošli ho kamarátom")}catch(er){prompt("Skopíruj:",text+" "+url)}}
 {const b=$("goInvite");if(b){b.onclick=inviteShare;const upd=()=>{b.hidden=KID()};upd();HOOKS.view.push(upd)}}
-// po vzácnom úlovku raz za 7 dní ponúkni pozvanie
-HOOKS.caught.push(a=>{try{if(!a||!["r","e","l"].includes(typeTier(a.type))||KID()||Date.now()-LS.get("ctl_inviteNudge",0)<7*864e5)return;
-  LS.set("ctl_inviteNudge",Date.now());if(WB)toast("🎁 Pochváľ sa kamarátom","Hangár → Pozvi kamaráta · +100 míľ a kartička za každého, kto príde a zamáva","#ffcf4f")}catch(e){}});

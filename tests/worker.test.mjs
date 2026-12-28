@@ -513,6 +513,9 @@ await t("náhľady: kartička, darček, lietadlo s hashom; crawler bez limitu", 
   assert.match(await get("/ttcz"), /lang="cs"[\s\S]*cotoleti\.app\/\?l=cs&amp;s=ttcz"/);
   assert.match(await get("/z?r=abcdefghij012345"), /cotoleti\.app\/\?r=abcdefghij012345&amp;s=z"/);
   assert.doesNotMatch(await get("/s/p/abc123?c=RYR1"), /Právě/);
+  // v245: kľúč kamarátstva prejde len v priamej pozvánke, spolu s r= a v správnom tvare
+  assert.match(await get("/s/x/?r=abcdefghij012345&k=Abcdef0123"), /cotoleti\.app\/\?r=abcdefghij012345&amp;k=Abcdef0123"/);
+  for (const u of ["/s/x/?k=Abcdef0123", "/s/x/?r=abcdefghij012345&k=zle", "/z?r=abcdefghij012345&k=Abcdef0123"]) assert.doesNotMatch(await get(u), /url=[^"]*k=/);
   let last = ""; for (let i = 0; i < 70; i++) last = await get("/s/x/", "WhatsApp/2.23");
   assert.match(last, /og:image/);
 });
@@ -555,7 +558,7 @@ await t("starý používateľ s platným tokenom sa zaregistruje aj nad limitom"
 });
 await t("kamarát vidí len prezývku", async () => {
   assert.equal((await call("/api/friend", {id: A, tok: ha.tok, pid: hc.pid})).s, 400); // bez kľúča z odkazu nie
-  await call("/api/friend", {id: A, tok: ha.tok, pid: hc.pid, fk: hc.fk});
+  assert.deepEqual((await call("/api/friend", {id: A, tok: ha.tok, pid: hc.pid, fk: hc.fk})).j, {ok: true, n: "Maťo"}); // v245: prezývka na potvrdenie
   const s = (await call(`/api/sky?id=${A}&tok=${ha.tok}&lat=48.15&lon=17.11&hexes=aabbcc`)).j;
   assert.deepEqual(s.friends.aabbcc, [{n: "Maťo"}]); assert.ok(Array.isArray(s.krajeWeek));
   // v226: súboj Slovensko – Česko (len súčty a priemer na hráča)

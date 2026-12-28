@@ -173,6 +173,7 @@ function yearOf(){const d=new Date();return d.getMonth()===0?d.getFullYear()-1:d
 function yearShow(){const d=new Date(),m=d.getMonth();return (m===11||m===0||/rok/.test(location.hash))&&!!SOC.api}
 function yearInit(){if(!$("b-year"))return;$("yearY").textContent=yearOf();$("b-year").hidden=!yearShow();if(/rok/.test(location.hash)&&yearShow())setTimeout(yearOpen,900)}
 async function yearOpen(){
+  $("yearRetry").hidden=true;$("yearShare").hidden=!YEAR;
   $("yearM").classList.add("on");$("yearT").textContent="🇸🇰 Slovensko "+yearOf()+" na oblohe";
   try{
     const {ok,j}=await getJSON(SOC.api+"/api/year?y="+yearOf(),8000);if(!ok||!j)throw 0;
@@ -185,12 +186,12 @@ async function yearOpen(){
       ${j.towns.length?`<div class="ySec">🏙️ Mestá</div>`+j.towns.slice(0,3).map((t,i)=>`<div class="yRow"><span>${["🥇","🥈","🥉"][i]} ${esc(t.town)}</span><b>${nf(t.n)}</b></div>`).join(""):""}
       ${j.planes.length?`<div class="ySec">✈️ Najzamávanejšie lietadlá</div>`+j.planes.map((p,i)=>`<div class="yRow"><span>${["🥇","🥈","🥉"][i]} ${esc(p.call||p.hex)}${p.dest?" → "+esc(p.dest):""}</span><b>${nf(p.n)}</b></div>`).join(""):""}
       <div class="lookSub" style="margin-top:12px">Tvoj rok: ${nf(COL.n)} ${pl(COL.n,"stretnutie","stretnutia","stretnutí")} · ${nf(COL.pts)} ${pl(COL.pts,"bod","body","bodov")}</div>`;
-    YEAR=j;
-  }catch(e){$("yearBody").innerHTML='<div class="lookSub">Súhrn sa nepodarilo načítať. Skús to o chvíľu.</div>'}
+    YEAR=j;$("yearShare").hidden=false;
+  }catch(e){$("yearBody").innerHTML='<div class="lookSub">Súhrn sa nepodarilo načítať. Skús to o chvíľu.</div>';YEAR=null;$("yearShare").hidden=true;$("yearRetry").hidden=false}
 }
 let YEAR=null;
 if($("b-year")){
-  $("b-year").onclick=yearOpen;
+  $("b-year").onclick=yearOpen;$("yearRetry").onclick=yearOpen;
   $("yearClose").onclick=()=>$("yearM").classList.remove("on");
   $("yearShare").onclick=async()=>{
     // 📸 obrázok do príbehu (1080×1920, obsah v bezpečnej zóne)
