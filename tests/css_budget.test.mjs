@@ -24,4 +24,6 @@ const badR=[...radii].filter(r=>!RADIUS_SCALE.includes(r));
 assert.deepEqual(badR,[],"zaoblenie mimo stupnice");
 const tokens=read("lib/tokens.css");
 for(const t of ["--c-action","--c-on-action","--c-surface-1","--c-text","--fs-xs","--r-card"])assert.ok(tokens.includes(t+":"),t);
+// v250: .btn:active mení transform, preto plávajúce „Mávni“ nesmie byť cez transform vycentrované (uskočilo a ťuknutie sa stratilo)
+for(const m of css.matchAll(/\.waveFloat[^{},]*\{([^}]*)\}/g))assert.ok(!/transform:[^;]*translate/.test(m[1]),"plávajúce Mávni vycentruj okrajmi, nie cez transform");
 console.log(`✓ CSS: ${hex.size} farieb mimo tokenov, ${fonts.size} veľkostí písma, ${radii.size} zaoblení, ${important}× !important`);
